@@ -1,0 +1,18 @@
+{
+  "kind": "collectionType",
+  "collectionName": "shipment_orders",
+  "info": {
+    "singularName": "shipment-order",
+    "pluralName": "shipment-orders",
+    "displayName": "Shipment Order"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "vendor": {
+      "type": "string"
+    }
+  }
+}

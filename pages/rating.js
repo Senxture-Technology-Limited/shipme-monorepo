@@ -2,10 +2,8 @@ import CredentialRating from "../components/elements/CredentialRating";
 import LayoutAdmin from "../components/layout/LayoutAdmin";
 import ShipmentRatingForm from "../components/form/ShipmentRatingForm";
 
-import { userService } from '../services/user.service';
 import { useState } from "react";
-
-import axios from 'axios';
+import { rateService } from "../services/rate.service";
 
 function Rating() {
     const [credentialRatingList, setCredentialRatingList] = useState([])
@@ -26,19 +24,10 @@ function Rating() {
                             <div className="card-body">
                                 <ShipmentRatingForm
                                     onSubmit={(fields) => {
-                                        // set content-type header and data as json in args parameter
-                                        let config = {
-                                            headers: {
-                                                "Content-Type": "application/json",
-                                                "Authorization": `Bearer ${userService.userValue.jwt}`,
-                                            }
-                                        }
-                                        let reqBody = fields
-                                        axios.post("http://localhost:1337/api/rating", reqBody, config)
-                                            .then((resp) => {
-                                                setCredentialRatingList(resp.data);
-                                                window.scrollTo(0, 0);
-                                            })
+                                        rateService.quote(fields).then((credentialRating) => {
+                                            setCredentialRatingList(credentialRating);
+                                            window.scrollTo(0, 0);
+                                        })
                                     }}
                                 />
                             </div>

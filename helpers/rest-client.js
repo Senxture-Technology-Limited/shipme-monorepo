@@ -4,7 +4,7 @@ import { userService } from '../services/user.service';
 
 const { publicRuntimeConfig } = getConfig();
 
-export const fetchWrapper = {
+export const restClient = {
     get,
     post,
     put,

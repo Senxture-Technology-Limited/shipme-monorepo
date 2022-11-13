@@ -2,7 +2,7 @@ import { BehaviorSubject } from 'rxjs';
 import getConfig from 'next/config';
 import Router from 'next/router';
 
-import { fetchWrapper } from '../helpers/fetch-wrapper';
+import { restClient } from '../helpers/rest-client';
 
 const { publicRuntimeConfig } = getConfig();
 const baseUrl = `${publicRuntimeConfig.apiUrl}`;
@@ -15,7 +15,7 @@ export const userService = {
 };
 
 function login(identifier, password) {
-    return fetchWrapper.post(`${baseUrl}/auth/local`, { identifier, password })
+    return restClient.post(`${baseUrl}/auth/local`, { identifier, password })
         .then(user => {
             // publish user to subscribers and store in local storage to stay logged in between page refreshes
             userSubject.next(user);

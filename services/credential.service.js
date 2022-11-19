@@ -28,7 +28,7 @@ export const credentialService = {
  * }[]}
  */
 function list() {
-    return restClient.get(`${baseUrl}/api/credentials`);
+    return restClient.get(`${baseUrl}/credentials`);
 }
 
 /**
@@ -52,7 +52,7 @@ function list() {
  * }}
  */
 function create(req) {
-    return restClient.post(`${baseUrl}/api/credentials`, req).then((resp) => {return resp.data});
+    return restClient.post(`${baseUrl}/credentials`, req).then((resp) => {return resp.data});
 }
 
 /**
@@ -71,5 +71,5 @@ function create(req) {
  * }}
  */
 function remove(id) {
-    return restClient.delete(`${baseUrl}/api/credentials/${id}`).then((resp) => {return resp.data});
+    return restClient.delete(`${baseUrl}/credentials/${id}`).then((resp) => {return resp.data});
 }

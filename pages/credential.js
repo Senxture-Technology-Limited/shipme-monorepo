@@ -1,12 +1,20 @@
-import CredentialRating from "../components/elements/CredentialRating";
+import CredentialTable from "../components/elements/CredentialTable";
 import LayoutAdmin from "../components/layout/LayoutAdmin";
 import CredentialCreateForm from "../components/form/CredentialCreateForm";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { credentialService } from "../services/credential.service";
 
 function Rating() {
     const [credentialList, setCredentialList] = useState([])
+
+    const refresh = () => {
+        credentialService.list().then(resp => {
+            setCredentialList(resp.data)
+        });
+    }
+
+    useEffect(() => {refresh()}, []);
 
     return (
         <>
@@ -24,19 +32,24 @@ function Rating() {
                             <div className="card-body">
                                 <CredentialCreateForm
                                     onSubmit={(fields) => {
-                                        credentialService.create(fields).then((credentialRating) => {
-                                            setCredentialList(credentialRating);
-                                            window.scrollTo(0, 0);
-                                        })
+                                        credentialService.create({data: fields}).then((credentialRating) => {refresh();})
                                     }}
                                 />
                             </div>
                         </div>
                     </div>
                     <div className="col-xxl-12">
-                        {credentialList.map(credential => {
-                            // TODO : generate credential table, with remove button
-                        })}
+                        <div className="card-header px-0">
+                            <h4 className="card-title">Credentials</h4>
+                        </div>
+                        <div className="bid-table">
+                            <CredentialTable
+                                credentialList={credentialList}
+                                onDelete={(id) => {
+                                    credentialService.remove(id).then((resp) => {refresh();})
+                                }}
+                            />
+                        </div>
                     </div>
                 </div>
             </LayoutAdmin>

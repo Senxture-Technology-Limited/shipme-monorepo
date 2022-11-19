@@ -19,7 +19,7 @@ function Rating() {
                 child={"Dashboard"}
             >
                 <div className="row">
-                    <div className="col-xxl-8 col-xl-8 col-lg-8">
+                    <div className="col-xxl-7 col-xl-7 col-lg-7">
                         <div className="card">
                             <div className="card-body">
                                 <ShipmentRatingForm
@@ -33,16 +33,14 @@ function Rating() {
                             </div>
                         </div>
                     </div>
-                    <div className="col-xxl-4">
+                    <div className="col-xxl-5">
                         {credentialRatingList.map(credentialRating => {
                             let credential = credentialRating.credential;
-                            let rate = credentialRating.rate;
                             return (<CredentialRating 
                                 vendor={credential.vendor}
                                 username={credential.username}
                                 displayName={credential.displayName}
-                                ratingAmount={rate.amount}
-                                ratingCurrency={rate.currency}
+                                rate={credentialRating.rate}
                             />)
                         })}
                     </div>

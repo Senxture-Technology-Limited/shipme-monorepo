@@ -18,7 +18,7 @@ const initialValues = {
     length: 0,
     width: 0,
     height: 0,
-    service: "",
+    service: "07",
 };
 
 const validationSchema = Yup.object().shape({
@@ -92,7 +92,7 @@ function ShipmentRatingForm({onSubmit}) {
                             </div>
 
                             <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">State Province Code</label>
+                                <label className="form-label">State Code</label>
                                 <Field
                                     name="fromStateProvinceCode"
                                     type="text"
@@ -140,7 +140,7 @@ function ShipmentRatingForm({onSubmit}) {
                                             ? " is-invalid"
                                             : "")
                                     }
-                                    placeholder={"Country Code in Alpha2 (e.g. US)"}
+                                    placeholder={"e.g. HK"}
                                 />
                                 <ErrorMessage
                                     name="fromCountryCode"
@@ -192,7 +192,7 @@ function ShipmentRatingForm({onSubmit}) {
                             </div>
 
                             <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">State Province Code</label>
+                                <label className="form-label">State Code</label>
                                 <Field
                                     name="toStateProvinceCode"
                                     type="text"
@@ -240,7 +240,7 @@ function ShipmentRatingForm({onSubmit}) {
                                             ? " is-invalid"
                                             : "")
                                     }
-                                    placeholder={"Country Code in Alpha2 (e.g. US)"}
+                                    placeholder={"e.g. US"}
                                 />
                                 <ErrorMessage
                                     name="toCountryCode"
@@ -254,7 +254,7 @@ function ShipmentRatingForm({onSubmit}) {
                         <h4 className="card-title mb-3">Details</h4>
                         <div className="row">
                             <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Weight (Pounds)</label>
+                                <label className="form-label">Weight (KG)</label>
                                 <Field
                                     name="weight"
                                     type="number"
@@ -273,7 +273,7 @@ function ShipmentRatingForm({onSubmit}) {
                             </div>
 
                             <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Length (Inch)</label>
+                                <label className="form-label">Length (CM)</label>
                                 <Field
                                     name="length"
                                     type="number"
@@ -292,7 +292,7 @@ function ShipmentRatingForm({onSubmit}) {
                             </div>
 
                             <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Width (Inch)</label>
+                                <label className="form-label">Width (CM)</label>
                                 <Field
                                     name="width"
                                     type="number"
@@ -311,7 +311,7 @@ function ShipmentRatingForm({onSubmit}) {
                             </div>
 
                             <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Height (Inch)</label>
+                                <label className="form-label">Height (CM)</label>
                                 <Field
                                     name="height"
                                     type="number"
@@ -341,13 +341,7 @@ function ShipmentRatingForm({onSubmit}) {
                                             : "")
                                     }
                                 >
-                                    <option value="01">Next Day Air</option>
-                                    <option value="02">2nd Day Air</option>
-                                    <option value="03">Ground</option>
-                                    <option value="12">3 Day Select </option>
-                                    <option value="13">Next Day Air Saver</option>
-                                    <option value="14">UPS Next Day Air Early</option>
-                                    <option value="59">2nd Day Air A.M.</option>
+                                    <option value="07">UPS Express</option>
                                 </Field>
                                 <ErrorMessage
                                     name="service"

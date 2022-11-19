@@ -1,10 +1,14 @@
 
-function CredentialRating({ vendor, username, displayName, ratingAmount, ratingCurrency }) {
+function CredentialRating({ vendor, username, displayName, rate }) {
     let now = new Date();
 
     let nowHours = ("0" + now.getHours()).slice(-2);
     let nowMinutes = ("0" + now.getMinutes()).slice(-2);
     let nowSeconds = ("0" + now.getSeconds()).slice(-2);
+
+    let total = rate.total;
+    let base = rate.base;
+    let items = rate.items;
 
     return (
         <>
@@ -17,20 +21,38 @@ function CredentialRating({ vendor, username, displayName, ratingAmount, ratingC
                         <div className="d-flex justify-content-between mt-3 mb-3">
                             <div className="text-start">
                                 <div className="flex-grow-1">
+                                    <p className="mb-2">
+                                        <strong className="text-primary">{total.amount} {total.currency}</strong> - TOTAL
+                                    </p>
+                                </div>
+                                <div className="flex-grow-1">
+                                    <p className="mb-0">
+                                        <span className="text-dark">{base.amount} {base.currency}</span> - BASE
+                                    </p>
+                                </div>
+                                {items.map(item => {
+                                    return(
+                                        <>
+                                            <div className="flex-grow-1">
+                                                <p className="mb-0">
+                                                <span className="text-dark">{item.amount} {item.currency}</span> - {item.item}
+                                                </p>
+                                            </div>
+                                        </>
+                                    )
+                                })}
+                            </div>
+                            <div className="text-end">
+                                <div className="flex-grow-1">
                                     <h6 className="mb-0">
-                                        {vendor} ({username}) <span className="circle bg-success"></span>
+                                        <span className="circle bg-success"></span> {vendor} ({username})
                                     </h6>
                                 </div>
                                 <div className="flex-grow-1">
                                     <h6 className="mb-0">
-                                        {`${nowHours}:${nowMinutes}:${nowSeconds}`} <span className="circle bg-success"></span>
+                                        <span className="circle bg-success"></span> {`${nowHours}:${nowMinutes}:${nowSeconds}`}
                                     </h6>
                                 </div>
-                            </div>
-                            <div className="text-end">
-                                <p className="mb-2">
-                                    <strong className="text-primary">{ratingAmount} {ratingCurrency}</strong>
-                                </p>
                             </div>
                         </div>
                     </div>

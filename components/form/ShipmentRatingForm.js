@@ -341,6 +341,8 @@ function ShipmentRatingForm({onSubmit}) {
                                             : "")
                                     }
                                 >
+                                    <option value="65">UPS Saver</option>
+                                    <option value="08">UPS Expedited</option>
                                     <option value="07">UPS Express</option>
                                 </Field>
                                 <ErrorMessage

@@ -2,35 +2,25 @@ import { ErrorMessage, Field, Form, Formik } from "formik";
 import * as Yup from "yup";
 
 const initialValues = {
-    fromAddressLine: "",
-    fromCity: "",
-    fromStateProvinceCode: "",
     fromPostalCode: "",
     fromCountryCode: "",
-
-    toAddressLine: "",
-    toCity: "",
-    toStateProvinceCode: "",
     toPostalCode: "",
     toCountryCode: "",
+
+    signatureType: "",
+    declaredValue: 0,
 
     weight: 0,
     length: 0,
     width: 0,
     height: 0,
+    pieces: 1,
     service: "07",
 };
 
 const validationSchema = Yup.object().shape({
-    fromAddressLine: Yup.string(),
-    fromCity: Yup.string(),
-    fromStateProvinceCode: Yup.string(),
     fromPostalCode: Yup.string().required("Postal code is required"),
     fromCountryCode: Yup.string().required("Country is required"),
-
-    toAddressLine: Yup.string(),
-    toCity: Yup.string(),
-    toStateProvinceCode: Yup.string(),
     toPostalCode: Yup.string().required("Postal code is required"),
     toCountryCode: Yup.string().required("Country is required"),
 
@@ -38,6 +28,7 @@ const validationSchema = Yup.object().shape({
     length: Yup.number().required("Length is required").positive(),
     width: Yup.number().required("Width is required").positive(),
     height: Yup.number().required("Height is required").positive(),
+    pieces: Yup.number().required("Pieces is required").positive(),
     service: Yup.string().required("Service is required"),
 });
 
@@ -51,67 +42,10 @@ function ShipmentRatingForm({onSubmit}) {
             >
                 {({ errors, status, touched }) => (
                     <Form>
-                        <h4 className="card-title mb-3">Address | Ship From</h4>
+                        <h4 className="card-title mb-3">Address</h4>
                         <div className="row">
-                            <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
-                                <label className="form-label">Address Line</label>
-                                <Field
-                                    name="fromAddressLine"
-                                    type="text"
-                                    className={
-                                        "form-control" +
-                                        (errors.fromAddressLine && touched.fromAddressLine
-                                            ? " is-invalid"
-                                            : "")
-                                    }
-                                />
-                                <ErrorMessage
-                                    name="fromAddressLine"
-                                    component="div"
-                                    className="invalid-feedback"
-                                />
-                            </div>
-
                             <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">City</label>
-                                <Field
-                                    name="fromCity"
-                                    type="text"
-                                    className={
-                                        "form-control" +
-                                        (errors.fromCity && touched.fromCity
-                                            ? " is-invalid"
-                                            : "")
-                                    }
-                                />
-                                <ErrorMessage
-                                    name="fromCity"
-                                    component="div"
-                                    className="invalid-feedback"
-                                />
-                            </div>
-
-                            <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">State Code</label>
-                                <Field
-                                    name="fromStateProvinceCode"
-                                    type="text"
-                                    className={
-                                        "form-control" +
-                                        (errors.fromStateProvinceCode && touched.fromStateProvinceCode
-                                            ? " is-invalid"
-                                            : "")
-                                    }
-                                />
-                                <ErrorMessage
-                                    name="fromStateProvinceCode"
-                                    component="div"
-                                    className="invalid-feedback"
-                                />
-                            </div>
-
-                            <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Postal Code</label>
+                                <label className="form-label">Postal Code (From)</label>
                                 <Field
                                     name="fromPostalCode"
                                     type="text"
@@ -130,7 +64,7 @@ function ShipmentRatingForm({onSubmit}) {
                             </div>
 
                             <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Country</label>
+                                <label className="form-label">Country (From)</label>
                                 <Field
                                     name="fromCountryCode"
                                     type="text"
@@ -148,70 +82,8 @@ function ShipmentRatingForm({onSubmit}) {
                                     className="invalid-feedback"
                                 />
                             </div>
-                        </div>
-
-                        <hr className="dropdown-divider my-4" />
-                        <h4 className="card-title mb-3">Address | Ship To</h4>
-                        <div className="row">
-                            <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
-                                <label className="form-label">Address Line</label>
-                                <Field
-                                    name="toAddressLine"
-                                    type="text"
-                                    className={
-                                        "form-control" +
-                                        (errors.toAddressLine && touched.toAddressLine
-                                            ? " is-invalid"
-                                            : "")
-                                    }
-                                />
-                                <ErrorMessage
-                                    name="toAddressLine"
-                                    component="div"
-                                    className="invalid-feedback"
-                                />
-                            </div>
-
                             <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">City</label>
-                                <Field
-                                    name="toCity"
-                                    type="text"
-                                    className={
-                                        "form-control" +
-                                        (errors.toCity && touched.toCity
-                                            ? " is-invalid"
-                                            : "")
-                                    }
-                                />
-                                <ErrorMessage
-                                    name="toCity"
-                                    component="div"
-                                    className="invalid-feedback"
-                                />
-                            </div>
-
-                            <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">State Code</label>
-                                <Field
-                                    name="toStateProvinceCode"
-                                    type="text"
-                                    className={
-                                        "form-control" +
-                                        (errors.toStateProvinceCode && touched.toStateProvinceCode
-                                            ? " is-invalid"
-                                            : "")
-                                    }
-                                />
-                                <ErrorMessage
-                                    name="toStateProvinceCode"
-                                    component="div"
-                                    className="invalid-feedback"
-                                />
-                            </div>
-
-                            <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Postal Code</label>
+                                <label className="form-label">Postal Code (To)</label>
                                 <Field
                                     name="toPostalCode"
                                     type="text"
@@ -230,7 +102,7 @@ function ShipmentRatingForm({onSubmit}) {
                             </div>
 
                             <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Country</label>
+                                <label className="form-label">Country (To)</label>
                                 <Field
                                     name="toCountryCode"
                                     type="text"
@@ -244,6 +116,52 @@ function ShipmentRatingForm({onSubmit}) {
                                 />
                                 <ErrorMessage
                                     name="toCountryCode"
+                                    component="div"
+                                    className="invalid-feedback"
+                                />
+                            </div>
+                        </div>
+
+                        <hr className="dropdown-divider my-4" />
+                        <h4 className="card-title mb-3">Additional Service</h4>
+                        <div className="row">
+                            <div className="col-xxl-6 col-xl-6 col-lg-6 mb-6">                                
+                                <label className="form-label">Signature</label>
+                                <Field
+                                    name="signatureType"
+                                    as="select"
+                                    className={
+                                        "form-control" +
+                                        (errors.signatureType && touched.signatureType
+                                            ? " is-invalid"
+                                            : "")
+                                    }
+                                >
+                                    <option value="">Not Required</option>
+                                    <option value="1">Signature Required</option>
+                                    <option value="2">Adult Signature Required</option>
+                                </Field>
+                                <ErrorMessage
+                                    name="signatureType"
+                                    component="div"
+                                    className="invalid-feedback"
+                                />
+                            </div>
+                            
+                            <div className="col-xxl-6 col-xl-6 col-lg-6 mb-6">                                
+                                <label className="form-label">Declared Value (HKD)</label>
+                                <Field
+                                    name="declaredValue"
+                                    type="number"
+                                    className={
+                                        "form-control" +
+                                        (errors.declaredValue && touched.declaredValue
+                                            ? " is-invalid"
+                                            : "")
+                                    }
+                                />
+                                <ErrorMessage
+                                    name="declaredValue"
                                     component="div"
                                     className="invalid-feedback"
                                 />
@@ -347,6 +265,25 @@ function ShipmentRatingForm({onSubmit}) {
                                 </Field>
                                 <ErrorMessage
                                     name="service"
+                                    component="div"
+                                    className="invalid-feedback"
+                                />
+                            </div>
+
+                            <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                                <label className="form-label">Pieces</label>
+                                <Field
+                                    name="pieces"
+                                    type="number"
+                                    className={
+                                        "form-control" +
+                                        (errors.pieces && touched.pieces
+                                            ? " is-invalid"
+                                            : "")
+                                    }
+                                />
+                                <ErrorMessage
+                                    name="pieces"
                                     component="div"
                                     className="invalid-feedback"
                                 />

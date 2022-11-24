@@ -11,15 +11,8 @@ export const rateService = {
 
 /**
  * @param {
- *  fromAddressLine: string;
- *  fromCity: string;
- *  fromStateProvinceCode: string;
  *  fromPostalCode: string;
  *  fromCountryCode: string;
- *
- *  toAddressLine: string;
- *  toCity: string;
- *  toStateProvinceCode: string;
  *  toPostalCode: string;
  *  toCountryCode: string;
  *
@@ -27,6 +20,7 @@ export const rateService = {
  *  length: number;
  *  width: number;
  *  height: number;
+ *  pieces: number;
  *  service: string;
  * } req 
  * 

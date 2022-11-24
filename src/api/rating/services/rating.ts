@@ -91,7 +91,7 @@ export default () => ({
             const credentialList = await strapi.entityService.findMany(
                 "api::credential.credential",
                 {
-                    fields: ["id", "display_name", "vendor", "username", "password", "access_key"],
+                    fields: ["id", "display_name", "vendor", "username", "password", "access_key", "account_no"],
                     publicationState: "live"
                 },
             );
@@ -155,15 +155,12 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
             },
             "Shipment": {
                 "ShipmentRatingOptions": {
-                    "UserLevelDiscountIndicator": "TRUE"
+                    "NegotiatedRatesIndicator": "TRUE",
                 },
                 "Shipper": {
                     "Name": "Billy Blanks",
-                    "ShipperNumber": "",
+                    "ShipperNumber": credential.account_no,
                     "Address": {
-                        "AddressLine": data.fromAddressLine,
-                        "City": data.fromCity,
-                        "StateProvinceCode": data.fromProvinceCode,
                         "PostalCode": data.fromPostalCode,
                         "CountryCode": data.fromCountryCode,
                     }
@@ -171,9 +168,6 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
                 "ShipTo": {
                     "Name": "Sarita Lynn",
                     "Address": {
-                        "AddressLine": data.toAddressLine,
-                        "City": data.toCity,
-                        "StateProvinceCode": data.toProvinceCode,
                         "PostalCode": data.toPostalCode,
                         "CountryCode": data.toCountryCode,
                     }
@@ -181,13 +175,11 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
                 "ShipFrom": {
                     "Name": "Billy Blanks",
                     "Address": {
-                        "AddressLine": data.fromAddressLine,
-                        "City": data.fromCity,
-                        "StateProvinceCode": data.fromProvinceCode,
                         "PostalCode": data.fromPostalCode,
                         "CountryCode": data.fromCountryCode,
                     }
                 },
+                "NumOfPieces": `${data.pieces}`,
                 "Service": {
                     "Code": data.service
                 },
@@ -211,6 +203,23 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
                         "Weight": `${data.weight}`
                     }
                 }
+            }
+        }
+    }
+
+    if (data.signatureType != "") {
+        reqBody.RateRequest.Shipment["ShipmentServiceOptions"] = {
+            "DeliveryConfirmation": {
+                "DCISType": `${data.signatureType}`,
+            }
+        }
+    }
+
+    if (data.declaredValue > 0) {
+        reqBody.RateRequest.Shipment.Package["PackageServiceOptions"] = {
+            "DeclaredValue": {
+                "CurrencyCode": "HKD",
+                "MonetaryValue": `${data.declaredValue}`,
             }
         }
     }

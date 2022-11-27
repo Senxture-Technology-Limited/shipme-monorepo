@@ -4,6 +4,13 @@
 
 import axios from 'axios';
 
+const SERVICE_PACKAGE = new Map<string, string>([
+    ["65", "02"], // 65 UPS Saver, 02 Package
+    ["08", "02"], // 08 UPS Expedited, 02 Package
+    ["07", "02"], // 07 UPS Express, 02 Package
+    ["96", "30"], // 96 UPS Worldwide Express Freight, 30 Pallet
+]); 
+
 const SURCHARGE_CODE = new Map<string, string>([
     ["100", "ADDITIONAL HANDLING"],
     ["110", "COD"],
@@ -96,27 +103,13 @@ export default () => ({
                 },
             );
             
-            let credentialRatingList: Array<Object> = [];
-            let credential;
-            for (let i = 0; i < credentialList.length; i++) {
-                credential = credentialList[i];
+            return await Promise.all(credentialList.map((credential) => {
                 try {
-                    let rate = await quoteRate(credential, ctx.request.body);
-                    credentialRatingList.push({
-                        credential: {
-                            vendor: credential.vendor,
-                            displayName: credential.display_name,
-                            username: credential.username,
-                        },
-                        rate: rate,
-                    });
+                    return quoteRate(credential, ctx.request.body);
                 } catch(e) {
                     console.log(e)
                 }
-            }
-
-            // return the data
-            return credentialRatingList;
+            }));
         } catch (err) {
             return err;
         }
@@ -126,13 +119,16 @@ export default () => ({
 const quoteRate = async(credential, data): Promise<Object> => {
     switch (credential.vendor) {
         case "ups":
-            return await upsQuoteRate(credential, data);
+            return upsQuoteRate(credential, data);
     }
 
     return {}; // TODO : TBC
 }
 
 const upsQuoteRate = async (credential, data): Promise<Object> => {
+    let url = "https://wwwcie.ups.com/ship/v2205/rating/Rate";
+    // let url = "https://onlinetools.ups.com/ship/v2205/rating/Rate"
+
     // set content-type header and data as json in args parameter
     let config = {
         headers: {
@@ -143,7 +139,9 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
             "transId": `shipme.rate.${Date.now()}`, // TODO : TBC, An identifier unique to the request.
             "transactionSrc": "shipme.test", // TODO : TBC, Identifies the client/source application that is calling
         }
-      }
+    }
+
+    let packageCode = SERVICE_PACKAGE.has(data.service) ? SERVICE_PACKAGE.get(data.service) : "02"; // default 02 package
 
     let reqBody = {
         "RateRequest": {
@@ -185,8 +183,7 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
                 },
                 "Package": {
                     "PackagingType": {
-                        "Code": "02",
-                        "Description": "Package"
+                        "Code": `${packageCode}`
                     },
                     "Dimensions": {
                         "UnitOfMeasurement": {
@@ -224,31 +221,41 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
         }
     }
 
-    let resp = await axios.post("https://wwwcie.ups.com/ship/v2205/rating/Rate", reqBody, config);
-    // let resp = await axios.post("https://onlinetools.ups.com/ship/v2205/rating/Rate", reqBody, config);
-    let totalCharges = resp.data.RateResponse.RatedShipment.TotalCharges;
-    let baseCharges = resp.data.RateResponse.RatedShipment.BaseServiceCharge;
-    let itemizedCharges = resp.data.RateResponse.RatedShipment.ItemizedCharges;
+    console.log("req: ", JSON.stringify(reqBody));
 
-    let items = []
-    itemizedCharges.forEach((charge)=> {
-        items.push({
-            "code": charge.Code,
-            "item": SURCHARGE_CODE.has(charge.Code) ? SURCHARGE_CODE.get(charge.Code) : charge.Code,
-            "currency": charge.CurrencyCode,
-            "amount": charge.MonetaryValue,
+    return axios.post(url, reqBody, config).then(resp => {   
+        let totalCharges = resp.data.RateResponse.RatedShipment.TotalCharges;
+        let baseCharges = resp.data.RateResponse.RatedShipment.BaseServiceCharge;
+        let itemizedCharges = resp.data.RateResponse.RatedShipment.ItemizedCharges;
+        itemizedCharges = itemizedCharges ? itemizedCharges : [];
+
+        let items = []
+        itemizedCharges.forEach((charge)=> {
+            items.push({
+                "code": charge.Code,
+                "item": SURCHARGE_CODE.has(charge.Code) ? SURCHARGE_CODE.get(charge.Code) : charge.Code,
+                "currency": charge.CurrencyCode,
+                "amount": charge.MonetaryValue,
+            })
         })
-    })
 
-    return {
-        "total": {
-            "currency": totalCharges.CurrencyCode,
-            "amount": totalCharges.MonetaryValue,
-        },
-        "base": {
-            "currency": baseCharges.CurrencyCode,
-            "amount": baseCharges.MonetaryValue,
-        },
-        "items": items
-    }
+        return {
+            "credential": {
+                "vendor": credential.vendor,
+                "displayName": credential.display_name,
+                "username": credential.username,
+            },
+            "rate": {
+                "total": {
+                    "currency": totalCharges.CurrencyCode,
+                    "amount": totalCharges.MonetaryValue,
+                },
+                "base": {
+                    "currency": baseCharges.CurrencyCode,
+                    "amount": baseCharges.MonetaryValue,
+                },
+                "items": items
+            }
+        }
+    })
 }

@@ -7,6 +7,7 @@ import { rateService } from "../services/rate.service";
 
 function Rating() {
     const [credentialRatingList, setCredentialRatingList] = useState([])
+    const [isLoading, setIsLoading] = useState(false)
 
     return (
         <>
@@ -23,10 +24,12 @@ function Rating() {
                         <div className="card">
                             <div className="card-body">
                                 <ShipmentRatingForm
+                                    isLoading={isLoading}
                                     onSubmit={(fields) => {
+                                        setIsLoading(true);
                                         rateService.quote(fields).then((credentialRating) => {
                                             setCredentialRatingList(credentialRating);
-                                            window.scrollTo(0, 0);
+                                            setIsLoading(false);
                                         })
                                     }}
                                 />

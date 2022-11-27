@@ -30,7 +30,7 @@ function CredentialRating({ vendor, username, displayName, rate }) {
                                         <span className="text-dark">{base.amount} {base.currency}</span> - BASE
                                     </p>
                                 </div>
-                                {items.map(item => {
+                                {items ? items.map(item => {
                                     return(
                                         <>
                                             <div className="flex-grow-1">
@@ -40,7 +40,7 @@ function CredentialRating({ vendor, username, displayName, rate }) {
                                             </div>
                                         </>
                                     )
-                                })}
+                                }) : null}
                             </div>
                             <div className="text-end">
                                 <div className="flex-grow-1">

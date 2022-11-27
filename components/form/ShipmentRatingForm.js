@@ -1,4 +1,5 @@
 import { ErrorMessage, Field, Form, Formik } from "formik";
+import Loader from "../elements/Loader";
 import * as Yup from "yup";
 
 const initialValues = {
@@ -32,7 +33,7 @@ const validationSchema = Yup.object().shape({
     service: Yup.string().required("Service is required"),
 });
 
-function ShipmentRatingForm({onSubmit}) {
+function ShipmentRatingForm({isLoading, onSubmit}) {
     return (
         <>
             <Formik
@@ -262,6 +263,7 @@ function ShipmentRatingForm({onSubmit}) {
                                     <option value="65">UPS Saver</option>
                                     <option value="08">UPS Expedited</option>
                                     <option value="07">UPS Express</option>
+                                    <option value="96">UPS Worldwide Express Freight</option>
                                 </Field>
                                 <ErrorMessage
                                     name="service"
@@ -291,12 +293,15 @@ function ShipmentRatingForm({onSubmit}) {
                         </div>
                         
                         <div className="mt-3">
-                            <button
-                                type="submit"
-                                className="btn btn-primary mr-2"
-                            >
-                                Quote Rate
-                            </button>
+                            {isLoading ? <Loader /> :
+                                <button
+                                    type="submit"
+                                    className="btn btn-primary mr-2"
+                                    disabled={isLoading}
+                                >
+                                    Quote Rate
+                                </button>
+                            }
                         </div>
                     </Form>
                 )}

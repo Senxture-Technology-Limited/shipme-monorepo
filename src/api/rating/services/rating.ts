@@ -104,13 +104,12 @@ export default () => ({
             );
             
             return await Promise.all(credentialList.map((credential) => {
-                try {
-                    return quoteRate(credential, ctx.request.body);
-                } catch(e) {
-                    console.log(e)
-                }
+              return quoteRate(credential, ctx.request.body).catch(e => {
+                console.log("QuoteRate with credential throws exception: ", e)
+              });
             }));
         } catch (err) {
+            console.log("QuoteRate throws exception: ", err)
             return err;
         }
     },

@@ -37,7 +37,11 @@ function Rating() {
                         </div>
                     </div>
                     <div className="col-xxl-5">
-                        {credentialRatingList.map(credentialRating => {
+                        {credentialRatingList != null && credentialRatingList != undefined ? credentialRatingList.map(credentialRating => {
+                            if (credentialRating == null || credentialRating == undefined) {
+                                return null;
+                            }
+
                             let credential = credentialRating.credential;
                             return (<CredentialRating 
                                 vendor={credential.vendor}
@@ -45,7 +49,7 @@ function Rating() {
                                 displayName={credential.displayName}
                                 rate={credentialRating.rate}
                             />)
-                        })}
+                        }): null}
                     </div>
                 </div>
             </LayoutAdmin>

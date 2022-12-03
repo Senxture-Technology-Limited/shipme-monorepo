@@ -252,7 +252,7 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
         let totalCharges = rate.TotalCharges;
         let baseCharges = rate.BaseServiceCharge;
         let negotiatedCharges = rate.NegotiatedRateCharges;
-        let serviceCharges = rate.ServiceOptionsCharges;
+        let transportation = rate.TransportationCharges;
 
         let itemizedCharges = rate.ItemizedCharges;
         itemizedCharges = itemizedCharges ? itemizedCharges : [];
@@ -284,9 +284,9 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
                     "amount": baseCharges.MonetaryValue,
                     "negotiated": -1,
                 },
-                "service": {
-                    "currency": baseCharges.CurrencyCode,
-                    "amount": 0,
+                "transportation": {
+                    "currency": transportation.CurrencyCode,
+                    "amount": transportation.MonetaryValue,
                 },
                 "items": items,
             }
@@ -295,10 +295,6 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
         if (negotiatedCharges != null && negotiatedCharges != undefined) {
             result.rate.total.negotiated = negotiatedCharges.TotalCharge.MonetaryValue
             result.rate.base.negotiated = negotiatedCharges.BaseServiceCharge.MonetaryValue
-        }
-
-        if (serviceCharges != null && serviceCharges != undefined) {
-            result.rate.service.amount = serviceCharges.MonetaryValue
         }
 
         return result;

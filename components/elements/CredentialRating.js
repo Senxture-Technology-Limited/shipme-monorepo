@@ -21,20 +21,24 @@ function CredentialRating({ vendor, username, displayName, rate }) {
                         </h5>
                         <div className="d-flex justify-content-between mt-3 mb-3">
                             <div className="text-start">
-                                <div className="flex-grow-1">
-                                    <p className="mb-2">
-                                        <strong className="text-primary">{total.negotiated} {total.currency}</strong> - TOTAL (NEGOTIATED)
-                                    </p>
-                                </div>
-
-                                <hr className="dropdown-divider my-4" />
+                                {
+                                    total.negotiated > 0 ? <>
+                                        <div className="flex-grow-1">
+                                            <p className="mb-2">
+                                                <strong className="text-primary">{total.negotiated} {total.currency}</strong> - TOTAL (NEGOTIATED)
+                                            </p>
+                                        </div> 
+                                        <hr className="dropdown-divider my-4" />
+                                    </>
+                                    : null
+                                }
 
                                 <div className="flex-grow-1">
                                     <p className="mb-2">
                                         <strong className="text-primary">{total.amount} {total.currency}</strong> - TOTAL (REGULAR)
                                     </p>
                                 </div>
-                                
+
                                 <div className="flex-grow-1">
                                     <p className="mb-0">
                                         <span className="text-dark">{base.amount} {base.currency}</span> - BASE

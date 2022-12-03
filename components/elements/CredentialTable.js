@@ -9,6 +9,7 @@ const CredentialTable = ({ credentialList, onDelete }) => {
                         <tr>
                             <th>Vendor</th>
                             <th>Display Name</th>
+                            <th>Account Number</th>
                             <th>Username</th>
                             <th>Password</th>
                             <th>Access Key</th>
@@ -20,6 +21,7 @@ const CredentialTable = ({ credentialList, onDelete }) => {
                             <tr>
                                 <td>{attributes.vendor}</td>
                                 <td>{attributes.display_name}</td>
+                                <td>{attributes.account_no}</td>
                                 <td>{attributes.username}</td>
                                 <td>{attributes.password}</td>
                                 <td>{attributes.access_key}</td>

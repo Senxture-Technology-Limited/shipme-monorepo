@@ -8,7 +8,7 @@ function CredentialRating({ vendor, username, displayName, rate }) {
 
     let total = rate.total;
     let base = rate.base;
-    let service = rate.service;
+    let transportation = rate.transportation;
     let items = rate.items;
 
     return (
@@ -39,17 +39,21 @@ function CredentialRating({ vendor, username, displayName, rate }) {
                                     </p>
                                 </div>
 
-                                <div className="flex-grow-1">
-                                    <p className="mb-0">
-                                        <span className="text-dark">{base.amount} {base.currency}</span> - BASE
-                                    </p>
-                                </div>
                                 {
-                                    service.amount > 0 ? 
+                                    base.amount > 0 ?
+                                        <div className="flex-grow-1">
+                                            <p className="mb-0">
+                                                <span className="text-dark">{base.amount} {base.currency}</span> - BASE
+                                            </p>
+                                        </div>
+                                    : null
+                                }
+                                {
+                                    transportation.amount != total.amount ? 
                                         <>
                                             <div className="flex-grow-1">
                                                 <p className="mb-0">
-                                                <span className="text-dark">{service.amount} {service.currency}</span> - SERVICE
+                                                <span className="text-dark">{transportation.amount} {transportation.currency}</span> - TRANSPORTATION
                                                 </p>
                                             </div>
                                         </> 

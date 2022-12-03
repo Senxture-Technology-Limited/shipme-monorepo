@@ -8,6 +8,7 @@ function CredentialRating({ vendor, username, displayName, rate }) {
 
     let total = rate.total;
     let base = rate.base;
+    let service = rate.service;
     let items = rate.items;
 
     return (
@@ -22,14 +23,34 @@ function CredentialRating({ vendor, username, displayName, rate }) {
                             <div className="text-start">
                                 <div className="flex-grow-1">
                                     <p className="mb-2">
-                                        <strong className="text-primary">{total.amount} {total.currency}</strong> - TOTAL
+                                        <strong className="text-primary">{total.negotiated} {total.currency}</strong> - TOTAL (NEGOTIATED)
                                     </p>
                                 </div>
+
+                                <hr className="dropdown-divider my-4" />
+
+                                <div className="flex-grow-1">
+                                    <p className="mb-2">
+                                        <strong className="text-primary">{total.amount} {total.currency}</strong> - TOTAL (REGULAR)
+                                    </p>
+                                </div>
+                                
                                 <div className="flex-grow-1">
                                     <p className="mb-0">
                                         <span className="text-dark">{base.amount} {base.currency}</span> - BASE
                                     </p>
                                 </div>
+                                {
+                                    service.amount > 0 ? 
+                                        <>
+                                            <div className="flex-grow-1">
+                                                <p className="mb-0">
+                                                <span className="text-dark">{service.amount} {service.currency}</span> - SERVICE
+                                                </p>
+                                            </div>
+                                        </> 
+                                    : null
+                                }
                                 {items ? items.map(item => {
                                     return(
                                         <>

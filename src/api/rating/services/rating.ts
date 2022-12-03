@@ -126,8 +126,7 @@ const quoteRate = async(credential, data): Promise<Object> => {
 }
 
 const upsQuoteRate = async (credential, data): Promise<Object> => {
-    let url = "https://wwwcie.ups.com/ship/v2205/rating/Rate";
-    // let url = "https://onlinetools.ups.com/ship/v2205/rating/Rate"
+    let url = strapi.config.get('url.ups.base', '') + "/ship/v2205/rating/Rate";
 
     // set content-type header and data as json in args parameter
     let config = {
@@ -144,44 +143,45 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
     let packageCode = SERVICE_PACKAGE.has(data.service) ? SERVICE_PACKAGE.get(data.service) : "02"; // default 02 package
 
     let reqBody = {
+        "UPSSecurity": {
+          "UsernameToken": {
+            "Username": credential.username,
+            "Password": credential.password,
+          },
+          "ServiceAccessToken": {
+            "AccessLicenseNumber": credential.access_key,
+          }
+        },
         "RateRequest": {
-            "Request": {
-                "SubVersion":"1703",
-                "TransactionReference": {
-                    "CustomerContext": ""
-                }
+          "Request": {
+            "RequestOption": "Ratetimeintransit",
+            "SubVersion": "1801"
+          },
+          "CustomerClassification": {
+            "Code": "00"
+          },
+          "Shipment": {
+            "Shipper": {
+              "ShipperNumber": credential.account_no,
+              "Address": {
+                "CountryCode": data.fromCountryCode,
+                "PostalCode": data.fromPostalCode
+              }
             },
-            "Shipment": {
-                "ShipmentRatingOptions": {
-                    "NegotiatedRatesIndicator": "TRUE",
-                },
-                "Shipper": {
-                    "Name": "Billy Blanks",
-                    "ShipperNumber": credential.account_no,
-                    "Address": {
-                        "PostalCode": data.fromPostalCode,
-                        "CountryCode": data.fromCountryCode,
-                    }
-                },
-                "ShipTo": {
-                    "Name": "Sarita Lynn",
-                    "Address": {
-                        "PostalCode": data.toPostalCode,
-                        "CountryCode": data.toCountryCode,
-                    }
-                },
-                "ShipFrom": {
-                    "Name": "Billy Blanks",
-                    "Address": {
-                        "PostalCode": data.fromPostalCode,
-                        "CountryCode": data.fromCountryCode,
-                    }
-                },
-                "NumOfPieces": `${data.pieces}`,
-                "Service": {
-                    "Code": data.service
-                },
-                "Package": {
+            "ShipFrom": {
+              "Address": {
+                "CountryCode": data.fromCountryCode,
+                "PostalCode": data.fromPostalCode
+              }
+            },
+            "ShipTo": {
+              "Address": {
+                "CountryCode": data.toCountryCode,
+                "PostalCode": data.toPostalCode,
+              }
+            },
+            "Package": [
+                    {
                     "PackagingType": {
                         "Code": `${packageCode}`
                     },
@@ -199,8 +199,32 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
                         },
                         "Weight": `${data.weight}`
                     }
+                },
+            ],
+            "PaymentDetails": {
+              "ShipmentCharge": [
+                {
+                  "Type": "01",
+                  "BillShipper": {
+                    "AccountNumber": credential.account_no
+                  }
                 }
+              ]
+            },
+            "NumOfPieces": `${data.pieces}`,
+            "Service": {
+              "Code": `${data.service}`,
+            },
+            "ShipmentRatingOptions": {
+              "NegotiatedRatesIndicator": {}
+            },
+            "ShipmentTotalWeight": {
+              "Weight": `${data.weight}`,
+              "UnitOfMeasurement": {
+                "Code": "KGS"
+              }
             }
+          }
         }
     }
 
@@ -224,9 +248,14 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
     console.log("req: ", JSON.stringify(reqBody));
 
     return axios.post(url, reqBody, config).then(resp => {   
-        let totalCharges = resp.data.RateResponse.RatedShipment.TotalCharges;
-        let baseCharges = resp.data.RateResponse.RatedShipment.BaseServiceCharge;
-        let itemizedCharges = resp.data.RateResponse.RatedShipment.ItemizedCharges;
+        let rate = resp.data.RateResponse.RatedShipment;
+
+        let totalCharges = rate.TotalCharges;
+        let baseCharges = rate.BaseServiceCharge;
+        let negotiatedCharges = rate.NegotiatedRateCharges;
+        let serviceCharges = rate.ServiceOptionsCharges;
+
+        let itemizedCharges = rate.ItemizedCharges;
         itemizedCharges = itemizedCharges ? itemizedCharges : [];
 
         let items = []
@@ -239,7 +268,7 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
             })
         })
 
-        return {
+        let result = {
             "credential": {
                 "vendor": credential.vendor,
                 "displayName": credential.display_name,
@@ -249,13 +278,30 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
                 "total": {
                     "currency": totalCharges.CurrencyCode,
                     "amount": totalCharges.MonetaryValue,
+                    "negotiated": -1,
                 },
                 "base": {
                     "currency": baseCharges.CurrencyCode,
                     "amount": baseCharges.MonetaryValue,
+                    "negotiated": -1,
                 },
-                "items": items
+                "service": {
+                    "currency": baseCharges.CurrencyCode,
+                    "amount": 0,
+                },
+                "items": items,
             }
         }
+
+        if (negotiatedCharges != null && negotiatedCharges != undefined) {
+            result.rate.total.negotiated = negotiatedCharges.TotalCharge.MonetaryValue
+            result.rate.base.negotiated = negotiatedCharges.BaseServiceCharge.MonetaryValue
+        }
+
+        if (serviceCharges != null && serviceCharges != undefined) {
+            result.rate.service.amount = serviceCharges.MonetaryValue
+        }
+
+        return result;
     })
 }

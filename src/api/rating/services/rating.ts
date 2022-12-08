@@ -179,27 +179,25 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
                 "PostalCode": data.toPostalCode,
               }
             },
-            "Package": [
-                    {
-                    "PackagingType": {
-                        "Code": `${packageCode}`
-                    },
-                    "Dimensions": {
-                        "UnitOfMeasurement": {
-                            "Code": "CM"
-                        },
-                        "Length": `${data.length}`,
-                        "Width": `${data.width}`,
-                        "Height": `${data.height}`
-                    },
-                    "PackageWeight": {
-                        "UnitOfMeasurement": {
-                            "Code": "KGS"
-                        },
-                        "Weight": `${data.weight}`
-                    }
+            "Package": [...Array(data.pieces).keys()].map(i => ({
+                "PackagingType": {
+                    "Code": `${packageCode}`
                 },
-            ],
+                "Dimensions": {
+                    "UnitOfMeasurement": {
+                        "Code": "CM"
+                    },
+                    "Length": `${data.length}`,
+                    "Width": `${data.width}`,
+                    "Height": `${data.height}`
+                },
+                "PackageWeight": {
+                    "UnitOfMeasurement": {
+                        "Code": "KGS"
+                    },
+                    "Weight": `${data.weight / data.pieces}`
+                }
+            })),
             "PaymentDetails": {
               "ShipmentCharge": [
                 {

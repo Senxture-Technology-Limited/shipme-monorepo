@@ -1,16 +1,14 @@
-import { BehaviorSubject } from 'rxjs';
 import getConfig from 'next/config';
-import Router from 'next/router';
 
 import { restClient } from '../helpers/rest-client';
 
 const { publicRuntimeConfig } = getConfig();
 const baseUrl = `${publicRuntimeConfig.apiUrl}`;
-const userSubject = new BehaviorSubject(process.browser && JSON.parse(localStorage.getItem('user')));
 
 export const credentialService = {
     list,
     create,
+    update,
     remove,
 };
 
@@ -22,6 +20,7 @@ export const credentialService = {
  *      username: string,
  *      password: string,
  *      access_key: string,
+ *      account_no: string,
  *      display_name: string,
  *      createdAt: string,
  *  }
@@ -38,6 +37,7 @@ function list() {
  *  username: string,
  *  password: string,
  *  access_key: string,
+ *  account_no: string,
  * }
  * @returns {{
  *  id: number,
@@ -46,6 +46,7 @@ function list() {
  *      username: string,
  *      password: string,
  *      access_key: string,
+ *      account_no: string,
  *      display_name: string,
  *      createdAt: string,
  *  }
@@ -53,6 +54,32 @@ function list() {
  */
 function create(req) {
     return restClient.post(`${baseUrl}/credentials`, req).then((resp) => {return resp.data});
+}
+
+/**
+ * @param {
+ *  vendor: string,
+ *  display_name: string,
+ *  username: string,
+ *  password: string,
+ *  access_key: string,
+ *  account_no: string,
+ * }
+ * @returns {{
+ *  id: number,
+ *  attributes: {
+ *      vendor: string,
+ *      username: string,
+ *      password: string,
+ *      access_key: string,
+ *      account_no: string,
+ *      display_name: string,
+ *      createdAt: string,
+ *  }
+ * }}
+ */
+function update(id, req) {
+    return restClient.put(`${baseUrl}/credentials/${id}`, req).then((resp) => {return resp.data});
 }
 
 /**
@@ -65,6 +92,7 @@ function create(req) {
  *      username: string,
  *      password: string,
  *      access_key: string,
+ *      account_no: string,
  *      display_name: string,
  *      createdAt: string,
  *  }

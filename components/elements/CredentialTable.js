@@ -1,6 +1,6 @@
 import React from 'react';
 
-const CredentialTable = ({ credentialList, onDelete }) => {
+const CredentialTable = ({ credentialList, onModify }) => {
     return (
         <>
             <div className="table-responsive">
@@ -13,20 +13,22 @@ const CredentialTable = ({ credentialList, onDelete }) => {
                             <th>Username</th>
                             <th>Password</th>
                             <th>Access Key</th>
-                            <th>Remove</th>
+                            <th>Action</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {credentialList.map(({ id, attributes }) => (
-                            <tr>
-                                <td>{attributes.vendor}</td>
-                                <td>{attributes.display_name}</td>
-                                <td>{attributes.account_no}</td>
-                                <td>{attributes.username}</td>
-                                <td>{attributes.password}</td>
-                                <td>{attributes.access_key}</td>
-                                <td><a className="btn btn-secondary" onClick={() => {onDelete(id)}}>X</a></td>
-                            </tr>
+                        {credentialList.map(({id, credential}) => (
+                            <>
+                                <tr>
+                                    <td>{credential.vendor}</td>
+                                    <td>{credential.display_name}</td>
+                                    <td>{credential.account_no}</td>
+                                    <td>{credential.username}</td>
+                                    <td>{credential.password}</td>
+                                    <td>{credential.access_key}</td>
+                                    <td><a className="btn btn-primary" onClick={() => {onModify({...credential, id: id})}}>Modify</a></td>
+                                </tr>
+                            </>
                         ))}
                     </tbody>
                 </table>

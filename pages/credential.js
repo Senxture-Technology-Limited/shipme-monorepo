@@ -44,8 +44,11 @@ function Rating() {
                 return (
                     <>
                         <CredentialCreateForm
-                            onSubmit={(fields) => {
-                                credentialService.create({data: fields}).then(() => {refresh();})
+                            onSubmit={(fields, {resetForm}) => {
+                                credentialService.create({data: fields}).then(() => {
+                                    refresh();
+                                    resetForm();
+                                })
                             }}
                         />
                     </>

@@ -10,6 +10,7 @@ const initialValues = {
 
     signatureType: "",
     declaredValue: 0,
+    dutyAndTaxPayer: "shipper",
 
     weight: 0,
     length: 0,
@@ -126,7 +127,7 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                         <hr className="dropdown-divider my-4" />
                         <h4 className="card-title mb-3">Additional Service</h4>
                         <div className="row">
-                            <div className="col-xxl-6 col-xl-6 col-lg-6 mb-6">                                
+                            <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">                                
                                 <label className="form-label">Signature</label>
                                 <Field
                                     name="signatureType"
@@ -149,7 +150,7 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                                 />
                             </div>
                             
-                            <div className="col-xxl-6 col-xl-6 col-lg-6 mb-6">                                
+                            <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">                                
                                 <label className="form-label">Declared Value (HKD)</label>
                                 <Field
                                     name="declaredValue"
@@ -163,6 +164,28 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                                 />
                                 <ErrorMessage
                                     name="declaredValue"
+                                    component="div"
+                                    className="invalid-feedback"
+                                />
+                            </div>
+                            
+                            <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">                                
+                                <label className="form-label">Duty & Tax (Pay By)</label>
+                                <Field
+                                    name="dutyAndTaxPayer"
+                                    as="select"
+                                    className={
+                                        "form-control" +
+                                        (errors.dutyAndTaxPayer && touched.dutyAndTaxPayer
+                                            ? " is-invalid"
+                                            : "")
+                                    }
+                                >
+                                    <option value="shipper">Shipper</option>
+                                    <option value="consignee">Consignee</option>
+                                </Field>
+                                <ErrorMessage
+                                    name="dutyAndTaxPayer"
                                     component="div"
                                     className="invalid-feedback"
                                 />

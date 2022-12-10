@@ -117,8 +117,8 @@ export default () => ({
 
 const quoteRate = async(credential, data): Promise<Object> => {
     switch (credential.vendor) {
-        case "ups":
-            return upsQuoteRate(credential, data);
+      case "ups":
+        return upsQuoteRate(credential, data);
     }
 
     return {}; // TODO : TBC
@@ -202,6 +202,12 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
               "ShipmentCharge": [
                 {
                   "Type": "01",
+                  "BillShipper": {
+                    "AccountNumber": credential.account_no
+                  }
+                },
+                {
+                  "Type": "02",
                   "BillShipper": {
                     "AccountNumber": credential.account_no
                   }

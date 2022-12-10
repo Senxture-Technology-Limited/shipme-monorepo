@@ -206,12 +206,6 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
                     "AccountNumber": credential.account_no
                   }
                 },
-                {
-                  "Type": "02",
-                  "BillShipper": {
-                    "AccountNumber": credential.account_no
-                  }
-                }
               ]
             },
             "NumOfPieces": `${data.pieces}`,
@@ -246,6 +240,17 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
                 "MonetaryValue": `${data.declaredValue}`,
             }
         }
+    }
+
+    if (data.dutyAndTaxPayer == "shipper") {
+      reqBody.RateRequest.Shipment.PaymentDetails.ShipmentCharge.push(
+        {
+          "Type": "02",
+          "BillShipper": {
+            "AccountNumber": credential.account_no
+          }
+        }
+      )
     }
 
     console.log("req: ", JSON.stringify(reqBody));

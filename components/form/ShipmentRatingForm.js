@@ -1,12 +1,16 @@
 import { ErrorMessage, Field, Form, Formik } from "formik";
 import Loader from "../elements/Loader";
 import * as Yup from "yup";
+import { useState } from "react";
+import { addressService } from '../../services/address.service';
 
 const initialValues = {
     fromPostalCode: "",
     fromCountryCode: "",
+    fromSpAndCity: "",
     toPostalCode: "",
     toCountryCode: "",
+    toSpAndCity: "",
 
     signatureType: "",
     declaredValue: 0,
@@ -35,38 +39,123 @@ const validationSchema = Yup.object().shape({
 });
 
 function ShipmentRatingForm({isLoading, onSubmit}) {
+    let [fromCountryCode, setFromCountryCode] = useState("");
+    let [fromPostalCode, setFromPostalCode] = useState("");
+
+    let [toCountryCode, setToCountryCode] = useState("");
+    let [toPostalCode, setToPostalCode] = useState("");
+
+    let [fromSpAndCityList, setFromSpAndCityList] = useState([]);
+    let [toSpAndCityList, setToSpAndCityList] = useState([]);
+
+
+    const validateFromAddress = async (values, shouldAlert) => {
+        if (values.fromCountryCode == "HK") {
+            setFromSpAndCityList([])
+            return true
+        }
+
+        let req = {
+            "countryCode": values.fromCountryCode,
+            "postalCode": values.fromPostalCode,
+        }
+
+        let resp = await addressService.validate(req);
+    
+        console.log(resp)
+        if (resp.error) {
+            setFromSpAndCityList([])
+            if (shouldAlert) {
+                alert("From Address: " + resp.error)
+            }
+            return false
+        }
+
+        setFromSpAndCityList([...new Set(resp.result.map(result => {
+            return {
+                "value": result.stateProvinceCode + ";" + result.city,
+                "name": result.stateProvinceCode + " | " + result.city,
+            }
+        }))])
+
+        return true
+    }
+    
+    const validateToAddress = async (values, shouldAlert) => {
+        if (values.toCountryCode == "HK") {
+            setToSpAndCityList([])
+            return true
+        }
+
+        let req = {
+            "countryCode": values.toCountryCode,
+            "postalCode": values.toPostalCode,
+        }
+
+        let resp = await addressService.validate(req)
+        if (resp.error) {
+            setToSpAndCityList([])
+            if (shouldAlert) {
+                alert("To Address: " + resp.error)
+            }
+            return false
+        }
+
+        setToSpAndCityList([...new Set(resp.result.map(result => {
+            return {
+                "value": result.stateProvinceCode + ";" + result.city,
+                "name": result.stateProvinceCode + " | " + result.city,
+            }
+        }))])
+
+        return true
+    }
+
+    const isHk = () => {
+        return fromCountryCode == "HK"
+    }
+
     return (
         <>
             <Formik
                 initialValues={initialValues}
                 validationSchema={validationSchema}
-                onSubmit={onSubmit}
+                onSubmit={(fields) => {
+                    let v = {...fields}
+
+                    if (!validateFromAddress(v, true)) {
+                        return
+                    }
+                    if (fromSpAndCityList.length > 1 && v.fromSpAndCity == "") {
+                        alert("Please select State/Province & City")
+                        return
+                    }
+
+                    if (!validateToAddress(v, true)) {
+                        return
+                    }
+                    if (fromSpAndCityList.length > 1 && v.toSpAndCity == "") {
+                        alert("Please select State/Province & City")
+                        return
+                    }
+
+                    let fromSpAndCity = (v.fromSpAndCity ? v.fromSpAndCity : "").split(";")
+                    v["fromStateProvinceCode"] = fromSpAndCity[0]
+                    v["fromCity"] = fromSpAndCity.length > 1 ? fromSpAndCity[1] : ""
+                    
+                    let toSpAndCity = (v.toSpAndCity ? v.toSpAndCity : "").split(";")
+                    v["toStateProvinceCode"] = toSpAndCity[0]
+                    v["toCity"] = toSpAndCity.length > 1 ? toSpAndCity[1] : ""
+
+                    onSubmit(v)
+                }}
             >
-                {({ errors, status, touched }) => (
+                {({ errors, status, touched, values }) => (
                     <Form>
-                        <h4 className="card-title mb-3">Address</h4>
+                        <h4 className="card-title mb-3">Address (From)</h4>
                         <div className="row">
                             <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Postal Code (From)</label>
-                                <Field
-                                    name="fromPostalCode"
-                                    type="text"
-                                    className={
-                                        "form-control" +
-                                        (errors.fromPostalCode && touched.fromPostalCode
-                                            ? " is-invalid"
-                                            : "")
-                                    }
-                                />
-                                <ErrorMessage
-                                    name="fromPostalCode"
-                                    component="div"
-                                    className="invalid-feedback"
-                                />
-                            </div>
-
-                            <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Country (From)</label>
+                                <label className="form-label">Country</label>
                                 <Field
                                     name="fromCountryCode"
                                     type="text"
@@ -77,6 +166,12 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                                             : "")
                                     }
                                     placeholder={"e.g. HK"}
+                                    onBlur={() => {
+                                        if (values.fromCountryCode != fromCountryCode) {
+                                            setFromCountryCode(values.fromCountryCode)
+                                            validateFromAddress(values, false, false)
+                                        }
+                                    }}
                                 />
                                 <ErrorMessage
                                     name="fromCountryCode"
@@ -84,27 +179,63 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                                     className="invalid-feedback"
                                 />
                             </div>
+
                             <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Postal Code (To)</label>
+                                <label className="form-label">Postal Code</label>
                                 <Field
-                                    name="toPostalCode"
+                                    name="fromPostalCode"
                                     type="text"
                                     className={
                                         "form-control" +
-                                        (errors.toPostalCode && touched.toPostalCode
+                                        (errors.fromPostalCode && touched.fromPostalCode
                                             ? " is-invalid"
                                             : "")
                                     }
+                                    onBlur={() => {
+                                        if (values.fromPostalCode != fromPostalCode) {
+                                            setFromPostalCode(values.fromPostalCode)
+                                            validateFromAddress(values, false, false)
+                                        }
+                                    }}
                                 />
                                 <ErrorMessage
-                                    name="toPostalCode"
+                                    name="fromPostalCode"
                                     component="div"
                                     className="invalid-feedback"
                                 />
                             </div>
 
+                            <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
+                                <label className="form-label">State/Province & City</label>
+                                <Field
+                                    name="fromSpAndCity"
+                                    as="select"
+                                    className={
+                                        "form-control" +
+                                        (errors.fromSpAndCity && touched.fromSpAndCity
+                                            ? " is-invalid"
+                                            : "")
+                                    }
+                                >
+                                    <option value="">-- SELECT --</option>
+                                    {
+                                        fromSpAndCityList.map(spAndCity => {
+                                            return <option value={spAndCity.value}>{spAndCity.name}</option>
+                                        })
+                                    }
+                                </Field>
+                                <ErrorMessage
+                                    name="fromSpAndCity"
+                                    component="div"
+                                    className="invalid-feedback"
+                                />
+                            </div>
+                        </div>
+
+                        <h4 className="card-title mb-3">Address (To)</h4>
+                        <div className="row">
                             <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Country (To)</label>
+                                <label className="form-label">Country</label>
                                 <Field
                                     name="toCountryCode"
                                     type="text"
@@ -115,9 +246,66 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                                             : "")
                                     }
                                     placeholder={"e.g. US"}
+                                    onBlur={() => {
+                                        if (values.toCountryCode != toCountryCode) {
+                                            setToCountryCode(values.toCountryCode)
+                                            validateToAddress(values, false, false)
+                                        }
+                                    }}
                                 />
                                 <ErrorMessage
                                     name="toCountryCode"
+                                    component="div"
+                                    className="invalid-feedback"
+                                />
+                            </div>
+
+                            <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                                <label className="form-label">Postal Code</label>
+                                <Field
+                                    name="toPostalCode"
+                                    type="text"
+                                    className={
+                                        "form-control" +
+                                        (errors.toPostalCode && touched.toPostalCode
+                                            ? " is-invalid"
+                                            : "")
+                                    }
+                                    onBlur={() => {
+                                        if (values.toPostalCode != toPostalCode) {
+                                            setToPostalCode(values.toPostalCode)
+                                            validateToAddress(values, false, false)
+                                        }
+                                    }}
+                                />
+                                <ErrorMessage
+                                    name="toPostalCode"
+                                    component="div"
+                                    className="invalid-feedback"
+                                />
+                            </div>
+                            
+                            <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
+                                <label className="form-label">State/Province & City</label>
+                                <Field
+                                    name="toSpAndCity"
+                                    as="select"
+                                    className={
+                                        "form-control" +
+                                        (errors.toSpAndCity && touched.toSpAndCity
+                                            ? " is-invalid"
+                                            : "")
+                                    }
+                                >
+                                    <option value="">-- SELECT --</option>
+                                    {
+                                        toSpAndCityList.map(spAndCity => {
+                                            return <option value={spAndCity.value}>{spAndCity.name}</option>
+                                        })
+                                    }
+                                </Field>
+                                <ErrorMessage
+                                    name="toSpAndCity"
                                     component="div"
                                     className="invalid-feedback"
                                 />
@@ -196,7 +384,7 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                         <h4 className="card-title mb-3">Details</h4>
                         <div className="row">
                             <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Weight (KG)</label>
+                                <label className="form-label">Weight ({isHk() ? "KG" : "Pounds"})</label>
                                 <Field
                                     name="weight"
                                     type="number"
@@ -215,7 +403,7 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                             </div>
 
                             <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Length (CM)</label>
+                                <label className="form-label">Length ({isHk() ? "CM" : "IN"})</label>
                                 <Field
                                     name="length"
                                     type="number"
@@ -234,7 +422,7 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                             </div>
 
                             <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Width (CM)</label>
+                                <label className="form-label">Width ({isHk() ? "CM" : "IN"})</label>
                                 <Field
                                     name="width"
                                     type="number"
@@ -253,7 +441,7 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                             </div>
 
                             <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Height (CM)</label>
+                                <label className="form-label">Height ({isHk() ? "CM" : "IN"})</label>
                                 <Field
                                     name="height"
                                     type="number"

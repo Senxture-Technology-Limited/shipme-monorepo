@@ -140,6 +140,7 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
     }
 
     let packageCode = SERVICE_PACKAGE.has(data.service) ? SERVICE_PACKAGE.get(data.service) : "02"; // default 02 package
+    let isHk = data.fromCountryCode == "HK";
 
     let reqBody = {
         "UPSSecurity": {
@@ -163,20 +164,24 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
             "Shipper": {
               "ShipperNumber": credential.account_no,
               "Address": {
-                "CountryCode": data.fromCountryCode,
-                "PostalCode": data.fromPostalCode
+                "CountryCode": "HK",
+                "PostalCode": ""
               }
             },
             "ShipFrom": {
               "Address": {
                 "CountryCode": data.fromCountryCode,
-                "PostalCode": data.fromPostalCode
+                "PostalCode": data.fromPostalCode,
+                "StateProvinceCode": data.fromStateProvinceCode,
+                "City": data.fromCity,
               }
             },
             "ShipTo": {
               "Address": {
                 "CountryCode": data.toCountryCode,
                 "PostalCode": data.toPostalCode,
+                "StateProvinceCode": data.toStateProvinceCode,
+                "City": data.toCity,
               }
             },
             "Package": [...Array(data.pieces).keys()].map(i => ({
@@ -185,7 +190,7 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
                 },
                 "Dimensions": {
                     "UnitOfMeasurement": {
-                        "Code": "CM"
+                        "Code": `${isHk ? "CM" : "IN"}`,
                     },
                     "Length": `${data.length}`,
                     "Width": `${data.width}`,
@@ -193,7 +198,7 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
                 },
                 "PackageWeight": {
                     "UnitOfMeasurement": {
-                        "Code": "KGS"
+                        "Code": `${isHk ? "KGS" : "LBS"}`,
                     },
                     "Weight": `${data.weight / data.pieces}`
                 }
@@ -218,7 +223,7 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
             "ShipmentTotalWeight": {
               "Weight": `${data.weight}`,
               "UnitOfMeasurement": {
-                "Code": "KGS"
+                "Code": `${isHk ? "KGS" : "LBS"}`,
               }
             }
           }

@@ -22,10 +22,10 @@ function CredentialRating({ vendor, username, displayName, rate }) {
                         <div className="d-flex justify-content-between mt-3 mb-3">
                             <div className="text-start">
                                 {
-                                    total.negotiated > 0 ? <>
+                                    total.negotiatedAmount > 0 ? <>
                                         <div className="flex-grow-1">
                                             <p className="mb-2">
-                                                <strong className="text-primary">{total.negotiated} {total.currency}</strong> - TOTAL (NEGOTIATED)
+                                                <strong className="text-primary">{total.negotiatedAmount} {total.negotiatedCurrency ? total.negotiatedCurrency : total.currency}</strong> - TOTAL (NEGOTIATED)
                                             </p>
                                         </div> 
                                         <hr className="dropdown-divider my-4" />

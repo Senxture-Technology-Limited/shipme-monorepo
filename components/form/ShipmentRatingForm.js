@@ -134,7 +134,7 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                     if (!validateToAddress(v, true)) {
                         return
                     }
-                    if (fromSpAndCityList.length > 1 && v.toSpAndCity == "") {
+                    if (toSpAndCityList.length > 1 && v.toSpAndCity == "") {
                         alert("Please select State/Province & City")
                         return
                     }

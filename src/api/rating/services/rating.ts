@@ -184,7 +184,7 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
                 "City": data.toCity,
               }
             },
-            "Package": [...Array(data.pieces).keys()].map(i => ({
+            "Package": data.packages.map(pkg => ({
                 "PackagingType": {
                     "Code": `${packageCode}`
                 },
@@ -192,15 +192,15 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
                     "UnitOfMeasurement": {
                         "Code": `${isHk ? "CM" : "IN"}`,
                     },
-                    "Length": `${data.length}`,
-                    "Width": `${data.width}`,
-                    "Height": `${data.height}`
+                    "Length": `${pkg.length}`,
+                    "Width": `${pkg.width}`,
+                    "Height": `${pkg.height}`
                 },
                 "PackageWeight": {
                     "UnitOfMeasurement": {
                         "Code": `${isHk ? "KGS" : "LBS"}`,
                     },
-                    "Weight": `${data.weight / data.pieces}`
+                    "Weight": `${pkg.weight}`
                 }
             })),
             "PaymentDetails": {
@@ -213,7 +213,7 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
                 },
               ]
             },
-            "NumOfPieces": `${data.pieces}`,
+            "NumOfPieces": `${data.packages.length}`,
             "Service": {
               "Code": `${data.service}`,
             },
@@ -221,7 +221,9 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
               "NegotiatedRatesIndicator": {}
             },
             "ShipmentTotalWeight": {
-              "Weight": `${data.weight}`,
+              "Weight": `${data.packages.reduce((accumulator, pkg) => {
+                return accumulator + pkg.weight;
+              }, 0)}`,
               "UnitOfMeasurement": {
                 "Code": `${isHk ? "KGS" : "LBS"}`,
               }

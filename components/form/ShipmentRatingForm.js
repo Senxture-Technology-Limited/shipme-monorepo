@@ -1,4 +1,4 @@
-import { ErrorMessage, Field, Form, Formik } from "formik";
+import { ErrorMessage, Field, FieldArray, Form, Formik } from "formik";
 import Loader from "../elements/Loader";
 import * as Yup from "yup";
 import { useState } from "react";
@@ -17,11 +17,7 @@ const initialValues = {
     declaredValue: 0,
     dutyAndTaxPayer: "shipper",
 
-    weight: 0,
-    length: 0,
-    width: 0,
-    height: 0,
-    pieces: 1,
+    packages: [],
     service: "07",
 };
 
@@ -31,11 +27,6 @@ const validationSchema = Yup.object().shape({
     toPostalCode: Yup.string().required("Postal code is required"),
     toCountryCode: Yup.string().required("Country is required"),
 
-    weight: Yup.number().required("Weight is required").positive(),
-    length: Yup.number().required("Length is required").positive(),
-    width: Yup.number().required("Width is required").positive(),
-    height: Yup.number().required("Height is required").positive(),
-    pieces: Yup.number().required("Pieces is required").positive(),
     service: Yup.string().required("Service is required"),
 });
 
@@ -49,6 +40,34 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
     let [fromSpAndCityList, setFromSpAndCityList] = useState([]);
     let [toSpAndCityList, setToSpAndCityList] = useState([]);
 
+    const validatePackages = async (values) => {
+        if (values.packages.length <= 0) {
+            alert("Minimum: 1 package")
+            return false;
+        }
+
+        for (let i = 0; i < values.packages.length; i++) {
+            let pkg = values.packages[i]
+            if (!pkg.weight || pkg.weight <= 0) {
+                alert("Weight must be positive")
+                return false;
+            }
+            if (!pkg.length || pkg.length <= 0) {
+                alert("Length must be positive")
+                return false;
+            }
+            if (!pkg.width || pkg.width <= 0) {
+                alert("Width must be positive")
+                return false;
+            }
+            if (!pkg.height || pkg.height <= 0) {
+                alert("Height must be positive")
+                return false;
+            }
+        };
+
+        return true;
+    }
 
     const validateFromAddress = async (values, shouldAlert) => {
         if (values.fromCountryCode == "HK") {
@@ -62,8 +81,6 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
         }
 
         let resp = await addressService.validate(req);
-    
-        console.log(resp)
         if (resp.error) {
             setFromSpAndCityList([])
             if (shouldAlert) {
@@ -116,17 +133,21 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
         return fromCountryCode == "HK"
     }
 
-    console.log(Object.entries(countries.countries));
-
     return (
         <>
             <Formik
                 initialValues={initialValues}
                 validationSchema={validationSchema}
-                onSubmit={(fields) => {
+                onSubmit={async (fields) => {
                     let v = {...fields}
 
-                    if (!validateFromAddress(v, true)) {
+                    let isPackageValid = await validatePackages(v)
+                    if (!isPackageValid) {
+                        return
+                    }
+
+                    let isFromAddressValid = await validateFromAddress(v, true)
+                    if (!isFromAddressValid) {
                         return
                     }
                     if (fromSpAndCityList.length > 1 && v.fromSpAndCity == "") {
@@ -134,7 +155,8 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                         return
                     }
 
-                    if (!validateToAddress(v, true)) {
+                    let isToAddressValid = await validateToAddress(v, true)
+                    if (!isToAddressValid) {
                         return
                     }
                     if (toSpAndCityList.length > 1 && v.toSpAndCity == "") {
@@ -156,7 +178,7 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                 {({ errors, status, touched, values }) => (
                     <Form>
                         <h4 className="card-title mb-3">Address (From)</h4>
-                        <div className="row">
+                        <div className="row" key="address-from">
                             <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
                                 <label className="form-label">Country</label>
                                 <Field
@@ -176,8 +198,8 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                                     }}
                                 >
                                     <option value="">-- SELECT --</option>
-                                    {Object.entries(countries.countries).map(([alpha2, country]) => {
-                                        return <option value={alpha2}>{alpha2 + " - " + country.name}</option>
+                                    {Object.entries(countries.countries).map(([alpha2, country], i) => {
+                                        return <option value={alpha2} key={`from-country-${i}`}>{alpha2 + " - " + country.name}</option>
                                     })}
                                 </Field>
                                 <ErrorMessage
@@ -226,8 +248,8 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                                 >
                                     <option value="">-- SELECT --</option>
                                     {
-                                        fromSpAndCityList.map(spAndCity => {
-                                            return <option value={spAndCity.value}>{spAndCity.name}</option>
+                                        fromSpAndCityList.map((spAndCity, i) => {
+                                            return <option value={spAndCity.value} key={`from-sp-and-city-option-${i}`}>{spAndCity.name}</option>
                                         })
                                     }
                                 </Field>
@@ -240,7 +262,7 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                         </div>
 
                         <h4 className="card-title mb-3">Address (To)</h4>
-                        <div className="row">
+                        <div className="row" key="address-to">
                             <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
                                 <label className="form-label">Country</label>
                                 <Field
@@ -260,8 +282,8 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                                     }}
                                 >
                                     <option value="">-- SELECT --</option>
-                                    {Object.entries(countries.countries).map(([alpha2, country]) => {
-                                        return <option value={alpha2}>{alpha2 + " - " + country.name}</option>
+                                    {Object.entries(countries.countries).map(([alpha2, country], i) => {
+                                        return <option value={alpha2} key={`to-country-${i}`}>{alpha2 + " - " + country.name}</option>
                                     })}
                                 </Field>
                                 <ErrorMessage
@@ -310,8 +332,8 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                                 >
                                     <option value="">-- SELECT --</option>
                                     {
-                                        toSpAndCityList.map(spAndCity => {
-                                            return <option value={spAndCity.value}>{spAndCity.name}</option>
+                                        toSpAndCityList.map((spAndCity, i) => {
+                                            return <option value={spAndCity.value} key={`to-sp-and-city-option-${i}`}>{spAndCity.name}</option>
                                         })
                                     }
                                 </Field>
@@ -322,10 +344,109 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                                 />
                             </div>
                         </div>
+                        
+                        <hr className="dropdown-divider my-4" />
+                        <h4 className="card-title mb-3">Packages ({isHk() ? "KG" : "Pounds"} / {isHk() ? "CM" : "IN"})</h4>
+                        <FieldArray
+                            name="packages"
+                            render={(arrayHelpers) => (
+                                <div>
+                                    {(
+                                        values.packages.map((p, index) => (
+                                            <>
+                                                <div className="row" key={`package-${index}`}>
+                                                    <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                                                        <a
+                                                            className="c-pointer"
+                                                            onClick={() => arrayHelpers.remove(index)} // remove a friend from the list
+                                                        >
+                                                            X
+                                                        </a>
+                                                        <strong> Package {index + 1} </strong>
+                                                    </div>
+
+                                                    <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                                                        <label className="form-label">Weight</label>
+                                                        <Field
+                                                            name={`packages[${index}].weight`}
+                                                            type="number"
+                                                            className={"form-control"}
+                                                            value={p.weight}
+                                                        />
+                                                    </div>
+
+                                                    <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                                                        <label className="form-label">Length</label>
+                                                        <Field
+                                                            name={`packages[${index}].length`}
+                                                            type="number"
+                                                            className={"form-control"}
+                                                            value={p.length}
+                                                        />
+                                                    </div>
+
+                                                    <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                                                        <label className="form-label">Width</label>
+                                                        <Field
+                                                            name={`packages[${index}].width`}
+                                                            type="number"
+                                                            className={"form-control"}
+                                                            value={p.width}
+                                                        />
+                                                    </div>
+
+                                                    <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                                                        <label className="form-label">Height</label>
+                                                        <Field
+                                                            name={`packages[${index}].height`}
+                                                            type="number"
+                                                            className={"form-control"}
+                                                            value={p.height}
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </>
+                                        ))
+                                    )}
+                                    <span>
+                                        <a
+                                            className="btn btn-primary mr-2"
+                                            onClick={() => arrayHelpers.insert(values.packages.length, {})} // insert an empty string at a position
+                                        >
+                                            ADD
+                                        </a>
+                                    </span>
+                                </div> 
+                            )}
+                        />
 
                         <hr className="dropdown-divider my-4" />
-                        <h4 className="card-title mb-3">Additional Service</h4>
-                        <div className="row">
+                        <h4 className="card-title mb-3">Services</h4>
+                        <div className="row" key="services">
+                            <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
+                                <label className="form-label">Service</label>
+                                <Field
+                                    name="service"
+                                    as="select"
+                                    className={
+                                        "form-control" +
+                                        (errors.service && touched.service
+                                            ? " is-invalid"
+                                            : "")
+                                    }
+                                >
+                                    <option value="65">UPS Saver</option>
+                                    <option value="08">UPS Expedited</option>
+                                    <option value="07">UPS Express</option>
+                                    <option value="96">UPS Worldwide Express Freight</option>
+                                </Field>
+                                <ErrorMessage
+                                    name="service"
+                                    component="div"
+                                    className="invalid-feedback"
+                                />
+                            </div>
+
                             <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">                                
                                 <label className="form-label">Signature</label>
                                 <Field
@@ -385,129 +506,6 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                                 </Field>
                                 <ErrorMessage
                                     name="dutyAndTaxPayer"
-                                    component="div"
-                                    className="invalid-feedback"
-                                />
-                            </div>
-                        </div>
-
-                        <hr className="dropdown-divider my-4" />
-                        <h4 className="card-title mb-3">Details</h4>
-                        <div className="row">
-                            <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Weight ({isHk() ? "KG" : "Pounds"})</label>
-                                <Field
-                                    name="weight"
-                                    type="number"
-                                    className={
-                                        "form-control" +
-                                        (errors.weight && touched.weight
-                                            ? " is-invalid"
-                                            : "")
-                                    }
-                                />
-                                <ErrorMessage
-                                    name="weight"
-                                    component="div"
-                                    className="invalid-feedback"
-                                />
-                            </div>
-
-                            <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Length ({isHk() ? "CM" : "IN"})</label>
-                                <Field
-                                    name="length"
-                                    type="number"
-                                    className={
-                                        "form-control" +
-                                        (errors.length && touched.length
-                                            ? " is-invalid"
-                                            : "")
-                                    }
-                                />
-                                <ErrorMessage
-                                    name="length"
-                                    component="div"
-                                    className="invalid-feedback"
-                                />
-                            </div>
-
-                            <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Width ({isHk() ? "CM" : "IN"})</label>
-                                <Field
-                                    name="width"
-                                    type="number"
-                                    className={
-                                        "form-control" +
-                                        (errors.width && touched.width
-                                            ? " is-invalid"
-                                            : "")
-                                    }
-                                />
-                                <ErrorMessage
-                                    name="width"
-                                    component="div"
-                                    className="invalid-feedback"
-                                />
-                            </div>
-
-                            <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Height ({isHk() ? "CM" : "IN"})</label>
-                                <Field
-                                    name="height"
-                                    type="number"
-                                    className={
-                                        "form-control" +
-                                        (errors.height && touched.height
-                                            ? " is-invalid"
-                                            : "")
-                                    }
-                                />
-                                <ErrorMessage
-                                    name="height"
-                                    component="div"
-                                    className="invalid-feedback"
-                                />
-                            </div>
-
-                            <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
-                                <label className="form-label">Service</label>
-                                <Field
-                                    name="service"
-                                    as="select"
-                                    className={
-                                        "form-control" +
-                                        (errors.service && touched.service
-                                            ? " is-invalid"
-                                            : "")
-                                    }
-                                >
-                                    <option value="65">UPS Saver</option>
-                                    <option value="08">UPS Expedited</option>
-                                    <option value="07">UPS Express</option>
-                                    <option value="96">UPS Worldwide Express Freight</option>
-                                </Field>
-                                <ErrorMessage
-                                    name="service"
-                                    component="div"
-                                    className="invalid-feedback"
-                                />
-                            </div>
-
-                            <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Pieces</label>
-                                <Field
-                                    name="pieces"
-                                    type="number"
-                                    className={
-                                        "form-control" +
-                                        (errors.pieces && touched.pieces
-                                            ? " is-invalid"
-                                            : "")
-                                    }
-                                />
-                                <ErrorMessage
-                                    name="pieces"
                                     component="div"
                                     className="invalid-feedback"
                                 />

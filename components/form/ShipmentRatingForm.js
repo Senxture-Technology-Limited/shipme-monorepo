@@ -3,6 +3,7 @@ import Loader from "../elements/Loader";
 import * as Yup from "yup";
 import { useState } from "react";
 import { addressService } from '../../services/address.service';
+import countries from "countries-list";
 
 const initialValues = {
     fromPostalCode: "",
@@ -115,6 +116,8 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
         return fromCountryCode == "HK"
     }
 
+    console.log(Object.entries(countries.countries));
+
     return (
         <>
             <Formik
@@ -127,7 +130,7 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                         return
                     }
                     if (fromSpAndCityList.length > 1 && v.fromSpAndCity == "") {
-                        alert("Please select State/Province & City")
+                        alert("Please select State/Province & City (From)")
                         return
                     }
 
@@ -135,7 +138,7 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                         return
                     }
                     if (toSpAndCityList.length > 1 && v.toSpAndCity == "") {
-                        alert("Please select State/Province & City")
+                        alert("Please select State/Province & City (To)")
                         return
                     }
 
@@ -158,21 +161,25 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                                 <label className="form-label">Country</label>
                                 <Field
                                     name="fromCountryCode"
-                                    type="text"
+                                    as="select"
                                     className={
                                         "form-control" +
                                         (errors.fromCountryCode && touched.fromCountryCode
                                             ? " is-invalid"
                                             : "")
                                     }
-                                    placeholder={"e.g. HK"}
                                     onBlur={() => {
                                         if (values.fromCountryCode != fromCountryCode) {
                                             setFromCountryCode(values.fromCountryCode)
                                             validateFromAddress(values, false, false)
                                         }
                                     }}
-                                />
+                                >
+                                    <option value="">-- SELECT --</option>
+                                    {Object.entries(countries.countries).map(([alpha2, country]) => {
+                                        return <option value={alpha2}>{alpha2 + " - " + country.name}</option>
+                                    })}
+                                </Field>
                                 <ErrorMessage
                                     name="fromCountryCode"
                                     component="div"
@@ -238,21 +245,25 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                                 <label className="form-label">Country</label>
                                 <Field
                                     name="toCountryCode"
-                                    type="text"
+                                    as="select"
                                     className={
                                         "form-control" +
                                         (errors.toCountryCode && touched.toCountryCode
                                             ? " is-invalid"
                                             : "")
                                     }
-                                    placeholder={"e.g. US"}
                                     onBlur={() => {
                                         if (values.toCountryCode != toCountryCode) {
                                             setToCountryCode(values.toCountryCode)
                                             validateToAddress(values, false, false)
                                         }
                                     }}
-                                />
+                                >
+                                    <option value="">-- SELECT --</option>
+                                    {Object.entries(countries.countries).map(([alpha2, country]) => {
+                                        return <option value={alpha2}>{alpha2 + " - " + country.name}</option>
+                                    })}
+                                </Field>
                                 <ErrorMessage
                                     name="toCountryCode"
                                     component="div"

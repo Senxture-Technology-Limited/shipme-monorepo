@@ -291,12 +291,14 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
                 "total": {
                     "currency": totalCharges.CurrencyCode,
                     "amount": totalCharges.MonetaryValue,
-                    "negotiated": -1,
+                    "negotiatedAmount": -1,
+                    "negotiatedCurrency": "",
                 },
                 "base": {
                     "currency": baseCharges.CurrencyCode,
                     "amount": baseCharges.MonetaryValue,
-                    "negotiated": -1,
+                    "negotiatedAmount": -1,
+                    "negotiatedCurrency": "",
                 },
                 "transportation": {
                     "currency": transportation.CurrencyCode,
@@ -307,8 +309,10 @@ const upsQuoteRate = async (credential, data): Promise<Object> => {
         }
 
         if (negotiatedCharges != null && negotiatedCharges != undefined) {
-            result.rate.total.negotiated = negotiatedCharges.TotalCharge.MonetaryValue
-            result.rate.base.negotiated = negotiatedCharges.BaseServiceCharge.MonetaryValue
+            result.rate.total.negotiatedAmount = negotiatedCharges.TotalCharge.MonetaryValue
+            result.rate.total.negotiatedCurrency = negotiatedCharges.TotalCharge.CurrencyCode
+            result.rate.base.negotiatedAmount = negotiatedCharges.BaseServiceCharge.MonetaryValue
+            result.rate.base.negotiatedCurrency = negotiatedCharges.BaseServiceCharge.CurrencyCode
         }
 
         return result;

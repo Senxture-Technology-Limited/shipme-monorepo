@@ -146,19 +146,21 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                         return
                     }
 
-                    let isFromAddressValid = await validateFromAddress(v, true)
-                    if (!isFromAddressValid) {
-                        return
-                    }
+                    // TODO (TBC)
+                    // let isFromAddressValid = await validateFromAddress(v, true)
+                    // if (!isFromAddressValid) {
+                    //     return
+                    // }
                     if (fromSpAndCityList.length > 1 && v.fromSpAndCity == "") {
                         alert("Please select State/Province & City (From)")
                         return
                     }
 
-                    let isToAddressValid = await validateToAddress(v, true)
-                    if (!isToAddressValid) {
-                        return
-                    }
+                    // TODO (TBC)
+                    // let isToAddressValid = await validateToAddress(v, true)
+                    // if (!isToAddressValid) {
+                    //     return
+                    // }
                     if (toSpAndCityList.length > 1 && v.toSpAndCity == "") {
                         alert("Please select State/Province & City (To)")
                         return

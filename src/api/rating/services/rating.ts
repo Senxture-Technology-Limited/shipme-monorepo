@@ -10,7 +10,7 @@ const SERVICE_PACKAGE = new Map<string, string>([
     ["07", "02"], // 07 UPS Express, 02 Package
     ["96", "30"], // 96 UPS Worldwide Express Freight, 30 Pallet
 ]); 
-
+ 
 const SURCHARGE_CODE = new Map<string, string>([
     ["100", "ADDITIONAL HANDLING"],
     ["110", "COD"],

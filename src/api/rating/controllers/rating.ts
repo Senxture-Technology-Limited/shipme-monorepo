@@ -8,7 +8,6 @@ export default {
       const data = await strapi
         .service("api::rating.rating")
         .quote(ctx);
-      console.log(data, "data");
 
       ctx.body = data;
     } catch (err) {

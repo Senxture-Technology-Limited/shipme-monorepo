@@ -1,0 +1,148 @@
+import axios from 'axios';
+
+const SERVICE_CODE = new Map<string, string>([
+  ["65", "02"], // 65 UPS Saver, 02 Package
+  ["08", "02"], // 08 UPS Expedited, 02 Package
+  ["07", "02"], // 07 UPS Express, 02 Package
+  ["96", "30"], // 96 UPS Worldwide Express Freight, 30 Pallet
+]); 
+
+export default () => ({
+  quote: quote
+});
+
+/**
+ * rating service
+ */
+
+const quote = async (credential, data): Promise<Object> => {
+    let url = strapi.config.get('url.dhl.base', '') + "/rates?strictValidation=false";
+  
+    // set content-type header and data as json in args parameter
+    let bearerToken = Buffer.from(credential.username + ":" + credential.password).toString("base64");
+    let config = {
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Basic " + bearerToken,
+        }
+    }
+  
+    let isHk = data.fromCountryCode == "HK";
+  
+    let reqBody = {
+      "customerDetails": {
+        "shipperDetails": {
+          "postalCode": data.fromPostalCode,
+          "cityName": data.fromCity ? data.fromCity : data.fromCountryCode,
+          "countryCode": data.fromCountryCode,
+        },
+        "receiverDetails": {
+          "postalCode": data.toPostalCode,
+          "cityName": data.toCity ? data.toCity : data.toCountryCode,
+          "countryCode": data.toCountryCode,
+        }
+      },
+      "accounts": [
+        {
+          "typeCode": "shipper",
+          "number": credential.account_no,
+        }
+      ],
+      "productsAndServices": [ // TODO (dhl)
+        {
+          "productCode": "D",
+          "localProductCode": "D",
+          "valueAddedServices": [ // TODO (dhl) shipper duty tax, signature
+            {
+              "serviceCode": "II",
+              "localServiceCode": "II",
+              "value": 100,
+              "currency": "HKD",
+              "method": "cash"
+            }
+          ]
+        }
+      ],
+      "payerCountryCode": "HK",
+      "plannedShippingDateAndTime": "2022-12-20T13:00:00GMT+00:00", // TODO (dhl)
+      "unitOfMeasurement": isHk ? "metric" : "imperial",
+      "isCustomsDeclarable": false, // TODO (dhl)
+      "getAdditionalInformation": [
+        {
+          "typeCode": "allValueAddedServices",
+          "isRequested": true
+        }
+      ],
+      "productTypeCode": "all", // TODO (dhl)
+      "packages": data.packages.map(pkg => (
+        {
+          "typeCode": "3BX", // TODO (package type)
+          "weight": pkg.weight,
+          "dimensions": {
+            "length": pkg.length,
+            "width": pkg.width,
+            "height": pkg.height
+          }
+        }
+      )),
+    }
+  
+    let monetaryAmount = [];
+    if (data.declaredValue > 0) {
+      monetaryAmount.push(
+        {
+          "typeCode": "declaredValue",
+          "value": `${data.declaredValue}`,
+          "currency": "HKD"
+        }
+      )
+    }
+    reqBody["monetaryAmount"] = monetaryAmount
+  
+    console.log("dhl req: ", JSON.stringify(reqBody));
+  
+    return axios.post(url, reqBody, config).then(resp => {   
+        let products = resp.data.products;
+        if (!products) {
+          return {}
+        }
+  
+        let rate = products[0];
+        let totalCharges = rate.totalPrice.find(price => price.currencyType == "BILLC");
+        let breakdown = rate.detailedPriceBreakdown.find(breakdown => breakdown.currencyType == "BILLC").breakdown;
+  
+        let itemizedCharges = rate.ItemizedCharges;
+        itemizedCharges = itemizedCharges ? itemizedCharges : [];
+  
+        let items = []
+        breakdown.forEach((charge)=> {
+          if (charge.price) {
+            items.push({
+              "code": charge.serviceCode,
+              "item": charge.name,
+              "currency": totalCharges.priceCurrency,
+              "amount": charge.price,
+            })
+          }
+        })
+  
+        let result = {
+            "credential": {
+                "vendor": credential.vendor,
+                "displayName": credential.display_name,
+                "username": credential.username,
+            },
+            "rate": {
+                "total": {
+                    "currency": "",
+                    "amount": -1,
+                    "negotiatedAmount": totalCharges.price,
+                    "negotiatedCurrency": totalCharges.priceCurrency,
+                },
+                "items": items,
+            }
+        }
+  
+        return result;
+    })
+  }

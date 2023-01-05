@@ -28,6 +28,28 @@ const quote = async (credential, data): Promise<Object> => {
     }
   
     let isHk = data.fromCountryCode == "HK";
+
+    let valueAddedServices = []
+    switch (data.signatureType) {
+      case "1":
+        valueAddedServices.push(
+          {
+            "serviceCode": "SA",
+            "localServiceCode": "SA",
+          }
+        )
+        break;
+      case "2":
+        valueAddedServices.push(
+          {
+            "serviceCode": "SD",
+            "localServiceCode": "SD",
+          }
+        )
+        break;
+    }
+
+    // TODO (dhl) shipper duty tax
   
     let reqBody = {
       "customerDetails": {
@@ -50,23 +72,17 @@ const quote = async (credential, data): Promise<Object> => {
       ],
       "productsAndServices": [ // TODO (dhl)
         {
-          "productCode": "D",
-          "localProductCode": "D",
-          "valueAddedServices": [ // TODO (dhl) shipper duty tax, signature
-            {
-              "serviceCode": "II",
-              "localServiceCode": "II",
-              "value": 100,
-              "currency": "HKD",
-              "method": "cash"
-            }
+          "productCode": "P",
+          "localProductCode": "P",
+          "valueAddedServices": [
+            ...valueAddedServices
           ]
         }
       ],
       "payerCountryCode": "HK",
       "plannedShippingDateAndTime": "2022-12-20T13:00:00GMT+00:00", // TODO (dhl)
       "unitOfMeasurement": isHk ? "metric" : "imperial",
-      "isCustomsDeclarable": false, // TODO (dhl)
+      "isCustomsDeclarable": true,
       "getAdditionalInformation": [
         {
           "typeCode": "allValueAddedServices",

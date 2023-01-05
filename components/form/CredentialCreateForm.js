@@ -15,7 +15,7 @@ const validationSchema = Yup.object().shape({
     account_no: Yup.string().required("Account Number is required"),
     username: Yup.string().required("Username is required"),
     password: Yup.string().required("Password is required"),
-    access_key: Yup.string(),
+    access_key: Yup.string().nullable(),
     display_name: Yup.string().required("Display name is required"),
 });
 

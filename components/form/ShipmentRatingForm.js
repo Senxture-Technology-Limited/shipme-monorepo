@@ -18,7 +18,7 @@ const initialValues = {
     dutyAndTaxPayer: "shipper",
 
     packages: [],
-    service: "07",
+    service: "ups;07",
 };
 
 const validationSchema = Yup.object().shape({
@@ -437,10 +437,11 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                                             : "")
                                     }
                                 >
-                                    <option value="65">UPS Saver</option>
-                                    <option value="08">UPS Expedited</option>
-                                    <option value="07">UPS Express</option>
-                                    <option value="96">UPS Worldwide Express Freight</option>
+                                    <option value="ups;65">UPS - Saver</option>
+                                    <option value="ups;08">UPS - Expedited</option>
+                                    <option value="ups;07">UPS - Express</option>
+                                    <option value="ups;96">UPS - Worldwide Express Freight</option>
+                                    <option value="dhl;P">DHL - Express Worldwide nondoc</option>
                                 </Field>
                                 <ErrorMessage
                                     name="service"

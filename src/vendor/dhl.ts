@@ -49,8 +49,33 @@ const quote = async (credential, data): Promise<Object> => {
         break;
     }
 
-    // TODO (dhl) shipper duty tax
-  
+    if (data.dutyAndTaxPayer == "shipper") {
+      valueAddedServices.push(
+        {
+          "serviceCode": "DD",
+          "localServiceCode": "DD",
+        }
+      )
+    }
+
+    let monetaryAmount = [];
+    if (data.declaredValue > 0) {
+      monetaryAmount.push(
+        {
+          "typeCode": "declaredValue",
+          "value": data.declaredValue,
+          "currency": "HKD"
+        }
+      )
+
+      valueAddedServices.push(
+        {
+          "serviceCode": "WO",
+          "localServiceCode": "WO",
+        }
+      )
+    }
+        
     let reqBody = {
       "customerDetails": {
         "shipperDetails": {
@@ -68,9 +93,9 @@ const quote = async (credential, data): Promise<Object> => {
         {
           "typeCode": "shipper",
           "number": credential.account_no,
-        }
+        },
       ],
-      "productsAndServices": [ // TODO (dhl)
+      "productsAndServices": [
         {
           "productCode": "P",
           "localProductCode": "P",
@@ -101,19 +126,8 @@ const quote = async (credential, data): Promise<Object> => {
           }
         }
       )),
+      "monetaryAmount": monetaryAmount,
     }
-  
-    let monetaryAmount = [];
-    if (data.declaredValue > 0) {
-      monetaryAmount.push(
-        {
-          "typeCode": "declaredValue",
-          "value": `${data.declaredValue}`,
-          "currency": "HKD"
-        }
-      )
-    }
-    reqBody["monetaryAmount"] = monetaryAmount
   
     console.log("dhl req: ", JSON.stringify(reqBody));
   

@@ -4,7 +4,7 @@ const Bottom = () => {
     return (
         <>
             <div className="bottom section-padding triangle-top-dark triangle-bottom-dark">
-                <div className="container">
+                {/* <div className="container">
                     <div className="row">
                         <div className="col-xl-4 col-lg-4 col-md-7 col-sm-8">
                             <div className="bottom-logo">
@@ -102,7 +102,7 @@ const Bottom = () => {
                             </div>
                         </div>
                     </div>
-                </div>
+                </div> */}
             </div>
         </>
     );

@@ -1,10 +1,10 @@
-import CredentialTable from "../components/elements/CredentialTable";
-import LayoutAdmin from "../components/layout/LayoutAdmin";
-import CredentialCreateForm from "../components/form/CredentialCreateForm";
-import CredentialUpdateForm from "../components/form/CredentialUpdateForm";
+import CredentialTable from "../../components/elements/CredentialTable";
+import LayoutAdmin from "../../components/layout/LayoutAdmin";
+import CredentialCreateForm from "../../components/form/CredentialCreateForm";
+import CredentialUpdateForm from "../../components/form/CredentialUpdateForm";
 
 import { useEffect, useState } from "react";
-import { credentialService } from "../services/credential.service";
+import { credentialService } from "../../services/credential.service";
 
 function Rating() {
     const [credentialList, setCredentialList] = useState([])
@@ -59,7 +59,6 @@ function Rating() {
     return (
         <>
             <LayoutAdmin
-                headTitle="Shipme HK"
                 // pageTitle="Dashboard"
                 pageTitleSub={"Admin Panel"}
                 pageClass={"admin"}

@@ -1,19 +1,19 @@
 import { useRouter } from "next/router";
 
-function Sidebar() {
+function AdminSidebar({urlPrefix}) {
     const router = useRouter();
     return (
         <>
             <div className="sidebar">
                 <div className="brand-logo">
-                    <a href="/dashboard" className="full-logo">
-                        <img src="./images/logo.png" alt=""/>
+                    <a href={urlPrefix} className="full-logo">
+                        <img src="/images/logo.png" alt=""/>
                     </a>
                 </div>
                 <div className="menu">
                     <ul>
                         <li className={router.pathname == "/account" ? "active" : ""}>
-                            <a href="/account">
+                            <a href={`${urlPrefix}/account`}>
                                 <span>
                                     <i className="ri-account-circle-line"></i>
                                 </span>
@@ -21,7 +21,7 @@ function Sidebar() {
                             </a>
                         </li>
                         <li className={router.pathname == "/credential" ? "active" : ""}>
-                            <a href="/credential">
+                            <a href={`${urlPrefix}/credential`}>
                                 <span>
                                     <i className="ri-links-line"></i>
                                 </span>
@@ -29,7 +29,7 @@ function Sidebar() {
                             </a>
                         </li>
                         <li className={router.pathname == "/rate-card" ? "active" : ""}>
-                            <a href="/rate-card">
+                            <a href={`${urlPrefix}/rate-card`}>
                                 <span>
                                     <i className="ri-slideshow-line"></i>
                                 </span>
@@ -37,7 +37,7 @@ function Sidebar() {
                             </a>
                         </li>
                         <li className={router.pathname == "/rating" ? "active" : ""}>
-                            <a href="/rating">
+                            <a href={`${urlPrefix}/rating`}>
                                 <span>
                                     <i className="ri-flag-fill"></i>
                                 </span>
@@ -45,7 +45,7 @@ function Sidebar() {
                             </a>
                         </li>
                         <li className={router.pathname == "/settings" ? "active" : ""}>
-                            <a href="/settings">
+                            <a href={`${urlPrefix}/settings`}>
                                 <span>
                                     <i className="ri-settings-3-line"></i>
                                 </span>
@@ -53,7 +53,7 @@ function Sidebar() {
                             </a>
                         </li>
                         <li className={router.pathname == "/shipment-order" ? "active" : ""}>
-                            <a href="/shipment-order">
+                            <a href={`${urlPrefix}/shipment-order`}>
                                 <span>
                                     <i className="ri-briefcase-line"></i>
                                 </span>
@@ -61,7 +61,7 @@ function Sidebar() {
                             </a>
                         </li>
                         <li className={router.pathname == "/login" ? "active" : "logout"}>
-                            <a href="/login">
+                            <a href={`${urlPrefix}/login`}>
                                 <span>
                                     <i className="ri-logout-circle-line"></i>
                                 </span>
@@ -155,4 +155,4 @@ function Sidebar() {
         </>
     );
 }
-export default Sidebar;
+export default AdminSidebar;

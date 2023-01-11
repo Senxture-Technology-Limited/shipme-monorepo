@@ -1,22 +1,10 @@
 import { connect } from "react-redux";
-import LayoutAdmin from "../components/layout/LayoutAdmin";
+import React from "react";
+import "react-modal-video/css/modal-video.css";
+
 
 function Home({ lineData, doughnutData }) {
-    return (
-        <>
-            <LayoutAdmin
-                headTitle="Shipme HK"
-                // pageTitle="Dashboard"
-                pageTitleSub={"Admin Panel"}
-                pageClass={"admin"}
-                parent={"Home"}
-                child={"Dashboard"}
-            >
-                <div className="row">
-                </div>
-            </LayoutAdmin>
-        </>
-    );
+  return (<></>);
 }
 
 const mapStateToProps = (state) => ({

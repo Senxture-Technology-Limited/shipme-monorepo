@@ -4,7 +4,7 @@ function PageHead({ headTitle }) {
         <>
             <Head>
                 <title>
-                    {headTitle ? headTitle : "Shipme HK - Admin Panel"}
+                    {headTitle ? headTitle : "Shipme HK"}
                 </title>
                 <link rel="icon" href="/favicon.png" />
             </Head>

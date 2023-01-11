@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
 import Bottom from "./Bottom";
 import Footer from "./Footer";
-import Header from "./Header";
-import HeaderLanding from "./HeaderLanding";
+import MainHeader from "./MainHeader";
 import PageHead from "./PageHead";
 import PageTitleLanding from "./PageTitleLanding";
-import Sidebar from "./sidebar";
 
 const LayoutFront = ({
     headTitle,
@@ -24,8 +22,7 @@ const LayoutFront = ({
         <>
             <PageHead headTitle={headTitle} />
             <div id="main-wrapper" className={pageClass}>
-                <HeaderLanding />
-
+                <MainHeader />
                     {pageTitle && (
                         <PageTitleLanding
                             pageTitle={pageTitle}
@@ -35,10 +32,7 @@ const LayoutFront = ({
                         />
                     )}
 
-               
                     {children}
-              
-
                 <Bottom />
                 <Footer />
             </div>

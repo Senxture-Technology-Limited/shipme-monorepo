@@ -1,11 +1,9 @@
 import axios from 'axios';
 
-const SERVICE_CODE = new Map<string, string>([
-  ["65", "02"], // 65 UPS Saver, 02 Package
-  ["08", "02"], // 08 UPS Expedited, 02 Package
-  ["07", "02"], // 07 UPS Express, 02 Package
-  ["96", "30"], // 96 UPS Worldwide Express Freight, 30 Pallet
-]); 
+const WEIGHT_UNITS = new Map<string, string>([
+  ["metric", "KG"],
+  ["imperial", "LBS"],
+])
 
 export default () => ({
   quote: quote
@@ -140,6 +138,8 @@ const quote = async (credential, data): Promise<Object> => {
         let rate = products[0];
         let totalCharges = rate.totalPrice.find(price => price.currencyType == "BILLC");
         let breakdown = rate.detailedPriceBreakdown.find(breakdown => breakdown.currencyType == "BILLC").breakdown;
+        let billingWeight = Math.max(rate.weight.provided, rate.weight.volumetric)
+        let billingWeightUnit = rate.weight.unitOfMeasurement
   
         let itemizedCharges = rate.ItemizedCharges;
         itemizedCharges = itemizedCharges ? itemizedCharges : [];
@@ -170,6 +170,10 @@ const quote = async (credential, data): Promise<Object> => {
                     "negotiatedCurrency": totalCharges.priceCurrency,
                 },
                 "items": items,
+            },
+            "billing": {
+              "weight": billingWeight,
+              "weightUnit": WEIGHT_UNITS.has(billingWeightUnit) ? WEIGHT_UNITS.get(billingWeightUnit) : billingWeightUnit,
             }
         }
   

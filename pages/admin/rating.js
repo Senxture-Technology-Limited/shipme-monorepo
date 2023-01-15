@@ -47,6 +47,7 @@ function Rating() {
                                 username={credential.username}
                                 displayName={credential.displayName}
                                 rate={credentialRating.rate}
+                                billing={credentialRating.billing}
                             />)
                         }): null}
                     </div>

@@ -1,5 +1,5 @@
 
-function CredentialRating({ vendor, username, displayName, rate }) {
+function CredentialRating({ vendor, username, displayName, rate, billing }) {
     let now = new Date();
 
     let nowHours = ("0" + now.getHours()).slice(-2);
@@ -10,6 +10,8 @@ function CredentialRating({ vendor, username, displayName, rate }) {
     let base = rate.base;
     let transportation = rate.transportation;
     let items = rate.items;
+
+    let billingWeight = billing.weight + ' ' + billing.unit
 
     return (
         <>
@@ -85,6 +87,11 @@ function CredentialRating({ vendor, username, displayName, rate }) {
                                 <div className="flex-grow-1">
                                     <h6 className="mb-0">
                                         <span className="circle bg-success"></span> {`${nowHours}:${nowMinutes}:${nowSeconds}`}
+                                    </h6>
+                                </div>
+                                <div className="flex-grow-1">
+                                    <h6 className="mb-0">
+                                        <span className="circle bg-success"></span> {`Weight: ${billingWeight}`}
                                     </h6>
                                 </div>
                             </div>

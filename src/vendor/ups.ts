@@ -87,6 +87,12 @@ const SURCHARGE_CODE = new Map<string, string>([
   ["558", "DDU OVERSIZE"],
 ])
 
+const WEIGHT_UNITS = new Map<string, string>([
+  ["KGS", "KG"],
+  ["LBS", "LBS"],
+])
+
+
 export default () => ({
   quote: quoteUps
 });
@@ -240,6 +246,8 @@ const quoteUps = async (credential, data): Promise<Object> => {
       let baseCharges = rate.BaseServiceCharge;
       let negotiatedCharges = rate.NegotiatedRateCharges;
       let transportation = rate.TransportationCharges;
+      let billingWeight = rate.BillingWeight.Weight;
+      let billingWeightUnit = billingWeight.UnitOfMeasurement.Code
 
       let itemizedCharges = rate.ItemizedCharges;
       itemizedCharges = itemizedCharges ? itemizedCharges : [];
@@ -278,6 +286,10 @@ const quoteUps = async (credential, data): Promise<Object> => {
                   "amount": transportation.MonetaryValue,
               },
               "items": items,
+          },
+          "billing": {
+            "weight": billingWeight,
+            "weightUnit": WEIGHT_UNITS.has(billingWeightUnit) ? WEIGHT_UNITS.get(billingWeightUnit) : billingWeightUnit,
           }
       }
 

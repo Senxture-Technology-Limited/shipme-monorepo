@@ -11,7 +11,7 @@ function CredentialRating({ vendor, username, displayName, rate, billing }) {
     let transportation = rate.transportation;
     let items = rate.items;
 
-    let billingWeight = billing.weight + ' ' + billing.unit
+    let billingWeight = billing ? billing.weight + ' ' + billing.weightUnit : null;
 
     return (
         <>
@@ -89,11 +89,14 @@ function CredentialRating({ vendor, username, displayName, rate, billing }) {
                                         <span className="circle bg-success"></span> {`${nowHours}:${nowMinutes}:${nowSeconds}`}
                                     </h6>
                                 </div>
-                                <div className="flex-grow-1">
-                                    <h6 className="mb-0">
-                                        <span className="circle bg-success"></span> {`Weight: ${billingWeight}`}
-                                    </h6>
-                                </div>
+                                {
+                                  billingWeight ? 
+                                  <div className="flex-grow-1">
+                                      <h6 className="mb-0">
+                                          <span className="circle bg-success"></span> {`Weight: ${billingWeight}`}
+                                      </h6>
+                                  </div> : null
+                                }
                             </div>
                         </div>
                     </div>

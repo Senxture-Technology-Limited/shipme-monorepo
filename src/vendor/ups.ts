@@ -247,7 +247,7 @@ const quoteUps = async (credential, data): Promise<Object> => {
       let negotiatedCharges = rate.NegotiatedRateCharges;
       let transportation = rate.TransportationCharges;
       let billingWeight = rate.BillingWeight.Weight;
-      let billingWeightUnit = billingWeight.UnitOfMeasurement.Code
+      let billingWeightUnit = rate.BillingWeight.UnitOfMeasurement.Code
 
       let itemizedCharges = rate.ItemizedCharges;
       itemizedCharges = itemizedCharges ? itemizedCharges : [];

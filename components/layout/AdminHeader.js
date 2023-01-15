@@ -1,9 +1,9 @@
 import { DropdownMenu, DropdownToggle, UncontrolledDropdown } from "reactstrap";
 import dynamic from 'next/dynamic'
-const ThemeSwitch = dynamic(() => import('../../components/elements/ThemeSwitch'), {
+const ThemeSwitch = dynamic(() => import('../elements/ThemeSwitch'), {
     ssr: false
 })
-function Header() {
+function AdminHeader({urlPrefix}) {
     return (
         <>
             <div className="header">
@@ -15,7 +15,7 @@ function Header() {
                                     <div className="brand-logo">
                                         <a href="/" className="mini-logo">
                                             <img
-                                                src="./images/logoi.png"
+                                                src="/images/logoi.png"
                                                 alt=""
                                                 width="40"
                                             />
@@ -59,7 +59,7 @@ function Header() {
                                                 <div className="user">
                                                     <span className="thumb">
                                                         <img
-                                                            src="./images/profile/3.png"
+                                                            src="/images/profile/3.png"
                                                             alt=""
                                                         />
                                                     </span>
@@ -71,43 +71,43 @@ function Header() {
                                                     </div>
                                                 </div>
                                             </div> */}
-                                            <a href="/account" className="dropdown-item">
+                                            <a href={`${urlPrefix}/account`} className="dropdown-item">
                                                 <span>
                                                     <i className="ri-account-circle-line"></i>
                                                 </span>
                                                 Account
                                             </a>
-                                            <a href="/credential" className="dropdown-item">
+                                            <a href={`${urlPrefix}/credential`} className="dropdown-item">
                                                 <span>
                                                     <i className="ri-links-line"></i>
                                                 </span>
                                                 Credential
                                             </a>
-                                            <a href="/rate-card" className="dropdown-item">
+                                            <a href={`${urlPrefix}/rate-card`} className="dropdown-item">
                                                 <span>
                                                     <i className="ri-slideshow-line"></i>
                                                 </span>
                                                 Rate Card
                                             </a>
-                                            <a href="/rating" className="dropdown-item">
+                                            <a href={`${urlPrefix}/rating`} className="dropdown-item">
                                                 <span>
                                                     <i className="ri-flag-fill"></i>
                                                 </span>
                                                 Rating
                                             </a>
-                                            <a href="/settings" className="dropdown-item">
+                                            <a href={`${urlPrefix}/settings`} className="dropdown-item">
                                                 <span>
                                                     <i className="ri-settings-3-line"></i>
                                                 </span>
                                                 Settings
                                             </a>
-                                            <a href="/shipment-order" className="dropdown-item">
+                                            <a href={`${urlPrefix}/shipment-order`} className="dropdown-item">
                                                 <span>
                                                     <i className="ri-briefcase-line"></i>
                                                 </span>
                                                 Shipment Order
                                             </a>
-                                            <a href="/login" className="dropdown-item logout">
+                                            <a href={`${urlPrefix}/login`} className="dropdown-item logout">
                                                 <i className="ri-logout-circle-line"></i>
                                                 Logout
                                             </a>
@@ -122,4 +122,4 @@ function Header() {
         </>
     );
 }
-export default Header;
+export default AdminHeader;

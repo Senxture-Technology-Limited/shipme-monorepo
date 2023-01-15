@@ -1,11 +1,10 @@
 import { connect } from "react-redux";
-import LayoutAdmin from "../components/layout/LayoutAdmin";
+import LayoutAdmin from "../../components/layout/LayoutAdmin";
 
 function Home({ lineData, doughnutData }) {
     return (
         <>
             <LayoutAdmin
-                headTitle="Shipme HK"
                 // pageTitle="Dashboard"
                 pageTitleSub={"Admin Panel"}
                 pageClass={"admin"}

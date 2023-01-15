@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { useRouter } from 'next/router';
-import Header from "./Header";
+import AdminHeader from "./AdminHeader";
 import PageHead from "./PageHead";
 import PageTitle from "./PageTitle";
-import Sidebar from "./sidebar";
+import AdminSidebar from "./AdminSidebar";
 
 import { userService } from '../../services/user.service';
 
 const LayoutAdmin = ({
-    headTitle,
+    headTitle = "Shipme HK | Admin Panel",
     children,
     pageTitle,
     pageTitleSub,
@@ -17,11 +17,12 @@ const LayoutAdmin = ({
     child,
 }) => {
     const router = useRouter();
+    const urlPrefix = '/admin';
 
     useEffect(() => {
         // redirect to home if not logged in
         if (!userService.userValue) {
-            router.push('/login'); // TODO : redirect back to current page after login
+            router.push(`${urlPrefix}/login`); // TODO : redirect back to current page after login
         }
 
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -36,8 +37,12 @@ const LayoutAdmin = ({
         <>
             <PageHead headTitle={headTitle} />
             <div id="main-wrapper" className={pageClass}>
-                <Header />
-                <Sidebar />
+                <AdminHeader
+                  urlPrefix={urlPrefix}
+                />
+                <AdminSidebar
+                  urlPrefix={urlPrefix}
+                />
 
                 <div className="content-body" style={{ minHeight: height - 122 }}>
                     <div className="container">

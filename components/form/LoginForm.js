@@ -33,7 +33,7 @@ function LoginForm() {
                     return userService.login(fields.email, fields.password)
                         .then(() => {
                             // get return url from query parameters or default to '/'
-                            const returnUrl = router.query.returnUrl || '/';
+                            const returnUrl = router.query.returnUrl || '/admin';
                             router.push(returnUrl);
                         })
                         .catch((error) => {alert("invalid email or password")});

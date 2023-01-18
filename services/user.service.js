@@ -11,7 +11,10 @@ const userSubject = new BehaviorSubject(process.browser && JSON.parse(localStora
 export const userService = {
     get userValue () { return userSubject.value },
     login,
-    logout
+    logout,
+
+    list,
+    create,
 };
 
 function login(identifier, password, userType) {
@@ -34,4 +37,48 @@ function logout(defaultLoginUrl) {
     localStorage.removeItem('user');
     userSubject.next(null);
     Router.push(defaultLoginUrl);
+}
+
+/**
+ * @returns {{
+*  id: number,
+*  attributes: {
+*      vendor: string,
+*      username: string,
+*      password: string,
+*      access_key: string,
+*      account_no: string,
+*      display_name: string,
+*      createdAt: string,
+*  }
+* }[]}
+*/
+function list() {
+   return restClient.get(`${baseUrl}/users`);
+}
+
+/**
+ * @param {
+*  vendor: string,
+*  display_name: string,
+*  username: string,
+*  password: string,
+*  access_key: string,
+*  account_no: string,
+* }
+* @returns {{
+*  id: number,
+*  attributes: {
+*      vendor: string,
+*      username: string,
+*      password: string,
+*      access_key: string,
+*      account_no: string,
+*      display_name: string,
+*      createdAt: string,
+*  }
+* }}
+*/
+function create(req) {
+   return restClient.post(`${baseUrl}/users`, req).then((resp) => {return resp.data});
 }

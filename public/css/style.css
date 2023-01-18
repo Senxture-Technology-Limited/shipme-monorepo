@@ -8898,7 +8898,7 @@ strong {
     border-bottom: 1px solid #2c4056; }
   .dark-theme .form-check-input {
     background-color: #253649; }
-  .dark-theme .profile-page .settings-menu {
+  .dark-theme .dashboard-page .settings-menu {
     border-bottom: 1px solid #2c4056; }
   .dark-theme .all-notification a {
     border-bottom: 1px solid #2c4056; }
@@ -9428,8 +9428,10 @@ button,
   box-shadow: none;
   background: transparent; }
 
-.profile-page {
-  margin-bottom: 150px; }
+.dashboard-page {
+  margin-bottom: 150px;
+  min-height: 100vh;
+}
 
 .user-info {
   margin: 15px 0px; }
@@ -9478,17 +9480,17 @@ button,
           background: #008AFF;
           color: #fff; }
 
-.profile-page .settings-menu {
+.dashboard-page .settings-menu {
   padding: 20px 0px;
   margin-top: 10px;
   border-bottom: 1px solid #eaecf3; }
-  .profile-page .settings-menu li:hover a, .profile-page .settings-menu li:focus a, .profile-page .settings-menu li.active a {
-    color: #fff;
-    background: #008AFF; }
-  .profile-page .settings-menu a {
-    padding: 5px 15px;
-    border-radius: 8px;
-    font-weight: 600; }
+.dashboard-page .settings-menu li:hover a, .dashboard-page .settings-menu li:focus a, .dashboard-page .settings-menu li.active a {
+  color: #fff;
+  background: #008AFF; }
+.dashboard-page .settings-menu a {
+  padding: 5px 15px;
+  border-radius: 8px;
+  font-weight: 600; }
 
 .invoice-stats {
   background: #fff;
@@ -9602,9 +9604,6 @@ button,
   .all-notification a span.pending {
     background: #F8D62B; }
 
-.profile-page {
-  margin-bottom: 150px; }
-
 .user-info {
   margin: 15px 0px; }
   .user-info span {
@@ -9651,18 +9650,6 @@ button,
         .welcome-profile .card-body ul li a span.not-verified {
           background: #008AFF;
           color: #fff; }
-
-.profile-page .settings-menu {
-  padding: 20px 0px;
-  margin-top: 10px;
-  border-bottom: 1px solid #eaecf3; }
-  .profile-page .settings-menu li:hover a, .profile-page .settings-menu li:focus a, .profile-page .settings-menu li.active a {
-    color: #fff;
-    background: #008AFF; }
-  .profile-page .settings-menu a {
-    padding: 5px 15px;
-    border-radius: 8px;
-    font-weight: 600; }
 
 .intro1 .intro-content h1, .intro1 .intro-content .h1 {
   font-size: 3rem;

@@ -20,12 +20,13 @@ const LayoutAdmin = ({
     const urlPrefix = '/admin';
 
     useEffect(() => {
-        // redirect to home if not logged in
-        if (!userService.userValue) {
-            router.push(`${urlPrefix}/login`); // TODO : redirect back to current page after login
-        }
+      // redirect to home if not logged in
+      const user = userService.userValue
+      if (!user || user.user_type != 'admin') {
+        router.push(`${urlPrefix}/login`); // TODO : redirect back to current page after login
+      }
 
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const [height, setHeight] = useState();

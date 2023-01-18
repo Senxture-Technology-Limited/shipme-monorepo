@@ -19,7 +19,11 @@ function Login() {
                             </div>
                             <div className="auth-form card">
                                 <div className="card-body">
-                                    <LoginForm />
+                                    <LoginForm
+                                      defaultReturnUrl="/admin"
+                                      defaultLoginUrl="/admin/login"
+                                      userType="admin"
+                                    />
                                     {/* <p className="mt-3 mb-0">
                                         Don't have an account?
                                         <a className="text-primary" href="/signup">Sign up</a>

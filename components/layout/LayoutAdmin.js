@@ -25,7 +25,6 @@ const LayoutAdmin = ({
     useEffect(() => {
       // redirect to home if not logged in
       if (userService.userValue?.user?.user_type != 'admin') {
-        console.log(!user, user.user.user_type != 'admin')
         router.push(`${urlPrefix}/login`); // TODO : redirect back to current page after login
         return;
       }

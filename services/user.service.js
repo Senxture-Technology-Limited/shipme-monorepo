@@ -14,20 +14,24 @@ export const userService = {
     logout
 };
 
-function login(identifier, password) {
+function login(identifier, password, userType) {
     return restClient.post(`${baseUrl}/auth/local`, { identifier, password })
-        .then(user => {
-            // publish user to subscribers and store in local storage to stay logged in between page refreshes
-            userSubject.next(user);
-            localStorage.setItem('user', JSON.stringify(user));
+      .then(user => {
+        if (userType && user?.user?.user_type != userType) {
+          throw new Error('Invalid User Type')
+        }
 
-            return user;
-        });
+        // publish user to subscribers and store in local storage to stay logged in between page refreshes
+        userSubject.next(user);
+        localStorage.setItem('user', JSON.stringify(user));
+
+        return user;
+      });
 }
 
-function logout() {
+function logout(defaultLoginUrl) {
     // remove user from local storage, publish null to user subscribers and redirect to login page
     localStorage.removeItem('user');
     userSubject.next(null);
-    Router.push('/admin/login');
+    Router.push(defaultLoginUrl);
 }

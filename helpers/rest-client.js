@@ -68,7 +68,14 @@ function handleResponse(response) {
         if (!response.ok) {
             if ([401, 403].includes(response.status) && userService.userValue) {
                 // auto logout if 401 Unauthorized or 403 Forbidden response returned from api
-                userService.logout();
+                switch (userService.userValue?.user?.user_type) {
+                  case "admin":
+                    userService.logout("/admin/login");
+                    break;
+                  case "user":
+                  default:
+                    userService.logout("/dashboard/login");
+                }
             }
 
             return Promise.reject(response);

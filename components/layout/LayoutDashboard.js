@@ -25,9 +25,10 @@ const LayoutDashboard = ({
       const user = userService.userValue
       if (!user || user.user_type != 'user') {
         router.push(`${urlPrefix}/login`); // TODO : redirect back to current page after login
-      } else {
-        setIsAuthed(true)
+        return
       }
+      
+      setIsAuthed(true)
     }, []);
 
     const [isAuthed, setIsAuthed] = useState(false);

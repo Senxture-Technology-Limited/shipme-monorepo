@@ -19,23 +19,25 @@ const LayoutAdmin = ({
     const router = useRouter();
     const urlPrefix = '/admin';
 
+    const [height, setHeight] = useState();
+    const [isAuthed, setIsAuthed] = useState(false);
+
     useEffect(() => {
       // redirect to home if not logged in
       const user = userService.userValue
       if (!user || user.user_type != 'admin') {
         router.push(`${urlPrefix}/login`); // TODO : redirect back to current page after login
+        return;
       }
+
+      setIsAuthed(true);
+      setHeight(window.screen.height);
 
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const [height, setHeight] = useState();
-
-    useEffect(() => {
-        setHeight(window.screen.height);
-    }, []);
     return (
-        <>
+        isAuthed ? <>
             <PageHead headTitle={headTitle} />
             <div id="main-wrapper" className={pageClass}>
                 <AdminHeader
@@ -59,7 +61,7 @@ const LayoutAdmin = ({
                     </div>
                 </div>
             </div>
-        </>
+        </> : null
     );
 };
 

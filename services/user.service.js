@@ -15,6 +15,7 @@ export const userService = {
 
     list,
     create,
+    update,
 };
 
 function login(identifier, password, userType) {
@@ -32,11 +33,10 @@ function login(identifier, password, userType) {
       });
 }
 
-function logout(defaultLoginUrl) {
+function logout() {
     // remove user from local storage, publish null to user subscribers and redirect to login page
     localStorage.removeItem('user');
     userSubject.next(null);
-    Router.push(defaultLoginUrl);
 }
 
 /**
@@ -59,26 +59,24 @@ function list() {
 
 /**
  * @param {
-*  vendor: string,
-*  display_name: string,
-*  username: string,
-*  password: string,
-*  access_key: string,
-*  account_no: string,
-* }
-* @returns {{
-*  id: number,
-*  attributes: {
-*      vendor: string,
-*      username: string,
-*      password: string,
-*      access_key: string,
-*      account_no: string,
-*      display_name: string,
-*      createdAt: string,
-*  }
-* }}
-*/
+ *  "username": "1234",
+ *  "password": "1234!1234",
+ *  "email": "1234@gmail.com",
+ *  "user_type": "user"
+ * }
+ * @returns {{
+ *  id: number,
+ *  ...
+ * }}
+ */
 function create(req) {
    return restClient.post(`${baseUrl}/users`, req).then((resp) => {return resp.data});
+}
+
+/**
+ * @param {...}
+ * @returns {...}
+ */
+function update(id, req) {
+   return restClient.put(`${baseUrl}/users/${id}`, req).then((resp) => {return resp.data});
 }

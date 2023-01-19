@@ -1,7 +1,7 @@
 import AccountTable from "../../components/elements/AccountTable";
 import LayoutAdmin from "../../components/layout/LayoutAdmin";
 import AccountCreateForm from "../../components/form/AccountCreateForm";
-// import AccountUpdateForm from "../../components/form/AccountUpdateForm";
+import AccountUpdateForm from "../../components/form/AccountUpdateForm";
 
 import { useEffect, useState } from "react";
 import { userService } from "../../services/user.service";
@@ -25,18 +25,15 @@ function Account() {
             case "update":
                 return (
                     <>
-                        {/* <AccountUpdateForm
+                        <AccountUpdateForm
                             account={account}
                             onUpdate={(account) => {
-                                accountService.update(account.id, {data: account}).then(() => {refresh();})
-                            }}
-                            onDelete={(id) => {
-                                accountService.remove(id).then(() => {refresh();})
+                              userService.update(account.id, account).then(() => {refresh();})
                             }}
                             onCancel={() => {
-                                refresh()
+                              refresh()
                             }}
-                        /> */}
+                        />
                     </>
                 )
             case "create":
@@ -45,7 +42,7 @@ function Account() {
                     <>
                         <AccountCreateForm
                             onSubmit={(fields, {resetForm}) => {
-                                accountService.create({data: fields}).then(() => {
+                                userService.create(fields).then(() => {
                                     refresh();
                                     resetForm();
                                 })

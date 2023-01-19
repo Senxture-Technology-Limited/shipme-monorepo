@@ -24,11 +24,11 @@ const AccountTable = ({ accountList, onModify }) => {
                               <td>
                                 <span>
                                   { 
-                                    account.user_type == "admin" 
+                                    account?.user_type == "admin" 
                                       ? <i className="ri-admin-fill"/>
                                       : null
                                   } 
-                                  {" " + account.user_type.toUpperCase()}
+                                  {" " + account?.user_type?.toUpperCase()}
                                 </span>
                               </td>      
                               <td>

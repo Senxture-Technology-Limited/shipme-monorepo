@@ -70,11 +70,11 @@ function handleResponse(response) {
                 // auto logout if 401 Unauthorized or 403 Forbidden response returned from api
                 switch (userService.userValue?.user?.user_type) {
                   case "admin":
-                    userService.logout("/admin/login");
+                    userService.logout();
                     break;
                   case "user":
                   default:
-                    userService.logout("/dashboard/login");
+                    userService.logout();
                 }
             }
 

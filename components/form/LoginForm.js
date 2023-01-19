@@ -19,13 +19,12 @@ const SigninFormSchema = Yup.object().shape({
 
 function LoginForm({
   defaultReturnUrl,
-  defaultLoginUrl,
   userType = null,
 }) {
     const router = useRouter();
 
     if (userService.userValue) {
-      userService.logout(defaultLoginUrl);
+      userService.logout();
     }
 
     return (

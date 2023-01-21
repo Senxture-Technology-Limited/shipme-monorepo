@@ -33,7 +33,7 @@ const AccountTable = ({ accountList, onModify }) => {
                               </td>      
                               <td>
                                 <div className="form-check form-switch">
-                                  <input className="form-check-input" type="checkbox" checked={account.blocked} />
+                                  <input className="form-check-input" type="checkbox" checked={account.blocked} readOnly />
                                 </div>
                               </td>
                               <td><a className="btn btn-primary" onClick={() => {onModify({...account, id: id})}}>Modify</a></td>

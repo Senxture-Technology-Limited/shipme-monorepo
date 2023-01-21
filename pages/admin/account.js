@@ -5,50 +5,62 @@ import AccountUpdateForm from "../../components/form/AccountUpdateForm";
 
 import { useEffect, useState } from "react";
 import { userService } from "../../services/user.service";
+import { useRouter } from 'next/router'
 
 function Account() {
     const [accountList, setAccountList] = useState([])
     const [account, setAccount] = useState({});
     const [formType, setFormType] = useState("")
+    const [thisUser, setThisUser] = useState(null);
 
     const refresh = () => {
-        setFormType("")
-        userService.list().then(users => {
-            setAccountList(users.map(user => ({id: user.id, account: user})))
-        });
+      userService.list().then(users => {
+        setAccountList(users.map(user => ({id: user.id, account: user})))
+      });
+      setFormType("")
     }
 
-    useEffect(() => {refresh()}, []);
+    const router = useRouter()
+    const reload = () => {
+      router.reload(window.location.pathname)
+    }
+
+    useEffect(() => {
+      userService.getThisUser().then(user => {setThisUser(user)})
+      refresh()
+    }, []);
 
     const getForm = () => {
         switch (formType) {
             case "update":
                 return (
-                    <>
-                        <AccountUpdateForm
-                            account={account}
-                            onUpdate={(account) => {
-                              userService.update(account.id, account).then(() => {refresh();})
-                            }}
-                            onCancel={() => {
-                              refresh()
-                            }}
-                        />
-                    </>
+                  <>
+                    <AccountUpdateForm
+                      account={account}
+                      onUpdate={(account) => {
+                        userService.update(account.id, account).then(() => {
+                          account.id == thisUser.id ? reload() : refresh();
+                        })
+                      }}
+                      onCancel={() => {
+                        refresh()
+                      }}
+                    />
+                  </>
                 )
             case "create":
             default:
                 return (
                     <>
-                        <AccountCreateForm
-                            onSubmit={(fields, {resetForm}) => {
-                              fields.username = fields.email
-                              userService.create(fields).then(() => {
-                                refresh();
-                                resetForm();
-                              })
-                            }}
-                        />
+                      <AccountCreateForm
+                        onSubmit={(fields, {resetForm}) => {
+                          fields.username = fields.email
+                          userService.create(fields).then(() => {
+                            refresh();
+                            resetForm();
+                          })
+                        }}
+                      />
                     </>
                 )
         }

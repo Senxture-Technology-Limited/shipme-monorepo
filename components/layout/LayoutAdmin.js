@@ -21,12 +21,14 @@ const LayoutAdmin = ({
 
     const [height, setHeight] = useState();
     const [isAuthed, setIsAuthed] = useState(false);
+    const [user, setUser] = useState(null)
 
     useEffect(async () => {
-      const user = await userService.getThisUser()
+      const thisUser = await userService.getThisUser()
+      setUser(thisUser)
 
       // redirect to home if not logged in
-      if (user?.user_type != 'admin') {
+      if (thisUser?.user_type != 'admin') {
         router.push(`${urlPrefix}/login`); // TODO : redirect back to current page after login
         return;
       }
@@ -42,13 +44,14 @@ const LayoutAdmin = ({
             <PageHead headTitle={headTitle} />
             <div id="main-wrapper" className={pageClass}>
                 <AdminHeader
+                  name={user?.name}
                   urlPrefix={urlPrefix}
                 />
                 <AdminSidebar
                   urlPrefix={urlPrefix}
                 />
 
-                <div className="content-body" style={{ minHeight: height - 122 }}>
+                <div className="content-body" style={height ? {  minHeight: height - 122 } : {}}>
                     <div className="container">
                         {pageTitle && (
                             <PageTitle

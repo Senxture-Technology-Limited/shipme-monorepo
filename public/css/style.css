@@ -8517,7 +8517,12 @@ strong {
 .theme-switch i {
   font-size: 20px;
   margin-right: 20px;
-  cursor: pointer; }
+  cursor: pointer; 
+}
+.account-name span {
+  font-size: 20px;
+  margin-right: 20px;
+}
 
 .navigation .navbar {
   background-color: transparent !important;

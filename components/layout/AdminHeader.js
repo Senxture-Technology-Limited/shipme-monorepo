@@ -3,7 +3,7 @@ import dynamic from 'next/dynamic'
 const ThemeSwitch = dynamic(() => import('../elements/ThemeSwitch'), {
     ssr: false
 })
-function AdminHeader({urlPrefix}) {
+function AdminHeader({urlPrefix, name}) {
     return (
         <>
             <div className="header">
@@ -35,6 +35,9 @@ function AdminHeader({urlPrefix}) {
                                 </div>
 
                                 <div className="header-right">
+                                    <div className="account-name">
+                                      <span>{name}</span>
+                                    </div>
 
                                     {/* <ThemeSwitch /> */}
                                     <UncontrolledDropdown

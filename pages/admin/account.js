@@ -42,10 +42,11 @@ function Account() {
                     <>
                         <AccountCreateForm
                             onSubmit={(fields, {resetForm}) => {
-                                userService.create(fields).then(() => {
-                                    refresh();
-                                    resetForm();
-                                })
+                              fields.username = fields.email
+                              userService.create(fields).then(() => {
+                                refresh();
+                                resetForm();
+                              })
                             }}
                         />
                     </>

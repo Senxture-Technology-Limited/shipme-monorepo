@@ -2,17 +2,17 @@ import { ErrorMessage, Field, Form, Formik } from "formik";
 import * as Yup from "yup";
 
 const initialValues = {
-    username: "",
-    password: "",
-    email: "",
-    user_type: "user",
+  email: "",
+  password: "",
+  name: "",
+  user_type: "user",
 };
 
 const validationSchema = Yup.object().shape({
-    username: Yup.string().required("Username is required"),
-    password: Yup.string().required("Password is required"),
-    email: Yup.string().required("Email is required"),
-    user_type: Yup.string().required("User type is required"),
+  email: Yup.string().required("Email is required"),
+  password: Yup.string().required("Password is required"),
+  name: Yup.string().required("Name is required"),
+  user_type: Yup.string().required("User type is required"),
 });
 
 function AccountCreateForm({onSubmit}) {
@@ -27,20 +27,21 @@ function AccountCreateForm({onSubmit}) {
                     <Form>
                         <h4 className="card-title mb-3">Account | Create From</h4>
                         <div className="row">
+                            
                             <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-                                <label className="form-label">Username</label>
+                                <label className="form-label">Email</label>
                                 <Field
-                                    name="username"
+                                    name="email"
                                     type="text"
                                     className={
                                         "form-control" +
-                                        (errors.username && touched.username
+                                        (errors.email && touched.email
                                             ? " is-invalid"
                                             : "")
                                     }
                                 />
                                 <ErrorMessage
-                                    name="username"
+                                    name="email"
                                     component="div"
                                     className="invalid-feedback"
                                 />
@@ -66,19 +67,19 @@ function AccountCreateForm({onSubmit}) {
                             </div>
 
                             <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-                                <label className="form-label">Email</label>
+                                <label className="form-label">Name</label>
                                 <Field
-                                    name="email"
+                                    name="name"
                                     type="text"
                                     className={
                                         "form-control" +
-                                        (errors.email && touched.email
+                                        (errors.name && touched.name
                                             ? " is-invalid"
                                             : "")
                                     }
                                 />
                                 <ErrorMessage
-                                    name="email"
+                                    name="name"
                                     component="div"
                                     className="invalid-feedback"
                                 />

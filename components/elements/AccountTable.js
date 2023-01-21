@@ -7,8 +7,8 @@ const AccountTable = ({ accountList, onModify }) => {
                 <table className="table">
                     <thead>
                         <tr>
-                            <th>Username</th>
                             <th>Email</th>
+                            <th>Name</th>
                             <th>User Type</th>
                             <th>Blocked</th>
 
@@ -19,8 +19,8 @@ const AccountTable = ({ accountList, onModify }) => {
                         {accountList.map(({id, account}) => (
                           <>
                             <tr>
-                              <td>{account.username}</td>
                               <td>{account.email}</td>
+                              <td>{account.name}</td>
                               <td>
                                 <span>
                                   { 

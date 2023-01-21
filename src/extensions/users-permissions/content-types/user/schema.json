@@ -65,6 +65,9 @@
     },
     "user_type": {
       "type": "string"
+    },
+    "name": {
+      "type": "string"
     }
   }
 }

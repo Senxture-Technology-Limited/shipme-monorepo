@@ -17,11 +17,14 @@ const SigninFormSchema = Yup.object().shape({
         .required("Password is required"),
 });
 
-function LoginForm() {
+function LoginForm({
+  defaultReturnUrl,
+  userType = null,
+}) {
     const router = useRouter();
 
-    if (userService.userValue) {
-        userService.logout();
+    if (userService.jwt) {
+      userService.logout();
     }
 
     return (
@@ -30,11 +33,11 @@ function LoginForm() {
                 initialValues={initialValues}
                 validationSchema={SigninFormSchema}
                 onSubmit={(fields) => {
-                    return userService.login(fields.email, fields.password)
+                    return userService.login(fields.email, fields.password, userType)
                         .then(() => {
-                            // get return url from query parameters or default to '/'
-                            const returnUrl = router.query.returnUrl || '/admin';
-                            router.push(returnUrl);
+                          // get return url from query parameters or default to '/'
+                          const returnUrl = router.query.returnUrl || defaultReturnUrl;
+                          router.push(returnUrl);
                         })
                         .catch((error) => {alert("invalid email or password")});
                 }}

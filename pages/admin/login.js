@@ -1,8 +1,10 @@
 import LoginForm from "../../components/form/LoginForm";
+import PageHead from "../../components/layout/PageHead";
 
 function Login() {
     return (
         <>
+            <PageHead headTitle={"Shipme HK | Admin Panel"} />
             <div className="authincation section-padding">
                 <div className="container h-100">
                     <div className="row justify-content-center h-100 align-items-center">
@@ -17,7 +19,11 @@ function Login() {
                             </div>
                             <div className="auth-form card">
                                 <div className="card-body">
-                                    <LoginForm />
+                                    <LoginForm
+                                      defaultReturnUrl="/admin"
+                                      defaultLoginUrl="/admin/login"
+                                      userType="admin"
+                                    />
                                     {/* <p className="mt-3 mb-0">
                                         Don't have an account?
                                         <a className="text-primary" href="/signup">Sign up</a>

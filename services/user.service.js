@@ -1,33 +1,87 @@
 import { BehaviorSubject } from 'rxjs';
 import getConfig from 'next/config';
-import Router from 'next/router';
 
 import { restClient } from '../helpers/rest-client';
 
 const { publicRuntimeConfig } = getConfig();
 const baseUrl = `${publicRuntimeConfig.apiUrl}`;
-const userSubject = new BehaviorSubject(process.browser && JSON.parse(localStorage.getItem('user')));
+const jwtValue = new BehaviorSubject(process.browser && localStorage.getItem('jwt'));
 
 export const userService = {
-    get userValue () { return userSubject.value },
+    get jwt () { return jwtValue.value },
+    getThisUser,
     login,
-    logout
+    logout,
+
+    list,
+    create,
+    update,
 };
 
-function login(identifier, password) {
-    return restClient.post(`${baseUrl}/auth/local`, { identifier, password })
-        .then(user => {
-            // publish user to subscribers and store in local storage to stay logged in between page refreshes
-            userSubject.next(user);
-            localStorage.setItem('user', JSON.stringify(user));
+function getThisUser() {
+  if (!jwtValue.value) return null;
+  return restClient.get(`${baseUrl}/users/me`) 
+}
 
-            return user;
-        });
+function login(identifier, password, userType) {
+    return restClient.post(`${baseUrl}/auth/local`, { identifier, password })
+      .then(user => {
+        if (userType && user?.user?.user_type != userType) {
+          throw new Error('Invalid User Type')
+        }
+
+        // publish user to subscribers and store in local storage to stay logged in between page refreshes
+        jwtValue.next(user.jwt);
+        localStorage.setItem('jwt', user.jwt);
+
+        return user;
+      });
 }
 
 function logout() {
     // remove user from local storage, publish null to user subscribers and redirect to login page
-    localStorage.removeItem('user');
-    userSubject.next(null);
-    Router.push('/admin/login');
+    localStorage.removeItem('jwt');
+    jwtValue.next(null);
+}
+
+/**
+ * @returns {{
+*  id: number,
+*  attributes: {
+*      vendor: string,
+*      username: string,
+*      password: string,
+*      access_key: string,
+*      account_no: string,
+*      display_name: string,
+*      createdAt: string,
+*  }
+* }[]}
+*/
+function list() {
+   return restClient.get(`${baseUrl}/users`);
+}
+
+/**
+ * @param {
+ *  "username": "1234",
+ *  "password": "1234!1234",
+ *  "email": "1234@gmail.com",
+ *  "user_type": "user"
+ * }
+ * @returns {{
+ *  id: number,
+ *  ...
+ * }}
+ */
+function create(req) {
+   return restClient.post(`${baseUrl}/users`, req).then((resp) => {return resp.data});
+}
+
+/**
+ * @param {...}
+ * @returns {...}
+ */
+function update(id, req) {
+   return restClient.put(`${baseUrl}/users/${id}`, req).then((resp) => {return resp.data});
 }

@@ -1,15 +1,15 @@
 import { BehaviorSubject } from 'rxjs';
 import getConfig from 'next/config';
-import Router from 'next/router';
 
 import { restClient } from '../helpers/rest-client';
 
 const { publicRuntimeConfig } = getConfig();
 const baseUrl = `${publicRuntimeConfig.apiUrl}`;
-const userSubject = new BehaviorSubject(process.browser && JSON.parse(localStorage.getItem('user')));
+const jwtValue = new BehaviorSubject(process.browser && localStorage.getItem('jwt'));
 
 export const userService = {
-    get userValue () { return userSubject.value },
+    get jwt () { return jwtValue.value },
+    getThisUser,
     login,
     logout,
 
@@ -17,6 +17,11 @@ export const userService = {
     create,
     update,
 };
+
+function getThisUser() {
+  if (!jwtValue.value) return null;
+  return restClient.get(`${baseUrl}/users/me`) 
+}
 
 function login(identifier, password, userType) {
     return restClient.post(`${baseUrl}/auth/local`, { identifier, password })
@@ -26,8 +31,8 @@ function login(identifier, password, userType) {
         }
 
         // publish user to subscribers and store in local storage to stay logged in between page refreshes
-        userSubject.next(user);
-        localStorage.setItem('user', JSON.stringify(user));
+        jwtValue.next(user.jwt);
+        localStorage.setItem('jwt', user.jwt);
 
         return user;
       });
@@ -35,8 +40,8 @@ function login(identifier, password, userType) {
 
 function logout() {
     // remove user from local storage, publish null to user subscribers and redirect to login page
-    localStorage.removeItem('user');
-    userSubject.next(null);
+    localStorage.removeItem('jwt');
+    jwtValue.next(null);
 }
 
 /**

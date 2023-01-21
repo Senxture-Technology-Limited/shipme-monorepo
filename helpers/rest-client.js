@@ -16,7 +16,7 @@ function get(url) {
         method: 'GET',
         headers: authHeader(url)
     };
-    return fetch(url, requestOptions).then(handleResponse);
+    return fetch(url, requestOptions).then(handleResponse).catch(handleError);
 }
 
 function post(url, body) {
@@ -26,7 +26,7 @@ function post(url, body) {
         credentials: 'include',
         body: JSON.stringify(body)
     };
-    return fetch(url, requestOptions).then(handleResponse);
+    return fetch(url, requestOptions).then(handleResponse).catch(handleError);
 }
 
 function put(url, body) {
@@ -35,7 +35,7 @@ function put(url, body) {
         headers: { 'Content-Type': 'application/json', ...authHeader(url) },
         body: JSON.stringify(body)
     };
-    return fetch(url, requestOptions).then(handleResponse);    
+    return fetch(url, requestOptions).then(handleResponse).catch(handleError);    
 }
 
 // prefixed with underscored because delete is a reserved word in javascript
@@ -44,18 +44,18 @@ function _delete(url) {
         method: 'DELETE',
         headers: authHeader(url)
     };
-    return fetch(url, requestOptions).then(handleResponse);
+    return fetch(url, requestOptions).then(handleResponse).catch(handleError);
 }
 
 // helper functions
 
 function authHeader(url) {
     // return auth header with jwt if user is logged in and request is to the api url
-    const user = userService.userValue;
-    const isLoggedIn = user && user.jwt;
+    const jwt = userService.jwt;
+    const isLoggedIn = jwt;
     const isApiUrl = url.startsWith(publicRuntimeConfig.apiUrl);
     if (isLoggedIn && isApiUrl) {
-        return { Authorization: `Bearer ${user.jwt}` };
+        return { Authorization: `Bearer ${jwt}` };
     } else {
         return {};
     }
@@ -66,21 +66,17 @@ function handleResponse(response) {
         const data = text && JSON.parse(text);
         
         if (!response.ok) {
-            if ([401, 403].includes(response.status) && userService.userValue) {
-                // auto logout if 401 Unauthorized or 403 Forbidden response returned from api
-                switch (userService.userValue?.user?.user_type) {
-                  case "admin":
-                    userService.logout();
-                    break;
-                  case "user":
-                  default:
-                    userService.logout();
-                }
-            }
+          if ([401, 403].includes(response.status) && userService.jwt) {
+            userService.logout();
+          }
 
-            return Promise.reject(response);
+          return Promise.reject(response);
         }
 
         return data;
     });
+}
+
+function handleError(err) {
+  console.log(err);
 }

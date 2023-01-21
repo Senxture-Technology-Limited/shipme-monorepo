@@ -22,9 +22,11 @@ const LayoutAdmin = ({
     const [height, setHeight] = useState();
     const [isAuthed, setIsAuthed] = useState(false);
 
-    useEffect(() => {
+    useEffect(async () => {
+      const user = await userService.getThisUser()
+
       // redirect to home if not logged in
-      if (userService.userValue?.user?.user_type != 'admin') {
+      if (user?.user_type != 'admin') {
         router.push(`${urlPrefix}/login`); // TODO : redirect back to current page after login
         return;
       }

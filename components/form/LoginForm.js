@@ -23,7 +23,7 @@ function LoginForm({
 }) {
     const router = useRouter();
 
-    if (userService.userValue) {
+    if (userService.jwt) {
       userService.logout();
     }
 

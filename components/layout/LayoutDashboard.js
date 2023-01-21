@@ -20,9 +20,11 @@ const LayoutDashboard = ({
     const router = useRouter();
     const urlPrefix = '/dashboard';
 
-    useEffect(() => {
+    useEffect(async () => {
+      const user = await userService.getThisUser()
+
       // redirect to home if not logged in
-      if (userService.userValue?.user?.user_type != 'user') {
+      if (user?.user_type != 'user') {
         router.push(`${urlPrefix}/login`); // TODO : redirect back to current page after login
         return
       }

@@ -1,556 +1,812 @@
-import { ErrorMessage, Field, FieldArray, Form, Formik } from "formik";
+import { ErrorMessage, Field, FieldArray, Form, Formik,  } from "formik";
 import Loader from "../elements/Loader";
 import * as Yup from "yup";
 import { useState } from "react";
-import { addressService } from '../../services/address.service';
 import countries from "countries-list";
 
+import { tmsService } from '../../services/tms.service';
+
 const initialValues = {
-    fromPostalCode: "",
-    fromCountryCode: "",
-    fromSpAndCity: "",
-    toPostalCode: "",
-    toCountryCode: "",
-    toSpAndCity: "",
+  shipper_country_a2: "",
+  shipper_postcode: "",
+  shipper_spcode: "",
+  shipper_city: "",
+  shipper_street: "",
+  shipper_addr: "",
+  shipper_name: "",
+  shipper_company_name: "",
+  shipper_phone_no: "",
+  shipper_email: "",
+  shipper_ref_no: "",
 
-    signatureType: "",
-    declaredValue: 0,
-    dutyAndTaxPayer: "shipper",
+  receiver_country_a2: "",
+  receiver_postcode: "",
+  receiver_spcode: "",
+  receiver_city: "",
+  receiver_street: "",
+  receiver_addr: "",
+  receiver_name: "",
+  receiver_company_name: "",
+  receiver_phone_no: "",
+  receiver_email: "",
 
-    packages: [{quantity: 1}],
-    service: "ups;07",
+  packages: [{ quantity: 1 }],
+
+  service: "ups;07",
+  spec_good_desc: "",
+  hs_code: "",
+  declared_val_amt: 0,
+  declared_val_ccy: "HKD",
+  ioss_no: "",
+  tnd_pay_by: "shipper",
+  signature_type: "",
 };
 
 const validationSchema = Yup.object().shape({
-    fromPostalCode: Yup.string().required("Postal code is required"),
-    fromCountryCode: Yup.string().required("Country is required"),
-    toPostalCode: Yup.string().required("Postal code is required"),
-    toCountryCode: Yup.string().required("Country is required"),
+  shipper_country_a2: Yup.string().required("Shipper country is required"),
+  shipper_street: Yup.string().required("Shipper street is required"),
+  shipper_addr: Yup.string().required("Shipper address is required"),
+  shipper_company_name: Yup.string().required("Shipper company name is required"),
+  shipper_name: Yup.string().required("Shipper name is required"),
+  shipper_phone_no: Yup.string().required("Shipper phone number is required"),
 
-    service: Yup.string().required("Service is required"),
+  receiver_country_a2: Yup.string().required("Receiver country is required"),
+  receiver_street: Yup.string().required("Receiver street is required"),
+  receiver_addr: Yup.string().required("Receiver address is required"),
+  receiver_company_name: Yup.string().required("Receiver company name is required"),
+  receiver_name: Yup.string().required("Receiver name is required"),
+  receiver_phone_no: Yup.string().required("Receiver phone number is required"),
+
+  service: Yup.string().required("Service is required"),
+  hs_code: Yup.string().required("HS Code is required"),
 });
 
-function ShipmentOrderCreateForm({isLoading, onSubmit}) {
-    let [fromCountryCode, setFromCountryCode] = useState("");
-    let [fromPostalCode, setFromPostalCode] = useState("");
+function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
+  let [fromCountryCode, setFromCountryCode] = useState("");
 
-    let [toCountryCode, setToCountryCode] = useState("");
-    let [toPostalCode, setToPostalCode] = useState("");
-
-    let [fromSpAndCityList, setFromSpAndCityList] = useState([]);
-    let [toSpAndCityList, setToSpAndCityList] = useState([]);
-
-    const validatePackages = async (values) => {
-        if (values.packages.length <= 0) {
-            alert("Minimum: 1 package")
-            return false;
-        }
-
-        for (let i = 0; i < values.packages.length; i++) {
-            let pkg = values.packages[i]
-            if (!pkg.weight || pkg.weight <= 0) {
-                alert("Weight must be positive")
-                return false;
-            }
-            if (!pkg.length || pkg.length <= 0) {
-                alert("Length must be positive")
-                return false;
-            }
-            if (!pkg.width || pkg.width <= 0) {
-                alert("Width must be positive")
-                return false;
-            }
-            if (!pkg.height || pkg.height <= 0) {
-                alert("Height must be positive")
-                return false;
-            }
-            if (!pkg.quantity || pkg.quantity <= 0) {
-                alert("Quantity must be positive")
-                return false;
-            }
-        };
-
-        return true;
+  const validatePackages = async (values) => {
+    if (values.packages.length <= 0) {
+      alert("Minimum: 1 package")
+      return false;
     }
 
-    const validateFromAddress = async (values, shouldAlert) => {
-        if (values.fromCountryCode == "HK") {
-            setFromSpAndCityList([])
-            return true
-        }
+    for (let i = 0; i < values.packages.length; i++) {
+      let pkg = values.packages[i]
+      if (!pkg.weight || pkg.weight <= 0) {
+        alert("Weight must be positive")
+        return false;
+      }
+      if (!pkg.length || pkg.length <= 0) {
+        alert("Length must be positive")
+        return false;
+      }
+      if (!pkg.width || pkg.width <= 0) {
+        alert("Width must be positive")
+        return false;
+      }
+      if (!pkg.height || pkg.height <= 0) {
+        alert("Height must be positive")
+        return false;
+      }
+      if (!pkg.quantity || pkg.quantity <= 0) {
+        alert("Quantity must be positive")
+        return false;
+      }
+    };
 
-        let req = {
-            "countryCode": values.fromCountryCode,
-            "postalCode": values.fromPostalCode,
-        }
+    return true;
+  }
 
-        let resp = await addressService.validate(req);
-        if (resp.error) {
-            setFromSpAndCityList([])
-            if (shouldAlert) {
-                alert("From Address: " + resp.error)
-            }
-            return false
-        }
+  const isFromHk = () => {
+    return fromCountryCode == "HK"
+  }
 
-        setFromSpAndCityList([...new Set(resp.result.map(result => {
-            return {
-                "value": result.stateProvinceCode + ";" + result.city,
-                "name": result.stateProvinceCode + " | " + result.city,
-            }
-        }))])
+  return (
+    <>
+      <Formik
+        initialValues={initialValues}
+        validationSchema={validationSchema}
+        onSubmit={async (fields) => {
+          let v = { ...fields }
 
-        return true
-    }
-    
-    const validateToAddress = async (values, shouldAlert) => {
-        if (values.toCountryCode == "HK") {
-            setToSpAndCityList([])
-            return true
-        }
+          let isPackageValid = await validatePackages(v)
+          if (!isPackageValid) return
 
-        let req = {
-            "countryCode": values.toCountryCode,
-            "postalCode": values.toPostalCode,
-        }
-
-        let resp = await addressService.validate(req)
-        if (resp.error) {
-            setToSpAndCityList([])
-            if (shouldAlert) {
-                alert("To Address: " + resp.error)
-            }
-            return false
-        }
-
-        setToSpAndCityList([...new Set(resp.result.map(result => {
-            return {
-                "value": result.stateProvinceCode + ";" + result.city,
-                "name": result.stateProvinceCode + " | " + result.city,
-            }
-        }))])
-
-        return true
-    }
-
-    const isHk = () => {
-        return fromCountryCode == "HK"
-    }
-
-    return (
-        <>
-            <Formik
-                initialValues={initialValues}
-                validationSchema={validationSchema}
-                onSubmit={async (fields) => {
-                    let v = {...fields}
-
-                    let isPackageValid = await validatePackages(v)
-                    if (!isPackageValid) {
-                        return
+          onSubmit(v)
+        }}
+      >
+        {({ errors, status, touched, values }) => (
+          <Form>
+            <h4 className="card-title mb-3">Shipper Information</h4>
+            <div className="row" key="address-from">
+              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                <label className="form-label">Collection Country (寄件國家)</label>
+                <Field
+                  name="shipper_country_a2"
+                  as="select"
+                  className={
+                    "form-control" +
+                    (errors.shipper_country_a2 && touched.shipper_country_a2
+                      ? " is-invalid"
+                      : "")
+                  }
+                  onBlur={() => {
+                    if (values.shipper_country_a2 != fromCountryCode) {
+                      setFromCountryCode(values.shipper_country_a2)
                     }
+                  }}
+                >
+                  <option value="">-- SELECT --</option>
+                  {Object.entries(countries.countries).map(([alpha2, country], i) => {
+                    return <option value={alpha2} key={`from-country-${i}`}>{alpha2 + " - " + country.name}</option>
+                  })}
+                </Field>
+                <ErrorMessage
+                  name="shipper_country_a2"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
 
-                    // TODO (TBC)
-                    // let isFromAddressValid = await validateFromAddress(v, true)
-                    // if (!isFromAddressValid) {
-                    //     return
-                    // }
-                    if (fromSpAndCityList.length > 1 && v.fromSpAndCity == "") {
-                        alert("Please select State/Province & City (From)")
-                        return
-                    }
+              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                <label className="form-label">Postal Code (郵區)</label>
+                <Field
+                  name="shipper_postcode"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.shipper_postcode && touched.shipper_postcode
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="shipper_postcode"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
 
-                    // TODO (TBC)
-                    // let isToAddressValid = await validateToAddress(v, true)
-                    // if (!isToAddressValid) {
-                    //     return
-                    // }
-                    if (toSpAndCityList.length > 1 && v.toSpAndCity == "") {
-                        alert("Please select State/Province & City (To)")
-                        return
-                    }
+              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                <label className="form-label">State/Province Code (州/省代碼)</label>
+                <Field
+                  name="shipper_spcode"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.shipper_spcode && touched.shipper_spcode
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="shipper_spcode"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
 
-                    let fromSpAndCity = (v.fromSpAndCity ? v.fromSpAndCity : "").split(";")
-                    v["fromStateProvinceCode"] = fromSpAndCity[0]
-                    v["fromCity"] = fromSpAndCity.length > 1 ? fromSpAndCity[1] : ""
-                    
-                    let toSpAndCity = (v.toSpAndCity ? v.toSpAndCity : "").split(";")
-                    v["toStateProvinceCode"] = toSpAndCity[0]
-                    v["toCity"] = toSpAndCity.length > 1 ? toSpAndCity[1] : ""
+              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                <label className="form-label">City (城市)</label>
+                <Field
+                  name="shipper_city"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.shipper_city && touched.shipper_city
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="shipper_city"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
 
-                    let packages = []
-                    v.packages.forEach(pkg => {
-                      const { quantity, ...clone } = pkg;
-                      packages.push(...Array(pkg.quantity).fill(clone))
-                    })
-                    v["packages"] = packages
+              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                <label className="form-label">Collection Street (寄件提貨街道)</label>
+                <Field
+                  name="shipper_street"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.shipper_street && touched.shipper_street
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="shipper_street"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
 
-                    onSubmit(v)
-                }}
-            >
-                {({ errors, status, touched, values }) => (
-                    <Form>
-                        <h4 className="card-title mb-3">Address (From)</h4>
-                        <div className="row" key="address-from">
-                            <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Country</label>
-                                <Field
-                                    name="fromCountryCode"
-                                    as="select"
-                                    className={
-                                        "form-control" +
-                                        (errors.fromCountryCode && touched.fromCountryCode
-                                            ? " is-invalid"
-                                            : "")
-                                    }
-                                    onBlur={() => {
-                                        if (values.fromCountryCode != fromCountryCode) {
-                                            setFromCountryCode(values.fromCountryCode)
-                                            validateFromAddress(values, false, false)
-                                        }
-                                    }}
-                                >
-                                    <option value="">-- SELECT --</option>
-                                    {Object.entries(countries.countries).map(([alpha2, country], i) => {
-                                        return <option value={alpha2} key={`from-country-${i}`}>{alpha2 + " - " + country.name}</option>
-                                    })}
-                                </Field>
-                                <ErrorMessage
-                                    name="fromCountryCode"
-                                    component="div"
-                                    className="invalid-feedback"
-                                />
-                            </div>
+              <div className="col-xxl-9 col-xl-9 col-lg-9 mb-3">
+                <label className="form-label">Collection Address (寄件提貨地址)</label>
+                <Field
+                  name="shipper_addr"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.shipper_addr && touched.shipper_addr
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="shipper_addr"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
 
-                            <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Postal Code</label>
-                                <Field
-                                    name="fromPostalCode"
-                                    type="text"
-                                    className={
-                                        "form-control" +
-                                        (errors.fromPostalCode && touched.fromPostalCode
-                                            ? " is-invalid"
-                                            : "")
-                                    }
-                                    onBlur={() => {
-                                        if (values.fromPostalCode != fromPostalCode) {
-                                            setFromPostalCode(values.fromPostalCode)
-                                            validateFromAddress(values, false, false)
-                                        }
-                                    }}
-                                />
-                                <ErrorMessage
-                                    name="fromPostalCode"
-                                    component="div"
-                                    className="invalid-feedback"
-                                />
-                            </div>
+              <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
+                <label className="form-label">Collection Company Name (寄件人公司名稱)</label>
+                <Field
+                  name="shipper_company_name"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.shipper_company_name && touched.shipper_company_name
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="shipper_company_name"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
 
-                            <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
-                                <label className="form-label">State/Province & City</label>
-                                <Field
-                                    name="fromSpAndCity"
-                                    as="select"
-                                    className={
-                                        "form-control" +
-                                        (errors.fromSpAndCity && touched.fromSpAndCity
-                                            ? " is-invalid"
-                                            : "")
-                                    }
-                                >
-                                    <option value="">-- SELECT --</option>
-                                    {
-                                        fromSpAndCityList.map((spAndCity, i) => {
-                                            return <option value={spAndCity.value} key={`from-sp-and-city-option-${i}`}>{spAndCity.name}</option>
-                                        })
-                                    }
-                                </Field>
-                                <ErrorMessage
-                                    name="fromSpAndCity"
-                                    component="div"
-                                    className="invalid-feedback"
-                                />
-                            </div>
+              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                <label className="form-label">Contact Name (寄件人名稱)</label>
+                <Field
+                  name="shipper_name"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.shipper_name && touched.shipper_name
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="shipper_name"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
+
+              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                <label className="form-label">Phone No. (寄件人聯絡電話號)</label>
+                <Field
+                  name="shipper_phone_no"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.shipper_phone_no && touched.shipper_phone_no
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="shipper_phone_no"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
+
+              <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
+                <label className="form-label">Email Address (電子郵件地址, 如沒有可不填)</label>
+                <Field
+                  name="shipper_email"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.shipper_email && touched.shipper_email
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="shipper_email"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
+
+              <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
+                <label className="form-label">Shipper's Pick Up Reference No. (寄件提貨參考編號，如有)</label>
+                <Field
+                  name="shipper_email"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.shipper_email && touched.shipper_email
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="shipper_email"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
+            </div>
+
+            <hr className="dropdown-divider my-4" />
+            <h4 className="card-title mb-3">Receiver Information</h4>
+            <div className="row" key="address-to">
+              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                <label className="form-label">Destination Country (收件國家)</label>
+                <Field
+                  name="receiver_country_a2"
+                  as="select"
+                  className={
+                    "form-control" +
+                    (errors.receiver_country_a2 && touched.receiver_country_a2
+                      ? " is-invalid"
+                      : "")
+                  }
+                >
+                  <option value="">-- SELECT --</option>
+                  {Object.entries(countries.countries).map(([alpha2, country], i) => {
+                    return <option value={alpha2} key={`from-country-${i}`}>{alpha2 + " - " + country.name}</option>
+                  })}
+                </Field>
+                <ErrorMessage
+                  name="shipper_country_a2"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
+
+              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                <label className="form-label">Postal Code (郵區)</label>
+                <Field
+                  name="receiver_postcode"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.receiver_postcode && touched.receiver_postcode
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="receiver_postcode"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
+
+              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                <label className="form-label">State/Province Code (州/省代碼)</label>
+                <Field
+                  name="receiver_spcode"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.receiver_spcode && touched.receiver_spcode
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="receiver_spcode"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
+
+              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                <label className="form-label">City (城市)</label>
+                <Field
+                  name="receiver_city"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.receiver_city && touched.receiver_city
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="receiver_city"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
+
+              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                <label className="form-label">Delivery Address (收件派貨街道)</label>
+                <Field
+                  name="receiver_street"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.receiver_street && touched.receiver_street
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="receiver_street"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
+
+              <div className="col-xxl-9 col-xl-9 col-lg-9 mb-3">
+                <label className="form-label">Delivery Address (收件派貨地址)</label>
+                <Field
+                  name="receiver_addr"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.receiver_addr && touched.receiver_addr
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="receiver_addr"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
+
+              <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
+                <label className="form-label">Receiver Company Name (收件人公司名稱)</label>
+                <Field
+                  name="receiver_company_name"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.receiver_company_name && touched.receiver_company_name
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="receiver_company_name"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
+
+              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                <label className="form-label">Contact Name (收件人名稱)</label>
+                <Field
+                  name="receiver_name"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.receiver_name && touched.receiver_name
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="receiver_name"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
+
+              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                <label className="form-label">Phone No. (收件人聯絡電話號)</label>
+                <Field
+                  name="receiver_phone_no"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.receiver_phone_no && touched.receiver_phone_no
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="receiver_phone_no"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
+
+              <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
+                <label className="form-label">Email Address (電子郵件地址, 如沒有可不填)</label>
+                <Field
+                  name="receiver_email"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.receiver_email && touched.receiver_email
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="receiver_email"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
+            </div>
+
+            <hr className="dropdown-divider my-4" />
+            <h4 className="card-title mb-3">Packages ({isFromHk() ? "KG" : "Pounds"} / {isFromHk() ? "CM" : "IN"})</h4>
+            <FieldArray
+              name="packages"
+              render={(arrayHelpers) => (
+                <div>
+                  {(
+                    values.packages.map((p, index) => (
+                      <>
+                        <div className="row" key={`package-${index}`}>
+                          <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                            <a
+                              className="c-pointer"
+                              onClick={() => arrayHelpers.remove(index)} // remove a friend from the list
+                            >
+                              X
+                            </a>
+                            <strong> Package {index + 1} </strong>
+                          </div>
+
+                          <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+                            <label className="form-label">Weight</label>
+                            <Field
+                              name={`packages[${index}].weight`}
+                              type="number"
+                              className={"form-control"}
+                              value={p.weight}
+                            />
+                          </div>
+
+                          <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+                            <label className="form-label">Length</label>
+                            <Field
+                              name={`packages[${index}].length`}
+                              type="number"
+                              className={"form-control"}
+                              value={p.length}
+                            />
+                          </div>
+
+                          <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+                            <label className="form-label">Width</label>
+                            <Field
+                              name={`packages[${index}].width`}
+                              type="number"
+                              className={"form-control"}
+                              value={p.width}
+                            />
+                          </div>
+
+                          <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+                            <label className="form-label">Height</label>
+                            <Field
+                              name={`packages[${index}].height`}
+                              type="number"
+                              className={"form-control"}
+                              value={p.height}
+                            />
+                          </div>
+
+                          <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+                            <label className="form-label">Quantity</label>
+                            <Field
+                              name={`packages[${index}].quantity`}
+                              type="number"
+                              className={"form-control"}
+                              value={p.quantity}
+                            />
+                          </div>
                         </div>
+                      </>
+                    ))
+                  )}
+                  <span>
+                    <a
+                      className="btn btn-primary mr-2"
+                      onClick={() => arrayHelpers.insert(values.packages.length, { quantity: 1 })} // insert an empty string at a position
+                    >
+                      ADD
+                    </a>
+                  </span>
+                </div>
+              )}
+            />
 
-                        <h4 className="card-title mb-3">Address (To)</h4>
-                        <div className="row" key="address-to">
-                            <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Country</label>
-                                <Field
-                                    name="toCountryCode"
-                                    as="select"
-                                    className={
-                                        "form-control" +
-                                        (errors.toCountryCode && touched.toCountryCode
-                                            ? " is-invalid"
-                                            : "")
-                                    }
-                                    onBlur={() => {
-                                        if (values.toCountryCode != toCountryCode) {
-                                            setToCountryCode(values.toCountryCode)
-                                            validateToAddress(values, false, false)
-                                        }
-                                    }}
-                                >
-                                    <option value="">-- SELECT --</option>
-                                    {Object.entries(countries.countries).map(([alpha2, country], i) => {
-                                        return <option value={alpha2} key={`to-country-${i}`}>{alpha2 + " - " + country.name}</option>
-                                    })}
-                                </Field>
-                                <ErrorMessage
-                                    name="toCountryCode"
-                                    component="div"
-                                    className="invalid-feedback"
-                                />
-                            </div>
+            <hr className="dropdown-divider my-4" />
+            <h4 className="card-title mb-3">Services</h4>
+            <div className="row" key="services">
+              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                <label className="form-label">Service</label>
+                <Field
+                  name="service"
+                  as="select"
+                  className={
+                    "form-control" +
+                    (errors.service && touched.service
+                      ? " is-invalid"
+                      : "")
+                  }
+                >
+                  <option value="ups;65">UPS - Saver</option>
+                  <option value="ups;08">UPS - Expedited</option>
+                  <option value="ups;07">UPS - Express</option>
+                  <option value="ups;96">UPS - Worldwide Express Freight</option>
+                  <option value="dhl;P">DHL - Express Worldwide nondoc</option>
+                </Field>
+                <ErrorMessage
+                  name="service"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
 
-                            <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                                <label className="form-label">Postal Code</label>
-                                <Field
-                                    name="toPostalCode"
-                                    type="text"
-                                    className={
-                                        "form-control" +
-                                        (errors.toPostalCode && touched.toPostalCode
-                                            ? " is-invalid"
-                                            : "")
-                                    }
-                                    onBlur={() => {
-                                        if (values.toPostalCode != toPostalCode) {
-                                            setToPostalCode(values.toPostalCode)
-                                            validateToAddress(values, false, false)
-                                        }
-                                    }}
-                                />
-                                <ErrorMessage
-                                    name="toPostalCode"
-                                    component="div"
-                                    className="invalid-feedback"
-                                />
-                            </div>
-                            
-                            <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
-                                <label className="form-label">State/Province & City</label>
-                                <Field
-                                    name="toSpAndCity"
-                                    as="select"
-                                    className={
-                                        "form-control" +
-                                        (errors.toSpAndCity && touched.toSpAndCity
-                                            ? " is-invalid"
-                                            : "")
-                                    }
-                                >
-                                    <option value="">-- SELECT --</option>
-                                    {
-                                        toSpAndCityList.map((spAndCity, i) => {
-                                            return <option value={spAndCity.value} key={`to-sp-and-city-option-${i}`}>{spAndCity.name}</option>
-                                        })
-                                    }
-                                </Field>
-                                <ErrorMessage
-                                    name="toSpAndCity"
-                                    component="div"
-                                    className="invalid-feedback"
-                                />
-                            </div>
-                        </div>
-                        
-                        <hr className="dropdown-divider my-4" />
-                        <h4 className="card-title mb-3">Packages ({isHk() ? "KG" : "Pounds"} / {isHk() ? "CM" : "IN"})</h4>
-                        <FieldArray
-                            name="packages"
-                            render={(arrayHelpers) => (
-                                <div>
-                                    {(
-                                        values.packages.map((p, index) => (
-                                            <>
-                                                <div className="row" key={`package-${index}`}>
-                                                    <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
-                                                        <a
-                                                            className="c-pointer"
-                                                            onClick={() => arrayHelpers.remove(index)} // remove a friend from the list
-                                                        >
-                                                            X
-                                                        </a>
-                                                        <strong> Package {index + 1} </strong>
-                                                    </div>
+              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                <label className="form-label">Signature</label>
+                <Field
+                  name="signature_type"
+                  as="select"
+                  className={
+                    "form-control" +
+                    (errors.signature_type && touched.signature_type
+                      ? " is-invalid"
+                      : "")
+                  }
+                >
+                  <option value="">Not Required</option>
+                  <option value="1">Signature Required</option>
+                  <option value="2">Adult Signature Required</option>
+                </Field>
+                <ErrorMessage
+                  name="signature_type"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
 
-                                                    <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
-                                                        <label className="form-label">Weight</label>
-                                                        <Field
-                                                            name={`packages[${index}].weight`}
-                                                            type="number"
-                                                            className={"form-control"}
-                                                            value={p.weight}
-                                                        />
-                                                    </div>
+              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                <label className="form-label">Declared Value (HKD)</label>
+                <Field
+                  name="declared_val_amt"
+                  type="number"
+                  className={
+                    "form-control" +
+                    (errors.declared_val_amt && touched.declared_val_amt
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="declared_val_amt"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
 
-                                                    <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
-                                                        <label className="form-label">Length</label>
-                                                        <Field
-                                                            name={`packages[${index}].length`}
-                                                            type="number"
-                                                            className={"form-control"}
-                                                            value={p.length}
-                                                        />
-                                                    </div>
+              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                <label className="form-label">Duty & Tax (Pay By)</label>
+                <Field
+                  name="tnd_pay_by"
+                  as="select"
+                  className={
+                    "form-control" +
+                    (errors.tnd_pay_by && touched.tnd_pay_by
+                      ? " is-invalid"
+                      : "")
+                  }
+                >
+                  <option value="shipper">Shipper</option>
+                  <option value="consignee">Consignee</option>
+                </Field>
+                <ErrorMessage
+                  name="tnd_pay_by"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
 
-                                                    <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
-                                                        <label className="form-label">Width</label>
-                                                        <Field
-                                                            name={`packages[${index}].width`}
-                                                            type="number"
-                                                            className={"form-control"}
-                                                            value={p.width}
-                                                        />
-                                                    </div>
+              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                <label className="form-label">HS Code</label>
+                <Field
+                  name="hs_code"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.hs_code && touched.hs_code
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="hs_code"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
 
-                                                    <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
-                                                        <label className="form-label">Height</label>
-                                                        <Field
-                                                            name={`packages[${index}].height`}
-                                                            type="number"
-                                                            className={"form-control"}
-                                                            value={p.height}
-                                                        />
-                                                    </div>
-                                                    
-                                                    <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
-                                                        <label className="form-label">Quantity</label>
-                                                        <Field
-                                                            name={`packages[${index}].quantity`}
-                                                            type="number"
-                                                            className={"form-control"}
-                                                            value={p.quantity}
-                                                        />
-                                                    </div>
-                                                </div>
-                                            </>
-                                        ))
-                                    )}
-                                    <span>
-                                        <a
-                                            className="btn btn-primary mr-2"
-                                            onClick={() => arrayHelpers.insert(values.packages.length, {quantity: 1})} // insert an empty string at a position
-                                        >
-                                            ADD
-                                        </a>
-                                    </span>
-                                </div> 
-                            )}
-                        />
+              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                <label className="form-label">IOSS Number (如有)</label>
+                <Field
+                  name="ioss_no"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.ioss_no && touched.ioss_no
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="ioss_no"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
 
-                        <hr className="dropdown-divider my-4" />
-                        <h4 className="card-title mb-3">Services</h4>
-                        <div className="row" key="services">
-                            <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
-                                <label className="form-label">Service</label>
-                                <Field
-                                    name="service"
-                                    as="select"
-                                    className={
-                                        "form-control" +
-                                        (errors.service && touched.service
-                                            ? " is-invalid"
-                                            : "")
-                                    }
-                                >
-                                    <option value="ups;65">UPS - Saver</option>
-                                    <option value="ups;08">UPS - Expedited</option>
-                                    <option value="ups;07">UPS - Express</option>
-                                    <option value="ups;96">UPS - Worldwide Express Freight</option>
-                                    <option value="dhl;P">DHL - Express Worldwide nondoc</option>
-                                </Field>
-                                <ErrorMessage
-                                    name="service"
-                                    component="div"
-                                    className="invalid-feedback"
-                                />
-                            </div>
+              <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
+                <label className="form-label">Available Pick Up Date & Time (提貨日期和時間)</label>
+                <Field
+                  name="available_pick_up_at"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.available_pick_up_at && touched.available_pick_up_at
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="available_pick_up_at"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
 
-                            <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">                                
-                                <label className="form-label">Signature</label>
-                                <Field
-                                    name="signatureType"
-                                    as="select"
-                                    className={
-                                        "form-control" +
-                                        (errors.signatureType && touched.signatureType
-                                            ? " is-invalid"
-                                            : "")
-                                    }
-                                >
-                                    <option value="">Not Required</option>
-                                    <option value="1">Signature Required</option>
-                                    <option value="2">Adult Signature Required</option>
-                                </Field>
-                                <ErrorMessage
-                                    name="signatureType"
-                                    component="div"
-                                    className="invalid-feedback"
-                                />
-                            </div>
-                            
-                            <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">                                
-                                <label className="form-label">Declared Value (HKD)</label>
-                                <Field
-                                    name="declaredValue"
-                                    type="number"
-                                    className={
-                                        "form-control" +
-                                        (errors.declaredValue && touched.declaredValue
-                                            ? " is-invalid"
-                                            : "")
-                                    }
-                                />
-                                <ErrorMessage
-                                    name="declaredValue"
-                                    component="div"
-                                    className="invalid-feedback"
-                                />
-                            </div>
-                            
-                            <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">                                
-                                <label className="form-label">Duty & Tax (Pay By)</label>
-                                <Field
-                                    name="dutyAndTaxPayer"
-                                    as="select"
-                                    className={
-                                        "form-control" +
-                                        (errors.dutyAndTaxPayer && touched.dutyAndTaxPayer
-                                            ? " is-invalid"
-                                            : "")
-                                    }
-                                >
-                                    <option value="shipper">Shipper</option>
-                                    <option value="consignee">Consignee</option>
-                                </Field>
-                                <ErrorMessage
-                                    name="dutyAndTaxPayer"
-                                    component="div"
-                                    className="invalid-feedback"
-                                />
-                            </div>
-                        </div>
-                        
-                        <div className="mt-3">
-                            {isLoading ? <Loader /> :
-                                <button
-                                    type="submit"
-                                    className="btn btn-primary mr-2"
-                                    disabled={isLoading}
-                                >
-                                    Quote Rate
-                                </button>
-                            }
-                        </div>
-                    </Form>
-                )}
-            </Formik>
-        </>
-    );
+              <div className="col-xxl-9 col-xl-9 col-lg-9 mb-3">
+                <label className="form-label">Specific Goods Description (商品名稱/說明)</label>
+                <Field
+                  name="spec_good_desc"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.spec_good_desc && touched.spec_good_desc
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="spec_good_desc"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
+            </div>
+
+            <div className="mt-3">
+              {isLoading ? <Loader /> :
+                <button
+                  type="submit"
+                  className="btn btn-primary mr-2"
+                  disabled={isLoading}
+                >
+                  Create
+                </button>
+              }
+            </div>
+          </Form>
+        )}
+      </Formik>
+    </>
+  );
 }
 export default ShipmentOrderCreateForm;

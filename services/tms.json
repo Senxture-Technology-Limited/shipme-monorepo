@@ -1,0 +1,14 @@
+{
+  "en": {
+    "shipment-order_create-form_title_shipper-info": "Shipper Information",
+    "shipment-order_create-form_title_shipper-country": "Collection Country",
+    "shipment-order_create-form_title_shipper-postcode": "Postal Code",
+    "shipment-order_create-form_title_shipper-spcode": "State/Province Code"
+  },
+  "zh_hk": {
+    "shipment-order_create-form_title_shipper-info": "寄件信息",
+    "shipment-order_create-form_title_shipper-country": "寄件國家",
+    "shipment-order_create-form_title_shipper-postcode": "郵區",
+    "shipment-order_create-form_title_shipper-spcode": "州/省代碼"
+  }
+}

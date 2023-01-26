@@ -8663,35 +8663,43 @@ strong {
 
 .bottom {
   background: #171347;
-  position: relative; }
-  .bottom::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    width: 100%;
-    height: 0;
-    border-style: solid;
-    border-width: 0 0 50px 99.5vw;
-    border-color: transparent transparent #171347 transparent;
-    top: -50px; }
-  .bottom .bottom-logo p {
-    color: #62759d;
-    line-height: 30px;
-    font-weight: 400; }
-  @media only screen and (max-width: 991px) {
-    .bottom .bottom-widget {
-      margin-bottom: 30px; } }
-  .bottom .bottom-widget .widget-title {
-    font-size: 18px;
-    font-weight: 600;
-    color: #fff;
-    margin-bottom: 20px; }
-  .bottom .bottom-widget ul li a {
-    color: #62759d;
-    font-weight: 400;
-    margin-bottom: 10px;
-    display: inline-block; }
+  position: relative;
+  padding: 30px;
+}
+.bottom::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 0;
+  border-style: solid;
+  border-width: 0 0 50px 99.5vw;
+  border-color: transparent transparent #171347 transparent;
+  top: -50px; 
+}
+.bottom .bottom-logo p {
+  color: #62759d;
+  line-height: 30px;
+  font-weight: 400; 
+}
+@media only screen and (max-width: 991px) {
+  .bottom .bottom-widget {
+    margin-bottom: 30px; 
+  } 
+}
+.bottom .bottom-widget .widget-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 20px; 
+}
+.bottom .bottom-widget ul li a {
+  color: #62759d;
+  font-weight: 400;
+  margin-bottom: 10px;
+  display: inline-block; 
+}
 
 .footer {
   border-top: 1px solid rgba(255, 255, 255, 0.09);
@@ -9638,30 +9646,33 @@ button,
   .welcome-profile .card-body ul li {
     padding: 15px 0px;
     border-bottom: 1px solid #eaecf3; }
-    .welcome-profile .card-body ul li:last-child {
-      border: 0px;
-      padding-bottom: 0px; }
-    .welcome-profile .card-body ul li a {
-      display: flex;
-      align-items: center;
-      transition: all 0.25 ease-in-out; }
-      .welcome-profile .card-body ul li a span {
-        padding: 5px;
-        border-radius: 50px;
-        width: 30px;
-        height: 30px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        margin-right: 10px;
-        transition: all 0.25 ease-in-out; }
-        .welcome-profile .card-body ul li a span.verified {
-          background: #51BB25;
-          color: #fff; }
-        .welcome-profile .card-body ul li a span.not-verified {
-          background: #008AFF;
-          color: #fff; }
+  .welcome-profile .card-body ul li:last-child {
+    border: 0px;
+    padding-bottom: 0px; }
+  .welcome-profile .card-body ul li a {
+    display: flex;
+    align-items: center;
+    transition: all 0.25 ease-in-out; }
+  .welcome-profile .card-body ul li a span {
+    padding: 5px;
+    border-radius: 50px;
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 10px;
+    transition: all 0.25 ease-in-out; }
+  .welcome-profile .card-body ul li a span.verified {
+    background: #51BB25;
+    color: #fff; }
+  .welcome-profile .card-body ul li a span.not-verified {
+    background: #008AFF;
+    color: #fff; }
 
+.intro1 {
+  min-height: calc(100vh - 140px);
+}
 .intro1 .intro-content h1, .intro1 .intro-content .h1 {
   font-size: 3rem;
   font-weight: 700;

@@ -1,5 +1,5 @@
-import LayoutDashboard from "../../components/layout/LayoutDashboard";
-import DashboardMenu from "../../components/layout/DashboardMenu";
+import LayoutDashboard from "../../../components/layout/LayoutDashboard";
+import DashboardMenu from "../../../components/layout/DashboardMenu";
 
 function Dashboard() {
   return (
@@ -8,8 +8,10 @@ function Dashboard() {
           pageTitle="Shipment Order"
           pageTitleSub={"Shipme HK | Shipment Order Page"}
           pageClass={"front"}
-          parent={"Dashboard"}
-          child={"Order"}
+          pageSegments={[
+            {name: "Dashboard", link: "/dashboard"},
+            {name: "Order", link: "/dashboard/order"}
+          ]}
       >
         <div className="dashboard-page">
           <div className="container">

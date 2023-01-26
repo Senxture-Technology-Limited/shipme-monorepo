@@ -14,8 +14,7 @@ const LayoutDashboard = ({
     pageTitle,
     pageTitleSub,
     pageClass,
-    parent,
-    child,
+    pageSegments,
 }) => {
     const router = useRouter();
     const urlPrefix = '/dashboard';
@@ -43,8 +42,7 @@ const LayoutDashboard = ({
                 <PageTitleLanding
                   pageTitle={pageTitle}
                   pageTitleSub={pageTitleSub}
-                  parent={parent}
-                  child={child}
+                  segments={pageSegments}
                 />
               )}
 

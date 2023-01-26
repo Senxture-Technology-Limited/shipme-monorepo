@@ -4,7 +4,8 @@
   "info": {
     "singularName": "shipment-order",
     "pluralName": "shipment-orders",
-    "displayName": "Shipment Order"
+    "displayName": "Shipment Order",
+    "description": ""
   },
   "options": {
     "draftAndPublish": true
@@ -97,6 +98,24 @@
     },
     "remarks": {
       "type": "text"
+    },
+    "shipper_postcode": {
+      "type": "string"
+    },
+    "shipper_spcode": {
+      "type": "string"
+    },
+    "shipper_city": {
+      "type": "string"
+    },
+    "shipper_street": {
+      "type": "string"
+    },
+    "receiver_spcode": {
+      "type": "string"
+    },
+    "available_pick_up_at": {
+      "type": "datetime"
     }
   }
 }

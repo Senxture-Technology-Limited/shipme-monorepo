@@ -1,7 +1,22 @@
-/**
- * shipment-order router
- */
-
-import { factories } from '@strapi/strapi';
-
-export default factories.createCoreRouter('api::shipment-order.shipment-order');
+export default {
+  routes: [
+    {
+      method: 'POST',
+      path: '/shipment-orders/create',
+      handler: 'shipment-order.create',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'GET',
+      path: '/shipment-orders/list',
+      handler: 'shipment-order.list',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+  ],
+};

@@ -322,17 +322,17 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
               <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
                 <label className="form-label">Shipper's Pick Up Reference No. (寄件提貨參考編號，如有)</label>
                 <Field
-                  name="shipper_email"
+                  name="shipper_ref_no"
                   type="text"
                   className={
                     "form-control" +
-                    (errors.shipper_email && touched.shipper_email
+                    (errors.shipper_ref_no && touched.shipper_ref_no
                       ? " is-invalid"
                       : "")
                   }
                 />
                 <ErrorMessage
-                  name="shipper_email"
+                  name="shipper_ref_no"
                   component="div"
                   className="invalid-feedback"
                 />
@@ -753,7 +753,7 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                 />
               </div>
 
-              <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
+              {/* <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
                 <label className="form-label">Available Pick Up Date & Time (提貨日期和時間)</label>
                 <Field
                   name="available_pick_up_at"
@@ -770,7 +770,7 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                   component="div"
                   className="invalid-feedback"
                 />
-              </div>
+              </div> */}
 
               <div className="col-xxl-9 col-xl-9 col-lg-9 mb-3">
                 <label className="form-label">Specific Goods Description (商品名稱/說明)</label>

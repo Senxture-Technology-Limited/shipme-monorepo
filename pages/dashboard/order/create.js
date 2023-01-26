@@ -1,7 +1,13 @@
 import LayoutDashboard from "../../../components/layout/LayoutDashboard";
 import ShipmentOrderCreateForm from "../../../components/form/ShipmentOrderCreateForm";
+import { shipmentOrderService } from "../../../services/shipment.order.service"; 
+import { useState } from "react";
+import { useRouter } from 'next/router';
 
 function Dashboard() {
+  const [isLoading, setIsLoading] = useState(false)
+  const router = useRouter();
+
   return (
     <>
       <LayoutDashboard
@@ -22,12 +28,11 @@ function Dashboard() {
             <div className="card">
               <div className="card-body">
                 <ShipmentOrderCreateForm
-                  isLoading={false}
+                  isLoading={isLoading}
                   onSubmit={(fields) => {
                     setIsLoading(true);
-                    rateService.quote(fields).then((credentialRating) => {
-                      setCredentialRatingList(credentialRating);
-                      setIsLoading(false);
+                    shipmentOrderService.create(fields).then((credentialRating) => {
+                      router.push("/dashboard/order")
                     })
                   }}
                 />

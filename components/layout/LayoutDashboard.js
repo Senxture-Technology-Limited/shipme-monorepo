@@ -4,6 +4,7 @@ import Footer from "./Footer";
 import MainHeader from "./MainHeader";
 import PageHead from "./PageHead";
 import PageTitleLanding from "./PageTitleLanding";
+import DashboardMenu from "./DashboardMenu";
 
 import { useRouter } from 'next/router';
 import { userService } from '../../services/user.service';
@@ -46,7 +47,16 @@ const LayoutDashboard = ({
           />
         )}
 
-        {children}
+        <div className="dashboard-page">
+          <div className="container">
+            <div className="row">
+              <div className="col-12">
+                <DashboardMenu />
+              </div>
+            </div>
+            {children}
+          </div>
+        </div>
         <Bottom />
         <Footer />
       </div>

@@ -2,13 +2,15 @@ import { useRouter } from "next/router";
 
 function ProfileMenu() {
     const router = useRouter();
+    const pathname = router.pathname.toLowerCase() + "/"
+
     return (
       <>
         <ul className="settings-menu">
-          <li className={router.pathname == "/dashboard/profile" ? "active" : ""}>
+          <li className={pathname.startsWith("/dashboard/profile/") ? "active" : ""}>
             <a href="/dashboard/profile">Profile</a>
           </li>
-          <li className={router.pathname == "/dashboard/order" ? "active": ""}>
+          <li className={pathname.startsWith("/dashboard/order/") ? "active": ""}>
             <a href="/dashboard/order">Order</a>
           </li>
         </ul>

@@ -6,7 +6,7 @@ function PageHead({ headTitle }) {
                 <title>
                     {headTitle ? headTitle : "Shipme HK"}
                 </title>
-                <link rel="icon" href="/favicon.png" />
+                <link rel="icon" href="/images/logo-white.png" />
             </Head>
         </>
     );

@@ -1,4 +1,4 @@
-function PageTitle({ pageTitle, pageTitleSub, parent, child }) {
+function PageTitle({ pageTitle, pageTitleSub, segments }) {
     return (
         <>
             <div className="page-title">
@@ -12,11 +12,14 @@ function PageTitle({ pageTitle, pageTitleSub, parent, child }) {
                         </div>
                         <div className="col-auto">
                             <div className="breadcrumbs">
-                                <a href="#">{parent} </a>
-                                <span>
-                                    <i className="ri-arrow-right-s-line"></i>
-                                </span>
-                                <a href="#">{child}</a>
+                              {
+                                segments ? segments.map((segment, i) => {
+                                  return <>
+                                      <a href={segment.link || "#"}>{segment.name}</a>
+                                      {i < segments.length - 1 ? <span><i className="ri-arrow-right-s-line"></i></span> : null}
+                                    </>
+                                }) : null
+                              }
                             </div>
                         </div>
                     </div>

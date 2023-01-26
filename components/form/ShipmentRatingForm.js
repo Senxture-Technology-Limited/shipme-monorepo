@@ -17,7 +17,7 @@ const initialValues = {
     declaredValue: 0,
     dutyAndTaxPayer: "shipper",
 
-    packages: [],
+    packages: [{quantity: 1}],
     service: "ups;07",
 };
 
@@ -62,6 +62,10 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
             }
             if (!pkg.height || pkg.height <= 0) {
                 alert("Height must be positive")
+                return false;
+            }
+            if (!pkg.quantity || pkg.quantity <= 0) {
+                alert("Quantity must be positive")
                 return false;
             }
         };
@@ -173,6 +177,13 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                     let toSpAndCity = (v.toSpAndCity ? v.toSpAndCity : "").split(";")
                     v["toStateProvinceCode"] = toSpAndCity[0]
                     v["toCity"] = toSpAndCity.length > 1 ? toSpAndCity[1] : ""
+
+                    let packages = []
+                    v.packages.forEach(pkg => {
+                      const { quantity, ...clone } = pkg;
+                      packages.push(...Array(pkg.quantity).fill(clone))
+                    })
+                    v["packages"] = packages
 
                     onSubmit(v)
                 }}
@@ -367,7 +378,7 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                                                         <strong> Package {index + 1} </strong>
                                                     </div>
 
-                                                    <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                                                    <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
                                                         <label className="form-label">Weight</label>
                                                         <Field
                                                             name={`packages[${index}].weight`}
@@ -377,7 +388,7 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                                                         />
                                                     </div>
 
-                                                    <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                                                    <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
                                                         <label className="form-label">Length</label>
                                                         <Field
                                                             name={`packages[${index}].length`}
@@ -387,7 +398,7 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                                                         />
                                                     </div>
 
-                                                    <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                                                    <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
                                                         <label className="form-label">Width</label>
                                                         <Field
                                                             name={`packages[${index}].width`}
@@ -397,13 +408,23 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                                                         />
                                                     </div>
 
-                                                    <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                                                    <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
                                                         <label className="form-label">Height</label>
                                                         <Field
                                                             name={`packages[${index}].height`}
                                                             type="number"
                                                             className={"form-control"}
                                                             value={p.height}
+                                                        />
+                                                    </div>
+                                                    
+                                                    <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+                                                        <label className="form-label">Quantity</label>
+                                                        <Field
+                                                            name={`packages[${index}].quantity`}
+                                                            type="number"
+                                                            className={"form-control"}
+                                                            value={p.quantity}
                                                         />
                                                     </div>
                                                 </div>
@@ -413,7 +434,7 @@ function ShipmentRatingForm({isLoading, onSubmit}) {
                                     <span>
                                         <a
                                             className="btn btn-primary mr-2"
-                                            onClick={() => arrayHelpers.insert(values.packages.length, {})} // insert an empty string at a position
+                                            onClick={() => arrayHelpers.insert(values.packages.length, {quantity: 1})} // insert an empty string at a position
                                         >
                                             ADD
                                         </a>

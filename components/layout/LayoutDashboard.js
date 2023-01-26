@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import Bottom from "./Bottom";
 import Footer from "./Footer";
-import MainHeader from "./MainHeader";
 import PageHead from "./PageHead";
 import PageTitleLanding from "./PageTitleLanding";
 import DashboardMenu from "./DashboardMenu";
 
 import { useRouter } from 'next/router';
 import { userService } from '../../services/user.service';
+import DashboardHeader from "./DashboardHeader";
 
 const LayoutDashboard = ({
   headTitle = "Shipme HK | Dashboard",
@@ -20,8 +20,11 @@ const LayoutDashboard = ({
   const router = useRouter();
   const urlPrefix = '/dashboard';
 
+  const [thisUser, setThisUser] = useState(null);
+
   useEffect(async () => {
     const user = await userService.getThisUser()
+    setThisUser(user)
 
     // redirect to home if not logged in
     if (user?.user_type != 'user') {
@@ -38,7 +41,10 @@ const LayoutDashboard = ({
     isAuthed ? <>
       <PageHead headTitle={headTitle} />
       <div id="main-wrapper" className={pageClass}>
-        <MainHeader />
+        <DashboardHeader
+          urlPrefix={urlPrefix}
+          name={thisUser?.name}
+        />
         {pageTitle && (
           <PageTitleLanding
             pageTitle={pageTitle}

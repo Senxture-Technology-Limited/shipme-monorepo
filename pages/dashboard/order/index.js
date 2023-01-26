@@ -5,13 +5,13 @@ function Dashboard() {
   return (
     <>
       <LayoutDashboard
-          pageTitle="Shipment Order"
-          pageTitleSub={"Shipme HK | Shipment Order Page"}
-          pageClass={"front"}
-          pageSegments={[
-            {name: "Dashboard", link: "/dashboard"},
-            {name: "Order", link: "/dashboard/order"}
-          ]}
+        pageTitle="Shipment Order"
+        pageTitleSub={"Shipme HK | Shipment Order Page"}
+        pageClass={"front"}
+        pageSegments={[
+          { name: "Dashboard", link: "/dashboard" },
+          { name: "Order", link: "/dashboard/order" }
+        ]}
       >
         <div className="dashboard-page">
           <div className="container">

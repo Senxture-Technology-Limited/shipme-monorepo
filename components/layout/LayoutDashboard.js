@@ -9,49 +9,49 @@ import { useRouter } from 'next/router';
 import { userService } from '../../services/user.service';
 
 const LayoutDashboard = ({
-    headTitle = "Shipme HK | Dashboard",
-    children,
-    pageTitle,
-    pageTitleSub,
-    pageClass,
-    pageSegments,
+  headTitle = "Shipme HK | Dashboard",
+  children,
+  pageTitle,
+  pageTitleSub,
+  pageClass,
+  pageSegments,
 }) => {
-    const router = useRouter();
-    const urlPrefix = '/dashboard';
+  const router = useRouter();
+  const urlPrefix = '/dashboard';
 
-    useEffect(async () => {
-      const user = await userService.getThisUser()
+  useEffect(async () => {
+    const user = await userService.getThisUser()
 
-      // redirect to home if not logged in
-      if (user?.user_type != 'user') {
-        router.push(`${urlPrefix}/login`); // TODO : redirect back to current page after login
-        return
-      }
-      
-      setIsAuthed(true)
-    }, []);
+    // redirect to home if not logged in
+    if (user?.user_type != 'user') {
+      router.push(`${urlPrefix}/login`); // TODO : redirect back to current page after login
+      return
+    }
 
-    const [isAuthed, setIsAuthed] = useState(false);
+    setIsAuthed(true)
+  }, []);
 
-    return (
-      isAuthed ?  <>
-          <PageHead headTitle={headTitle} />
-          <div id="main-wrapper" className={pageClass}>
-            <MainHeader />
-              {pageTitle && (
-                <PageTitleLanding
-                  pageTitle={pageTitle}
-                  pageTitleSub={pageTitleSub}
-                  segments={pageSegments}
-                />
-              )}
+  const [isAuthed, setIsAuthed] = useState(false);
 
-              {children}
-            <Bottom />
-            <Footer />
-          </div>
-        </> : null
-    );
+  return (
+    isAuthed ? <>
+      <PageHead headTitle={headTitle} />
+      <div id="main-wrapper" className={pageClass}>
+        <MainHeader />
+        {pageTitle && (
+          <PageTitleLanding
+            pageTitle={pageTitle}
+            pageTitleSub={pageTitleSub}
+            segments={pageSegments}
+          />
+        )}
+
+        {children}
+        <Bottom />
+        <Footer />
+      </div>
+    </> : null
+  );
 };
 
 export default LayoutDashboard;

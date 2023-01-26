@@ -2,6 +2,35 @@
  * shipment-order controller
  */
 
-import { factories } from '@strapi/strapi'
+export default {
+  list: async (ctx, next) => {
+    try {
+      const user_id = ctx.state.user.id.toString()
+      const data = await strapi.entityService.findMany("api::shipment-order.shipment-order", {
+        filters: {
+          user_id: user_id,
+        },
+        sort: { createdAt: 'desc' },
+      })
+      ctx.body = data;
+    } catch (err) {
+      console.log(err)
+      ctx.badRequest("Post report controller error", { moreDetails: err });
+    }
+  },
+  create: async (ctx, next) => {
+    try {
+      let req = { ...ctx.request.body }
+      req.user_id = ctx.state.user.id.toString()
+      req.status = 'pending_review'
 
-export default factories.createCoreController('api::shipment-order.shipment-order');
+      const data = await strapi.entityService.create("api::shipment-order.shipment-order", {
+        data: req
+      })
+      ctx.body = data;
+    } catch (err) {
+      console.log(err)
+      ctx.badRequest("Post report controller error", { moreDetails: err });
+    }
+  }
+};

@@ -1,0 +1,33 @@
+{
+  "kind": "collectionType",
+  "collectionName": "shipment_order_snapshots",
+  "info": {
+    "singularName": "shipment-order-snapshot",
+    "pluralName": "shipment-order-snapshots",
+    "displayName": "Shipment Order Snapshot"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "snapshot_id": {
+      "type": "string"
+    },
+    "order_id": {
+      "type": "string"
+    },
+    "snapshot": {
+      "type": "json"
+    },
+    "operator_type": {
+      "type": "string"
+    },
+    "operator_id": {
+      "type": "string"
+    },
+    "description": {
+      "type": "text"
+    }
+  }
+}

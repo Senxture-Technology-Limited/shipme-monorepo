@@ -42,7 +42,6 @@ function Dashboard() {
                   <table className="table">
                     <thead>
                       <tr>
-                        <th>User</th>
                         <th>Date</th>
                         <th>Status</th>
                         <th>From</th>
@@ -52,10 +51,9 @@ function Dashboard() {
                     </thead>
                     <tbody>
                       {
-                        orderList.map(order => {
+                        orderList?.map(order => {
                           return (
                             <tr>
-                              <td>{order.user_id}</td>
                               <td>{order.createdAt}</td>
                               <td>{order.status}</td>
                               <td>{order.shipper_country_a2}</td>

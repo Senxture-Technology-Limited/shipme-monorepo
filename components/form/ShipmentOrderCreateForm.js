@@ -424,7 +424,7 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
               </div>
 
               <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                <label className="form-label">Delivery Address (收件派貨街道)</label>
+                <label className="form-label">Delivery Street (收件派貨街道)</label>
                 <Field
                   name="receiver_street"
                   type="text"

@@ -2,6 +2,7 @@ import { ErrorMessage, Field, Form, Formik } from "formik";
 import * as Yup from "yup";
 
 const initialValues = {
+  acct_no: "",
   email: "",
   password: "",
   name: "",
@@ -9,8 +10,9 @@ const initialValues = {
 };
 
 const validationSchema = Yup.object().shape({
-  email: Yup.string().required("Email is required"),
-  password: Yup.string().required("Password is required"),
+  acct_no: Yup.string().required("Account number is required"),
+  email: Yup.string().email("Email is invalid").required("Email is required"),
+  password: Yup.string().test('len', 'Password must be at least 6 characters"', val => val.length >= 6).required("Password is required"),
   name: Yup.string().required("Name is required"),
   user_type: Yup.string().required("User type is required"),
 });
@@ -27,6 +29,25 @@ function AccountCreateForm({onSubmit}) {
                     <Form>
                         <h4 className="card-title mb-3">Account | Create From</h4>
                         <div className="row">
+                            
+                            <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                                <label className="form-label">Account Number</label>
+                                <Field
+                                    name="acct_no"
+                                    type="text"
+                                    className={
+                                        "form-control" +
+                                        (errors.acct_no && touched.acct_no
+                                            ? " is-invalid"
+                                            : "")
+                                    }
+                                />
+                                <ErrorMessage
+                                    name="acct_no"
+                                    component="div"
+                                    className="invalid-feedback"
+                                />
+                            </div>
                             
                             <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
                                 <label className="form-label">Email</label>

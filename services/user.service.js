@@ -8,40 +8,40 @@ const baseUrl = `${publicRuntimeConfig.apiUrl}`;
 const jwtValue = new BehaviorSubject(process.browser && localStorage.getItem('jwt'));
 
 export const userService = {
-    get jwt () { return jwtValue.value },
-    getThisUser,
-    login,
-    logout,
+  get jwt() { return jwtValue.value },
+  getThisUser,
+  login,
+  logout,
 
-    list,
-    create,
-    update,
+  list,
+  create,
+  update,
 };
 
 function getThisUser() {
   if (!jwtValue.value) return null;
-  return restClient.get(`${baseUrl}/users/me`) 
+  return restClient.get(`${baseUrl}/users/me`)
 }
 
 function login(identifier, password, userType) {
-    return restClient.post(`${baseUrl}/auth/local`, { identifier, password })
-      .then(user => {
-        if (userType && user?.user?.user_type != userType) {
-          throw new Error('Invalid User Type')
-        }
+  return restClient.post(`${baseUrl}/auth/local`, { identifier, password })
+    .then(user => {
+      if (userType && user?.user?.user_type != userType) {
+        throw new Error('Invalid User Type')
+      }
 
-        // publish user to subscribers and store in local storage to stay logged in between page refreshes
-        jwtValue.next(user.jwt);
-        localStorage.setItem('jwt', user.jwt);
+      // publish user to subscribers and store in local storage to stay logged in between page refreshes
+      jwtValue.next(user.jwt);
+      localStorage.setItem('jwt', user.jwt);
 
-        return user;
-      });
+      return user;
+    });
 }
 
 function logout() {
-    // remove user from local storage, publish null to user subscribers and redirect to login page
-    localStorage.removeItem('jwt');
-    jwtValue.next(null);
+  // remove user from local storage, publish null to user subscribers and redirect to login page
+  localStorage.removeItem('jwt');
+  jwtValue.next(null);
 }
 
 /**
@@ -59,7 +59,7 @@ function logout() {
 * }[]}
 */
 function list() {
-   return restClient.get(`${baseUrl}/users`);
+  return restClient.get(`${baseUrl}/users`);
 }
 
 /**
@@ -75,7 +75,8 @@ function list() {
  * }}
  */
 function create(req) {
-   return restClient.post(`${baseUrl}/users`, req).then((resp) => {return resp.data});
+  console.log(baseUrl)
+  return restClient.post(`${baseUrl}/users`, req).then((resp) => { return resp.data });
 }
 
 /**
@@ -83,5 +84,5 @@ function create(req) {
  * @returns {...}
  */
 function update(id, req) {
-   return restClient.put(`${baseUrl}/users/${id}`, req).then((resp) => {return resp.data});
+  return restClient.put(`${baseUrl}/users/${id}`, req).then((resp) => { return resp.data });
 }

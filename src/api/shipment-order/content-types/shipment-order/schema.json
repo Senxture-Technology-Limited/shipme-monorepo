@@ -15,9 +15,6 @@
     "order_id": {
       "type": "string"
     },
-    "user_id": {
-      "type": "string"
-    },
     "shipper_country_a2": {
       "type": "string"
     },
@@ -116,6 +113,17 @@
     },
     "available_pick_up_at": {
       "type": "datetime"
+    },
+    "price_amt": {
+      "type": "decimal"
+    },
+    "price_ccy": {
+      "type": "string"
+    },
+    "user": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "plugin::users-permissions.user"
     }
   }
 }

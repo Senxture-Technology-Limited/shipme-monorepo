@@ -5,11 +5,14 @@
 export default {
   list: async (ctx, next) => {
     try {
-      const user_id = ctx.state.user.id.toString()
+      let filters = {}
+      if (ctx.state.user.role.type === 'admin') {
+      } else {
+        filters["user"] = ctx.state.user.id.toString()
+      }
+
       const data = await strapi.entityService.findMany("api::shipment-order.shipment-order", {
-        filters: {
-          user_id: user_id,
-        },
+        filters: filters,
         sort: { createdAt: 'desc' },
       })
       ctx.body = data;
@@ -21,8 +24,8 @@ export default {
   create: async (ctx, next) => {
     try {
       let req = { ...ctx.request.body }
-      req.user_id = ctx.state.user.id.toString()
-      req.status = 'pending_review'
+      req.user = ctx.state.user.id.toString()
+      req.status = 'submitted'
 
       const data = await strapi.entityService.create("api::shipment-order.shipment-order", {
         data: req

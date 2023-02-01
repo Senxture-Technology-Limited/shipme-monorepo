@@ -15,7 +15,7 @@ function Account() {
 
     const refresh = () => {
       userService.list().then(users => {
-        setAccountList(users.map(user => ({id: user.id, account: user})))
+        setAccountList((users || []).map(user => ({id: user.id, account: user})))
       });
       setFormType("")
     }
@@ -26,7 +26,7 @@ function Account() {
     }
 
     useEffect(() => {
-      userService.getThisUser().then(user => {setThisUser(user)})
+      userService.getThisUser('admin')?.then(user => {setThisUser(user)})
       refresh()
     }, []);
 

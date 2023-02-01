@@ -26,5 +26,5 @@ export const addressService = {
  * }}
  */
 function validate(req) {
-    return restClient.post(`${baseUrl}/address/validate`, req);
+    return restClient.post(`${baseUrl}/address/validate`, req, 'admin');
 }

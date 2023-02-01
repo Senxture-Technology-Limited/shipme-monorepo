@@ -27,7 +27,7 @@ export const credentialService = {
  * }[]}
  */
 function list() {
-    return restClient.get(`${baseUrl}/credentials`);
+    return restClient.get(`${baseUrl}/credentials`, 'admin');
 }
 
 /**
@@ -53,7 +53,7 @@ function list() {
  * }}
  */
 function create(req) {
-    return restClient.post(`${baseUrl}/credentials`, req).then((resp) => {return resp.data});
+    return restClient.post(`${baseUrl}/credentials`, req, 'admin').then((resp) => {return resp?.data});
 }
 
 /**
@@ -79,7 +79,7 @@ function create(req) {
  * }}
  */
 function update(id, req) {
-    return restClient.put(`${baseUrl}/credentials/${id}`, req).then((resp) => {return resp.data});
+    return restClient.put(`${baseUrl}/credentials/${id}`, req, 'admin').then((resp) => {return resp?.data});
 }
 
 /**
@@ -99,5 +99,5 @@ function update(id, req) {
  * }}
  */
 function remove(id) {
-    return restClient.delete(`${baseUrl}/credentials/${id}`).then((resp) => {return resp.data});
+    return restClient.delete(`${baseUrl}/credentials/${id}`, 'admin').then((resp) => {return resp?.data});
 }

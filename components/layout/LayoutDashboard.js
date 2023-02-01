@@ -23,15 +23,16 @@ const LayoutDashboard = ({
   const [thisUser, setThisUser] = useState(null);
 
   useEffect(async () => {
-    const user = await userService.getThisUser()
-    setThisUser(user)
+    const user = await userService.getThisUser('user')
+    console.log(user);
 
     // redirect to home if not logged in
-    if (user?.user_type != 'user') {
+    if (!user) {
       router.push(`${urlPrefix}/login`); // TODO : redirect back to current page after login
       return
     }
 
+    setThisUser(user)
     setIsAuthed(true)
   }, []);
 

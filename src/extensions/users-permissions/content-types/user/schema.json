@@ -68,6 +68,9 @@
     },
     "name": {
       "type": "string"
+    },
+    "acct_no": {
+      "type": "string"
     }
   }
 }

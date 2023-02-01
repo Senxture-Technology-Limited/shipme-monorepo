@@ -94,7 +94,8 @@ const WEIGHT_UNITS = new Map<string, string>([
 
 
 export default () => ({
-  quote: quoteUps
+  quote: quoteUps,
+  getFuelCharges,
 });
 
 /**
@@ -302,4 +303,8 @@ const quoteUps = async (credential, data): Promise<Object> => {
 
       return result;
   })
+}
+
+function getFuelCharges() {
+  return axios.get("https://www.ups.com/assets/resources/fuel-surcharge/hk.json").then(resp => resp.data)
 }

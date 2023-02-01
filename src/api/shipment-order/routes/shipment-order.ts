@@ -18,5 +18,14 @@ export default {
         middlewares: [],
       },
     },
+    {
+      method: 'GET',
+      path: '/shipment-orders/get/:id',
+      handler: 'shipment-order.getById',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
   ],
 };

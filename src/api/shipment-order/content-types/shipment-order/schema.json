@@ -120,10 +120,11 @@
     "price_ccy": {
       "type": "string"
     },
-    "user": {
-      "type": "relation",
-      "relation": "oneToOne",
-      "target": "plugin::users-permissions.user"
+    "user_id": {
+      "type": "string"
+    },
+    "total_weight": {
+      "type": "decimal"
     }
   }
 }

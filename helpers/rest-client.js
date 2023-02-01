@@ -39,7 +39,7 @@ function put(url, body, userType = 'user') {
 }
 
 // prefixed with underscored because delete is a reserved word in javascript
-function _delete(url, userType = 'user') {
+function _delete(url, userType = null) {
   const requestOptions = {
     method: 'DELETE',
     headers: authHeader(url, userType)
@@ -50,6 +50,8 @@ function _delete(url, userType = 'user') {
 // helper functions
 
 function authHeader(url, userType) {
+  if (!userType) return {};
+
   // return auth header with jwt if user is logged in and request is to the api url
   const jwt = userService.getJwt(userType);
   const isLoggedIn = jwt;

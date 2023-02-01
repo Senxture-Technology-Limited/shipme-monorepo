@@ -2,12 +2,20 @@ import CredentialRating from "../../components/elements/CredentialRating";
 import LayoutAdmin from "../../components/layout/LayoutAdmin";
 import ShipmentRatingForm from "../../components/form/ShipmentRatingForm";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { rateService } from "../../services/rate.service";
 
 function Rating() {
   const [credentialRatingList, setCredentialRatingList] = useState([])
+  const [fuelChargeList, setFuelChargeList] = useState([]);
   const [isLoading, setIsLoading] = useState(false)
+
+  useEffect(() => {
+    rateService.getFuelCharges().then(resp => {
+      const result = resp?.FuelSurchargeResponse?.SurchargeHistory_en?.RevenueSurchargeHistory || []
+      setFuelChargeList(result.length > 2 ? result.slice(0, 2) : result)
+    })
+  }, [])
 
   return (
     <>
@@ -36,6 +44,28 @@ function Rating() {
             </div>
           </div>
           <div className="col-xxl-5">
+            {
+              fuelChargeList && <>
+                <div className="card top-bid">
+                  <div className="card-body">
+                    <div className="row align-items-center">
+                      <h4 className="card-title mb-3">Fuel Charges (UPS)</h4>
+
+                      {fuelChargeList?.map(fuelCharge => {
+                        return <>
+                          <div className="flex-grow-1">
+                            <p className="mb-2">
+                              {fuelCharge.Field1} : <strong className="text-primary">{fuelCharge.Field2}</strong>
+                            </p>
+                          </div>
+                        </>
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </>
+            }
+
             {credentialRatingList != null && credentialRatingList != undefined ? credentialRatingList.map(credentialRating => {
               if (credentialRating == null || credentialRating == undefined) {
                 return null;

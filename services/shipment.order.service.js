@@ -6,14 +6,19 @@ const { publicRuntimeConfig } = getConfig();
 const baseUrl = `${publicRuntimeConfig.apiUrl}`;
 
 export const shipmentOrderService = {
+  getById,
   list,
   create,
 };
 
+function getById(id, userType) {
+  return restClient.get(`${baseUrl}/shipment-orders/get/${id}`, userType);
+}
+
 /**
  */
-function list() {
-  return restClient.get(`${baseUrl}/shipment-orders/list`);
+function list(userType) {
+  return restClient.get(`${baseUrl}/shipment-orders/list`, userType);
 }
 
 /**
@@ -22,8 +27,8 @@ function list() {
  * @returns {{
  * }}
  */
-function create(req) {
-  return restClient.post(`${baseUrl}/shipment-orders/create`, req).then((resp) => { return resp.data });
+function create(req, userType) {
+  return restClient.post(`${baseUrl}/shipment-orders/create`, req, userType).then((resp) => { return resp?.data });
 }
 
 /**
@@ -32,8 +37,8 @@ function create(req) {
  * @returns {{
  * }}
  */
-function update(id, req) {
-  return restClient.put(`${baseUrl}/shipment-orders/${id}`, req).then((resp) => { return resp.data });
+function update(id, req, userType) {
+  return restClient.put(`${baseUrl}/shipment-orders/${id}`, req, userType).then((resp) => { return resp?.data });
 }
 
 /**
@@ -42,6 +47,6 @@ function update(id, req) {
  * @returns {{
  * }}
  */
-function remove(id) {
-  return restClient.delete(`${baseUrl}/shipment-orders/${id}`).then((resp) => { return resp.data });
+function remove(id, userType) {
+  return restClient.delete(`${baseUrl}/shipment-orders/${id}`, userType).then((resp) => { return resp?.data });
 }

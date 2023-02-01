@@ -12,7 +12,7 @@ const initialValues = {
 const validationSchema = Yup.object().shape({
   acct_no: Yup.string().required("Account number is required"),
   email: Yup.string().email("Email is invalid").required("Email is required"),
-  password: Yup.string().test('len', 'Password must be at least 6 characters"', val => val.length >= 6).required("Password is required"),
+  password: Yup.string().test('len', 'Password must be at least 6 characters"', val => val?.length >= 6).required("Password is required"),
   name: Yup.string().required("Name is required"),
   user_type: Yup.string().required("User type is required"),
 });

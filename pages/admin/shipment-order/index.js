@@ -1,8 +1,8 @@
-import ShipmentOrderTable from "../../components/elements/ShipmentOrderTable";
-import LayoutAdmin from "../../components/layout/LayoutAdmin";
+import AdminShipmentOrderTable from "../../../components/elements/AdminShipmentOrderTable";
+import LayoutAdmin from "../../../components/layout/LayoutAdmin";
 
 import { useEffect, useState } from "react";
-import { shipmentOrderService } from "../../services/shipment.order.service";
+import { shipmentOrderService } from "../../../services/shipment.order.service";
 
 function ShipmentOrder() {
   const [orderList, setOrderList] = useState([])
@@ -10,7 +10,7 @@ function ShipmentOrder() {
 
   const refresh = () => {
     setFormType("")
-    shipmentOrderService.list().then(resp => {
+    shipmentOrderService.list('admin').then(resp => {
       setOrderList(resp?.map(result => ({ id: result.id, order: result })))
     });
   }
@@ -74,7 +74,7 @@ function ShipmentOrder() {
               <h4 className="card-title">Shipment Orders</h4>
             </div>
             <div className="bid-table">
-              <ShipmentOrderTable
+              <AdminShipmentOrderTable
                 orderList={orderList}
               />
             </div>

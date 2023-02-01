@@ -7,6 +7,7 @@ const baseUrl = `${publicRuntimeConfig.apiUrl}`;
 
 export const rateService = {
     quote,
+    getServiceMap,
 };
 
 /**
@@ -36,6 +37,16 @@ export const rateService = {
  *  };
  * }>}
  */
-function quote(req) {
-    return restClient.post(`${baseUrl}/rating`, req);
+function quote(req, userType) {
+    return restClient.post(`${baseUrl}/rating`, req, userType);
+}
+
+function getServiceMap() {
+  return {
+    "ups;65": "UPS - Saver",
+    "ups;08": "UPS - Expedited",
+    "ups;07": "UPS - Express",
+    "ups;96": "UPS - Worldwide Express Freight",
+    "dhl;P": "DHL - Express Worldwide nondoc",
+  }
 }

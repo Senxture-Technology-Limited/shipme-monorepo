@@ -5,76 +5,80 @@ import { userService } from '../services/user.service';
 const { publicRuntimeConfig } = getConfig();
 
 export const restClient = {
-    get,
-    post,
-    put,
-    delete: _delete
+  get,
+  post,
+  put,
+  delete: _delete
 };
 
-function get(url) {
-    const requestOptions = {
-        method: 'GET',
-        headers: authHeader(url)
-    };
-    return fetch(url, requestOptions).then(handleResponse).catch(handleError);
+function get(url, userType = 'user') {
+  const requestOptions = {
+    method: 'GET',
+    headers: authHeader(url, userType)
+  };
+  return fetch(url, requestOptions).then((resp) => { return handleResponse(resp, userType) }).catch(handleError);
 }
 
-function post(url, body) {
-    const requestOptions = {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeader(url) },
-        credentials: 'include',
-        body: JSON.stringify(body)
-    };
-    return fetch(url, requestOptions).then(handleResponse).catch(handleError);
+function post(url, body, userType = 'user') {
+  const requestOptions = {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeader(url, userType) },
+    credentials: 'include',
+    body: JSON.stringify(body)
+  };
+  return fetch(url, requestOptions).then((resp) => { return handleResponse(resp, userType) }).catch(handleError);
 }
 
-function put(url, body) {
-    const requestOptions = {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', ...authHeader(url) },
-        body: JSON.stringify(body)
-    };
-    return fetch(url, requestOptions).then(handleResponse).catch(handleError);    
+function put(url, body, userType = 'user') {
+  const requestOptions = {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...authHeader(url, userType) },
+    body: JSON.stringify(body)
+  };
+  return fetch(url, requestOptions).then((resp) => { return handleResponse(resp, userType) }).catch(handleError);
 }
 
 // prefixed with underscored because delete is a reserved word in javascript
-function _delete(url) {
-    const requestOptions = {
-        method: 'DELETE',
-        headers: authHeader(url)
-    };
-    return fetch(url, requestOptions).then(handleResponse).catch(handleError);
+function _delete(url, userType = 'user') {
+  const requestOptions = {
+    method: 'DELETE',
+    headers: authHeader(url, userType)
+  };
+  return fetch(url, requestOptions).then((resp) => { return handleResponse(resp, userType) }).catch(handleError);
 }
 
 // helper functions
 
-function authHeader(url) {
-    // return auth header with jwt if user is logged in and request is to the api url
-    const jwt = userService.jwt;
-    const isLoggedIn = jwt;
-    const isApiUrl = url.startsWith(publicRuntimeConfig.apiUrl);
-    if (isLoggedIn && isApiUrl) {
-        return { Authorization: `Bearer ${jwt}` };
-    } else {
-        return {};
-    }
+function authHeader(url, userType) {
+  // return auth header with jwt if user is logged in and request is to the api url
+  const jwt = userService.getJwt(userType);
+  const isLoggedIn = jwt;
+  const isApiUrl = url.startsWith(publicRuntimeConfig.apiUrl);
+  if (isLoggedIn && isApiUrl) {
+    return { Authorization: `Bearer ${jwt}` };
+  } else {
+    return {};
+  }
 }
 
-function handleResponse(response) {
-    return response.text().then(text => {
-        const data = text && JSON.parse(text);
-        
-        if (!response.ok) {
-          if ([401, 403].includes(response.status) && userService.jwt) {
-            userService.logout();
-          }
+function handleResponse(response, userType) {
+  return response.text().then(text => {
+    const data = text && JSON.parse(text);
 
-          return Promise.reject(response);
-        }
+    if (!response.ok) {
+      console.log(userType)
+      if ([401, 403].includes(response.status) && userService.getJwt(userType)) {
+        userService.logout(userType);
+      } else if ([400].includes(response.status)) {
+        console.error(data)
+        alert(data.error.message);
+      }
 
-        return data;
-    });
+      return Promise.reject(response);
+    }
+
+    return data;
+  });
 }
 
 function handleError(err) {

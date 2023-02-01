@@ -26,7 +26,7 @@ function Account() {
     }
 
     useEffect(() => {
-      userService.getThisUser()?.then(user => {setThisUser(user)})
+      userService.getThisUser('admin')?.then(user => {setThisUser(user)})
       refresh()
     }, []);
 

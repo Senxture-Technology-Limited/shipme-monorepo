@@ -6,9 +6,10 @@ import { restClient } from '../helpers/rest-client';
 const { publicRuntimeConfig } = getConfig();
 const baseUrl = `${publicRuntimeConfig.apiUrl}`;
 const jwtValue = new BehaviorSubject(process.browser && localStorage.getItem('jwt'));
+const userJwtValue = new BehaviorSubject(process.browser && localStorage.getItem('user-jwt'));
 
 export const userService = {
-  get jwt() { return jwtValue.value },
+  getJwt,
   getThisUser,
   login,
   logout,
@@ -18,30 +19,60 @@ export const userService = {
   update,
 };
 
-function getThisUser() {
-  if (!jwtValue.value) return null;
-  return restClient.get(`${baseUrl}/users/me`)
+function getJwt(userType = null) {
+  switch (userType) {
+    case 'admin':
+      return jwtValue.value
+    case 'user':
+    default:
+      return userJwtValue.value
+  }
+}
+
+function getThisUser(userType = 'user') {
+  return restClient.get(`${baseUrl}/users/me`, userType)
 }
 
 function login(identifier, password, userType) {
-  return restClient.post(`${baseUrl}/auth/local`, { identifier, password })
-    .then(user => {
-      if (userType && user?.user?.user_type != userType) {
+  return restClient.post(`${baseUrl}/auth/local`, { identifier, password }, userType)
+    .then(resp => {
+      console.log(resp)
+      console.log(userType, resp?.user?.user_type)
+      if (userType && resp?.user?.user_type != userType) {
         throw new Error('Invalid User Type')
       }
 
       // publish user to subscribers and store in local storage to stay logged in between page refreshes
-      jwtValue.next(user.jwt);
-      localStorage.setItem('jwt', user.jwt);
+      switch (userType) {
+        case 'admin':
+          jwtValue.next(resp.jwt);
+          localStorage.setItem('jwt', resp.jwt);
+          break;
+        case 'user':
+        default:
+          userJwtValue.next(resp.jwt);
+          localStorage.setItem('user-jwt', resp.jwt);
+          break;
+      }
 
-      return user;
+      return resp;
     });
 }
 
-function logout() {
+function logout(userType) {
+  console.log(userType)
   // remove user from local storage, publish null to user subscribers and redirect to login page
-  localStorage.removeItem('jwt');
-  jwtValue.next(null);
+  switch (userType) {
+    case 'admin':
+      localStorage.removeItem('jwt');
+      jwtValue.next(null);
+      break;
+    case 'user':
+    default:
+      localStorage.removeItem('user-jwt');
+      userJwtValue.next(null);
+      break;
+  }
 }
 
 /**
@@ -59,7 +90,7 @@ function logout() {
 * }[]}
 */
 function list() {
-  return restClient.get(`${baseUrl}/users`);
+  return restClient.get(`${baseUrl}/users`, 'admin');
 }
 
 /**
@@ -75,8 +106,7 @@ function list() {
  * }}
  */
 function create(req) {
-  console.log(baseUrl)
-  return restClient.post(`${baseUrl}/users`, req).then((resp) => { return resp.data });
+  return restClient.post(`${baseUrl}/users`, req, 'admin').then((resp) => { return resp?.data });
 }
 
 /**
@@ -84,5 +114,5 @@ function create(req) {
  * @returns {...}
  */
 function update(id, req) {
-  return restClient.put(`${baseUrl}/users/${id}`, req).then((resp) => { return resp.data });
+  return restClient.put(`${baseUrl}/users/${id}`, req, 'admin').then((resp) => { return resp?.data });
 }

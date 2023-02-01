@@ -31,7 +31,8 @@ function Dashboard() {
                   isLoading={isLoading}
                   onSubmit={(fields) => {
                     setIsLoading(true);
-                    shipmentOrderService.create(fields).then((credentialRating) => {
+                    shipmentOrderService.create(fields, 'user').then((resp) => {
+                      console.log(resp)
                       router.push("/dashboard/order")
                     })
                   }}

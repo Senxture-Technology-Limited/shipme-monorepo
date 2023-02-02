@@ -1,10 +1,11 @@
-import { ErrorMessage, Field, FieldArray, Form, Formik,  } from "formik";
+import { ErrorMessage, Field, FieldArray, Form, Formik, } from "formik";
 import Loader from "../elements/Loader";
 import * as Yup from "yup";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import countries from "countries-list";
 
 import { tmsService } from '../../services/tms.service';
+import { addressService } from "../../services/address.service";
 
 const initialValues = {
   shipper_country_a2: "",
@@ -62,7 +63,9 @@ const validationSchema = Yup.object().shape({
 });
 
 function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
+  const spCodeMap = addressService.getSpCodeMap()
   let [fromCountryCode, setFromCountryCode] = useState("");
+  let [toCountryCode, setToCountryCode] = useState("");
 
   const validatePackages = async (values) => {
     if (values.packages.length <= 0) {
@@ -172,6 +175,8 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                 <Field
                   name="shipper_spcode"
                   type="text"
+                  list="shipper-spcode"
+                  placeholder="e.g. AL, CA, NY, etc."
                   className={
                     "form-control" +
                     (errors.shipper_spcode && touched.shipper_spcode
@@ -179,6 +184,18 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                       : "")
                   }
                 />
+                <datalist id="shipper-spcode">
+                  {spCodeMap[fromCountryCode] && Object.entries(spCodeMap[fromCountryCode]).map(([code, name]) => {
+                    return (
+                      <option
+                        value={`${code}`}
+                        key={`${code}`}
+                      >
+                        {`${name}`}
+                      </option>
+                    );
+                  })}
+                </datalist>
                 <ErrorMessage
                   name="shipper_spcode"
                   component="div"
@@ -353,6 +370,11 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                       ? " is-invalid"
                       : "")
                   }
+                  onBlur={() => {
+                    if (values.receiver_country_a2 != toCountryCode) {
+                      setToCountryCode(values.receiver_country_a2)
+                    }
+                  }}
                 >
                   <option value="">-- SELECT --</option>
                   {Object.entries(countries.countries).map(([alpha2, country], i) => {
@@ -390,6 +412,8 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                 <Field
                   name="receiver_spcode"
                   type="text"
+                  list="receiver-spcode"
+                  placeholder="e.g. AL, CA, NY, etc."
                   className={
                     "form-control" +
                     (errors.receiver_spcode && touched.receiver_spcode
@@ -397,6 +421,18 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                       : "")
                   }
                 />
+                <datalist id="receiver-spcode">
+                  {spCodeMap[toCountryCode] && Object.entries(spCodeMap[toCountryCode]).map(([code, name]) => {
+                    return (
+                      <option
+                        value={`${code}`}
+                        key={`${code}`}
+                      >
+                        {`${name}`}
+                      </option>
+                    );
+                  })}
+                </datalist>
                 <ErrorMessage
                   name="receiver_spcode"
                   component="div"

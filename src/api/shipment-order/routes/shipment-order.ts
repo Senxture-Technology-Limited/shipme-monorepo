@@ -1,15 +1,6 @@
 export default {
   routes: [
     {
-      method: 'POST',
-      path: '/shipment-orders/create',
-      handler: 'shipment-order.create',
-      config: {
-        policies: [],
-        middlewares: [],
-      },
-    },
-    {
       method: 'GET',
       path: '/shipment-orders/list',
       handler: 'shipment-order.list',
@@ -22,6 +13,24 @@ export default {
       method: 'GET',
       path: '/shipment-orders/get/:id',
       handler: 'shipment-order.getById',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
+      path: '/shipment-orders/create',
+      handler: 'shipment-order.create',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
+      path: '/shipment-orders/update',
+      handler: 'shipment-order.update',
       config: {
         policies: [],
         middlewares: [],

@@ -3,37 +3,17 @@
  */
 
 import moment from 'moment';
+const BigNumber = require('bignumber.js')
 
 export default {
   create,
+  update,
 }
 
 async function create(data, userType, userId) {
   data.order_id = genAutoId();
-
-  let credentialRatingList = await strapi.service("api::rating.rating").quote({
-    service: data.service,
-    fromCountryCode: data.shipper_country_a2,
-    fromPostalCode: data.shipper_postcode,
-    fromStateProvinceCode: data.shipper_spcode,
-    fromCity: data.shipper_city,
-    toCountryCode: data.receiver_country_a2,
-    toPostalCode: data.receiver_postcode,
-    toStateProvinceCode: data.receiver_spcode,
-    toCity: data.receiver_city,
-    packages: data.packages,
-    signatureType: data.signature_type,
-    declaredValue: data.declared_val_amt,
-    dutyAndTaxPayer: data.tnd_pay_by,
-  })
-
-  if (!credentialRatingList || credentialRatingList.length <= 0) {
-    // TODO throw error
-  } else {
-    data.credential_rating = credentialRatingList.reduce((prev, curr) => {
-      return prev?.rate?.total?.negotiatedAmount < curr?.rate?.total?.negotiatedAmount
-    })
-  }
+  data.total_weight = data.packages.reduce((acc, pkg) => acc.plus(new BigNumber(pkg.weight).multipliedBy(pkg.quantity)), new BigNumber(0))
+  data.credential_rating = await quoteOrder(data);
 
   // TODO wrap into transaction
   let order = await strapi.entityService.create("api::shipment-order.shipment-order", { data: data })
@@ -48,9 +28,56 @@ async function create(data, userType, userId) {
   })
 }
 
+async function update(order, updateParams, userType, userId) {
+  // TODO : const data = { ...updateParams };
+  let data = {};
+  data['credential_rating'] = await quoteOrder(order);
+
+  let updated = await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: data })
+  await strapi.entityService.create("api::shipment-order-snapshot.shipment-order-snapshot", {
+    data: {
+      order_id: order.order_id,
+      snapshot: updated,
+      operator_type: userType,
+      operator_id: userId,
+      description: 'Order Updated',
+    }
+  })
+}
+
+/**
+ * Internal Functions
+ */
+
 function genAutoId() {
   // (YYMMDDHHmmss + 3位 random) => 32 進制 => UPPER CASE
   const idPrefix = parseInt(moment().format('YYMMDDHHmmss')).toString(32).toUpperCase()
   const salt = Math.floor(Math.random() * 2).toString()
   return idPrefix + salt;
+}
+
+async function quoteOrder(order) {
+  const credentialRatingList = await strapi.service("api::rating.rating").quote({
+    service: order.service,
+    fromCountryCode: order.shipper_country_a2,
+    fromPostalCode: order.shipper_postcode,
+    fromStateProvinceCode: order.shipper_spcode,
+    fromCity: order.shipper_city,
+    toCountryCode: order.receiver_country_a2,
+    toPostalCode: order.receiver_postcode,
+    toStateProvinceCode: order.receiver_spcode,
+    toCity: order.receiver_city,
+    packages: order.packages,
+    signatureType: order.signature_type,
+    declaredValue: order.declared_val_amt,
+    dutyAndTaxPayer: order.tnd_pay_by,
+  })
+
+  if (!credentialRatingList || credentialRatingList.length <= 0) {
+    throw new Error('No rating found') // TODO review throw error
+  } else {
+    return credentialRatingList.reduce((prev, curr) => {
+      return prev?.rate?.total?.negotiatedAmount < curr?.rate?.total?.negotiatedAmount
+    })
+  }
 }

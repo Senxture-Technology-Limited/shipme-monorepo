@@ -56,18 +56,49 @@ export default {
       ctx.badRequest("Post report controller error", { moreDetails: err });
     }
   },
-  create: async (ctx, next) => {
-    try {
-      let req = { ...ctx.request.body }
-      // TODO validate req
-      req.user_id = ctx.state.user.id.toString()
-      req.status = 'submitted'
-      req.total_weight = req.packages.reduce((acc, pkg) => acc.plus(new BigNumber(pkg.weight).multipliedBy(pkg.quantity)), new BigNumber(0))
-      const data = await strapi.service('api::shipment-order.shipment-order').create(req, 'user', req.user_id)
-      ctx.body = data;
-    } catch (err) {
-      console.log(err)
-      ctx.badRequest("Post report controller error", { moreDetails: err });
-    }
-  }
+  create,
+  update,
 };
+
+async function create(ctx, next) {
+  try {
+    let req = { ...ctx.request.body }
+    // TODO validate req
+    req.user_id = ctx.state.user.id.toString()
+    req.status = 'submitted'
+    const data = await strapi.service('api::shipment-order.shipment-order').create(req, 'user', req.user_id)
+    ctx.body = data;
+  } catch (err) {
+    console.log(err)
+    ctx.badRequest("Post report controller error", { moreDetails: err });
+  }
+}
+
+async function update(ctx, next) {
+  try {
+    let { order_id, updateParams } = ctx.request.body
+    // TODO validate updateParams
+
+    let filters = {}
+    if (ctx.state.user.role.type === 'admin') {
+    } else {
+      filters["user_id"] = ctx.state.user.id.toString()
+    }
+    const order = await strapi.entityService.findOne("api::shipment-order.shipment-order", order_id, {
+      filters: filters,
+    });
+
+    if (!order) {
+      ctx.badRequest("Order not found");
+      return
+    }
+
+    const data = await strapi.service('api::shipment-order.shipment-order').update(
+      order, updateParams, 'user', ctx.state.user.id.toString()
+    )
+    ctx.body = data;
+  } catch (err) {
+    console.log(err)
+    ctx.badRequest("Post report controller error", { moreDetails: err });
+  }
+}

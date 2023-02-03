@@ -9,6 +9,7 @@ export const shipmentOrderService = {
   getById,
   list,
   create,
+  update,
 };
 
 function getById(id, userType) {
@@ -37,8 +38,11 @@ function create(req, userType) {
  * @returns {{
  * }}
  */
-function update(id, req, userType) {
-  return restClient.put(`${baseUrl}/shipment-orders/${id}`, req, userType).then((resp) => { return resp?.data });
+function update(id, updateParams, userType) {
+  return restClient.post(`${baseUrl}/shipment-orders/update`, {
+    order_id: id,
+    update: updateParams,
+  }, userType).then((resp) => { return resp?.data });
 }
 
 /**

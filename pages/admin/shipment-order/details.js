@@ -54,6 +54,11 @@ function ShipmentOrderDetails() {
                       {order ?
                         <AdminShipmentOrderDetails
                           order={order}
+                          onRefreshQuotation={(order) => {
+                            shipmentOrderService.update(order.id, {}, 'admin').then(resp => {
+                              refresh();
+                            })
+                          }}
                           onUpdate={(order) => { setIsUpdateForm(true) }}
                           onSubmitResult={(order) => {}}
                           onQuote={(order) => {

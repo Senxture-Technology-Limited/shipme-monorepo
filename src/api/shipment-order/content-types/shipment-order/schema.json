@@ -125,6 +125,9 @@
     },
     "total_weight": {
       "type": "decimal"
+    },
+    "credential_rating": {
+      "type": "json"
     }
   }
 }

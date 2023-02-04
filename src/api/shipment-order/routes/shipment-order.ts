@@ -36,5 +36,14 @@ export default {
         middlewares: [],
       },
     },
+    {
+      method: 'POST',
+      path: '/shipment-orders/review',
+      handler: 'shipment-order.submitReview',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
   ],
 };

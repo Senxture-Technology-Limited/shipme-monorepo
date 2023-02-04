@@ -8,6 +8,7 @@ const BigNumber = require('bignumber.js')
 export default {
   create,
   update,
+  submitReview,
 }
 
 async function create(data, userType, userId) {
@@ -29,9 +30,10 @@ async function create(data, userType, userId) {
 }
 
 async function update(order, updateParams, userType, userId) {
-  // TODO : const data = { ...updateParams };
-  let data = {};
-  data['credential_rating'] = await quoteOrder(order);
+  let data = {
+    credential_rating: await quoteOrder(order),
+    // TODO updateParams
+  };
 
   let updated = await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: data })
   await strapi.entityService.create("api::shipment-order-snapshot.shipment-order-snapshot", {
@@ -43,6 +45,37 @@ async function update(order, updateParams, userType, userId) {
       description: 'Order Updated',
     }
   })
+
+  return updated;
+}
+
+async function submitReview({ order, reviewResult, reviewReason, priceAmt, priceCcy, userType, userId }) {
+  // TODO validate latest quotation
+
+  let updated = await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
+    data: {
+      status: 'reviewed',
+      review_result: reviewResult,
+      review_reason: reviewReason,
+      price_amt: priceAmt,
+      price_ccy: priceCcy,
+    }
+  })
+  await strapi.entityService.create("api::shipment-order-snapshot.shipment-order-snapshot", {
+    data: {
+      order_id: order.order_id,
+      snapshot: updated,
+      operator_type: userType,
+      operator_id: userId,
+      description: 'Submit Review',
+    }
+  })
+
+  if (reviewResult === 'approved') {
+    // TODO create order on Vendor
+  }
+
+  return updated
 }
 
 /**

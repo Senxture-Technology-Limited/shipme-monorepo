@@ -5,7 +5,7 @@ const SERVICE_PACKAGE = new Map<string, string>([
   ["08", "02"], // 08 UPS Expedited, 02 Package
   ["07", "02"], // 07 UPS Express, 02 Package
   ["96", "30"], // 96 UPS Worldwide Express Freight, 30 Pallet
-]); 
+]);
 
 const SURCHARGE_CODE = new Map<string, string>([
   ["100", "ADDITIONAL HANDLING"],
@@ -102,129 +102,152 @@ export default () => ({
  * rating service
  */
 
+/**
+ * 
+ * @param credential 
+ * @param data {
+ *  service: string, // service code
+ * 
+ *  fromCountryCode: string, // from country code (alpha 2)
+ *  fromPostalCode: string, // from postal code
+ *  fromStateProvinceCode: string, // from state/province code
+ *  fromCity: string, // from city
+ * 
+ *  toCountryCode: string, // to country code (alpha 2)
+ *  toPostalCode: string, // to postal code
+ *  toStateProvinceCode: string, // to state/province code
+ *  toCity: string, // to city
+ * 
+ *  packages: [ { weight: number, length: number, width: number, height: number, quantity: integer } ]
+ *  signatureType: string, // signature type
+ *  declaredValue: string, // declared value
+ *  dutyAndTaxPayer: string, // duty and tax payer
+ * }
+ * @returns 
+ */
 const quoteUps = async (credential, data): Promise<Object> => {
   let url = strapi.config.get('url.ups.base', '') + "/ship/v2205/rating/Rate";
 
   // set content-type header and data as json in args parameter
   let config = {
-      headers: {
-          "Content-Type": "application/json",
-          "AccessLicenseNumber": credential.access_key,
-          "Username": credential.username,
-          "Password": credential.password,
-          "transId": `shipme.rate.${Date.now()}`, // TODO : TBC, An identifier unique to the request.
-          "transactionSrc": "shipme.test", // TODO : TBC, Identifies the client/source application that is calling
-      }
+    headers: {
+      "Content-Type": "application/json",
+      "AccessLicenseNumber": credential.access_key,
+      "Username": credential.username,
+      "Password": credential.password,
+      "transId": `shipme.rate.${Date.now()}`, // TODO : TBC, An identifier unique to the request.
+      "transactionSrc": "shipme.test", // TODO : TBC, Identifies the client/source application that is calling
+    }
   }
 
   let packageCode = SERVICE_PACKAGE.has(data.service) ? SERVICE_PACKAGE.get(data.service) : "02"; // default 02 package
   let isHk = data.fromCountryCode == "HK";
 
   let reqBody = {
-      "UPSSecurity": {
-        "UsernameToken": {
-          "Username": credential.username,
-          "Password": credential.password,
-        },
-        "ServiceAccessToken": {
-          "AccessLicenseNumber": credential.access_key,
-        }
+    "UPSSecurity": {
+      "UsernameToken": {
+        "Username": credential.username,
+        "Password": credential.password,
       },
-      "RateRequest": {
-        "Request": {
-          "RequestOption": "Ratetimeintransit",
-          "SubVersion": "1801"
+      "ServiceAccessToken": {
+        "AccessLicenseNumber": credential.access_key,
+      }
+    },
+    "RateRequest": {
+      "Request": {
+        "RequestOption": "Ratetimeintransit",
+        "SubVersion": "1801"
+      },
+      "CustomerClassification": {
+        "Code": "00"
+      },
+      "Shipment": {
+        "Shipper": {
+          "ShipperNumber": credential.account_no,
+          "Address": {
+            "CountryCode": "HK",
+            "PostalCode": ""
+          }
         },
-        "CustomerClassification": {
-          "Code": "00"
+        "ShipFrom": {
+          "Address": {
+            "CountryCode": data.fromCountryCode,
+            "PostalCode": data.fromPostalCode,
+            "StateProvinceCode": data.fromStateProvinceCode,
+            "City": data.fromCity,
+          }
         },
-        "Shipment": {
-          "Shipper": {
-            "ShipperNumber": credential.account_no,
-            "Address": {
-              "CountryCode": "HK",
-              "PostalCode": ""
-            }
+        "ShipTo": {
+          "Address": {
+            "CountryCode": data.toCountryCode,
+            "PostalCode": data.toPostalCode,
+            "StateProvinceCode": data.toStateProvinceCode,
+            "City": data.toCity,
+          }
+        },
+        "Package": data.packages.map(pkg => ({
+          "PackagingType": {
+            "Code": `${packageCode}`
           },
-          "ShipFrom": {
-            "Address": {
-              "CountryCode": data.fromCountryCode,
-              "PostalCode": data.fromPostalCode,
-              "StateProvinceCode": data.fromStateProvinceCode,
-              "City": data.fromCity,
-            }
+          "Dimensions": {
+            "UnitOfMeasurement": {
+              "Code": `${isHk ? "CM" : "IN"}`,
+            },
+            "Length": `${pkg.length}`,
+            "Width": `${pkg.width}`,
+            "Height": `${pkg.height}`
           },
-          "ShipTo": {
-            "Address": {
-              "CountryCode": data.toCountryCode,
-              "PostalCode": data.toPostalCode,
-              "StateProvinceCode": data.toStateProvinceCode,
-              "City": data.toCity,
-            }
-          },
-          "Package": data.packages.map(pkg => ({
-              "PackagingType": {
-                  "Code": `${packageCode}`
-              },
-              "Dimensions": {
-                  "UnitOfMeasurement": {
-                      "Code": `${isHk ? "CM" : "IN"}`,
-                  },
-                  "Length": `${pkg.length}`,
-                  "Width": `${pkg.width}`,
-                  "Height": `${pkg.height}`
-              },
-              "PackageWeight": {
-                  "UnitOfMeasurement": {
-                      "Code": `${isHk ? "KGS" : "LBS"}`,
-                  },
-                  "Weight": `${pkg.weight}`
-              }
-          })),
-          "PaymentDetails": {
-            "ShipmentCharge": [
-              {
-                "Type": "01",
-                "BillShipper": {
-                  "AccountNumber": credential.account_no
-                }
-              },
-            ]
-          },
-          "NumOfPieces": `${data.packages.length}`,
-          "Service": {
-            "Code": `${data.service}`,
-          },
-          "ShipmentRatingOptions": {
-            "NegotiatedRatesIndicator": {}
-          },
-          "ShipmentTotalWeight": {
-            "Weight": `${data.packages.reduce((accumulator, pkg) => {
-              return accumulator + pkg.weight;
-            }, 0)}`,
+          "PackageWeight": {
             "UnitOfMeasurement": {
               "Code": `${isHk ? "KGS" : "LBS"}`,
-            }
+            },
+            "Weight": `${pkg.weight}`
+          }
+        })),
+        "PaymentDetails": {
+          "ShipmentCharge": [
+            {
+              "Type": "01",
+              "BillShipper": {
+                "AccountNumber": credential.account_no
+              }
+            },
+          ]
+        },
+        "NumOfPieces": `${data.packages.length}`,
+        "Service": {
+          "Code": `${data.service}`,
+        },
+        "ShipmentRatingOptions": {
+          "NegotiatedRatesIndicator": {}
+        },
+        "ShipmentTotalWeight": {
+          "Weight": `${data.packages.reduce((accumulator, pkg) => {
+            return accumulator + pkg.weight;
+          }, 0)}`,
+          "UnitOfMeasurement": {
+            "Code": `${isHk ? "KGS" : "LBS"}`,
           }
         }
       }
+    }
   }
 
   if (data.signatureType != "") {
-      reqBody.RateRequest.Shipment["ShipmentServiceOptions"] = {
-          "DeliveryConfirmation": {
-              "DCISType": `${data.signatureType}`,
-          }
+    reqBody.RateRequest.Shipment["ShipmentServiceOptions"] = {
+      "DeliveryConfirmation": {
+        "DCISType": `${data.signatureType}`,
       }
+    }
   }
 
   if (data.declaredValue > 0) {
-      reqBody.RateRequest.Shipment.Package["PackageServiceOptions"] = {
-          "DeclaredValue": {
-              "CurrencyCode": "HKD",
-              "MonetaryValue": `${data.declaredValue}`,
-          }
+    reqBody.RateRequest.Shipment.Package["PackageServiceOptions"] = {
+      "DeclaredValue": {
+        "CurrencyCode": "HKD",
+        "MonetaryValue": `${data.declaredValue}`,
       }
+    }
   }
 
   if (data.dutyAndTaxPayer == "shipper") {
@@ -240,68 +263,68 @@ const quoteUps = async (credential, data): Promise<Object> => {
 
   console.log("ups req: ", JSON.stringify(reqBody));
 
-  return axios.post(url, reqBody, config).then(resp => {   
-      let rate = resp.data.RateResponse.RatedShipment;
+  return axios.post(url, reqBody, config).then(resp => {
+    let rate = resp.data.RateResponse.RatedShipment;
 
-      let totalCharges = rate.TotalCharges;
-      let baseCharges = rate.BaseServiceCharge;
-      let negotiatedCharges = rate.NegotiatedRateCharges;
-      let transportation = rate.TransportationCharges;
-      let billingWeight = rate.BillingWeight.Weight;
-      let billingWeightUnit = rate.BillingWeight.UnitOfMeasurement.Code
+    let totalCharges = rate.TotalCharges;
+    let baseCharges = rate.BaseServiceCharge;
+    let negotiatedCharges = rate.NegotiatedRateCharges;
+    let transportation = rate.TransportationCharges;
+    let billingWeight = rate.BillingWeight.Weight;
+    let billingWeightUnit = rate.BillingWeight.UnitOfMeasurement.Code
 
-      let itemizedCharges = rate.ItemizedCharges;
-      itemizedCharges = itemizedCharges ? itemizedCharges : [];
+    let itemizedCharges = rate.ItemizedCharges;
+    itemizedCharges = itemizedCharges ? itemizedCharges : [];
 
-      let items = []
-      itemizedCharges.forEach((charge)=> {
-          items.push({
-              "code": charge.Code,
-              "item": SURCHARGE_CODE.has(charge.Code) ? SURCHARGE_CODE.get(charge.Code) : charge.Code,
-              "currency": charge.CurrencyCode,
-              "amount": charge.MonetaryValue,
-          })
+    let items = []
+    itemizedCharges.forEach((charge) => {
+      items.push({
+        "code": charge.Code,
+        "item": SURCHARGE_CODE.has(charge.Code) ? SURCHARGE_CODE.get(charge.Code) : charge.Code,
+        "currency": charge.CurrencyCode,
+        "amount": charge.MonetaryValue,
       })
+    })
 
-      let result = {
-          "credential": {
-              "vendor": credential.vendor,
-              "displayName": credential.display_name,
-              "username": credential.username,
-          },
-          "rate": {
-              "total": {
-                  "currency": totalCharges.CurrencyCode,
-                  "amount": totalCharges.MonetaryValue,
-                  "negotiatedAmount": -1,
-                  "negotiatedCurrency": "",
-              },
-              "base": {
-                  "currency": baseCharges.CurrencyCode,
-                  "amount": baseCharges.MonetaryValue,
-                  "negotiatedAmount": -1,
-                  "negotiatedCurrency": "",
-              },
-              "transportation": {
-                  "currency": transportation.CurrencyCode,
-                  "amount": transportation.MonetaryValue,
-              },
-              "items": items,
-          },
-          "billing": {
-            "weight": billingWeight,
-            "weightUnit": WEIGHT_UNITS.has(billingWeightUnit) ? WEIGHT_UNITS.get(billingWeightUnit) : billingWeightUnit,
-          }
+    let result = {
+      "credential": {
+        "vendor": credential.vendor,
+        "displayName": credential.display_name,
+        "username": credential.username,
+      },
+      "rate": {
+        "total": {
+          "currency": totalCharges.CurrencyCode,
+          "amount": totalCharges.MonetaryValue,
+          "negotiatedAmount": -1,
+          "negotiatedCurrency": "",
+        },
+        "base": {
+          "currency": baseCharges.CurrencyCode,
+          "amount": baseCharges.MonetaryValue,
+          "negotiatedAmount": -1,
+          "negotiatedCurrency": "",
+        },
+        "transportation": {
+          "currency": transportation.CurrencyCode,
+          "amount": transportation.MonetaryValue,
+        },
+        "items": items,
+      },
+      "billing": {
+        "weight": billingWeight,
+        "weightUnit": WEIGHT_UNITS.has(billingWeightUnit) ? WEIGHT_UNITS.get(billingWeightUnit) : billingWeightUnit,
       }
+    }
 
-      if (negotiatedCharges != null && negotiatedCharges != undefined) {
-          result.rate.total.negotiatedAmount = negotiatedCharges.TotalCharge.MonetaryValue
-          result.rate.total.negotiatedCurrency = negotiatedCharges.TotalCharge.CurrencyCode
-          result.rate.base.negotiatedAmount = negotiatedCharges.BaseServiceCharge.MonetaryValue
-          result.rate.base.negotiatedCurrency = negotiatedCharges.BaseServiceCharge.CurrencyCode
-      }
+    if (negotiatedCharges != null && negotiatedCharges != undefined) {
+      result.rate.total.negotiatedAmount = negotiatedCharges.TotalCharge.MonetaryValue
+      result.rate.total.negotiatedCurrency = negotiatedCharges.TotalCharge.CurrencyCode
+      result.rate.base.negotiatedAmount = negotiatedCharges.BaseServiceCharge.MonetaryValue
+      result.rate.base.negotiatedCurrency = negotiatedCharges.BaseServiceCharge.CurrencyCode
+    }
 
-      return result;
+    return result;
   })
 }
 

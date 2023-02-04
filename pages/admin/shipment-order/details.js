@@ -60,7 +60,11 @@ function ShipmentOrderDetails() {
                             })
                           }}
                           onUpdate={(order) => { setIsUpdateForm(true) }}
-                          onSubmitResult={(order) => {}}
+                          onSubmitReview={(order, fields) => {
+                            return shipmentOrderService.submitReview(order.id, fields, 'admin').then(resp => {
+                              refresh();
+                            })
+                          }}
                           onQuote={(order) => {
                             // setIsLoading(true);
                             rateService.quote({

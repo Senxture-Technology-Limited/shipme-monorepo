@@ -10,6 +10,7 @@ export const shipmentOrderService = {
   list,
   create,
   update,
+  submitReview,
 };
 
 function getById(id, userType) {
@@ -40,8 +41,8 @@ function create(req, userType) {
  */
 function update(id, updateParams, userType) {
   return restClient.post(`${baseUrl}/shipment-orders/update`, {
-    order_id: id,
-    update: updateParams,
+    orderId: id,
+    updateParams: updateParams,
   }, userType).then((resp) => { return resp?.data });
 }
 
@@ -51,6 +52,9 @@ function update(id, updateParams, userType) {
  * @returns {{
  * }}
  */
-function remove(id, userType) {
-  return restClient.delete(`${baseUrl}/shipment-orders/${id}`, userType).then((resp) => { return resp?.data });
+function submitReview(id, {reviewResult, reviewReason, priceAmt, priceCcy}, userType) {
+  return restClient.post(`${baseUrl}/shipment-orders/review`, {
+    orderId: id,
+    reviewResult, reviewReason, priceAmt, priceCcy
+  }, userType).then((resp) => { return resp?.data });
 }

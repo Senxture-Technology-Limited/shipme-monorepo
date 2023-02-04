@@ -1,8 +1,10 @@
 import moment from "moment";
 import { rateService } from "../../services/rate.service";
+import AdminShipmentOrderReviewForm from "../form/AdminShipmentOrderReviewForm";
 import CredentialRating from "./CredentialRating";
+import { useState } from "react";
 
-function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubmitResult }) {
+function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubmitReview }) {
   const isHk = () => {
     return order.shipper_country_a2.toLowerCase() == "HK".toLowerCase()
   }
@@ -222,12 +224,29 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
         Update
       </button>
 
-      <button
-        className="btn btn-primary mr-2"
-        onClick={() => { onSubmitResult(order) }}
-      >
-        Submit Result
-      </button>
+
+      <hr className="dropdown-divider my-4" />
+      <h4 className="card-title mb-3">Admin Review</h4>
+      {
+        order.status !== "reviewed" ?
+          <AdminShipmentOrderReviewForm
+            order={order}
+            onSubmitReview={onSubmitReview}
+          /> : <>
+            <div className="row">
+              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                <label className="form-label">Review Result</label>
+                <p> {order.review_result} </p>
+              </div>
+              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                <label className="form-label">Review Reason</label>
+                <p> {order.review_reason} </p>
+              </div>
+            </div>
+
+          </>
+      }
+
     </>
   );
 }

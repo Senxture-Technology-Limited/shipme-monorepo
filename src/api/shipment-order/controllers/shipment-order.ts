@@ -82,6 +82,9 @@ async function update(ctx, next) {
     if (!order) {
       ctx.badRequest("Order not found");
       return
+    } else if (order.status === 'reviewed') {
+      ctx.badRequest("Order is reviewed");
+      return
     }
 
     const [userType, userId] = getUserTypeAndId(ctx);

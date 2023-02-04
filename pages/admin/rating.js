@@ -71,14 +71,17 @@ function Rating() {
                 return null;
               }
 
-              let credential = credentialRating.credential;
-              return (<CredentialRating
-                vendor={credential.vendor}
-                username={credential.username}
-                displayName={credential.displayName}
-                rate={credentialRating.rate}
-                billing={credentialRating.billing}
-              />)
+              return (
+                <>
+                  <div className="card top-bid">
+                    <div className="card-body">
+                      <CredentialRating
+                        credentialRating={credentialRating}
+                      />
+                    </div>
+                  </div>
+                </>
+              )
             }) : null}
           </div>
         </div>

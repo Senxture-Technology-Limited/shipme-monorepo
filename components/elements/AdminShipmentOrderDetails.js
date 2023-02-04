@@ -1,7 +1,10 @@
 import moment from "moment";
 import { rateService } from "../../services/rate.service";
+import AdminShipmentOrderReviewForm from "../form/AdminShipmentOrderReviewForm";
+import CredentialRating from "./CredentialRating";
+import { useState } from "react";
 
-function AdminShipmentOrderDetails({ order, onQuote }) {
+function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubmitReview }) {
   const isHk = () => {
     return order.shipper_country_a2.toLowerCase() == "HK".toLowerCase()
   }
@@ -18,25 +21,7 @@ function AdminShipmentOrderDetails({ order, onQuote }) {
     <>
       <h4 className="card-title mb-3">Order ({order.order_id})</h4>
 
-      <div className="row" key="order-details">
-        <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-          <label className="form-label">User</label>
-          <p> {order.user?.acct_no} ({order.user?.name}) </p>
-        </div>
-        <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-          <label className="form-label">Order Status</label>
-          <p> {order.status} </p>
-        </div>
-        <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-          <label className="form-label">Created Time</label>
-          <p> {moment(new Date(order.createdAt)).format('YYYY-MM-DD HH:mm:SS')} </p>
-        </div>
-        <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-          <label className="form-label">Specific Good Description</label>
-          <p> {order.spec_good_desc} </p>
-        </div>
-      </div>
-
+      <hr className="dropdown-divider my-4" />
       <h4 className="card-title mb-3">Shipper Information</h4>
 
       <div className="row">
@@ -86,6 +71,7 @@ function AdminShipmentOrderDetails({ order, onQuote }) {
         </div>
       </div>
 
+      <hr className="dropdown-divider my-4" />
       <h4 className="card-title mb-3">Receiver Information</h4>
 
       <div className="row">
@@ -131,6 +117,7 @@ function AdminShipmentOrderDetails({ order, onQuote }) {
         </div>
       </div>
 
+      <hr className="dropdown-divider my-4" />
       <h4 className="card-title mb-3">Packages</h4>
 
       <table className="table">
@@ -156,6 +143,7 @@ function AdminShipmentOrderDetails({ order, onQuote }) {
 
       <div className="row"><div className="col-xxl-12 col-xl-12 col-lg-12 mb-3" /></div>
 
+      <hr className="dropdown-divider my-4" />
       <h4 className="card-title mb-3">Services</h4>
 
       <div className="row">
@@ -185,15 +173,79 @@ function AdminShipmentOrderDetails({ order, onQuote }) {
         </div>
       </div>
 
+      <hr className="dropdown-divider my-4" />
+      <h4 className="card-title mb-3">Quotation</h4>
 
-      <button
-        type="submit"
-        className="btn btn-primary mr-2"
-        disabled={false}
-        onClick={() => { onQuote(order) }}
-      >
-        Quote Rate
-      </button>
+      {
+        order.credential_rating && <>
+          <CredentialRating
+            credentialRating={order.credential_rating}
+          />
+        </>
+      }
+
+      <hr className="dropdown-divider my-4" />
+      <h4 className="card-title mb-3">Order Details</h4>
+
+      <div className="row">
+        <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+          <label className="form-label">User</label>
+          <p> {order.user?.acct_no} ({order.user?.name}) </p>
+        </div>
+        <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+          <label className="form-label">Order Status</label>
+          <p> {order.status} </p>
+        </div>
+        <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+          <label className="form-label">Price</label>
+          <p> {order.price_amt ? (order.price_amt + ' ' + order.price_ccy || '') : 'N/A'} </p>
+        </div>
+        <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+          <label className="form-label">Created Time</label>
+          <p> {moment(new Date(order.createdAt)).format('YYYY-MM-DD HH:mm:SS')} </p>
+        </div>
+        <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+          <label className="form-label">Specific Good Description</label>
+          <p> {order.spec_good_desc} </p>
+        </div>
+      </div>
+
+      {order.status !== "reviewed" ? <>
+        <button
+          className="btn btn-primary mr-2"
+          onClick={() => { onRefreshQuotation(order) }}
+        >
+          Refresh Quotation
+        </button>
+
+        {/* <button
+          className="btn btn-primary mr-2"
+          onClick={() => { onUpdate(order) }}
+        >
+          Update
+        </button> */}
+      </> : null}
+
+      <hr className="dropdown-divider my-4" />
+      <h4 className="card-title mb-3">Admin Review</h4>
+      {
+        order.status !== "reviewed" ?
+          <AdminShipmentOrderReviewForm
+            order={order}
+            onSubmitReview={onSubmitReview}
+          /> : <>
+            <div className="row">
+              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                <label className="form-label">Review Result</label>
+                <p> {order.review_result} </p>
+              </div>
+              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                <label className="form-label">Review Reason</label>
+                <p> {order.review_reason} </p>
+              </div>
+            </div>
+          </>
+      }
     </>
   );
 }

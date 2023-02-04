@@ -51,49 +51,24 @@ function ShipmentOrderDetails() {
                 <div className="col-xxl-12 col-xl-12 col-lg-12">
                   <div className="card">
                     <div className="card-body">
-                      {order ?
-                        <AdminShipmentOrderDetails
-                          order={order}
-                          onRefreshQuotation={(order) => {
-                            shipmentOrderService.update(order.id, {}, 'admin').then(resp => {
-                              refresh();
-                            })
-                          }}
-                          onUpdate={(order) => { setIsUpdateForm(true) }}
-                          onSubmitReview={(order, fields) => {
-                            return shipmentOrderService.submitReview(order.id, fields, 'admin').then(resp => {
-                              refresh();
-                            })
-                          }}
-                          onQuote={(order) => {
-                            // setIsLoading(true);
-                            rateService.quote({
-                              fromPostalCode: order.shipper_postcode,
-                              fromCountryCode: order.shipper_country_a2,
-                              fromStateProvinceCode: order.shipper_spcode,
-                              fromCity: order.shipper_city,
-                              toPostalCode: order.receiver_postcode,
-                              toCountryCode: order.receiver_country_a2,
-                              toStateProvinceCode: order.receiver_spcode,
-                              toCity: order.receiver_city,
-
-                              signatureType: order.signature_type,
-                              declaredValue: order.declared_val_amt,
-                              dutyAndTaxPayer: order.tnd_pay_by,
-
-                              packages: order.packages,
-                              service: order.service,
-                            }, 'admin').then((credentialRating) => {
-                              const result = credentialRating.reduce((prev, curr) => {
-                                return prev?.rate?.total?.negotiatedAmount < curr?.rate?.total?.negotiatedAmount
+                      {
+                        order ?
+                          <AdminShipmentOrderDetails
+                            order={order}
+                            onRefreshQuotation={(order) => {
+                              shipmentOrderService.update(order.id, {}, 'admin').then(resp => {
+                                refresh();
                               })
-                              console.log(result)
-
-                              setCredentialRatingList(credentialRating);
-                              // setIsLoading(false);
-                            })
-                          }}
-                        /> : null}
+                            }}
+                            onUpdate={(order) => { setIsUpdateForm(true) }}
+                            onSubmitReview={(order, fields) => {
+                              return shipmentOrderService.submitReview(order.id, fields, 'admin')
+                                .then(resp => {
+                                  refresh();
+                                })
+                            }}
+                          /> : null
+                      }
                     </div>
                   </div>
                 </div>

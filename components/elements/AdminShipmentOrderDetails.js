@@ -210,20 +210,21 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
         </div>
       </div>
 
-      <button
-        className="btn btn-primary mr-2"
-        onClick={() => { onRefreshQuotation(order) }}
-      >
-        Refresh Quotation
-      </button>
+      {order.status !== "reviewed" ? <>
+        <button
+          className="btn btn-primary mr-2"
+          onClick={() => { onRefreshQuotation(order) }}
+        >
+          Refresh Quotation
+        </button>
 
-      <button
-        className="btn btn-primary mr-2"
-        onClick={() => { onUpdate(order) }}
-      >
-        Update
-      </button>
-
+        {/* <button
+          className="btn btn-primary mr-2"
+          onClick={() => { onUpdate(order) }}
+        >
+          Update
+        </button> */}
+      </> : null}
 
       <hr className="dropdown-divider my-4" />
       <h4 className="card-title mb-3">Admin Review</h4>
@@ -243,10 +244,8 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
                 <p> {order.review_reason} </p>
               </div>
             </div>
-
           </>
       }
-
     </>
   );
 }

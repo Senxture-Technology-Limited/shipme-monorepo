@@ -61,6 +61,7 @@ const validationSchema = Yup.object().shape({
   receiver_phone_no: Yup.string().required("Receiver phone number is required"),
 
   service: Yup.string().required("Service is required"),
+  spec_good_desc: Yup.string().required("Specific good description is required"),
   hs_code: Yup.string().required("HS Code is required"),
 });
 
@@ -116,6 +117,10 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
 
           let isPackageValid = await validatePackages(v)
           if (!isPackageValid) return
+          
+          const [vendor, service] = v.service.split(";");
+          v['vendor'] = vendor
+          v['service'] = service
 
           onSubmit(v)
         }}
@@ -680,7 +685,7 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                   <option value="ups;08">UPS - Expedited</option>
                   <option value="ups;07">UPS - Express</option>
                   <option value="ups;96">UPS - Worldwide Express Freight</option>
-                  <option value="dhl;P">DHL - Express Worldwide nondoc</option>
+                  {/* <option value="dhl;P">DHL - Express Worldwide nondoc</option> */}
                 </Field>
                 <ErrorMessage
                   name="service"

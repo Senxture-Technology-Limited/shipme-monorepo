@@ -186,6 +186,10 @@ function ShipmentRatingForm({ isLoading, onSubmit }) {
           })
           v["packages"] = packages
 
+          const [vendor, service] = v.service.split(";");
+          v['vendor'] = vendor
+          v['service'] = service
+
           onSubmit(v)
         }}
       >

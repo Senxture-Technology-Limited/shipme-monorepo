@@ -1,5 +1,7 @@
 
 function CredentialRating({ credentialRating }) {
+  if (!credentialRating || !credentialRating.credential) return null;
+
   let credential = credentialRating.credential;
   let rate = credentialRating.rate
   let billing = credentialRating.billing

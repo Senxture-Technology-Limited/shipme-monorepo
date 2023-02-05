@@ -43,6 +43,7 @@ function Dashboard() {
                     <thead>
                       <tr>
                         <th>Date</th>
+                        <th>Specific Good Description</th>
                         <th>Status</th>
                         <th>From</th>
                         <th>To</th>
@@ -55,6 +56,7 @@ function Dashboard() {
                           return (
                             <tr>
                               <td>{order.createdAt}</td>
+                              <td>{order.spec_good_desc}</td>
                               <td>{order.status}</td>
                               <td>{order.shipper_country_a2}</td>
                               <td>{order.receiver_country_a2}</td>

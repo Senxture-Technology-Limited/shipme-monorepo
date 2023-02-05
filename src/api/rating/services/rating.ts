@@ -1,5 +1,5 @@
 import ups from "../../../vendor/ups"
-import dhl from "../../../vendor/dhl"
+import { getVendor } from "../../../vendor/vendor"
 
 /**
  * rating service
@@ -31,17 +31,14 @@ export default () => ({
   * }
   * @returns [ credential rating ]
   */
-async function quote(req, throwError = false) {
-  let [vendor, service] = req.service.split(';')
-  req.service = service
-
+async function quote(req) {
   // fetching corresponding credentials
   const credentialList = await strapi.entityService.findMany(
     "api::credential.credential",
     {
       fields: ["id", "display_name", "vendor", "username", "password", "access_key", "account_no"],
       filters: {
-        vendor: vendor
+        vendor: req.vendor
       },
       publicationState: "live"
     },
@@ -67,15 +64,4 @@ async function quoteByCredential(credential, req) {
 
 function getFuelCharges() {
   return ups().getFuelCharges()
-}
-
-function getVendor(vendor): Vendor {
-  switch (vendor) {
-    case "ups":
-      return ups();
-    case "dhl":
-      return dhl();
-  }
-
-  // TODO : handle no such vendor
 }

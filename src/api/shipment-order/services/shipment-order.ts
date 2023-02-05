@@ -3,6 +3,7 @@
  */
 
 import moment from 'moment';
+import { getVendor } from '../../../vendor/vendor';
 const BigNumber = require('bignumber.js')
 
 export default {
@@ -96,6 +97,7 @@ function genAutoId() {
 
 async function quoteOrder(order) {
   const credentialRatingList = await strapi.service("api::rating.rating").quote({
+    vendor: order.vendor,
     service: order.service,
     fromCountryCode: order.shipper_country_a2,
     fromPostalCode: order.shipper_postcode,

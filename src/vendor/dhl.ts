@@ -6,14 +6,15 @@ const WEIGHT_UNITS = new Map<string, string>([
 ])
 
 export default () => ({
-  quote: quote
+  quote: quote,
+  createOrder: createOrder,
 });
 
 /**
  * rating service
  */
 
-const quote = async (credential, data): Promise<Object> => {
+async function quote(credential, data): Promise<Object> {
   let url = strapi.config.get('url.dhl.base', '') + "/rates?strictValidation=false";
 
   // set content-type header and data as json in args parameter
@@ -184,4 +185,8 @@ const quote = async (credential, data): Promise<Object> => {
     }
     throw err
   });
+}
+
+async function createOrder(credential, order): Promise<Object> {
+  throw Error("DHL create order not yet supported")
 }

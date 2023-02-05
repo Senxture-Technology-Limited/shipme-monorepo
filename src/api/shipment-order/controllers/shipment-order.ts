@@ -25,14 +25,14 @@ async function getById(ctx, next) {
     ctx.body = order;
   } catch (err) {
     console.log(err)
-    ctx.badRequest("Post report controller error", { moreDetails: err });
+    ctx.badRequest(err);
   }
 }
 
 async function list(ctx, next) {
   try {
     let filters = {}
-    if (ctx.state.user.role.type === 'admin') {
+    if (ctx.state.user.role.type.toLowerCase() === 'admin') {
     } else {
       filters["user_id"] = ctx.state.user.id.toString()
     }
@@ -53,7 +53,7 @@ async function list(ctx, next) {
     ctx.body = data;
   } catch (err) {
     console.log(err)
-    ctx.badRequest("Post report controller error", { moreDetails: err });
+    ctx.badRequest(err);
   }
 }
 
@@ -69,7 +69,7 @@ async function create(ctx, next) {
     ctx.body = data;
   } catch (err) {
     console.log(err)
-    ctx.badRequest("Post report controller error", { moreDetails: err });
+    ctx.badRequest(err);
   }
 }
 
@@ -94,7 +94,7 @@ async function update(ctx, next) {
     ctx.body = data;
   } catch (err) {
     console.log(err)
-    ctx.badRequest("Post report controller error", { moreDetails: err });
+    ctx.badRequest(err);
   }
 }
 
@@ -133,11 +133,11 @@ async function submitReview(ctx, next) {
  */
 
 function getUserTypeAndId(ctx) {
-  return [ctx.state.user.role.type, ctx.state.user.id.toString()];
+  return [ctx.state.user.role.name.toLowerCase(), ctx.state.user.id.toString()];
 }
 
 function isAdmin(ctx) {
-  return ctx.state.user.role.type === 'admin';
+  return ctx.state.user.role.name.toLowerCase() === 'admin';
 }
 
 async function findOrderById(ctx, orderId, filters) {

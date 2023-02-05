@@ -96,6 +96,7 @@ const WEIGHT_UNITS = new Map<string, string>([
 export default () => ({
   quote: quoteUps,
   getFuelCharges,
+  createOrder,
 });
 
 /**
@@ -261,8 +262,6 @@ const quoteUps = async (credential, data): Promise<Object> => {
     )
   }
 
-  console.log("ups req: ", JSON.stringify(reqBody));
-
   return axios.post(url, reqBody, config).then(resp => {
     let rate = resp.data.RateResponse.RatedShipment;
 
@@ -325,9 +324,144 @@ const quoteUps = async (credential, data): Promise<Object> => {
     }
 
     return result;
+  }).catch(err => {
+    if (err.response?.status === 400) {
+      throw err.response.headers?.apierrormsg
+    }
+    throw err
   })
 }
 
 function getFuelCharges() {
   return axios.get("https://www.ups.com/assets/resources/fuel-surcharge/hk.json").then(resp => resp.data)
+}
+
+async function createOrder(credential, order): Promise<Object> {
+  let config = {
+    headers: {
+      "Content-Type": "application/json",
+      "AccessLicenseNumber": credential.access_key,
+      "Username": credential.username,
+      "Password": credential.password,
+      "transId": `shipme.shipment.${Date.now()}`, // TODO : TBC, An identifier unique to the request.
+      "transactionSrc": "shipme.shipment.test", // TODO : TBC, Identifies the client/source application that is calling
+    }
+  }
+
+  let req = {
+    "UPSSecurity": {
+      "UsernameToken": {
+        "Username": credential.username,
+        "Password": credential.password,
+      },
+      "ServiceAccessToken": {
+        "AccessLicenseNumber": credential.access_key,
+      }
+    },
+    "ShipmentRequest": {
+      "Shipment": {
+        "Description": "1206 PTR",
+        "Shipper": {
+          "ShipperNumber": credential.account_no,
+          "Name": credential.display_name,
+          "Phone": {
+            "Number": "1234567890" // TODO
+          },
+          "Address": {
+            "AddressLine": "Flat 1, Street 1", // TODO
+            "City": "HK", // TODO
+            "PostalCode": "", // TODO
+            "CountryCode": "HK" // TODO
+          }
+        },
+        "ShipTo": {
+          "Name": order.shipper_company_name,
+          "AttentionName": order.shipper_name,
+          "Phone": {
+            "Number": order.shipper_phone_no
+          },
+          "Address": {
+            "AddressLine": order.shipper_addr,
+            "City": order.shipper_city,
+            "StateProvinceCode": order.shipper_spcode,
+            "PostalCode": order.shipper_postcode,
+            "CountryCode": order.shipper_country_a2,
+          },
+          "EMailAddress": order.shipper_email,
+        },
+        "ShipFrom": {
+          "Name": order.receiver_company_name,
+          "AttentionName": order.receiver_name,
+          "Phone": {
+            "Number": order.receiver_phone_no
+          },
+          "Address": {
+            "AddressLine": order.receiver_addr,
+            "City": order.receiver_city,
+            "StateProvinceCode": order.receiver_spcode,
+            "PostalCode": order.receiver_postcode,
+            "CountryCode": order.receiver_country_a2,
+          }
+        },
+        "PaymentInformation": {
+          "ShipmentCharge": [
+            {
+              "Type": "01",
+              "BillShipper": {
+                "AccountNumber": credential.account_no
+              }
+            }
+          ]
+        },
+        "Service": { "Code": order.service },
+        "Package": order.packages.map((pkg) => { // TODO quantity
+          return {
+            "Description": order.spec_good_desc,
+            "Packaging": {
+              "Code": "02" // TODO
+            },
+            "PackageWeight": {
+              "UnitOfMeasurement": {
+                "Code": "KGS" // TODO
+              },
+              "Weight": pkg.weight,
+            },
+            "Dimensions": {
+              "Length": pkg.length,
+              "Width": pkg.width,
+              "Height": pkg.height,
+              "UnitOfMeasurement": {
+                "Code": "CM" // TODO
+              }
+            },
+            "PackageServiceOptions": ""
+          }
+        }),
+        "ItemizedChargesRequestedIndicator": "",
+        "RatingMethodRequestedIndicator": "",
+        "TaxInformationIndicator": "",
+        "ShipmentRatingOptions": {
+          "NegotiatedRatesIndicator": ""
+        }
+      },
+      "LabelSpecification": {
+        "LabelImageFormat": {
+          "Code": "GIF" // TODO
+        }
+      }
+    }
+  }
+
+  if (order.tnd_pay_by == "shipper") {
+    req.ShipmentRequest.Shipment.PaymentInformation.ShipmentCharge.push(
+      {
+        "Type": "02",
+        "BillShipper": {
+          "AccountNumber": credential.account_no
+        }
+      }
+    )
+  }
+
+  return Promise
 }

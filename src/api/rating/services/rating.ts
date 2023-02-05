@@ -1,5 +1,5 @@
 import ups from "../../../vendor/ups"
-import dhl from "../../../vendor/dhl"
+import { getVendor } from "../../../vendor/vendor"
 
 /**
  * rating service
@@ -32,51 +32,36 @@ export default () => ({
   * @returns [ credential rating ]
   */
 async function quote(req) {
-  try {
-    let [vendor, service] = req.service.split(';')
-    req.service = service
-
-    // fetching corresponding credentials
-    const credentialList = await strapi.entityService.findMany(
-      "api::credential.credential",
-      {
-        fields: ["id", "display_name", "vendor", "username", "password", "access_key", "account_no"],
-        filters: {
-          vendor: vendor
-        },
-        publicationState: "live"
+  // fetching corresponding credentials
+  const credentialList = await strapi.entityService.findMany(
+    "api::credential.credential",
+    {
+      fields: ["id", "display_name", "vendor", "username", "password", "access_key", "account_no"],
+      filters: {
+        vendor: req.vendor
       },
-    );
+      publicationState: "live"
+    },
+  );
 
-    if (!credentialList || credentialList.length <= 0) {
-      return []
-    }
-
-    return await Promise.all(credentialList.map((credential) => {
-      return getVendor(credential.vendor).quote(credential, req).then(rating => {
-        rating['now'] = new Date();
-        return rating
-      }).catch(e => {
-        console.log("QuoteRate with credential throws exception: ", e)
-      });
-    }).filter(rate => !!rate));
-  } catch (err) {
-    console.log("QuoteRate throws exception: ", err)
-    return err;
+  if (!credentialList || credentialList.length <= 0) {
+    return []
   }
+
+  const firstRate = await quoteByCredential(credentialList[0], req)
+  const rates = await Promise.all(credentialList.slice(1).map((credential) => {
+    quoteByCredential(credential, req)
+  }))
+  return [firstRate, ...rates].filter(rate => !!rate);
+}
+
+async function quoteByCredential(credential, req) {
+  return getVendor(credential.vendor).quote(credential, req).then(rating => {
+    rating['now'] = new Date();
+    return rating
+  })
 }
 
 function getFuelCharges() {
   return ups().getFuelCharges()
-}
-
-function getVendor(vendor): Vendor {
-  switch (vendor) {
-    case "ups":
-      return ups();
-    case "dhl":
-      return dhl();
-  }
-
-  // TODO : handle no such vendor
 }

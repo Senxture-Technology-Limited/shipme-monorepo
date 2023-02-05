@@ -134,6 +134,15 @@
     },
     "review_reason": {
       "type": "string"
+    },
+    "vendor_req": {
+      "type": "json"
+    },
+    "vendor_resp": {
+      "type": "json"
+    },
+    "vendor": {
+      "type": "string"
     }
   }
 }

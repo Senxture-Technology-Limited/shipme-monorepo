@@ -39,6 +39,8 @@ async function update(order, updateParams, userType, userId) {
     // TODO updateParams
   };
 
+  console.log(data)
+
   let updated = await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: data })
   await strapi.entityService.create("api::shipment-order-snapshot.shipment-order-snapshot", {
     data: {
@@ -111,13 +113,13 @@ async function quoteOrder(order) {
     signatureType: order.signature_type,
     declaredValue: order.declared_val_amt,
     dutyAndTaxPayer: order.tnd_pay_by,
-  }, { throwError: true })
+  })
 
   if (!credentialRatingList || credentialRatingList.length <= 0) {
     throw new Error('No rating found') // TODO review throw error
-  } else {
-    return credentialRatingList.reduce((prev, curr) => {
-      return prev?.rate?.total?.negotiatedAmount < curr?.rate?.total?.negotiatedAmount
-    })
   }
+
+  return credentialRatingList.reduce((prev, curr) => {
+    return prev?.rate?.total?.negotiatedAmount < curr?.rate?.total?.negotiatedAmount ? prev : curr;
+  })
 }

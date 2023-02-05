@@ -49,6 +49,7 @@ const validationSchema = Yup.object().shape({
   shipper_addr: Yup.string().required("Shipper address is required"),
   shipper_company_name: Yup.string().required("Shipper company name is required"),
   shipper_name: Yup.string().required("Shipper name is required"),
+  shipper_email: Yup.string().email("Shipper email is invalid"),
   shipper_phone_no: Yup.string().required("Shipper phone number is required"),
 
   receiver_country_a2: Yup.string().required("Receiver country is required"),
@@ -56,6 +57,7 @@ const validationSchema = Yup.object().shape({
   receiver_addr: Yup.string().required("Receiver address is required"),
   receiver_company_name: Yup.string().required("Receiver company name is required"),
   receiver_name: Yup.string().required("Receiver name is required"),
+  receiver_email: Yup.string().email("Receiver email is invalid"),
   receiver_phone_no: Yup.string().required("Receiver phone number is required"),
 
   service: Yup.string().required("Service is required"),

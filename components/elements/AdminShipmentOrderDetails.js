@@ -134,7 +134,7 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
             return <tr>
               <td> Package {index + 1} </td>
               <td> {pkg.weight + ' (' + getKgOrPounds() + ')'} </td>
-              <td> {pkg.length + ' x ' + pkg.weight + ' x ' + pkg.height + ' (' + getCmOrInch() + ')'} </td>
+              <td> {pkg.length + ' x ' + pkg.width + ' x ' + pkg.height + ' (' + getCmOrInch() + ')'} </td>
               <td> {pkg.quantity} </td>
             </tr>
           })}

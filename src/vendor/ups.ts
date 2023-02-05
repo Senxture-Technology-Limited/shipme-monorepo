@@ -261,8 +261,6 @@ const quoteUps = async (credential, data): Promise<Object> => {
     )
   }
 
-  console.log("ups req: ", JSON.stringify(reqBody));
-
   return axios.post(url, reqBody, config).then(resp => {
     let rate = resp.data.RateResponse.RatedShipment;
 
@@ -325,6 +323,11 @@ const quoteUps = async (credential, data): Promise<Object> => {
     }
 
     return result;
+  }).catch(err => {
+    if (err.response?.status === 400) {
+      throw err.response.headers?.apierrormsg
+    }
+    throw err
   })
 }
 

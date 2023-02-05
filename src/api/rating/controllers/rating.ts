@@ -17,7 +17,8 @@ async function quote(ctx, next) {
 
     ctx.body = data;
   } catch (err) {
-    ctx.badRequest("Post report controller error", { moreDetails: err });
+    console.log(err)
+    ctx.badRequest(err);
   }
 }
 

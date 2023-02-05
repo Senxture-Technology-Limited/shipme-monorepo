@@ -22,11 +22,14 @@ async function create(data, userType, userId) {
     data: {
       order_id: order.order_id,
       snapshot: order,
+      update: data,
       operator_type: userType,
       operator_id: userId,
       description: 'Order Created',
     }
   })
+
+  return order;
 }
 
 async function update(order, updateParams, userType, userId) {
@@ -40,6 +43,7 @@ async function update(order, updateParams, userType, userId) {
     data: {
       order_id: order.order_id,
       snapshot: updated,
+      update: data,
       operator_type: userType,
       operator_id: userId,
       description: 'Order Updated',
@@ -51,20 +55,21 @@ async function update(order, updateParams, userType, userId) {
 
 async function submitReview({ order, reviewResult, reviewReason, priceAmt, priceCcy, userType, userId }) {
   // TODO validate latest quotation
-
+  const data = {
+    status: 'reviewed',
+    review_result: reviewResult,
+    review_reason: reviewReason,
+    price_amt: priceAmt,
+    price_ccy: priceCcy,
+  }
   let updated = await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
-    data: {
-      status: 'reviewed',
-      review_result: reviewResult,
-      review_reason: reviewReason,
-      price_amt: priceAmt,
-      price_ccy: priceCcy,
-    }
+    data: data,
   })
   await strapi.entityService.create("api::shipment-order-snapshot.shipment-order-snapshot", {
     data: {
       order_id: order.order_id,
       snapshot: updated,
+      update: data,
       operator_type: userType,
       operator_id: userId,
       description: 'Submit Review',
@@ -104,7 +109,7 @@ async function quoteOrder(order) {
     signatureType: order.signature_type,
     declaredValue: order.declared_val_amt,
     dutyAndTaxPayer: order.tnd_pay_by,
-  })
+  }, { throwError: true })
 
   if (!credentialRatingList || credentialRatingList.length <= 0) {
     throw new Error('No rating found') // TODO review throw error

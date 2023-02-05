@@ -4,7 +4,8 @@
   "info": {
     "singularName": "shipment-order-snapshot",
     "pluralName": "shipment-order-snapshots",
-    "displayName": "Shipment Order Snapshot"
+    "displayName": "Shipment Order Snapshot",
+    "description": ""
   },
   "options": {
     "draftAndPublish": true
@@ -28,6 +29,9 @@
     },
     "description": {
       "type": "text"
+    },
+    "update": {
+      "type": "json"
     }
   }
 }

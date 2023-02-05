@@ -50,7 +50,7 @@ async function quote(req) {
 
   const firstRate = await quoteByCredential(credentialList[0], req)
   const rates = await Promise.all(credentialList.slice(1).map((credential) => {
-    quoteByCredential(credential, req)
+    return quoteByCredential(credential, req)
   }))
   return [firstRate, ...rates].filter(rate => !!rate);
 }

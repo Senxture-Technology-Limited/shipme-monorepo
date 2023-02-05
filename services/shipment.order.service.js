@@ -30,7 +30,7 @@ function list(userType) {
  * }}
  */
 function create(req, userType) {
-  return restClient.post(`${baseUrl}/shipment-orders/create`, req, userType).then((resp) => { return resp?.data });
+  return restClient.post(`${baseUrl}/shipment-orders/create`, req, userType);
 }
 
 /**

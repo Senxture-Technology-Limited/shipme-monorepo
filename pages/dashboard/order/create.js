@@ -1,6 +1,6 @@
 import LayoutDashboard from "../../../components/layout/LayoutDashboard";
 import ShipmentOrderCreateForm from "../../../components/form/ShipmentOrderCreateForm";
-import { shipmentOrderService } from "../../../services/shipment.order.service"; 
+import { shipmentOrderService } from "../../../services/shipment.order.service";
 import { useState } from "react";
 import { useRouter } from 'next/router';
 
@@ -32,8 +32,8 @@ function Dashboard() {
                   onSubmit={(fields) => {
                     setIsLoading(true);
                     shipmentOrderService.create(fields, 'user').then((resp) => {
-                      console.log(resp)
-                      router.push("/dashboard/order")
+                      console.log("resp", resp)
+                      resp ? router.push("/dashboard/order") : setIsLoading(false);
                     })
                   }}
                 />

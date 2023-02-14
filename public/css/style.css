@@ -705,12 +705,11 @@ progress {
 }
 
 @media (min-width: 992px) {
-
   .container,
   .container-sm,
   .container-md,
   .container-lg {
-    max-width: 960px;
+    padding: 0px 50px 0px 50px
   }
 }
 
@@ -9738,7 +9737,7 @@ fieldset:disabled .btn {
   .container-sm,
   .container-md,
   .container-lg {
-    max-width: 960px;
+    padding: 0px 50px 0px 50px;
   }
 
   .col-lg {
@@ -9952,7 +9951,7 @@ fieldset:disabled .btn {
   .gy-lg-5 {
     --bs-gutter-y: 3rem;
   }
-  
+
   .dropdown-menu-lg-start {
     --bs-position: start;
   }
@@ -12580,6 +12579,7 @@ strong {
 }
 
 @media only screen and (max-width: 991px) {
+
   .menu ul li:hover a .nav-text,
   .menu ul li:focus a .nav-text,
   .menu ul li:active a .nav-text {

@@ -33,13 +33,13 @@ const initialValues = {
 
   packages: [{ quantity: 1 }],
 
-  service: "ups;07",
+  service: "ups;65",
   spec_good_desc: "",
   hs_code: "",
   declared_val_amt: 0,
   declared_val_ccy: "HKD",
   ioss_no: "",
-  tnd_pay_by: "shipper",
+  tnd_pay_by: "consignee",
   signature_type: "",
 };
 

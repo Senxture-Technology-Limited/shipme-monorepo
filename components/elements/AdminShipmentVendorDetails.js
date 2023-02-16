@@ -4,12 +4,13 @@ import { saveAs } from 'file-saver';
 export default AdminShipmentVendorDetails
 
 function AdminShipmentVendorDetails({ order }) {
-  const { vendor, vendor_req, vendor_resp } = order;
+  const {order_id, vendor, vendor_req, vendor_resp } = order;
 
   switch (vendor) {
     case "ups":
       return <>
         <AdminShipmentUpsDetails
+          order_id={order_id}
           details={vendor_resp}
         />
       </>
@@ -18,7 +19,7 @@ function AdminShipmentVendorDetails({ order }) {
   }
 }
 
-function AdminShipmentUpsDetails({ details }) {
+function AdminShipmentUpsDetails({ order_id, details }) {
   const result = details?.ShipmentResponse?.ShipmentResults
 
   const billingWeight = result?.BillingWeight
@@ -44,15 +45,16 @@ function AdminShipmentUpsDetails({ details }) {
       <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
         <label className="form-label">Shipment Package Labels (PNG)</label>
         <p><a className="btn btn-primary" onClick={() => {
+          const name = `order-labels-${order_id}`;
           var zip = new JSZip();
-          var img = zip.folder("labels");
+          var img = zip.folder(name);
 
           result?.PackageResults?.forEach((result, i) => {
-            img.file(`label${i + 1}.png`, result?.ShippingLabel?.GraphicImage, { base64: true });
+            img.file(`${name}-${i + 1}.png`, result?.ShippingLabel?.GraphicImage, { base64: true });
           })
 
           zip.generateAsync({ type: "blob" }).then(function (content) {
-            saveAs(content, "labels.zip");
+            saveAs(content, `${name}.zip`);
           });
         }}>Download</a></p>
       </div>

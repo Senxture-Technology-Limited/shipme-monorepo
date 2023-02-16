@@ -11,6 +11,9 @@ export const shipmentOrderService = {
   create,
   update,
   submitReview,
+
+  getCmOrInch,
+  getKgOrPounds,
 };
 
 function getById(id, userType) {
@@ -19,8 +22,12 @@ function getById(id, userType) {
 
 /**
  */
-function list(userType) {
-  return restClient.get(`${baseUrl}/shipment-orders/list`, userType);
+function list(userType, { status, reviewResult }) {
+  let query = []
+  if (status) query.push("status=" + status)
+  if (reviewResult) query.push("review_result=" + reviewResult)
+
+  return restClient.get(`${baseUrl}/shipment-orders/list${query ? `?${query.join('&')}` : ""}`, userType);
 }
 
 /**
@@ -57,4 +64,16 @@ function submitReview(id, {reviewResult, reviewReason, priceAmt, priceCcy}, user
     orderId: id,
     reviewResult, reviewReason, priceAmt, priceCcy
   }, userType).then((resp) => { return resp?.data });
+}
+
+function getCmOrInch(order) {
+  return isOrderMetric(order) ? "CM" : "IN";
+}
+
+function getKgOrPounds(order) {
+  return isOrderMetric(order) ? "KG" : "Pounds";
+}
+
+function isOrderMetric(order) {
+  return order.shipper_country_a2.toLowerCase() == "HK".toLowerCase()
 }

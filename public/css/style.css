@@ -687,23 +687,6 @@ progress {
   margin-left: auto;
 }
 
-@media (min-width: 576px) {
-
-  .container,
-  .container-sm {
-    max-width: 540px;
-  }
-}
-
-@media (min-width: 768px) {
-
-  .container,
-  .container-sm,
-  .container-md {
-    max-width: 720px;
-  }
-}
-
 @media (min-width: 992px) {
   .container,
   .container-sm,

@@ -7,14 +7,15 @@ import { shipmentOrderService } from "../../../services/shipment.order.service";
 function ShipmentOrder() {
   const [orderList, setOrderList] = useState([])
   const [queryStatus, setQueryStatus] = useState('pending')
+  const [queryReviewResult, setQueryReviewResult] = useState(null)
 
   const refresh = () => {
-    shipmentOrderService.list('admin').then(resp => {
+    shipmentOrderService.list('admin', { status: queryStatus, reviewResult: queryReviewResult }).then(resp => {
       setOrderList(resp?.map(result => ({ id: result.id, order: result })))
     });
   }
 
-  useEffect(() => { refresh() }, []);
+  useEffect(() => { refresh() }, [queryStatus, queryReviewResult]);
 
   return (
     <>
@@ -31,9 +32,18 @@ function ShipmentOrder() {
             </div>
 
             <div className="filter-nav mb-4">
-              <a className={queryStatus === "pending" ? "active" : "inactive"} onClick={() => { setQueryStatus("pending") }}>PENDING</a>
-              <a className={queryStatus === "approved" ? "active" : "inactive"} onClick={() => { setQueryStatus("approved") }}>APPROVED</a>
-              <a className={queryStatus === "rejected" ? "active" : "inactive"} onClick={() => { setQueryStatus("rejected") }}>REJECTED</a>
+              <a className={queryStatus === "pending" ? "active" : "inactive"} onClick={() => {
+                setQueryStatus("pending")
+                setQueryReviewResult(null)
+              }}>PENDING</a>
+              <a className={queryStatus === "reviewed" && queryReviewResult === "approved" ? "active" : "inactive"} onClick={() => {
+                setQueryStatus("reviewed")
+                setQueryReviewResult("approved")
+              }}>APPROVED</a>
+              <a className={queryStatus === "reviewed" && queryReviewResult === "rejected" ? "active" : "inactive"} onClick={() => {
+                setQueryStatus("reviewed")
+                setQueryReviewResult("rejected")
+              }}>REJECTED</a>
             </div>
             <div className="bid-table">
               <AdminShipmentOrderTable

@@ -719,9 +719,8 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                 />
               </div>
 
+              {/* // TODO : TBC
               <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                {/*
-                // TODO : TBC
                 <label className="form-label">Declared Value (HKD)</label>
                 <Field
                   name="declared_val_amt"
@@ -737,8 +736,8 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                   name="declared_val_amt"
                   component="div"
                   className="invalid-feedback"
-                /> */}
-              </div>
+                />
+              </div> */}
 
               <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
                 <label className="form-label">Duty & Tax (Pay By)</label>

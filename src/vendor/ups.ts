@@ -287,6 +287,7 @@ const quoteUps = async (credential, data): Promise<Object> => {
 
     let result = {
       "credential": {
+        "id": credential.id,
         "vendor": credential.vendor,
         "displayName": credential.display_name,
         "username": credential.username,
@@ -337,44 +338,65 @@ function getFuelCharges() {
 }
 
 async function createOrder(credential, order): Promise<Object> {
+  let packageCode = SERVICE_PACKAGE.has(order.service) ? SERVICE_PACKAGE.get(order.service) : "02"; // default 02 package
+  let isHk = order.shipper_country_a2 == "HK";
+  let dimensionUnit = isHk ? "CM" : "IN";
+  let weightUnit = isHk ? "KGS" : "LBS"
+
   let config = {
     headers: {
       "Content-Type": "application/json",
       "AccessLicenseNumber": credential.access_key,
       "Username": credential.username,
       "Password": credential.password,
-      "transId": `shipme.shipment.${Date.now()}`, // TODO : TBC, An identifier unique to the request.
+      "transId": `shipme.shipment.${order.id}.${order.order_id}`, // TODO : TBC, An identifier unique to the request.
       "transactionSrc": "shipme.shipment.test", // TODO : TBC, Identifies the client/source application that is calling
     }
   }
 
+  let packages = []
+  for (let pkg of order.packages) {
+    for (let i = 0; i < pkg.quantity; i++) {
+      packages.push({
+        "Description": order.spec_good_desc,
+        "Packaging": {
+          "Code": `${packageCode}`,
+        },
+        "PackageWeight": {
+          "UnitOfMeasurement": {
+            "Code": `${weightUnit}`,
+          },
+          "Weight": `${pkg.weight}`,
+        },
+        "Dimensions": {
+          "Length": `${pkg.length}`,
+          "Width": `${pkg.width}`,
+          "Height": `${pkg.height}`,
+          "UnitOfMeasurement": {
+            "Code": `${dimensionUnit}`,
+          }
+        },
+        // "PackageServiceOptions": "" // TODO : declare amount
+      })
+    }
+  }
+
   let req = {
-    "UPSSecurity": {
-      "UsernameToken": {
-        "Username": credential.username,
-        "Password": credential.password,
-      },
-      "ServiceAccessToken": {
-        "AccessLicenseNumber": credential.access_key,
-      }
-    },
+    // TODO : TBC
+    // "UPSSecurity": {
+    //   "UsernameToken": {
+    //     "Username": credential.username,
+    //     "Password": credential.password,
+    //   },
+    //   "ServiceAccessToken": {
+    //     "AccessLicenseNumber": credential.access_key,
+    //   }
+    // },
     "ShipmentRequest": {
       "Shipment": {
         "Description": "1206 PTR",
         "Shipper": {
           "ShipperNumber": credential.account_no,
-          "Name": credential.display_name,
-          "Phone": {
-            "Number": "1234567890" // TODO
-          },
-          "Address": {
-            "AddressLine": "Flat 1, Street 1", // TODO
-            "City": "HK", // TODO
-            "PostalCode": "", // TODO
-            "CountryCode": "HK" // TODO
-          }
-        },
-        "ShipTo": {
           "Name": order.shipper_company_name,
           "AttentionName": order.shipper_name,
           "Phone": {
@@ -382,14 +404,28 @@ async function createOrder(credential, order): Promise<Object> {
           },
           "Address": {
             "AddressLine": order.shipper_addr,
-            "City": order.shipper_city,
+            "City": order.shipper_city || order.shipper_country_a2,
+            "StateProvinceCode": order.shipper_spcode,
+            "PostalCode": order.shipper_postcode,
+            "CountryCode": order.shipper_country_a2,
+          }
+        },
+        "ShipFrom": {
+          "Name": order.shipper_company_name,
+          "AttentionName": order.shipper_name,
+          "Phone": {
+            "Number": order.shipper_phone_no
+          },
+          "Address": {
+            "AddressLine": order.shipper_addr,
+            "City": order.shipper_city || order.shipper_country_a2,
             "StateProvinceCode": order.shipper_spcode,
             "PostalCode": order.shipper_postcode,
             "CountryCode": order.shipper_country_a2,
           },
           "EMailAddress": order.shipper_email,
         },
-        "ShipFrom": {
+        "ShipTo": {
           "Name": order.receiver_company_name,
           "AttentionName": order.receiver_name,
           "Phone": {
@@ -414,29 +450,7 @@ async function createOrder(credential, order): Promise<Object> {
           ]
         },
         "Service": { "Code": order.service },
-        "Package": order.packages.map((pkg) => { // TODO quantity
-          return {
-            "Description": order.spec_good_desc,
-            "Packaging": {
-              "Code": "02" // TODO
-            },
-            "PackageWeight": {
-              "UnitOfMeasurement": {
-                "Code": "KGS" // TODO
-              },
-              "Weight": pkg.weight,
-            },
-            "Dimensions": {
-              "Length": pkg.length,
-              "Width": pkg.width,
-              "Height": pkg.height,
-              "UnitOfMeasurement": {
-                "Code": "CM" // TODO
-              }
-            },
-            "PackageServiceOptions": ""
-          }
-        }),
+        "Package": packages,
         "ItemizedChargesRequestedIndicator": "",
         "RatingMethodRequestedIndicator": "",
         "TaxInformationIndicator": "",
@@ -446,8 +460,25 @@ async function createOrder(credential, order): Promise<Object> {
       },
       "LabelSpecification": {
         "LabelImageFormat": {
-          "Code": "GIF" // TODO
+          "Code": "PNG"
         }
+      }
+    }
+  }
+
+  if (order.signature_type != "") {
+    req.ShipmentRequest.Shipment["ShipmentServiceOptions"] = {
+      "DeliveryConfirmation": {
+        "DCISType": `${order.signature_type}`,
+      }
+    }
+  }
+
+  if (order.declared_val_amt > 0) {
+    req.ShipmentRequest.Shipment.Package["PackageServiceOptions"] = {
+      "DeclaredValue": {
+        "CurrencyCode": `${order.declared_val_ccy}`,
+        "MonetaryValue": `${order.declared_val_amt}`,
       }
     }
   }
@@ -463,5 +494,16 @@ async function createOrder(credential, order): Promise<Object> {
     )
   }
 
-  return Promise
+  let url = strapi.config.get('url.ups.base', '') + "/ship/v1/shipments?additionaladdressvalidation=city";
+  return axios.post(url, req, config).then(resp => {
+    return {
+      req: req,
+      resp: resp.data,
+    }
+  }).catch(err => {
+    if (err.response?.status === 400) {
+      throw err.response.headers?.apierrormsg
+    }
+    throw err
+  })
 }

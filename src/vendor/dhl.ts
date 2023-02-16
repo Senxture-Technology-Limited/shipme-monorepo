@@ -159,6 +159,7 @@ async function quote(credential, data): Promise<Object> {
 
     let result = {
       "credential": {
+        "id": credential.id,
         "vendor": credential.vendor,
         "displayName": credential.display_name,
         "username": credential.username,

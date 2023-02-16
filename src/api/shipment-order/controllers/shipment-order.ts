@@ -64,7 +64,7 @@ async function create(ctx, next) {
     let req = { ...ctx.request.body }
     // TODO validate req
     req.user_id = userId
-    req.status = 'submitted'
+    req.status = 'pending'
     const data = await strapi.service('api::shipment-order.shipment-order').create(req, userType, userId)
     ctx.body = data;
   } catch (err) {

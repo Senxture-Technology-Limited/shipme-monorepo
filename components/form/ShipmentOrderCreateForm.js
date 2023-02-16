@@ -50,7 +50,7 @@ const validationSchema = Yup.object().shape({
   shipper_company_name: Yup.string().required("Shipper company name is required"),
   shipper_name: Yup.string().required("Shipper name is required"),
   shipper_email: Yup.string().email("Shipper email is invalid"),
-  shipper_phone_no: Yup.string().required("Shipper phone number is required"),
+  shipper_phone_no: Yup.string().matches(/^[0-9]{10,}?$/, 'Phone number is not valid').required("Shipper phone number is required"),
 
   receiver_country_a2: Yup.string().required("Receiver country is required"),
   receiver_street: Yup.string().required("Receiver street is required"),
@@ -58,7 +58,7 @@ const validationSchema = Yup.object().shape({
   receiver_company_name: Yup.string().required("Receiver company name is required"),
   receiver_name: Yup.string().required("Receiver name is required"),
   receiver_email: Yup.string().email("Receiver email is invalid"),
-  receiver_phone_no: Yup.string().required("Receiver phone number is required"),
+  receiver_phone_no: Yup.string().matches(/^[0-9]{10,}?$/, 'Phone number is not valid').required("Receiver phone number is required"),
 
   service: Yup.string().required("Service is required"),
   spec_good_desc: Yup.string().required("Specific good description is required"),
@@ -316,6 +316,7 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                       ? " is-invalid"
                       : "")
                   }
+                  placeholder="e.g. 85298765432 // include area code"
                 />
                 <ErrorMessage
                   name="shipper_phone_no"
@@ -553,6 +554,7 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                       ? " is-invalid"
                       : "")
                   }
+                  placeholder="e.g. 85298765432 // include area code"
                 />
                 <ErrorMessage
                   name="receiver_phone_no"
@@ -718,6 +720,8 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
               </div>
 
               <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                {/*
+                // TODO : TBC
                 <label className="form-label">Declared Value (HKD)</label>
                 <Field
                   name="declared_val_amt"
@@ -733,7 +737,7 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                   name="declared_val_amt"
                   component="div"
                   className="invalid-feedback"
-                />
+                /> */}
               </div>
 
               <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">

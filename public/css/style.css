@@ -14145,6 +14145,13 @@ button:active,
 .filter-nav a.active {
   background: #008AFF;
   color: #fff;
+  cursor: pointer;
+}
+
+.filter-nav a.inactive {
+  background: #A9A9A9;
+  color: #fff;
+  cursor: pointer;
 }
 
 .activity-content li {

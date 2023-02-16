@@ -6,52 +6,15 @@ import { shipmentOrderService } from "../../../services/shipment.order.service";
 
 function ShipmentOrder() {
   const [orderList, setOrderList] = useState([])
-  const [formType, setFormType] = useState("")
+  const [queryStatus, setQueryStatus] = useState('pending')
 
   const refresh = () => {
-    setFormType("")
     shipmentOrderService.list('admin').then(resp => {
       setOrderList(resp?.map(result => ({ id: result.id, order: result })))
     });
   }
 
   useEffect(() => { refresh() }, []);
-
-  const getForm = () => {
-    switch (formType) {
-      case "update":
-        return (
-          <>
-            {/* <UpdateForm
-                            credential={credential}
-                            onUpdate={(credential) => {
-                                credentialService.update(credential.id, {data: credential}).then(() => {refresh();})
-                            }}
-                            onDelete={(id) => {
-                                credentialService.remove(id).then(() => {refresh();})
-                            }}
-                            onCancel={() => {
-                                refresh()
-                            }}
-                        /> */}
-          </>
-        )
-      case "create":
-      default:
-        return (
-          <>
-            {/* <CredentialCreateForm
-                            onSubmit={(fields, {resetForm}) => {
-                                credentialService.create({data: fields}).then(() => {
-                                    refresh();
-                                    resetForm();
-                                })
-                            }}
-                        /> */}
-          </>
-        )
-    }
-  }
 
   return (
     <>
@@ -62,16 +25,15 @@ function ShipmentOrder() {
         child={"Dashboard"}
       >
         <div className="row">
-          {/* <div className="col-xxl-12 col-xl-12 col-lg-12">
-            <div className="card">
-              <div className="card-body">
-                {getForm()}
-              </div>
-            </div>
-          </div> */}
           <div className="col-xxl-12">
             <div className="card-header px-0">
               <h4 className="card-title">Shipment Orders</h4>
+            </div>
+
+            <div className="filter-nav mb-4">
+              <a className={queryStatus === "pending" ? "active" : "inactive"} onClick={() => { setQueryStatus("pending") }}>PENDING</a>
+              <a className={queryStatus === "approved" ? "active" : "inactive"} onClick={() => { setQueryStatus("approved") }}>APPROVED</a>
+              <a className={queryStatus === "rejected" ? "active" : "inactive"} onClick={() => { setQueryStatus("rejected") }}>REJECTED</a>
             </div>
             <div className="bid-table">
               <AdminShipmentOrderTable

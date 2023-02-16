@@ -1,6 +1,7 @@
 import moment from "moment";
 import { rateService } from "../../services/rate.service";
 import AdminShipmentOrderReviewForm from "../form/AdminShipmentOrderReviewForm";
+import AdminShipmentVendorDetails from "./AdminShipmentVendorDetails";
 import CredentialRating from "./CredentialRating";
 import { useState } from "react";
 
@@ -245,6 +246,14 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
               </div>
             </div>
           </>
+      }
+
+      {
+        order.status === 'reviewed' ? <>
+          <hr className="dropdown-divider my-4" />
+          <h4 className="card-title mb-3">{order.vendor.toUpperCase()} Details</h4>
+          <AdminShipmentVendorDetails order={order} />
+        </> : null
       }
     </>
   );

@@ -1,26 +1,14 @@
+import moment from "moment";
 
 function CredentialRating({ credentialRating }) {
   if (!credentialRating || !credentialRating.credential) return null;
 
-  let credential = credentialRating.credential;
-  let rate = credentialRating.rate
-  let billing = credentialRating.billing
+  let { credential, rate, billing, fuel_charge } = credentialRating;
+  let { vendor, username, displayName } = credential;
 
-  let vendor = credential.vendor
-  let username = credential.username
-  let displayName = credential.displayName
+  let now = moment(new Date(credentialRating.now)).format("YYYY-MM-DD HH:mm:ss");
 
-  let now = new Date(credentialRating.now);
-
-  let nowHours = ("0" + now.getHours()).slice(-2);
-  let nowMinutes = ("0" + now.getMinutes()).slice(-2);
-  let nowSeconds = ("0" + now.getSeconds()).slice(-2);
-
-  let total = rate.total;
-  let base = rate.base;
-  let transportation = rate.transportation;
-  let items = rate.items;
-
+  let { total, base, transportation, items } = rate;
   let billingWeight = billing ? billing.weight + ' ' + billing.weightUnit : null;
 
   return (
@@ -94,7 +82,7 @@ function CredentialRating({ credentialRating }) {
             </div>
             <div className="flex-grow-1">
               <h6 className="mb-0">
-                <span className="circle bg-success"></span> {`${nowHours}:${nowMinutes}:${nowSeconds}`}
+                <span className="circle bg-success"></span> {`${now}`}
               </h6>
             </div>
             {
@@ -104,6 +92,15 @@ function CredentialRating({ credentialRating }) {
                     <span className="circle bg-success"></span> {`Weight: ${billingWeight}`}
                   </h6>
                 </div> : null
+            }
+            {
+              fuel_charge ? <>
+                <div className="flex-grow-1">
+                  <h6 className="mb-0">
+                    <span className="circle bg-success"></span> {`Fuel Charge (${fuel_charge.Field1}): ${fuel_charge.Field2}`}
+                  </h6>
+                </div>
+              </> : null
             }
           </div>
         </div>

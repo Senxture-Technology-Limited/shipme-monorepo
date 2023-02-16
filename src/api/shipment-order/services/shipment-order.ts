@@ -15,9 +15,10 @@ export default {
 async function create(data, userType, userId) {
   data.order_id = genAutoId();
   data.total_weight = data.packages.reduce((acc, pkg) => acc.plus(new BigNumber(pkg.weight).multipliedBy(pkg.quantity)), new BigNumber(0))
+
   data.credential_rating = await quoteOrder(data);
   data.billing_weight = data.credential_rating?.billing?.weight;
-  
+
   const total = data.credential_rating?.rate?.total
   data.quotation_amt = total?.negotiatedAmount || total?.amount
   data.quotation_ccy = total?.negotiatedCurrency || total?.currency
@@ -48,8 +49,6 @@ async function update(order, updateParams, userType, userId) {
     quotation_ccy: total?.negotiatedCurrency || total?.currency,
     // TODO updateParams
   };
-
-  console.log(data)
 
   let updated = await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: data })
   await strapi.entityService.create("api::shipment-order-snapshot.shipment-order-snapshot", {
@@ -137,7 +136,13 @@ async function quoteOrder(order) {
     throw new Error('No rating found') // TODO review throw error
   }
 
-  return credentialRatingList.reduce((prev, curr) => {
+  let quotation = await credentialRatingList.reduce((prev, curr) => {
     return prev?.rate?.total?.negotiatedAmount < curr?.rate?.total?.negotiatedAmount ? prev : curr;
   })
+  const resp = await strapi.service("api::rating.rating").getFuelCharges()
+  const fuelCharges = resp.FuelSurchargeResponse?.SurchargeHistory_en?.RevenueSurchargeHistory || []
+  quotation.fuel_charge = fuelCharges.find(charge => moment(charge.Field1, 'YYYY/MM/DD').isBefore(new Date(), "day"))
+  console.log(fuelCharges)
+  console.log(quotation)
+  return quotation
 }

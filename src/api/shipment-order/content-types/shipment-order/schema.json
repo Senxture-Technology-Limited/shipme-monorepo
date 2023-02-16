@@ -117,9 +117,6 @@
     "price_amt": {
       "type": "decimal"
     },
-    "price_ccy": {
-      "type": "string"
-    },
     "user_id": {
       "type": "string"
     },
@@ -142,6 +139,15 @@
       "type": "json"
     },
     "vendor": {
+      "type": "string"
+    },
+    "billing_weight": {
+      "type": "decimal"
+    },
+    "quotation_amt": {
+      "type": "decimal"
+    },
+    "quotation_ccy": {
       "type": "string"
     }
   }

@@ -16,6 +16,11 @@ async function create(data, userType, userId) {
   data.order_id = genAutoId();
   data.total_weight = data.packages.reduce((acc, pkg) => acc.plus(new BigNumber(pkg.weight).multipliedBy(pkg.quantity)), new BigNumber(0))
   data.credential_rating = await quoteOrder(data);
+  data.billing_weight = data.credential_rating?.billing?.weight;
+  
+  const total = data.credential_rating?.rate?.total
+  data.quotation_amt = total?.negotiatedAmount || total?.amount
+  data.quotation_ccy = total?.negotiatedCurrency || total?.currency
 
   // TODO wrap into transaction
   let order = await strapi.entityService.create("api::shipment-order.shipment-order", { data: data })
@@ -34,8 +39,13 @@ async function create(data, userType, userId) {
 }
 
 async function update(order, updateParams, userType, userId) {
+  const credentialRating = await quoteOrder(order)
+  const total = credentialRating?.rate?.total
   let data = {
-    credential_rating: await quoteOrder(order),
+    credential_rating: credentialRating,
+    billing_weight: credentialRating?.billing?.weight,
+    quotation_amt: total?.negotiatedAmount || total?.amount,
+    quotation_ccy: total?.negotiatedCurrency || total?.currency,
     // TODO updateParams
   };
 

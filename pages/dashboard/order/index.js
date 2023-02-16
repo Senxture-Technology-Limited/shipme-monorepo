@@ -6,7 +6,7 @@ function Dashboard() {
   const [orderList, setOrderList] = useState([])
 
   useEffect(() => {
-    shipmentOrderService.list('user').then((orderList) => {
+    shipmentOrderService.list('user', {}).then((orderList) => {
       setOrderList(orderList)
     })
   }, [])

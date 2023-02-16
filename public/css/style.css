@@ -687,30 +687,12 @@ progress {
   margin-left: auto;
 }
 
-@media (min-width: 576px) {
-
-  .container,
-  .container-sm {
-    max-width: 540px;
-  }
-}
-
-@media (min-width: 768px) {
-
-  .container,
-  .container-sm,
-  .container-md {
-    max-width: 720px;
-  }
-}
-
 @media (min-width: 992px) {
-
   .container,
   .container-sm,
   .container-md,
   .container-lg {
-    max-width: 960px;
+    padding: 0px 50px 0px 50px
   }
 }
 
@@ -9738,7 +9720,7 @@ fieldset:disabled .btn {
   .container-sm,
   .container-md,
   .container-lg {
-    max-width: 960px;
+    padding: 0px 50px 0px 50px;
   }
 
   .col-lg {
@@ -9952,7 +9934,7 @@ fieldset:disabled .btn {
   .gy-lg-5 {
     --bs-gutter-y: 3rem;
   }
-  
+
   .dropdown-menu-lg-start {
     --bs-position: start;
   }
@@ -12580,6 +12562,7 @@ strong {
 }
 
 @media only screen and (max-width: 991px) {
+
   .menu ul li:hover a .nav-text,
   .menu ul li:focus a .nav-text,
   .menu ul li:active a .nav-text {
@@ -14145,6 +14128,13 @@ button:active,
 .filter-nav a.active {
   background: #008AFF;
   color: #fff;
+  cursor: pointer;
+}
+
+.filter-nav a.inactive {
+  background: #A9A9A9;
+  color: #fff;
+  cursor: pointer;
 }
 
 .activity-content li {

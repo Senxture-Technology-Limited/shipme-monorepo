@@ -18,7 +18,6 @@ function AdminShipmentOrderReviewForm({ order, onSubmitReview }) {
     reviewResult: order.review_result,
     reviewReason: order.review_reason,
     priceAmt: order.price_amt,
-    priceCcy: order.price_ccy || 'HKD',
   };
 
   return (
@@ -79,7 +78,7 @@ function AdminShipmentOrderReviewForm({ order, onSubmitReview }) {
               </div>
 
               <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-                <label className="form-label">Price Amount</label>
+                <label className="form-label">Price Amount ({order.quotation_ccy})</label>
                 <Field
                   name="priceAmt"
                   type="number"
@@ -96,7 +95,9 @@ function AdminShipmentOrderReviewForm({ order, onSubmitReview }) {
                   className="invalid-feedback"
                 />
               </div>
-
+            
+            {/* 
+              // TODO TBC
               <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
                 <label className="form-label">Price Currency</label>
                 <Field
@@ -119,7 +120,7 @@ function AdminShipmentOrderReviewForm({ order, onSubmitReview }) {
                   component="div"
                   className="invalid-feedback"
                 />
-              </div>
+              </div> */}
             </div>
 
             {

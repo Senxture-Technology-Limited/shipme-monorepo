@@ -16,10 +16,10 @@ const initialValues = {
 
   signatureType: "",
   declaredValue: 0,
-  dutyAndTaxPayer: "shipper",
+  dutyAndTaxPayer: "consignee",
 
   packages: [{ quantity: 1 }],
-  service: "ups;07",
+  service: "ups;65",
 };
 
 const validationSchema = Yup.object().shape({

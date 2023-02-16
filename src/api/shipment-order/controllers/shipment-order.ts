@@ -37,6 +37,10 @@ async function list(ctx, next) {
       filters["user_id"] = ctx.state.user.id.toString()
     }
 
+    const { status, review_result } = ctx.request.query;
+    if (status) filters["status"] = status
+    if (review_result) filters["review_result"] = review_result
+
     const data = await strapi.entityService.findMany("api::shipment-order.shipment-order", {
       filters: filters,
       sort: { createdAt: 'desc' },
@@ -64,7 +68,7 @@ async function create(ctx, next) {
     let req = { ...ctx.request.body }
     // TODO validate req
     req.user_id = userId
-    req.status = 'submitted'
+    req.status = 'pending'
     const data = await strapi.service('api::shipment-order.shipment-order').create(req, userType, userId)
     ctx.body = data;
   } catch (err) {
@@ -108,9 +112,6 @@ async function submitReview(ctx, next) {
   if (reviewResult === 'approved') {
     if (!priceAmt || priceAmt <= 0) {
       ctx.badRequest("Invalid Price Amount");
-      return
-    } else if (!priceCcy) {
-      ctx.badRequest("Invalid Price Currency");
       return
     }
   }

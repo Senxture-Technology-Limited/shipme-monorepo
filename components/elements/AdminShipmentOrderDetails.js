@@ -47,8 +47,12 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
           <p> {order.shipper_street || 'N/A'} </p>
         </div>
         <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-          <label className="form-label">Address</label>
+          <label className="form-label">Address Line 1</label>
           <p> {order.shipper_addr || 'N/A'} </p>
+        </div>
+        <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+          <label className="form-label">Address Line 2</label>
+          <p> {order.shipper_addr_2 || 'N/A'} </p>
         </div>
         <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
           <label className="form-label">Contact Name</label>
@@ -97,8 +101,12 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
           <p> {order.receiver_street || 'N/A'} </p>
         </div>
         <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-          <label className="form-label">Address</label>
+          <label className="form-label">Address Line 1</label>
           <p> {order.receiver_addr || 'N/A'} </p>
+        </div>
+        <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+          <label className="form-label">Address Line 2</label>
+          <p> {order.receiver_addr_2 || 'N/A'} </p>
         </div>
         <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
           <label className="form-label">Contact Name</label>
@@ -106,7 +114,7 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
         </div>
         <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
           <label className="form-label">Phone Number</label>
-          <p> {order.recevier_phone_no || 'N/A'} </p>
+          <p> {order.receiver_phone_no || 'N/A'} </p>
         </div>
         <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
           <label className="form-label">Company Name</label>

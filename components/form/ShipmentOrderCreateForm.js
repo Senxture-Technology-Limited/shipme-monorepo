@@ -45,16 +45,18 @@ const initialValues = {
 
 const validationSchema = Yup.object().shape({
   shipper_country_a2: Yup.string().required("Shipper country is required"),
-  shipper_street: Yup.string().required("Shipper street is required"),
-  shipper_addr: Yup.string().required("Shipper address is required"),
+  shipper_street: Yup.string().max(35, 'Street only allows 35 characters').required("Shipper street is required"),
+  shipper_addr: Yup.string().max(35, 'Address Line 1 only allows 35 characters').required("Shipper address is required"),
+  shipper_addr_2: Yup.string().max(35, 'Address Line 2 only allows 35 characters'),
   shipper_company_name: Yup.string().required("Shipper company name is required"),
   shipper_name: Yup.string().required("Shipper name is required"),
   shipper_email: Yup.string().email("Shipper email is invalid"),
   shipper_phone_no: Yup.string().matches(/^[0-9]{10,}?$/, 'Phone number is not valid').required("Shipper phone number is required"),
 
   receiver_country_a2: Yup.string().required("Receiver country is required"),
-  receiver_street: Yup.string().required("Receiver street is required"),
-  receiver_addr: Yup.string().required("Receiver address is required"),
+  receiver_street: Yup.string().max(35, 'Street only allows 35 characters').required("Receiver street is required"),
+  receiver_addr: Yup.string().max(35, 'Address Line 1 only allows 35 characters').required("Receiver address is required"),
+  receiver_addr_2: Yup.string().max(35, 'Address Line 2 only allows 35 characters'),
   receiver_company_name: Yup.string().required("Receiver company name is required"),
   receiver_name: Yup.string().required("Receiver name is required"),
   receiver_email: Yup.string().email("Receiver email is invalid"),
@@ -117,7 +119,7 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
 
           let isPackageValid = await validatePackages(v)
           if (!isPackageValid) return
-          
+
           const [vendor, service] = v.service.split(";");
           v['vendor'] = vendor
           v['service'] = service
@@ -229,7 +231,7 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                 />
               </div>
 
-              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
                 <label className="form-label">Collection Street (寄件提貨街道)</label>
                 <Field
                   name="shipper_street"
@@ -248,8 +250,8 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                 />
               </div>
 
-              <div className="col-xxl-9 col-xl-9 col-lg-9 mb-3">
-                <label className="form-label">Collection Address (寄件提貨地址)</label>
+              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                <label className="form-label">Address - Line 1 (寄件提貨地址)</label>
                 <Field
                   name="shipper_addr"
                   type="text"
@@ -262,6 +264,25 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                 />
                 <ErrorMessage
                   name="shipper_addr"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
+
+              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                <label className="form-label">Address - Line 2 (寄件派貨地址，可不填)</label>
+                <Field
+                  name="shipper_addr_2"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.shipper_addr_2 && touched.shipper_addr_2
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="shipper_addr_2"
                   component="div"
                   className="invalid-feedback"
                 />
@@ -467,7 +488,7 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                 />
               </div>
 
-              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
                 <label className="form-label">Delivery Street (收件派貨街道)</label>
                 <Field
                   name="receiver_street"
@@ -486,8 +507,8 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                 />
               </div>
 
-              <div className="col-xxl-9 col-xl-9 col-lg-9 mb-3">
-                <label className="form-label">Delivery Address (收件派貨地址)</label>
+              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                <label className="form-label">Address - Line 1 (收件派貨地址)</label>
                 <Field
                   name="receiver_addr"
                   type="text"
@@ -500,6 +521,25 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                 />
                 <ErrorMessage
                   name="receiver_addr"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
+
+              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                <label className="form-label">Address - Line 2 (收件派貨地址，可不填)</label>
+                <Field
+                  name="receiver_addr_2"
+                  type="text"
+                  className={
+                    "form-control" +
+                    (errors.receiver_addr_2 && touched.receiver_addr_2
+                      ? " is-invalid"
+                      : "")
+                  }
+                />
+                <ErrorMessage
+                  name="receiver_addr_2"
                   component="div"
                   className="invalid-feedback"
                 />

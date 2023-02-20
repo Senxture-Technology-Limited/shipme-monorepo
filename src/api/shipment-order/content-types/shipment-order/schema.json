@@ -149,6 +149,12 @@
     },
     "quotation_ccy": {
       "type": "string"
+    },
+    "shipper_addr_2": {
+      "type": "string"
+    },
+    "receiver_addr_2": {
+      "type": "string"
     }
   }
 }

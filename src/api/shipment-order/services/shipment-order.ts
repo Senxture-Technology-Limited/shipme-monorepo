@@ -94,7 +94,6 @@ async function submitReview({ order, reviewResult, reviewReason, priceAmt, price
     const result = await getVendor(order.vendor).createOrder(credential, order)
     await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
       data: {
-        vendor_req: result['req'],
         vendor_resp: result['resp'],
       }
     })

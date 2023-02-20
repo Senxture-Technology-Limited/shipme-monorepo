@@ -381,6 +381,8 @@ async function createOrder(credential, order): Promise<Object> {
     }
   }
 
+  const shipFromAddressLine = [order.shipper_addr, order.shipper_addr_2, order.shipper_street].filter(line => line);
+  const shipToAddressLine = [order.receiver_addr, order.receiver_addr_2, order.receiver_street].filter(line => line);
   let req = {
     // TODO : TBC
     // "UPSSecurity": {
@@ -403,7 +405,7 @@ async function createOrder(credential, order): Promise<Object> {
             "Number": order.shipper_phone_no
           },
           "Address": {
-            "AddressLine": order.shipper_addr,
+            "AddressLine": shipFromAddressLine,
             "City": order.shipper_city || order.shipper_country_a2,
             "StateProvinceCode": order.shipper_spcode,
             "PostalCode": order.shipper_postcode,
@@ -417,7 +419,7 @@ async function createOrder(credential, order): Promise<Object> {
             "Number": order.shipper_phone_no
           },
           "Address": {
-            "AddressLine": order.shipper_addr,
+            "AddressLine": shipFromAddressLine,
             "City": order.shipper_city || order.shipper_country_a2,
             "StateProvinceCode": order.shipper_spcode,
             "PostalCode": order.shipper_postcode,
@@ -432,7 +434,7 @@ async function createOrder(credential, order): Promise<Object> {
             "Number": order.receiver_phone_no
           },
           "Address": {
-            "AddressLine": order.receiver_addr,
+            "AddressLine": shipToAddressLine,
             "City": order.receiver_city,
             "StateProvinceCode": order.receiver_spcode,
             "PostalCode": order.receiver_postcode,
@@ -493,6 +495,12 @@ async function createOrder(credential, order): Promise<Object> {
       }
     )
   }
+
+  await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
+    data: {
+      vendor_req: req,
+    }
+  })
 
   let url = strapi.config.get('url.ups.base', '') + "/ship/v1/shipments?additionaladdressvalidation=city";
   return axios.post(url, req, config).then(resp => {

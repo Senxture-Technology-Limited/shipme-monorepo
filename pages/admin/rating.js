@@ -36,8 +36,8 @@ function Rating() {
                     setIsLoading(true);
                     rateService.quote(fields, 'admin').then((credentialRating) => {
                       credentialRating.sort((a, b) => {
-                        if (a?.rate?.total?.negotiatedAmount < b?.rate?.total?.negotiatedAmount) return -1
-                        if (a?.rate?.total?.negotiatedAmount > b?.rate?.total?.negotiatedAmount) return 1;
+                        if (parseFloat(a?.rate?.total?.negotiatedAmount) < parseFloat(b?.rate?.total?.negotiatedAmount)) return -1
+                        if (parseFloat(a?.rate?.total?.negotiatedAmount) > parseFloat(b?.rate?.total?.negotiatedAmount)) return 1;
                         return 0;
                       })
                       setCredentialRatingList(credentialRating);

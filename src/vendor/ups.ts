@@ -396,7 +396,7 @@ async function createOrder(credential, order): Promise<Object> {
     // },
     "ShipmentRequest": {
       "Shipment": {
-        "Description": "1206 PTR",
+        "Description": order.spec_good_desc,
         "Shipper": {
           "ShipperNumber": credential.account_no,
           "Name": order.shipper_company_name,

@@ -462,7 +462,11 @@ async function createOrder(credential, order): Promise<Object> {
       },
       "LabelSpecification": {
         "LabelImageFormat": {
-          "Code": "PNG"
+            "Code": "ZPL"
+        },
+        "LabelStockSize": {
+            "Height": "6",
+            "Width": "4"
         }
       }
     }

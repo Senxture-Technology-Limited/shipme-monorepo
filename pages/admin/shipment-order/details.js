@@ -9,7 +9,6 @@ import AdminShipmentOrderUpdateForm from "../../../components/form/AdminShipment
 function ShipmentOrderDetails() {
   const router = useRouter();
   const orderId = router.query.id;
-  console.log(router.query, orderId)
 
   const [order, setOrder] = useState([])
   const [isUpateForm, setIsUpdateForm] = useState(false)

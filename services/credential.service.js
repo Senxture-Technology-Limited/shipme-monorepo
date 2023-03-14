@@ -7,6 +7,7 @@ const baseUrl = `${publicRuntimeConfig.apiUrl}`;
 
 export const credentialService = {
     list,
+    get,
     create,
     update,
     remove,
@@ -28,6 +29,24 @@ export const credentialService = {
  */
 function list() {
     return restClient.get(`${baseUrl}/credentials`, 'admin');
+}
+
+/**
+ * @returns {{
+*  id: number,
+*  attributes: {
+*      vendor: string,
+*      username: string,
+*      password: string,
+*      access_key: string,
+*      account_no: string,
+*      display_name: string,
+*      createdAt: string,
+*  }
+* }[]}
+*/
+function get(id) {
+   return restClient.get(`${baseUrl}/credentials/${id}`, 'admin');
 }
 
 /**

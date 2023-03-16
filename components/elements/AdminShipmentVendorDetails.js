@@ -1,5 +1,6 @@
 import JSZip from "jszip";
 import { saveAs } from 'file-saver';
+import { useRouter } from 'next/router';
 
 export default AdminShipmentVendorDetails
 
@@ -10,6 +11,7 @@ function AdminShipmentVendorDetails({ order }) {
     case "ups":
       return <>
         <AdminShipmentUpsDetails
+          order={order}
           order_id={order_id}
           details={vendor_resp}
         />
@@ -19,7 +21,8 @@ function AdminShipmentVendorDetails({ order }) {
   }
 }
 
-function AdminShipmentUpsDetails({ order_id, details }) {
+function AdminShipmentUpsDetails({ order, order_id, details }) {
+  const router = useRouter();
   const result = details?.ShipmentResponse?.ShipmentResults
 
   const billingWeight = result?.BillingWeight
@@ -43,22 +46,27 @@ function AdminShipmentUpsDetails({ order_id, details }) {
 
   return <>
     <div className="row">
-      <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+      <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
         <label className="form-label">Billing Weight</label>
         <p>{billingWeight?.Weight} {billingWeight?.UnitOfMeasurement?.Code}</p>
       </div>
 
-      <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+      <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
         <label className="form-label">Total Charges (Negotiated)</label>
         <p>{negotiatedTotalCharges?.MonetaryValue} {negotiatedTotalCharges?.CurrencyCode}</p>
       </div>
 
-      <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+      <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
         <label className="form-label">Shipment Identification Number</label>
         <p>{result?.ShipmentIdentificationNumber}</p>
       </div>
 
-      <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+      <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+        <label className="form-label">UPS Copy</label>
+        <p><a className="btn btn-primary" target="_blank" href={`/admin/shipment-order/ups-copy?id=${order.id}`} rel="noopener noreferrer">Download</a></p>
+      </div>
+
+      <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
         <label className="form-label">Shipment Package Labels (PNG)</label>
         <p><a className="btn btn-primary" onClick={downloadLabels}>Download</a></p>
       </div>

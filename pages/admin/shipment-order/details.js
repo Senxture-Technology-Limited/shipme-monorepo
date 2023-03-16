@@ -1,17 +1,14 @@
 import LayoutAdmin from "../../../components/layout/LayoutAdmin";
-import CredentialRating from "../../../components/elements/CredentialRating";
 
 import { useEffect, useState } from "react";
 import { shipmentOrderService } from "../../../services/shipment.order.service";
 import { useRouter } from "next/router";
 import AdminShipmentOrderDetails from "../../../components/elements/AdminShipmentOrderDetails";
 import AdminShipmentOrderUpdateForm from "../../../components/form/AdminShipmentOrderUpdateForm";
-import { rateService } from "../../../services/rate.service";
 
 function ShipmentOrderDetails() {
   const router = useRouter();
   const orderId = router.query.id;
-  console.log(router.query, orderId)
 
   const [order, setOrder] = useState([])
   const [isUpateForm, setIsUpdateForm] = useState(false)

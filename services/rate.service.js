@@ -8,6 +8,7 @@ const baseUrl = `${publicRuntimeConfig.apiUrl}`;
 export const rateService = {
     quote,
     getServiceMap,
+    getServiceDisplayMap,
     getFuelCharges,
 };
 
@@ -49,6 +50,16 @@ function getServiceMap() {
     "ups;07": "UPS - Express",
     "ups;96": "UPS - Worldwide Express Freight",
     "dhl;P": "DHL - Express Worldwide nondoc",
+  }
+}
+
+function getServiceDisplayMap() {
+  return {
+    "ups;65": "Express Saver",
+    "ups;08": "Expedited",
+    "ups;07": "Express",
+    "ups;96": "Worldwide Express Freight",
+    "dhl;P": "Express Worldwide nondoc",
   }
 }
 

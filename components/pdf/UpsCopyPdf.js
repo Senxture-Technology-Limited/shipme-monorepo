@@ -1,6 +1,8 @@
 import React from 'react';
 import { Page, Text, Image, Document, StyleSheet, PDFViewer } from '@react-pdf/renderer';
 import countries from "countries-list";
+const BigNumber = require('bignumber.js');
+import { rateService } from "../../services/rate.service";
 
 // Create styles
 
@@ -16,6 +18,26 @@ const styles = StyleSheet.create({
     height: '95%',
     width: '95%',
   },
+
+  service: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 10,
+    fontWeight: 'bold',
+    top: "57px",
+    left: "229px",
+    fontFamily: "Helvetica-Bold",
+  },
+  p: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 14,
+    fontWeight: 'bold',
+    top: "57px",
+    left: "359px",
+    fontFamily: "Helvetica-Bold",
+  },
+
   from_acct_no: {
     position: 'absolute',
     display: 'block',
@@ -78,6 +100,7 @@ const styles = StyleSheet.create({
     fontSize: 9,
     top: 167,
     left: "21px",
+    fontFamily: "Helvetica-Bold",
   },
   from_country_code: {
     position: 'absolute',
@@ -85,20 +108,171 @@ const styles = StyleSheet.create({
     fontSize: 9,
     top: 177,
     left: "21px",
+    fontFamily: "Helvetica-Bold",
+  },
+
+
+  to_acct_no: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 9,
+    top: "205px",
+    left: "112px",
+  },
+  to_contact_name: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 9,
+    top: "232px",
+    left: "57px",
+  },
+  to_contact_name_below: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 9,
+    top: "245px",
+    left: "21px",
+  },
+  to_phone: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 9,
+    top: "259px",
+    left: "52px",
+  },
+  to_address_1: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 9,
+    top: "277px",
+    left: "21px",
+  },
+  to_address_2: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 9,
+    top: "287px",
+    left: "21px",
+  },
+  to_address_3: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 9,
+    top: "297px",
+    left: "21px",
+  },
+  to_city: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 9,
+    top: 307,
+    left: "21px",
+  },
+  to_country: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 9,
+    top: 317,
+    left: "21px",
+    fontFamily: "Helvetica-Bold",
+  },
+  to_country_code: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 9,
+    top: 327,
+    left: "21px",
+    fontFamily: "Helvetica-Bold",
+  },
+
+  packages: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 9,
+    top: "95px",
+    left: "299px",
+  },
+  lg_packages: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 9,
+    top: "110px",
+    left: "299px",
+  },
+  actual_weight: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 9,
+    top: "124px",
+    left: "295px",
+  },
+  billable_weight: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 9,
+    top: "138px",
+    left: "295px",
+  },
+
+  good_desc: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 9,
+    top: "181px",
+    left: "230px",
+  },
+  residential: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 9,
+    top: "260px",
+    left: "280px",
+  },
+  shipper_ref_no: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 9,
+    top: "272px",
+    left: "280px",
+  },
+
+  track_no: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 9,
+    top: "62px",
+    left: "395px",
+  },
+  collection_date: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 9,
+    top: "62px",
+    left: "395px",  
   }
 });
 
 // Create Document Component
 function UpsCopyPdf({ order, credential }) {
+  const service = rateService.getServiceDisplayMap()[`${order.vendor};${order.service}`]?.toUpperCase();
+
   const shipment = order?.vendor_req?.ShipmentRequest?.Shipment
   const shipFrom = shipment?.ShipFrom
   const fromAddress = shipFrom?.Address
   const fromAddressLine = fromAddress?.AddressLine
-  const fromCountry = fromAddress.CountryCode === "HK" ? "HONG KONG SAR, CHINA" : countries.countries[fromAddress.CountryCode]?.name
-  
+  const isFromHk = fromAddress.CountryCode === "HK"
+  const fromCountry = isFromHk ? "HONG KONG SAR, CHINA" : countries.countries[fromAddress.CountryCode]?.name
   const fromTop = (3 - fromAddressLine.length) * 10
 
-  console.log()
+  const shipTo = shipment?.ShipTo
+  const toAddress = shipTo?.Address
+  const toAddressLine = toAddress?.AddressLine
+  const isToHk = toAddress.CountryCode === "HK"
+  const toCountry = isToHk ? "HONG KONG SAR, CHINA" : countries.countries[toAddress.CountryCode]?.name
+  const toTop = (3 - toAddressLine.length) * 10
+
+  const results = order?.vendor_resp?.ShipmentResponse?.ShipmentResults
+
 
   return (
     <PDFViewer style={{
@@ -109,18 +283,47 @@ function UpsCopyPdf({ order, credential }) {
         {shipment && credential ? <Page style={styles.body}>
           <Image src="/images/pdf-bg.png" style={styles.pageBackground} />
 
-          <Text style={styles.from_acct_no}>{credential.account_no}</Text>
+          <Text style={styles.service}>{service}</Text>
+          <Text style={styles.p}>{`${shipment.Package.length}P`}</Text>
+
+          {isFromHk ? <Text style={styles.from_acct_no}>{credential.account_no}</Text> : null}
           <Text style={styles.from_contact_name}>{shipFrom.AttentionName}</Text>
-          <Text style={styles.from_contact_name_below}>{shipFrom.AttentionName}</Text>
+          <Text style={styles.from_contact_name_below}>{shipFrom.Name}</Text>
           <Text style={styles.from_phone}>{shipFrom.Phone.Number}</Text>
           
-
           {fromAddressLine.length >= 1 ? <Text style={styles.from_address_1}>{fromAddressLine[0]}</Text> : null}
           {fromAddressLine.length >= 2 ? <Text style={styles.from_address_2}>{fromAddressLine[1]}</Text> : null}
           {fromAddressLine.length >= 3 ? <Text style={styles.from_address_3}>{fromAddressLine[2]}</Text> : null}
-          <Text style={{...styles.from_city, top: `${styles.from_city.top -= fromTop}px`}}>{fromAddress.City}</Text>
+          <Text style={{...styles.from_city, top: `${styles.from_city.top -= fromTop}px`}}>{fromAddress.PostalCode.replaceAll("0", "") ? fromAddress.PostalCode : fromAddress.City}</Text>
           <Text style={{...styles.from_country, top: `${styles.from_country.top -= fromTop}px`}}>{fromCountry}</Text>
           <Text style={{...styles.from_country_code, top: `${styles.from_country_code.top -= fromTop}px`}}>{fromAddress.CountryCode}</Text>
+
+
+          {!isFromHk ? <Text style={styles.to_acct_no}>{credential.account_no}</Text> : null}
+          <Text style={styles.to_contact_name}>{shipTo.AttentionName}</Text>
+          <Text style={styles.to_contact_name_below}>{shipTo.Name}</Text>
+          <Text style={styles.to_phone}>{shipTo.Phone.Number}</Text>
+          
+          {toAddressLine.length >= 1 ? <Text style={styles.to_address_1}>{toAddressLine[0]}</Text> : null}
+          {toAddressLine.length >= 2 ? <Text style={styles.to_address_2}>{toAddressLine[1]}</Text> : null}
+          {toAddressLine.length >= 3 ? <Text style={styles.to_address_3}>{toAddressLine[2]}</Text> : null}
+          <Text style={{...styles.to_city, top: `${styles.to_city.top -= toTop}px`}}>{toAddress.PostalCode.replaceAll("0", "") ? toAddress.PostalCode : toAddress.City}</Text>
+          <Text style={{...styles.to_country, top: `${styles.to_country.top -= toTop}px`}}>{toCountry}</Text>
+          <Text style={{...styles.to_country_code, top: `${styles.to_country_code.top -= toTop}px`}}>{toAddress.CountryCode}</Text>
+
+
+          <Text style={styles.packages}>{shipment.Package.length}</Text>
+          <Text style={styles.lg_packages}>{0}</Text> {/* TODO: lg packages */}
+          <Text style={styles.actual_weight}>{shipment.Package.reduce((sum, pkg) => {
+            return BigNumber.sum(sum, pkg.PackageWeight.Weight)
+          }, new BigNumber(0)).toFixed(1)}</Text> {/* TODO: lg packages */}
+          <Text style={styles.billable_weight}>{results.BillingWeight.Weight}</Text> {/* TODO: lg packages */}
+
+          <Text style={styles.good_desc}>{shipment.Description}</Text>
+          <Text style={styles.residential}>No</Text>
+          <Text style={styles.shipper_ref_no}>{order.shipper_ref_no}</Text>
+
+          <Text style={styles.track_no}>{results.ShipmentIdentificationNumber}</Text>
         </Page> : null}
       </Document>
     </PDFViewer>

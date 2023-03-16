@@ -22,7 +22,7 @@ function UpsCopyPdfPage() {
     }
 
     shipmentOrderService.getById(orderId, 'admin').then(order => {
-      if (!order) {
+      if (!order || !order.vendor_resp) {
         router.push(DefaultPath);
         return;
       }

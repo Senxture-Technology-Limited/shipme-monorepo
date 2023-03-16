@@ -1,0 +1,30 @@
+{
+  "kind": "collectionType",
+  "collectionName": "rate_cards",
+  "info": {
+    "singularName": "rate-card",
+    "pluralName": "rate-cards",
+    "displayName": "Rate Card"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "user_tier": {
+      "type": "string"
+    },
+    "vendor_service": {
+      "type": "string"
+    },
+    "weight_from": {
+      "type": "float"
+    },
+    "weight_till": {
+      "type": "float"
+    },
+    "price_amt": {
+      "type": "float"
+    }
+  }
+}

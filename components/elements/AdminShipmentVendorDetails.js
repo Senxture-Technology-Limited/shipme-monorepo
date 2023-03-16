@@ -1,6 +1,5 @@
 import JSZip from "jszip";
 import { saveAs } from 'file-saver';
-import { useRouter } from 'next/router';
 
 export default AdminShipmentVendorDetails
 
@@ -22,7 +21,6 @@ function AdminShipmentVendorDetails({ order }) {
 }
 
 function AdminShipmentUpsDetails({ order, order_id, details }) {
-  const router = useRouter();
   const result = details?.ShipmentResponse?.ShipmentResults
 
   const billingWeight = result?.BillingWeight

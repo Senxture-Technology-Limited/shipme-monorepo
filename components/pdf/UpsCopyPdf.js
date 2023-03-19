@@ -249,7 +249,30 @@ const styles = StyleSheet.create({
     fontSize: 9,
     top: "62px",
     left: "395px",
-  }
+  },
+
+  special_instruction: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 8,
+    top: 129,
+    left: "392px",
+  },
+  payment_of_charges: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 7,
+    top: 279,
+    left: "392px",
+  },
+
+  tracking_numbers: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 9,
+    top: 539,
+    left: "22px",
+  },
 });
 
 // Create Document Component
@@ -259,7 +282,7 @@ function UpsCopyPdf({ order, credential }) {
       height: "100vh",
       width: "100vw",
     }}>
-      { order && credential ? <PdfContent order={order} credential={credential}/> : null }
+      {order && credential ? <PdfContent order={order} credential={credential} /> : null}
     </PDFViewer>
   )
 };
@@ -284,7 +307,17 @@ function PdfContent({ order, credential }) {
   const toTop = (3 - toAddressLine.length) * 10
 
   const results = order?.vendor_resp?.ShipmentResponse?.ShipmentResults
+  const pkgResults = Array.isArray(results.PackageResults) ? results.PackageResults : [results.PackageResults]
 
+  var isTrackingNumberMatch = false
+  const trackingNumberList = pkgResults.map((pkg, i) => {
+    if (pkg.TrackingNumber == results.ShipmentIdentificationNumber) {
+      isTrackingNumberMatch = true
+      return null
+    }
+    const index = isTrackingNumberMatch ? i : i + 1
+    return  `${index}.${pkg.TrackingNumber} `
+  })
 
   return (
     <Document>
@@ -332,10 +365,66 @@ function PdfContent({ order, credential }) {
         <Text style={styles.shipper_ref_no}>{order.shipper_ref_no}</Text>
 
         <Text style={styles.track_no}>{results.ShipmentIdentificationNumber}</Text>
+
+        {/* TODO: Shipment Number */}
+
+        {getUpsCopyPdfSpecialInstruction({ order }).map(instruction => {
+          return (<Text style={instruction.styles}>{instruction.text}</Text>)
+        })}
+
+        {getUpsCopyPdfPaymentOfCharges({ order, credential }).map(charge => {
+          return (<Text style={charge.styles}>{charge.text}</Text>)
+        })}
+
+        {<Text style={styles.tracking_numbers}>{trackingNumberList}</Text>}
+
+        {/* TODO: Collection Date */}
       </Page> : null}
     </Document>
   )
 };
 
+function getUpsCopyPdfSpecialInstruction({ order }) {
+  const space = 10
+  let top = styles.special_instruction.top + space
+  const specialInstructions = [
+    { styles: { ...styles.special_instruction }, text: "[X] Package" }
+  ]
+
+  const shipment = order?.vendor_req?.ShipmentRequest?.Shipment
+  const signatureType = shipment?.ShipmentServiceOptions?.DeliveryConfirmation?.DCISType
+  if (signatureType && signatureType == "1") {
+    specialInstructions.push({ styles: { ...styles.special_instruction, top: top }, text: "[X] Signature Required" })
+    top += space
+  } else if (signatureType && signatureType == "2") {
+    specialInstructions.push({ styles: { ...styles.special_instruction, top: top }, text: "[X] Adult Signature Required" })
+    top += space
+  }
+
+  return specialInstructions
+}
+
+function getUpsCopyPdfPaymentOfCharges({ order, credential }) {
+  const space = 10
+  let top = styles.payment_of_charges.top += space
+  const paymentOfCharges = []
+
+  const shipment = order?.vendor_req?.ShipmentRequest?.Shipment
+  const charges = shipment?.PaymentInformation?.ShipmentCharge || []
+  let isDutyAndTaxByReceiver = true
+  for (let charge of charges) {
+    if (charge.Type == "02") {
+      isDutyAndTaxByReceiver = false
+    }
+  }
+
+  paymentOfCharges.push({ styles: { ...styles.payment_of_charges, top: top }, text: "[X] Bill Transportation to Shipper " + credential.account_no })
+  top += space
+
+  paymentOfCharges.push({ styles: { ...styles.payment_of_charges, top: top }, text: "[X] Bill Duty and Tax to " + (isDutyAndTaxByReceiver ? "Receiver" : "Shipper " + credential.account_no) })
+  top += space
+
+  return paymentOfCharges
+}
 
 export default UpsCopyPdf;

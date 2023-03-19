@@ -3,6 +3,8 @@ import { Page, Text, Image, Document, StyleSheet, PDFViewer } from '@react-pdf/r
 import countries from "countries-list";
 const BigNumber = require('bignumber.js');
 import { rateService } from "../../services/rate.service";
+import moment from "moment";
+var JsBarcode = require('jsbarcode');
 
 // Create styles
 
@@ -249,26 +251,71 @@ const styles = StyleSheet.create({
     fontSize: 9,
     top: "62px",
     left: "395px",
-  }
+  },
+
+  special_instruction: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 8,
+    top: 129,
+    left: "392px",
+  },
+  payment_of_charges: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 7,
+    top: 279,
+    left: "392px",
+  },
+
+  tracking_numbers: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 9,
+    top: 539,
+    left: "22px",
+    width: '400px',
+    maxWidth: '400px',
+  },
+  barcode: {
+    textAlign: 'center',
+    position: 'absolute',
+    display: 'block',
+    top: "510px",
+    left: "373px",
+    minWidth: '200px',
+    minHeight: '80px',
+    width: '200px',
+    height: '80px',
+  },
+  collection_date: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 8,
+    top: 798,
+    left: "81px",
+  },
 });
 
 // Create Document Component
-function UpsCopyPdf({ order, credential }) {
+function UpsCopyPdf({ order }) {
   return (
     <PDFViewer style={{
       height: "100vh",
       width: "100vw",
     }}>
-      { order && credential ? <PdfContent order={order} credential={credential}/> : null }
+      {order ? <PdfContent order={order} /> : null}
     </PDFViewer>
   )
 };
 
 // Create Document Component
-function PdfContent({ order, credential }) {
+function PdfContent({ order }) {
   const service = rateService.getServiceDisplayMap()[`${order.vendor};${order.service}`]?.toUpperCase();
 
   const shipment = order?.vendor_req?.ShipmentRequest?.Shipment
+  const shipperNumber = shipment?.Shipper?.ShipperNumber
+
   const shipFrom = shipment?.ShipFrom
   const fromAddress = shipFrom?.Address
   const fromAddressLine = fromAddress?.AddressLine
@@ -284,17 +331,33 @@ function PdfContent({ order, credential }) {
   const toTop = (3 - toAddressLine.length) * 10
 
   const results = order?.vendor_resp?.ShipmentResponse?.ShipmentResults
+  const pkgResults = Array.isArray(results.PackageResults) ? results.PackageResults : [results.PackageResults]
 
+  var isTrackingNumberMatch = false
+  const trackingNumberList = pkgResults.map((pkg, i) => {
+    if (pkg.TrackingNumber == results.ShipmentIdentificationNumber) {
+      isTrackingNumberMatch = true
+      return null
+    }
+    const index = isTrackingNumberMatch ? i : i + 1
+    return `${index}.${pkg.TrackingNumber} `
+  })
+
+  const canvas = document.createElement('canvas');
+  JsBarcode(canvas, results.ShipmentIdentificationNumber);
+  const barcode = canvas.toDataURL();
+
+  const collectionDate = moment(new Date()).format('DD/MMM/YYYY').toUpperCase()
 
   return (
     <Document>
-      {shipment && credential ? <Page style={styles.body}>
+      {shipment && barcode ? <Page style={styles.body}>
         <Image src="/images/pdf-bg.png" style={styles.pageBackground} />
 
         <Text style={styles.service}>{service}</Text>
         <Text style={styles.p}>{`${shipment.Package.length}P`}</Text>
 
-        {isFromHk ? <Text style={styles.from_acct_no}>{credential.account_no}</Text> : null}
+        {isFromHk ? <Text style={styles.from_acct_no}>{shipperNumber}</Text> : null}
         <Text style={styles.from_contact_name}>{shipFrom.AttentionName}</Text>
         <Text style={styles.from_contact_name_below}>{shipFrom.Name}</Text>
         <Text style={styles.from_phone}>{shipFrom.Phone.Number}</Text>
@@ -307,7 +370,7 @@ function PdfContent({ order, credential }) {
         <Text style={{ ...styles.from_country_code, top: `${styles.from_country_code.top -= fromTop}px` }}>{fromAddress.CountryCode}</Text>
 
 
-        {!isFromHk ? <Text style={styles.to_acct_no}>{credential.account_no}</Text> : null}
+        {!isFromHk ? <Text style={styles.to_acct_no}>{shipperNumber}</Text> : null}
         <Text style={styles.to_contact_name}>{shipTo.AttentionName}</Text>
         <Text style={styles.to_contact_name_below}>{shipTo.Name}</Text>
         <Text style={styles.to_phone}>{shipTo.Phone.Number}</Text>
@@ -332,10 +395,69 @@ function PdfContent({ order, credential }) {
         <Text style={styles.shipper_ref_no}>{order.shipper_ref_no}</Text>
 
         <Text style={styles.track_no}>{results.ShipmentIdentificationNumber}</Text>
+
+        {/* TODO: Shipment Number */}
+
+        {getUpsCopyPdfSpecialInstruction({ order }).map(instruction => {
+          return (<Text style={instruction.styles}>{instruction.text}</Text>)
+        })}
+
+        {getUpsCopyPdfPaymentOfCharges({ order }).map(charge => {
+          return (<Text style={charge.styles}>{charge.text}</Text>)
+        })}
+
+        <Text style={styles.tracking_numbers}>{trackingNumberList}</Text>
+
+        <Image src={barcode} style={styles.barcode} />
+
+        <Text style={styles.collection_date}>{collectionDate}</Text>
       </Page> : null}
     </Document>
   )
 };
 
+function getUpsCopyPdfSpecialInstruction({ order }) {
+  const space = 10
+  let top = styles.special_instruction.top + space
+  const specialInstructions = [
+    { styles: { ...styles.special_instruction }, text: "[X] Package" }
+  ]
+
+  const shipment = order?.vendor_req?.ShipmentRequest?.Shipment
+  const signatureType = shipment?.ShipmentServiceOptions?.DeliveryConfirmation?.DCISType
+  if (signatureType && signatureType == "1") {
+    specialInstructions.push({ styles: { ...styles.special_instruction, top: top }, text: "[X] Signature Required" })
+    top += space
+  } else if (signatureType && signatureType == "2") {
+    specialInstructions.push({ styles: { ...styles.special_instruction, top: top }, text: "[X] Adult Signature Required" })
+    top += space
+  }
+
+  return specialInstructions
+}
+
+function getUpsCopyPdfPaymentOfCharges({ order }) {
+  const space = 10
+  let top = styles.payment_of_charges.top += space
+  const paymentOfCharges = []
+
+  const shipment = order?.vendor_req?.ShipmentRequest?.Shipment
+  const shipperNumber = shipment?.Shipper?.ShipperNumber
+  const charges = shipment?.PaymentInformation?.ShipmentCharge || []
+  let isDutyAndTaxByReceiver = true
+  for (let charge of charges) {
+    if (charge.Type == "02") {
+      isDutyAndTaxByReceiver = false
+    }
+  }
+
+  paymentOfCharges.push({ styles: { ...styles.payment_of_charges, top: top }, text: "[X] Bill Transportation to Shipper " + shipperNumber })
+  top += space
+
+  paymentOfCharges.push({ styles: { ...styles.payment_of_charges, top: top }, text: "[X] Bill Duty and Tax to " + (isDutyAndTaxByReceiver ? "Receiver" : "Shipper " + shipperNumber) })
+  top += space
+
+  return paymentOfCharges
+}
 
 export default UpsCopyPdf;

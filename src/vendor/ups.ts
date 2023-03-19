@@ -502,7 +502,7 @@ async function createOrder(credential, order): Promise<Object> {
     }
   })
 
-  let url = strapi.config.get('url.ups.base', '') + "/ship/v1/shipments?additionaladdressvalidation=city";
+  let url = strapi.config.get('url.ups.base', '') + "/ship/v1807/shipments?additionaladdressvalidation=city";
   return axios.post(url, req, config).then(resp => {
     return {
       req: req,

@@ -291,9 +291,9 @@ const styles = StyleSheet.create({
   collection_date: {
     position: 'absolute',
     display: 'block',
-    fontSize: 9,
-    top: 839,
-    left: "89px",
+    fontSize: 8,
+    top: 798,
+    left: "81px",
   },
 });
 
@@ -347,7 +347,7 @@ function PdfContent({ order }) {
   JsBarcode(canvas, results.ShipmentIdentificationNumber);
   const barcode = canvas.toDataURL();
 
-  const collectionDate = moment(new Date()).format('YYYY-MMM-DD').toUpperCase()
+  const collectionDate = moment(new Date()).format('DD/MMM/YYYY').toUpperCase()
 
   return (
     <Document>

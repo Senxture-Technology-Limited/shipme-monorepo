@@ -4,7 +4,8 @@
   "info": {
     "singularName": "rate-card",
     "pluralName": "rate-cards",
-    "displayName": "Rate Card"
+    "displayName": "Rate Card",
+    "description": ""
   },
   "options": {
     "draftAndPublish": true
@@ -25,6 +26,15 @@
     },
     "price_amt": {
       "type": "float"
+    },
+    "weight_unit": {
+      "type": "string"
+    },
+    "price_ccy": {
+      "type": "string"
+    },
+    "to_country_alpha_2": {
+      "type": "string"
     }
   }
 }

@@ -1,0 +1,18 @@
+{
+  "kind": "collectionType",
+  "collectionName": "user_tiers",
+  "info": {
+    "singularName": "user-tier",
+    "pluralName": "user-tiers",
+    "displayName": "User Tier"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "display_name": {
+      "type": "string"
+    }
+  }
+}

@@ -1,37 +1,30 @@
 import React from 'react';
 import countries from "countries-list";
+import { Table } from 'antd';
+
 
 const RateCardTable = ({ rateCard }) => {
+  const columns = [
+    {
+      title: 'Weight',
+      dataIndex: 'weightRange',
+      key: 'weightRange',
+      rowScope: 'row',
+    },
+    ...rateCard.countryAlpha2List.map((countryAlpha2) => {
+      return {
+        title: `${countryAlpha2} - ${countries.countries[countryAlpha2]?.name}`,
+        dataIndex: countryAlpha2,
+        key: countryAlpha2,
+      }
+    })
+  ];
+
+  const dataSource = rateCard.rateList;
+
   return (
     <>
-      <div className="table-responsive">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Weight/Country</th>
-              {
-                rateCard.countryAlpha2List.map((countryAlpha2) => {
-                  <th>{countryAlpha2} - {countries.countries[countryAlpha2]}</th>
-                })
-              }
-            </tr>
-          </thead>
-          <tbody>
-            {rateCard.rateList.map(({ weightFrom, weightTill, priceAmtList }) => (
-              <>
-                <tr>
-                  <td>{weightFrom} - {weightTill}</td>
-                  {
-                    priceAmtList.map((priceAmt) => {
-                      <td>{priceAmt}</td>
-                    })
-                  }
-                </tr>
-              </>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Table dataSource={dataSource} columns={columns} pagination={false} />
     </>
   );
 };

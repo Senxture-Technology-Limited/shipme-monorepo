@@ -4,15 +4,55 @@ import LayoutAdmin from "../../components/layout/LayoutAdmin";
 import { useEffect, useState } from "react";
 import { rateCardService } from "../../services/rate.card.service";
 import { vendorService } from "../../services/vendor.service";
+import { Collapse } from 'antd';
 
-function Rating() {
+const { Panel } = Collapse;
+
+function RateCard() {
   const vendorServiceMap = vendorService.getVendorServiceMap();
 
   const [rateCardList, setRateCardList] = useState([])
 
   const refresh = () => {
     rateCardService.list().then(resp => {
-      // console.log(resp);
+      if (!resp) return
+
+      let rateCardMap = {}
+      resp.forEach((rateCard) => {
+        let rateCardVendorServiceMap = rateCardMap[rateCard.vendor_service] || {}
+        let rateCardUserTierMap = rateCardVendorServiceMap[rateCard.user_tier] || {}
+        const weightRange = `${rateCard.weight_from}-${rateCard.weight_till}`
+        let rateCardWeightMap = rateCardUserTierMap[weightRange] || {}
+        rateCardWeightMap[rateCard.to_country_alpha_2] = rateCard.price_amt
+        rateCardUserTierMap[weightRange] = rateCardWeightMap
+        rateCardVendorServiceMap[rateCard.user_tier] = rateCardUserTierMap
+        rateCardMap[rateCard.vendor_service] = rateCardVendorServiceMap
+      })
+      console.log(rateCardMap)
+
+      let list = []
+      Object.entries(rateCardMap).map(([vendorService, userTierMap]) => {
+        Object.entries(userTierMap).map(([userTier, weightRangeMap]) => {
+          let rateCard = {
+            vendorService: vendorService,
+            userTier: userTier,
+            countryAlpha2List: [],
+            rateList: [],
+          }
+
+          Object.entries(weightRangeMap).map(([weightRange, countryMap]) => {
+            let countryList = Object.keys(countryMap).sort()
+            if (!rateCard.countryAlpha2List || rateCard.countryAlpha2List.length <= 0) rateCard.countryAlpha2List = countryList
+
+            rateCard.rateList.push({ ...countryMap, weightRange: weightRange })
+          })
+
+          list.push(rateCard)
+        })
+      })
+
+      setRateCardList(list)
+      console.log(list)
     });
   }
 
@@ -21,34 +61,28 @@ function Rating() {
   return (
     <>
       <LayoutAdmin
-        // pageTitle="Dashboard"
         pageTitleSub={"Admin Panel"}
         pageClass={"admin"}
         parent={"Home"}
         child={"Dashboard"}
       >
-        {
-          rateCardList.map((rateCard) => {
-            let userTierDisplayName = rateCard.userTier; // TODO get display name
+        <Collapse defaultActiveKey={[]}>
+          {
+            rateCardList.map((rateCard, i) => {
+              let userTierDisplayName = rateCard.userTier; // TODO get display name
+              let header = `${vendorServiceMap[rateCard.vendorService]} | ${userTierDisplayName}`
 
-            return (<>
-              <div className="row">
-                <div className="col-xxl-12">
-                  <div className="card-header px-0">
-                    <h4 className="card-title">{vendorServiceMap[rateCard.vendorService]} | {userTierDisplayName}</h4>
-                  </div>
-                  <div className="bid-table">
-                    <RateCardTable
-                      rateCard={rateCard}
-                    />
-                  </div>
-                </div>
-              </div >
-            </>)
-          })
-        }
+              return (<>
+                <Panel header={header} key={i} style={{overflowX: "auto", overflowY: "scroll"}}>
+                  <RateCardTable rateCard={rateCard} />
+                </Panel>
+              </>)
+            })
+          }
+
+        </Collapse>
       </LayoutAdmin>
     </>
   );
 }
-export default Rating;
+export default RateCard;

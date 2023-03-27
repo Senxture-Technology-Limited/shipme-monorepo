@@ -5,7 +5,7 @@ import { restClient } from '../helpers/rest-client';
 const { publicRuntimeConfig } = getConfig();
 const baseUrl = `${publicRuntimeConfig.apiUrl}`;
 
-export const credentialService = {
+export const rateCardService = {
     list,
 };
 
@@ -24,5 +24,5 @@ export const credentialService = {
  * }[]}
  */
 function list() {
-    return restClient.get(`${baseUrl}/rate-cards`, 'admin');
+    return restClient.get(`${baseUrl}/rate-cards/list`, 'admin');
 }

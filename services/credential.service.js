@@ -6,11 +6,11 @@ const { publicRuntimeConfig } = getConfig();
 const baseUrl = `${publicRuntimeConfig.apiUrl}`;
 
 export const credentialService = {
-    list,
-    get,
-    create,
-    update,
-    remove,
+  list,
+  get,
+  create,
+  update,
+  remove,
 };
 
 /**
@@ -27,8 +27,9 @@ export const credentialService = {
  *  }
  * }[]}
  */
-function list() {
-    return restClient.get(`${baseUrl}/credentials`, 'admin');
+function list(page) {
+  if (!page || page <= 0) page = 1
+  return restClient.get(`${baseUrl}/credentials?pagination[page]=${page}`, 'admin');
 }
 
 /**
@@ -46,7 +47,7 @@ function list() {
 * }[]}
 */
 function get(id) {
-   return restClient.get(`${baseUrl}/credentials/${id}`, 'admin');
+  return restClient.get(`${baseUrl}/credentials/${id}`, 'admin');
 }
 
 /**
@@ -72,7 +73,7 @@ function get(id) {
  * }}
  */
 function create(req) {
-    return restClient.post(`${baseUrl}/credentials`, req, 'admin').then((resp) => {return resp?.data});
+  return restClient.post(`${baseUrl}/credentials`, req, 'admin').then((resp) => { return resp?.data });
 }
 
 /**
@@ -98,7 +99,7 @@ function create(req) {
  * }}
  */
 function update(id, req) {
-    return restClient.put(`${baseUrl}/credentials/${id}`, req, 'admin').then((resp) => {return resp?.data});
+  return restClient.put(`${baseUrl}/credentials/${id}`, req, 'admin').then((resp) => { return resp?.data });
 }
 
 /**
@@ -118,5 +119,5 @@ function update(id, req) {
  * }}
  */
 function remove(id) {
-    return restClient.delete(`${baseUrl}/credentials/${id}`, 'admin').then((resp) => {return resp?.data});
+  return restClient.delete(`${baseUrl}/credentials/${id}`, 'admin').then((resp) => { return resp?.data });
 }

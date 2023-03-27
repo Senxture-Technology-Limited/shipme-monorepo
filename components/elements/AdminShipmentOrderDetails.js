@@ -1,9 +1,8 @@
 import moment from "moment";
-import { rateService } from "../../services/rate.service";
+import { vendorService } from "../../services/vendor.service";
 import AdminShipmentOrderReviewForm from "../form/AdminShipmentOrderReviewForm";
 import AdminShipmentVendorDetails from "./AdminShipmentVendorDetails";
 import CredentialRating from "./CredentialRating";
-import { useState } from "react";
 
 function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubmitReview }) {
   const isHk = () => {
@@ -158,7 +157,7 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
       <div className="row">
         <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
           <label className="form-label">Service</label>
-          <p> {(order.service && rateService.getServiceMap()[order.vendor + ';' + order.service]) || 'N/A'} </p>
+          <p> {(order.service && vendorService.getServiceMap()[order.vendor + ';' + order.service]) || 'N/A'} </p>
         </div>
         <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
           <label className="form-label">Signature</label>

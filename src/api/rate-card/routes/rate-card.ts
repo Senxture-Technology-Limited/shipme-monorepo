@@ -1,7 +1,22 @@
-/**
- * rate-card router
- */
-
-import { factories } from '@strapi/strapi';
-
-export default factories.createCoreRouter('api::rate-card.rate-card');
+export default {
+  routes: [
+    {
+      method: 'GET',
+      path: '/rate-cards/list',
+      handler: 'rate-card.list',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
+      path: '/rate-cards/create-or-update',
+      handler: 'rate-card.createOrUpdate',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+  ],
+};

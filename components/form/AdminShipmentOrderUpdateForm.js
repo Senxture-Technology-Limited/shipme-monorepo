@@ -161,7 +161,7 @@ function AdminShipmentOrderUpdateForm({ order, onQuote }) {
       <div className="row">
         <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
           <label className="form-label">Service</label>
-          <p> {(order.service && vendorService.getServiceMap()[order.service]) || 'N/A'} </p>
+          <p> {(order.service && vendorService.getVendorServiceMap()[order.service]) || 'N/A'} </p>
         </div>
         <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
           <label className="form-label">Signature</label>

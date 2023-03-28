@@ -6,6 +6,8 @@ import { rateCardService } from "../../services/rate.card.service";
 import { userTierService } from "../../services/user.tier.service";
 import { vendorService } from "../../services/vendor.service";
 import { Collapse } from 'antd';
+import RateCardCreateOrUpdateForm from "../../components/form/RateCardCreateOrUpdateForm";
+import { useRouter } from "next/router";
 
 const { Panel } = Collapse;
 
@@ -13,12 +15,13 @@ function RateCard() {
   const vendorServiceMap = vendorService.getVendorServiceMap();
 
   const [rateCardList, setRateCardList] = useState([])
+  const [userTierMap, setUserTierMap] = useState([])
 
   const refresh = () => {
     userTierService.list().then(resp => {
-      console.log(resp)
-      const userTierDisplayNameMap = resp?.data?.reduce((obj, item) => Object.assign(obj, { [item.id]: item.attributes.display_name }), {}) || {};
-      console.log(userTierDisplayNameMap)
+      let userTierDisplayNameMap = resp?.data?.reduce((obj, item) => Object.assign(obj, { [item.id]: item.attributes.display_name }), {}) || {};
+      userTierDisplayNameMap[-1] = "General"
+      setUserTierMap(userTierDisplayNameMap)
 
       rateCardService.list().then(resp => {
         if (!resp) return
@@ -33,15 +36,15 @@ function RateCard() {
           rateCardUserTierMap[weightRange] = rateCardWeightMap
           rateCardVendorServiceMap[rateCard.user_tier] = rateCardUserTierMap
           rateCardMap[rateCard.vendor_service] = rateCardVendorServiceMap
-        })
-        console.log(rateCardMap)
 
-        let list = []
+          rateCardWeightMap.vendor_service
+        })
+
+        let list = [] // rate card list
         Object.entries(rateCardMap).map(([vendorService, userTierMap]) => {
           Object.entries(userTierMap).map(([userTier, weightRangeMap]) => {
             let rateCard = {
-              vendorService: vendorService,
-              userTier: userTierDisplayNameMap[userTier],
+              header: `${vendorServiceMap[vendorService]} | ${userTierDisplayNameMap[userTier]}`,
               countryAlpha2List: [],
               rateList: [],
             }
@@ -63,6 +66,7 @@ function RateCard() {
   }
 
   useEffect(() => { refresh() }, []);
+  const router = useRouter()
 
   return (
     <>
@@ -72,21 +76,37 @@ function RateCard() {
         parent={"Home"}
         child={"Dashboard"}
       >
-        <Collapse defaultActiveKey={[]}>
-          {
-            rateCardList.map((rateCard, i) => {
-              let userTierDisplayName = rateCard.userTier; // TODO get display name
-              let header = `${vendorServiceMap[rateCard.vendorService]} | ${userTierDisplayName}`
+        <div className="row">
+          <div className="col-xxl-12 col-xl-12 col-lg-12">
+            <div className="card">
+              <div className="card-body">
+                <RateCardCreateOrUpdateForm vendorServiceMap={vendorServiceMap} userTierMap={userTierMap} onSubmit={(resp) => {
+                  router.reload(window.location.pathname)
+                }} />
+              </div>
+            </div>
+          </div>
 
-              return (<>
-                <Panel header={header} key={i} style={{ overflowX: "auto", overflowY: "scroll" }}>
-                  <RateCardTable rateCard={rateCard} />
-                </Panel>
-              </>)
-            })
-          }
+          <div className="col-xxl-12 col-xl-12 col-lg-12">
+            <div className="card">
+              <div className="card-body">
 
-        </Collapse>
+                <Collapse defaultActiveKey={[]}>
+                  {
+                    rateCardList.map((rateCard, i) => {
+                      return (<>
+                        <Panel header={rateCard.header} key={i} style={{ overflowX: "auto", overflowY: "scroll" }}>
+                          <RateCardTable rateCard={rateCard} />
+                        </Panel>
+                      </>)
+                    })
+                  }
+
+                </Collapse>
+              </div>
+            </div>
+          </div>
+        </div>
       </LayoutAdmin>
     </>
   );

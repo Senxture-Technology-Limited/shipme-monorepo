@@ -463,7 +463,7 @@ function ShipmentRatingForm({ isLoading, onSubmit }) {
                       : "")
                   }
                 >
-                  {Object.entries(vendorService.getServiceMap()).map((entry, i) => {
+                  {Object.entries(vendorService.getVendorServiceMap()).map((entry, i) => {
                     return <option value={entry[0]}>{entry[1]}</option>
                   })}
                 </Field>

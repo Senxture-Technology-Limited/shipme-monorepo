@@ -157,7 +157,7 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
       <div className="row">
         <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
           <label className="form-label">Service</label>
-          <p> {(order.service && vendorService.getServiceMap()[order.vendor + ';' + order.service]) || 'N/A'} </p>
+          <p> {(order.service && vendorService.getVendorServiceMap()[order.vendor + ';' + order.service]) || 'N/A'} </p>
         </div>
         <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
           <label className="form-label">Signature</label>

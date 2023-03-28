@@ -7,6 +7,7 @@ const baseUrl = `${publicRuntimeConfig.apiUrl}`;
 
 export const rateCardService = {
     list,
+    createOrUpdate,
 };
 
 /**
@@ -25,4 +26,12 @@ export const rateCardService = {
  */
 function list() {
     return restClient.get(`${baseUrl}/rate-cards/list`, 'admin');
+}
+
+function createOrUpdate({ vendorService, userTier, rateCardList }) {
+    return restClient.post(`${baseUrl}/rate-cards/create-or-update`, { 
+      vendor_service: vendorService, 
+      user_tier: userTier, 
+      rate_card_list: rateCardList,
+    }, 'admin');
 }

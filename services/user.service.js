@@ -15,6 +15,7 @@ export const userService = {
   logout,
 
   list,
+  count,
   create,
   update,
 };
@@ -89,8 +90,17 @@ function logout(userType) {
 *  }
 * }[]}
 */
-function list() {
-  return restClient.get(`${baseUrl}/users`, 'admin');
+function list(page, limit) {
+  if (!limit || limit <= 0) limit = 0;
+
+  if (!page || page <= 0) page = 1
+  page = (page - 1) * limit
+
+  return restClient.get(`${baseUrl}/users?start=${page}&limit=${limit}`, 'admin');
+}
+
+function count() {
+  return restClient.get(`${baseUrl}/users/count`, 'admin');
 }
 
 /**

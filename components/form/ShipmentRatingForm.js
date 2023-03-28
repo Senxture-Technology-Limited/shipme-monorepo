@@ -3,7 +3,7 @@ import Loader from "../elements/Loader";
 import * as Yup from "yup";
 import { useState } from "react";
 import { addressService } from '../../services/address.service';
-import { rateService } from "../../services/rate.service";
+import { vendorService } from "../../services/vendor.service";
 import countries from "countries-list";
 
 const initialValues = {
@@ -463,7 +463,7 @@ function ShipmentRatingForm({ isLoading, onSubmit }) {
                       : "")
                   }
                 >
-                  {Object.entries(rateService.getServiceMap()).map((entry, i) => {
+                  {Object.entries(vendorService.getVendorServiceMap()).map((entry, i) => {
                     return <option value={entry[0]}>{entry[1]}</option>
                   })}
                 </Field>

@@ -31,7 +31,7 @@ const validationSchema = Yup.object().shape({
   service: Yup.string().required("Service is required"),
 });
 
-function ShipmentRatingForm({ isLoading, onSubmit }) {
+function ShipmentRatingForm({ isLoading, onSubmit, onError }) {
   let [fromCountryCode, setFromCountryCode] = useState("");
   let [fromPostalCode, setFromPostalCode] = useState("");
 
@@ -43,30 +43,30 @@ function ShipmentRatingForm({ isLoading, onSubmit }) {
 
   const validatePackages = async (values) => {
     if (values.packages.length <= 0) {
-      alert("Minimum: 1 package")
+      onError("Minimum: 1 package")
       return false;
     }
 
     for (let i = 0; i < values.packages.length; i++) {
       let pkg = values.packages[i]
       if (!pkg.weight || pkg.weight <= 0) {
-        alert("Weight must be positive")
+        onError("Weight must be positive")
         return false;
       }
       if (!pkg.length || pkg.length <= 0) {
-        alert("Length must be positive")
+        onError("Length must be positive")
         return false;
       }
       if (!pkg.width || pkg.width <= 0) {
-        alert("Width must be positive")
+        onError("Width must be positive")
         return false;
       }
       if (!pkg.height || pkg.height <= 0) {
-        alert("Height must be positive")
+        onError("Height must be positive")
         return false;
       }
       if (!pkg.quantity || pkg.quantity <= 0) {
-        alert("Quantity must be positive")
+        onError("Quantity must be positive")
         return false;
       }
     };
@@ -89,7 +89,7 @@ function ShipmentRatingForm({ isLoading, onSubmit }) {
     if (resp.error) {
       setFromSpAndCityList([])
       if (shouldAlert) {
-        alert("From Address: " + resp.error)
+        onError("From Address: " + resp.error)
       }
       return false
     }
@@ -119,7 +119,7 @@ function ShipmentRatingForm({ isLoading, onSubmit }) {
     if (resp.error) {
       setToSpAndCityList([])
       if (shouldAlert) {
-        alert("To Address: " + resp.error)
+        onError("To Address: " + resp.error)
       }
       return false
     }
@@ -135,7 +135,7 @@ function ShipmentRatingForm({ isLoading, onSubmit }) {
   }
 
   const isHk = () => {
-    return fromCountryCode == "HK"
+    return !["MM", "US", "LR"].includes(fromCountryCode)
   }
 
   return (
@@ -157,7 +157,7 @@ function ShipmentRatingForm({ isLoading, onSubmit }) {
           //     return
           // }
           if (fromSpAndCityList.length > 1 && v.fromSpAndCity == "") {
-            alert("Please select State/Province & City (From)")
+            onError("Please select State/Province & City (From)")
             return
           }
 
@@ -167,7 +167,7 @@ function ShipmentRatingForm({ isLoading, onSubmit }) {
           //     return
           // }
           if (toSpAndCityList.length > 1 && v.toSpAndCity == "") {
-            alert("Please select State/Province & City (To)")
+            onError("Please select State/Province & City (To)")
             return
           }
 
@@ -209,7 +209,7 @@ function ShipmentRatingForm({ isLoading, onSubmit }) {
                       : "")
                   }
                   onBlur={() => {
-                    if (values.fromCountryCode != fromCountryCode) {
+                    if (values.fromCountryCode != fromCountryCode && values.fromPostalCode) {
                       setFromCountryCode(values.fromCountryCode)
                       validateFromAddress(values, false, false)
                     }
@@ -239,7 +239,7 @@ function ShipmentRatingForm({ isLoading, onSubmit }) {
                       : "")
                   }
                   onBlur={() => {
-                    if (values.fromPostalCode != fromPostalCode) {
+                    if (values.fromPostalCode != fromPostalCode && values.fromCountryCode) {
                       setFromPostalCode(values.fromPostalCode)
                       validateFromAddress(values, false, false)
                     }
@@ -293,7 +293,7 @@ function ShipmentRatingForm({ isLoading, onSubmit }) {
                       : "")
                   }
                   onBlur={() => {
-                    if (values.toCountryCode != toCountryCode) {
+                    if (values.toCountryCode != toCountryCode && values.toPostalCode) {
                       setToCountryCode(values.toCountryCode)
                       validateToAddress(values, false, false)
                     }
@@ -323,7 +323,7 @@ function ShipmentRatingForm({ isLoading, onSubmit }) {
                       : "")
                   }
                   onBlur={() => {
-                    if (values.toPostalCode != toPostalCode) {
+                    if (values.toPostalCode != toPostalCode && values.toCountryCode) {
                       setToPostalCode(values.toPostalCode)
                       validateToAddress(values, false, false)
                     }

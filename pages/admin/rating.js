@@ -35,14 +35,18 @@ function Rating() {
                   onSubmit={(fields) => {
                     setIsLoading(true);
                     rateService.quote(fields, 'admin').then((credentialRating) => {
-                      credentialRating.sort((a, b) => {
+                      credentialRating?.sort((a, b) => {
                         if (parseFloat(a?.rate?.total?.negotiatedAmount) < parseFloat(b?.rate?.total?.negotiatedAmount)) return -1
                         if (parseFloat(a?.rate?.total?.negotiatedAmount) > parseFloat(b?.rate?.total?.negotiatedAmount)) return 1;
                         return 0;
                       })
-                      setCredentialRatingList(credentialRating);
+                      setCredentialRatingList(credentialRating || []);
                       setIsLoading(false);
                     })
+                  }}
+                  onError={(msg) => {
+                    setIsLoading(false);
+                    alert(msg);
                   }}
                 />
               </div>

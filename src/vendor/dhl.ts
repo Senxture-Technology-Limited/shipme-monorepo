@@ -26,7 +26,7 @@ async function quote(credential, data): Promise<Object> {
     }
   }
 
-  let isHk = data.fromCountryCode == "HK";
+  let isHk = !["MM", "US", "LR"].includes(data.fromCountryCode);
 
   let valueAddedServices = []
   switch (data.signatureType) {

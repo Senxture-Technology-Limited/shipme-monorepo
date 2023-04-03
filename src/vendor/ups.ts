@@ -142,7 +142,7 @@ const quoteUps = async (credential, data): Promise<Object> => {
   }
 
   let packageCode = SERVICE_PACKAGE.has(data.service) ? SERVICE_PACKAGE.get(data.service) : "02"; // default 02 package
-  let isHk = data.fromCountryCode == "HK";
+  let isHk = !["MM", "US", "LR"].includes(data.fromCountryCode);
 
   let reqBody = {
     "UPSSecurity": {

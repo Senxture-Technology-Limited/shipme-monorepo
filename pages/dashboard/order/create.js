@@ -25,20 +25,16 @@ function Dashboard() {
             <div className="card-header px-0">
               <h4 className=" mb-0">Create Shipment Order</h4>
             </div>
-            <div className="card">
-              <div className="card-body">
-                <ShipmentOrderCreateForm
-                  isLoading={isLoading}
-                  onSubmit={(fields) => {
-                    setIsLoading(true);
-                    shipmentOrderService.create(fields, 'user').then((resp) => {
-                      console.log("resp", resp)
-                      resp ? router.push("/dashboard/order") : setIsLoading(false);
-                    })
-                  }}
-                />
-              </div>
-            </div>
+            <ShipmentOrderCreateForm
+              isLoading={isLoading}
+              onSubmit={(fields) => {
+                setIsLoading(true);
+                shipmentOrderService.create(fields, 'user').then((resp) => {
+                  console.log("resp", resp)
+                  resp ? router.push("/dashboard/order") : setIsLoading(false);
+                })
+              }}
+            />
           </div>
         </div>
       </LayoutDashboard>

@@ -319,7 +319,8 @@ function PdfContent({ order }) {
   const shipFrom = shipment?.ShipFrom
   const fromAddress = shipFrom?.Address
   const fromAddressLine = fromAddress?.AddressLine
-  const isFromHk = fromAddress.CountryCode === "HK"
+  const isFromHk = !["MM", "US", "LR"].includes(fromAddress.CountryCode.toUpperCase())
+
   const fromCountry = isFromHk ? "HONG KONG SAR, CHINA" : countries.countries[fromAddress.CountryCode]?.name
   const fromTop = (3 - fromAddressLine.length) * 10
 

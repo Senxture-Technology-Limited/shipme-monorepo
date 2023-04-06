@@ -2012,8 +2012,13 @@ progress {
   }
 }
 
+.form-label-light {
+  margin-top: 0.5rem;
+}
+
 .form-label {
   margin-bottom: 0.5rem;
+  font-weight: 700;
 }
 
 .col-form-label {
@@ -13828,10 +13833,6 @@ strong {
 .card .card-footer {
   padding: 30px;
   background: #fff;
-}
-
-.form-label {
-  font-weight: 700;
 }
 
 .form-control {

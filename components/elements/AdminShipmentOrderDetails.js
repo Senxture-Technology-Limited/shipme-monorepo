@@ -6,7 +6,7 @@ import CredentialRating from "./CredentialRating";
 
 function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubmitReview }) {
   const isHk = () => {
-    return order.shipper_country_a2.toLowerCase() == "HK".toLowerCase()
+    return !["MM", "US", "LR"].includes(order.shipper_country_a2.toUpperCase())
   }
 
   const getCmOrInch = () => {

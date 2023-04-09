@@ -1,5 +1,4 @@
 import React from 'react';
-import countries from "countries-list";
 import { Table } from 'antd';
 
 
@@ -11,16 +10,16 @@ const RateCardTable = ({ rateCard }) => {
       key: 'weightRange',
       rowScope: 'row',
     },
-    ...rateCard.countryAlpha2List.map((countryAlpha2) => {
+    ...rateCard.columnList.map((column) => {
       return {
-        title: `${countryAlpha2} - ${countries.countries[countryAlpha2]?.name}`,
-        dataIndex: countryAlpha2,
-        key: countryAlpha2,
+        title: column.toUpperCase(),
+        dataIndex: column,
+        key: column,
       }
     })
   ];
 
-  const dataSource = rateCard.rateList;
+  const dataSource = rateCard.rowList;
 
   return (
     <>

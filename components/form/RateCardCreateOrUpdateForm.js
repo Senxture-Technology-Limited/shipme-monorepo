@@ -4,6 +4,7 @@ import csv from "../../utils/csv";
 import { countries } from 'countries-list';
 const { Option } = Select;
 import { rateCardService } from "../../services/rate.card.service";
+import { zoneService } from "../../services/zone.service";
 
 function RateCardCreateOrUpdateForm({ vendorServiceMap, userTierMap, onSubmit }) {
   const { token } = theme.useToken();
@@ -13,19 +14,23 @@ function RateCardCreateOrUpdateForm({ vendorServiceMap, userTierMap, onSubmit })
     let reader = new FileReader();
     reader.onload = (e) => {
       let rateCardList = [];
+      let [vendor, _] = form.getFieldValue("vendor_service").split(";")
+      let delivery_type = form.getFieldValue("delivery_type")
+      let zoneMap = zoneService.getZoneMap(vendor, delivery_type);
 
       const rows = csv.csvToJSON(e.target.result);
       try {
         rows.forEach((row) => {
           let obj = {
-            countryMap: {}
+            countryMap: {},
+            zoneMap: {}
           }
+
           Object.entries(row).forEach(([key, value]) => {
-            key = key.trim().toUpperCase()
+            key = key.replace(/ /g, "").toUpperCase()
             value = value.trim()
             if (key === "WEIGHT") {
               [obj["weight_from"], obj["weight_till"]] = value.split("-")
-              console.log(obj["weight_from"], obj["weight_till"])
               if (isNaN(obj["weight_from"]) || obj["weight_from"] <= 0) {
                 throw new Error("Invalid weight: " + obj["weight_from"])
               } else {
@@ -43,12 +48,25 @@ function RateCardCreateOrUpdateForm({ vendorServiceMap, userTierMap, onSubmit })
               } else {
                 obj.countryMap[key] = parseFloat(value)
               }
+            } else if (zoneMap[key]) {
+              if (isNaN(value) || value <= 0) {
+                throw new Error("Invalid price: " + value)
+              } else {
+                obj.zoneMap[key] = parseFloat(value)
+              }
             } else {
-              throw new Error("Invalid column")
+              throw new Error("Invalid column: " + key)
             }
           })
           rateCardList.push(obj)
         })
+
+        rateCardService.createOrUpdate({ 
+          vendorService: values.vendor_service, 
+          userTier: values.user_tier, 
+          delivery_type: values.delivery_type,
+          rateCardList 
+        }).then(resp => { onSubmit(resp) })
       } catch (e) {
         form.setFields([
           {
@@ -58,10 +76,6 @@ function RateCardCreateOrUpdateForm({ vendorServiceMap, userTierMap, onSubmit })
           },
         ]);
       }
-
-      rateCardService.createOrUpdate({ vendorService: values.vendor_service, userTier: values.user_tier, rateCardList }).then(resp => {
-        onSubmit(resp);
-      })
     }
     reader.readAsText(values.csv.file.originFileObj);
   }
@@ -117,6 +131,21 @@ function RateCardCreateOrUpdateForm({ vendorServiceMap, userTierMap, onSubmit })
           </Select>
         </Form.Item>
         <Form.Item
+          name={`delivery_type`}
+          label={`Delivery Type (Import/Export)`}
+          rules={[
+            {
+              required: true,
+              message: 'Missing Delivery Type!',
+            },
+          ]}
+        >
+          <Select>
+            <Option value="import">IMPORT</Option>
+            <Option value="export">EXPORT</Option>
+          </Select>
+        </Form.Item>
+        <Form.Item
           name={`csv`}
           label={`CSV`}
           rules={[
@@ -141,112 +170,6 @@ function RateCardCreateOrUpdateForm({ vendorServiceMap, userTierMap, onSubmit })
           </Button>
         </Form.Item>
       </Form>
-
-      {/* <Formik
-        initialValues={initialValues}
-        validationSchema={validationSchema}
-        onSubmit={onSubmit}
-      >
-        {({ errors, status, touched }) => (
-          <Form>
-            <h4 className="card-title mb-3">Rate Card Create Or Update Form</h4>
-            <div className="row">
-              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-                <label className="form-label">Vendor Service</label>
-                <Field
-                  name="vendor_service"
-                  as="select"
-                  className={
-                    "form-control" +
-                    (errors.vendor_service && touched.vendor_service
-                      ? " is-invalid"
-                      : "")
-                  }
-                >
-                  {
-                    Object.entries(vendorServiceMap).map(([value, name]) => {
-                      <option value={value}>{name}</option>
-                    })
-                  }
-                </Field>
-                <ErrorMessage
-                  name="vendor_service"
-                  component="div"
-                  className="invalid-feedback"
-                />
-              </div>
-
-              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-                <label className="form-label">User Tier</label>
-                <Field
-                  name="user_tier"
-                  as="select"
-                  className={
-                    "form-control" +
-                    (errors.user_tier && touched.user_tier
-                      ? " is-invalid"
-                      : "")
-                  }
-                >
-                  {
-                    Object.entries(userTierMap).map(([value, name]) => {
-                      <option value={value}>{name}</option>
-                    })
-                  }
-                </Field>
-                <ErrorMessage
-                  name="user_tier"
-                  component="div"
-                  className="invalid-feedback"
-                />
-              </div>
-
-              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-                <label className="form-label">CSV</label>
-                <Upload
-                  maxCount={1}
-                  accept=".csv"
-                  onChange={({ file, fileList }) => {
-                    if (file.status !== 'uploading') {
-                      let reader = new FileReader();
-                      reader.onload = (e) => {
-                        let obj = csv.csvToJSON(e.target.result)
-                        setFieldValue("csv", obj)
-                      }
-                      reader.readAsText(file.originFileObj);
-                    }
-                  }}
-                  className={
-                    "form-control" +
-                    (errors.user_tier && touched.user_tier
-                      ? " is-invalid"
-                      : "")
-                  }
-                >
-                  <span>
-                    <UploadOutlined style={{ paddingRight: "10px" }} />
-                    Upload CSV
-                  </span>
-                </Upload>
-                <ErrorMessage
-                  name="csv"
-                  component="div"
-                  className="invalid-feedback"
-                />
-              </div>
-            </div>
-
-            <div className="mt-3">
-              <button
-                type="submit"
-                className="btn btn-primary mr-2"
-              >
-                Create Or Update
-              </button>
-            </div>
-          </Form>
-        )}
-      </Formik> */}
     </>
   );
 }

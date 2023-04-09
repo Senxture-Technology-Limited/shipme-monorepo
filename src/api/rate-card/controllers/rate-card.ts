@@ -2,9 +2,6 @@
  * rate-card controller
  */
 
-
-import { factories } from '@strapi/strapi'
-
 export default {
   list,
   createOrUpdate,

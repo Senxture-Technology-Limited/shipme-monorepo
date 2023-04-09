@@ -1,7 +1,15 @@
+import getConfig from 'next/config';
 
+import { restClient } from '../helpers/rest-client';
+
+const { publicRuntimeConfig } = getConfig();
+const baseUrl = `${publicRuntimeConfig.apiUrl}`;
 
 export const zoneService = {
+  getFullZoneMap,
   getZoneMap,
+
+  list,
 };
 
 const _ZONE_MAP = {
@@ -31,8 +39,16 @@ const _ZONE_MAP = {
   }
 }
 
+function getFullZoneMap() {
+  return _ZONE_MAP
+}
+
 function getZoneMap(vendor, delivery_type) {
   let zoneMap = _ZONE_MAP[vendor] || {}
   zoneMap = zoneMap[delivery_type] || {}
   return zoneMap
+}
+
+function list() {
+  return restClient.get(`${baseUrl}/vendor-country-zones/list`, 'admin');
 }

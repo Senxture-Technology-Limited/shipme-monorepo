@@ -28,6 +28,14 @@ function AdminSidebar({urlPrefix}) {
                                 <span className="nav-text">Credential</span>
                             </a>
                         </li>
+                        <li className={router.pathname == "/zone" ? "active" : ""}>
+                            <a href={`${urlPrefix}/zone`}>
+                                <span>
+                                    <i className="ri-global-line"></i>
+                                </span>
+                                <span className="nav-text">Zone</span>
+                            </a>
+                        </li>
                         <li className={router.pathname == "/rate-card" ? "active" : ""}>
                             <a href={`${urlPrefix}/rate-card`}>
                                 <span>

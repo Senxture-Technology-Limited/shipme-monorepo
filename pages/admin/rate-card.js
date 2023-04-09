@@ -20,49 +20,72 @@ function RateCard() {
   const refresh = () => {
     userTierService.list().then(resp => {
       let userTierDisplayNameMap = resp?.data?.reduce((obj, item) => Object.assign(obj, { [item.id]: item.attributes.display_name }), {}) || {};
-      userTierDisplayNameMap[-1] = "General"
       setUserTierMap(userTierDisplayNameMap)
 
       rateCardService.list().then(resp => {
         if (!resp) return
 
+        // Schema of rateCardMap:
+        // { "{vendor};{service};{user_tier}": { 
+        //    "zone": { "{zone_code}": { "{weight_range}": {rate} } },
+        //    "counry": { "{country_alpha_2}": { "{weight_range}": {rate} } },
+        // }
         let rateCardMap = {}
-        resp.forEach((rateCard) => {
-          let rateCardVendorServiceMap = rateCardMap[rateCard.vendor_service] || {}
-          let rateCardUserTierMap = rateCardVendorServiceMap[rateCard.user_tier] || {}
-          const weightRange = `${rateCard.weight_from}-${rateCard.weight_till}`
-          let rateCardWeightMap = rateCardUserTierMap[weightRange] || {}
-          rateCardWeightMap[rateCard.to_country_alpha_2] = rateCard.price_amt
-          rateCardUserTierMap[weightRange] = rateCardWeightMap
-          rateCardVendorServiceMap[rateCard.user_tier] = rateCardUserTierMap
-          rateCardMap[rateCard.vendor_service] = rateCardVendorServiceMap
 
-          rateCardWeightMap.vendor_service
+        resp.forEach((record) => {
+          const key = `${record.vendor};${record.vendor_service};${record.delivery_type};${record.user_tier}`;
+          let rateCard = rateCardMap[key] || {};
+          if (!rateCard.zone) rateCard.zone = {}
+          if (!rateCard.country) rateCard.country = {}
+
+          const weightRange = `${record.weight_from}-${record.weight_till}`
+
+          switch (record.to_code_type.toLowerCase()) {
+            case "zone":
+              if (!rateCard.zone[record.to_code]) rateCard.zone[record.to_code] = {}
+              rateCard.zone[record.to_code][weightRange] = record.price_amt
+
+              break;
+            case "country_alpha_2":
+              if (!rateCard.country[record.to_code]) rateCard.country[record.to_code] = {}
+              rateCard.country[record.to_code][weightRange] = record.price_amt
+              break;
+          }
+
+          rateCardMap[key] = rateCard
         })
 
-        let list = [] // rate card list
-        Object.entries(rateCardMap).map(([vendorService, userTierMap]) => {
-          Object.entries(userTierMap).map(([userTier, weightRangeMap]) => {
-            let rateCard = {
-              header: `${vendorServiceMap[vendorService]} | ${userTierDisplayNameMap[userTier]}`,
-              countryAlpha2List: [],
-              rateList: [],
-            }
+        let rateCardList = []
+        Object.entries(rateCardMap).map(([key, rateCard]) => {
+          let [vendor, service, deliveryType, userTier] = key.split(";")
+          let table = {
+            header: `${vendorServiceMap[`${vendor};${service}`]} (${deliveryType.toUpperCase()}) | ${userTierDisplayNameMap[userTier]}`,
+            columnList: [...Object.keys(rateCard.zone), ...Object.keys(rateCard.country)],
+            rowList: [],
+          }
 
-            Object.entries(weightRangeMap).map(([weightRange, countryMap]) => {
-              let countryList = Object.keys(countryMap).sort()
-              if (!rateCard.countryAlpha2List || rateCard.countryAlpha2List.length <= 0) rateCard.countryAlpha2List = countryList
+          let weightRangeRowMap = {}
+          let entries = [...Object.entries(rateCard.zone), ...Object.entries(rateCard.country)]
+          entries.map(([code, weightRangeRateMap]) => {
+            Object.entries(weightRangeRateMap).map(([weightRange, rate]) => {
+              let rowMap = weightRangeRowMap[weightRange] || {}
+              rowMap[code] = rate
 
-              rateCard.rateList.push({ ...countryMap, weightRange: weightRange })
+              weightRangeRowMap[weightRange] = rowMap
             })
-
-            list.push(rateCard)
           })
+
+          Object.entries(weightRangeRowMap).map(([weightRange, rowMap]) => {
+            table.rowList.push({ weightRange: weightRange, ...rowMap })
+          })
+
+          rateCardList.push(table)
         })
 
-        setRateCardList(list)
-      })
-    });
+        rateCardList.sort((a, b) => { return a.header.localeCompare(b.header) })
+        setRateCardList(rateCardList)
+      });
+    })
   }
 
   useEffect(() => { refresh() }, []);

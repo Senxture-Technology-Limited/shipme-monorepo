@@ -86,6 +86,12 @@ function AdminHeader({urlPrefix, name}) {
                                                 </span>
                                                 Credential
                                             </a>
+                                            <a href={`${urlPrefix}/zone`} className="dropdown-item">
+                                                <span>
+                                                    <i className="ri-global-line"></i>
+                                                </span>
+                                                Zone
+                                            </a>
                                             <a href={`${urlPrefix}/rate-card`} className="dropdown-item">
                                                 <span>
                                                     <i className="ri-slideshow-line"></i>

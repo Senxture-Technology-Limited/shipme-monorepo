@@ -28,10 +28,11 @@ function list() {
     return restClient.get(`${baseUrl}/rate-cards/list`, 'admin');
 }
 
-function createOrUpdate({ vendorService, userTier, rateCardList }) {
+function createOrUpdate({ vendorService, userTier, delivery_type, rateCardList }) {
     return restClient.post(`${baseUrl}/rate-cards/create-or-update`, { 
       vendor_service: vendorService, 
       user_tier: userTier, 
+      delivery_type: delivery_type, 
       rate_card_list: rateCardList,
     }, 'admin');
 }

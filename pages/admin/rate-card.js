@@ -82,6 +82,7 @@ function RateCard() {
           rateCardList.push(table)
         })
 
+        rateCardList.sort((a, b) => { return a.header.localeCompare(b.header) })
         setRateCardList(rateCardList)
       });
     })

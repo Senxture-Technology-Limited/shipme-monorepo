@@ -33,7 +33,16 @@
     "price_ccy": {
       "type": "string"
     },
-    "to_country_alpha_2": {
+    "to_code": {
+      "type": "string"
+    },
+    "to_code_type": {
+      "type": "string"
+    },
+    "vendor": {
+      "type": "string"
+    },
+    "delivery_type": {
       "type": "string"
     }
   }

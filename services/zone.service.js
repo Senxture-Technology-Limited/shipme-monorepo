@@ -24,6 +24,7 @@ const _ZONE_MAP = {
       7: "Zone 7",
       8: "Zone 8",
       9: "Zone 9",
+      10: "Zone 10",
     },
     "export": {
       1: "Zone 1",
@@ -35,6 +36,7 @@ const _ZONE_MAP = {
       7: "Zone 7",
       8: "Zone 8",
       9: "Zone 9",
+      10: "Zone 10",
     },
   }
 }

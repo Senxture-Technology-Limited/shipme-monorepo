@@ -2,14 +2,11 @@ import LayoutAdmin from "../../components/layout/LayoutAdmin";
 
 import { useEffect, useState } from "react";
 import { zoneService } from "../../services/zone.service";
-import { vendorService } from "../../services/vendor.service";
 import { Collapse, Table } from 'antd';
 
 const { Panel } = Collapse;
 
 function Zone() {
-  const vendorServiceMap = vendorService.getVendorServiceMap();
-
   const [rowList, setRowList] = useState([])
   const [titleList, setTitleList] = useState([])
 

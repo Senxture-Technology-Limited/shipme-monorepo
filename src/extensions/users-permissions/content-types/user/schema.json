@@ -71,6 +71,9 @@
     },
     "acct_no": {
       "type": "string"
+    },
+    "user_tier": {
+      "type": "string"
     }
   }
 }

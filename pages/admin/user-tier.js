@@ -40,9 +40,6 @@ function UserTier() {
               onUpdate={(userTier) => {
                 userTierService.update(userTier.id, { data: userTier }).then(() => { refresh(); })
               }}
-              onDelete={(id) => {
-                userTierService.remove(id).then(() => { refresh(); })
-              }}
               onCancel={() => {
                 refresh()
               }}

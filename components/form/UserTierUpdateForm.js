@@ -5,7 +5,7 @@ const validationSchema = Yup.object().shape({
     display_name: Yup.string().required("Display name is required"),
 });
 
-function UserTierUpdateForm({userTier, onUpdate, onDelete, onCancel}) {
+function UserTierUpdateForm({userTier, onUpdate, onCancel}) {
     return (
         <>
             <div display="none">
@@ -46,14 +46,6 @@ function UserTierUpdateForm({userTier, onUpdate, onDelete, onCancel}) {
                                     >
                                         Update
                                     </button>
-                                </span>
-                                <span className="pe-3">
-                                    <a
-                                        onClick={() => {onDelete(userTier.id)}}
-                                        className="btn btn-secondary mr-2"
-                                    >
-                                        Delete
-                                    </a>
                                 </span>
                                 <span className="pe-3">
                                     <a

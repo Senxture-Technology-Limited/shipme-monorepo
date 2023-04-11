@@ -8,7 +8,7 @@ const validationSchema = Yup.object().shape({
   blocked: Yup.boolean(),
 });
 
-function AccountUpdateForm({ account, onUpdate, onDelete, onCancel }) {
+function AccountUpdateForm({ account, userTierList, onUpdate, onDelete, onCancel }) {
   return (
     <>
       <div display="none">
@@ -97,6 +97,32 @@ function AccountUpdateForm({ account, onUpdate, onDelete, onCancel }) {
                   </Field>
                   <ErrorMessage
                     name="user_type"
+                    component="div"
+                    className="invalid-feedback"
+                  />
+                </div>
+
+                <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                  <label className="form-label">User Tier</label>
+                  <Field
+                    name="user_tier"
+                    as="select"
+                    className={
+                      "form-control" +
+                      (errors.user_tier && touched.user_tier
+                        ? " is-invalid"
+                        : "")
+                    }
+                  >
+                    <option value="">-- Select --</option>
+                    {
+                      userTierList.map((data) => {
+                        return <option value={data.id}>{data.userTier.display_name}</option>
+                      })
+                    }
+                  </Field>
+                  <ErrorMessage
+                    name="user_tier"
                     component="div"
                     className="invalid-feedback"
                   />

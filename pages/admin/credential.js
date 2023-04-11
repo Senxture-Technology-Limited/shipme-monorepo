@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { credentialService } from "../../services/credential.service";
 import { Pagination } from 'antd';
 
-function Rating() {
+function Credential() {
   const [credentialList, setCredentialList] = useState([]);
   const [pagination, setPagination] = useState({});
   const [credential, setCredential] = useState({});
@@ -112,4 +112,4 @@ function Rating() {
     </>
   );
 }
-export default Rating;
+export default Credential;

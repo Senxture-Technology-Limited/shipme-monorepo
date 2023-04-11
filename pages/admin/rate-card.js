@@ -18,7 +18,7 @@ function RateCard() {
   const [userTierMap, setUserTierMap] = useState([])
 
   const refresh = () => {
-    userTierService.list().then(resp => {
+    userTierService.list(1, 99999).then(resp => {
       let userTierDisplayNameMap = resp?.data?.reduce((obj, item) => Object.assign(obj, { [item.id]: item.attributes.display_name }), {}) || {};
       setUserTierMap(userTierDisplayNameMap)
 

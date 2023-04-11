@@ -1,8 +1,7 @@
-import React from 'react';
 
-const AccountTable = ({ accountList, onModify }) => {
+const AccountTable = ({ accountList, userTierMap, onModify }) => {
   return (
-    <>
+    userTierMap && <>
       <div className="table-responsive">
         <table className="table">
           <thead>
@@ -11,6 +10,7 @@ const AccountTable = ({ accountList, onModify }) => {
               <th>Email</th>
               <th>Name</th>
               <th>User Type</th>
+              <th>User Tier</th>
               <th>Blocked</th>
 
               <th>Action</th>
@@ -33,6 +33,7 @@ const AccountTable = ({ accountList, onModify }) => {
                       {" " + account?.user_type?.toUpperCase()}
                     </span>
                   </td>
+                  <td>{userTierMap[`${account.user_tier}`]?.display_name || account.user_tier}</td>
                   <td>
                     <div className="form-check form-switch">
                       <input className="form-check-input" type="checkbox" checked={account.blocked} readOnly />

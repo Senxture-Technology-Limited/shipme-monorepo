@@ -5,6 +5,7 @@ import AccountUpdateForm from "../../components/form/AccountUpdateForm";
 
 import { useEffect, useState } from "react";
 import { userService } from "../../services/user.service";
+import { userTierService } from "../../services/user.tier.service";
 import { useRouter } from 'next/router'
 import { Pagination } from 'antd';
 
@@ -16,6 +17,9 @@ function Account() {
   const [isLoading, setIsLoading] = useState(false);
   const [pagination, setPagination] = useState({ pageSize: 25 });
 
+  const [userTierList, setUserTierList] = useState([]);
+  const [userTierMap, setUserTierMap] = useState([]);
+
   const refresh = (page, limit) => {
     userService.count().then(count => {
       setPagination({ ...pagination, total: count })
@@ -24,6 +28,10 @@ function Account() {
       setAccountList((users || []).map(user => ({ id: user.id, account: user })))
       setPagination({ ...pagination, page: page })
       setIsLoading(false)
+    });
+    userTierService.list(1, 99999).then(resp => {
+      setUserTierList(resp.data.map(result => ({ id: result.id, userTier: result.attributes })))
+      setUserTierMap(resp.data.reduce((obj, result) => { obj[result.id] = result.attributes; return obj }, {}))
     });
     setIsLoading(true)
     setFormType("")
@@ -50,6 +58,7 @@ function Account() {
           <>
             <AccountUpdateForm
               account={account}
+              userTierList={userTierList}
               onUpdate={(account) => {
                 userService.update(account.id, account).then(() => {
                   account.id == thisUser.id ? reload() : refresh();
@@ -66,6 +75,7 @@ function Account() {
         return (
           <>
             <AccountCreateForm
+              userTierList={userTierList}
               onSubmit={(fields, { resetForm }) => {
                 fields.username = fields.email
                 userService.create(fields).then(() => {
@@ -106,6 +116,7 @@ function Account() {
                 <div className="bid-table">
                   <AccountTable
                     accountList={accountList}
+                    userTierMap={userTierMap}
                     onModify={(account) => {
                       setAccount(account)
                       setFormType("update")

@@ -47,7 +47,7 @@ function Dashboard() {
                         <th>Status</th>
                         <th>From</th>
                         <th>To</th>
-                        <th>Action</th>
+                        {/* <th>Action</th> */}
                       </tr>
                     </thead>
                     <tbody>
@@ -60,7 +60,7 @@ function Dashboard() {
                               <td>{order.status}</td>
                               <td>{order.shipper_country_a2}</td>
                               <td>{order.receiver_country_a2}</td>
-                              <td><a className="btn btn-primary" onClick={() => {onModify({...credential, id: id})}}>Modify</a></td>
+                              {/* <td><a className="btn btn-primary" onClick={() => {}}>Modify</a></td> */}
                             </tr>
                           )
                         })

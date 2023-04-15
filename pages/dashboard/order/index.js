@@ -1,6 +1,7 @@
+import moment from "moment";
 import LayoutDashboard from "../../../components/layout/LayoutDashboard";
 import { useEffect, useState } from "react";
-import { shipmentOrderService } from "../../../services/shipment.order.service"; 
+import { shipmentOrderService } from "../../../services/shipment.order.service";
 
 function Dashboard() {
   const [orderList, setOrderList] = useState([])
@@ -43,24 +44,32 @@ function Dashboard() {
                     <thead>
                       <tr>
                         <th>Date</th>
+                        <th>{'From > To'}</th>
                         <th>Specific Good Description</th>
                         <th>Status</th>
-                        <th>From</th>
-                        <th>To</th>
-                        {/* <th>Action</th> */}
+                        <th>Action</th>
                       </tr>
                     </thead>
                     <tbody>
                       {
                         orderList?.map(order => {
+                          const max = 25
+                          let spec_good_desc = order?.spec_good_desc || ""
+                          if (spec_good_desc.length > max) spec_good_desc = order.spec_good_desc.substring(0, max) + "..."
+
                           return (
                             <tr>
-                              <td>{order.createdAt}</td>
-                              <td>{order.spec_good_desc}</td>
-                              <td>{order.status}</td>
-                              <td>{order.shipper_country_a2}</td>
-                              <td>{order.receiver_country_a2}</td>
-                              {/* <td><a className="btn btn-primary" onClick={() => {}}>Modify</a></td> */}
+                              <td>{moment(order.createdAt).format("YYYY-MM-DD HH:mm:ss")}</td>
+                              <td>{`${order.shipper_country_a2} > ${order.receiver_country_a2}`}</td>
+                              <td>{spec_good_desc}</td>
+                              <td>{order.status == "reviewed" ? order.review_result : order.status}</td>
+
+
+                              <td>{
+                                order.status == "drafting"
+                                  ? <a className="btn btn-success" onClick={() => { }}>CONTINUE</a>
+                                  : <a className="btn btn-primary" onClick={() => { }}>DETAILS</a>
+                              }</td>
                             </tr>
                           )
                         })

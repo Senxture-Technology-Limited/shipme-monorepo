@@ -141,7 +141,5 @@ async function quoteOrder(order) {
   const resp = await strapi.service("api::rating.rating").getFuelCharges()
   const fuelCharges = resp.FuelSurchargeResponse?.SurchargeHistory_en?.RevenueSurchargeHistory || []
   quotation.fuel_charge = fuelCharges.find(charge => moment(charge.Field1, 'YYYY/MM/DD').isBefore(new Date(), "day"))
-  console.log(fuelCharges)
-  console.log(quotation)
   return quotation
 }

@@ -72,7 +72,8 @@ async function create(ctx, next) {
     req.status = 'pending'
 
     // calculate billable weight
-    const isMetric = await strapi.service('api::measure-unit.measure-unit').isMetric(req.shipper_country_a2)
+    const measureUnitService = await strapi.service('api::measure-unit.measure-unit')
+    const isMetric = measureUnitService.isMetric(req.shipper_country_a2)
 
     const dimensionDivider = new BigNumber(isMetric ? 5000 : 139)
     let billableWeight = new BigNumber(0)
@@ -82,66 +83,22 @@ async function create(ctx, next) {
     })
     req.billable_weight = billableWeight
 
-    // assign order price with user tier & rate card
+    // assign order price according to user tier & rate card
     const shipper_country_a2 = req.shipper_country_a2.toUpperCase()
     const receiver_country_a2 = req.receiver_country_a2.toUpperCase()
     const { vendor, service } = req
-    const kgRate = new BigNumber(isMetric ? 1 : 0.45359237)
-    const rateCardWeight = billableWeight.multipliedBy(kgRate).integerValue(BigNumber.ROUND_UP).toNumber()
+    
+    if (!isMetric) billableWeight = measureUnitService.poundToKg(billableWeight)
+    const rateCardWeight = billableWeight.integerValue(BigNumber.ROUND_UP).toNumber()
     const isExport = shipper_country_a2 === "HK"
     const countryAlpha2 = isExport ? receiver_country_a2 : shipper_country_a2
 
-    let rateCardList = await strapi.entityService.findMany(
-      "api::rate-card.rate-card",
-      {
-        filters: {
-          vendor: vendor,
-          vendor_service: service,
-          user_tier: user.user_tier,
-          delivery_type: isExport ? "export" : "import",
-          weight_from: { $lte: rateCardWeight },
-          weight_till: { $gte: rateCardWeight },
-          to_code_type: "country_alpha_2",
-          to_code: countryAlpha2,
-        },
-        limit: 1,
-      },
-    );
-    if (rateCardList.length <= 0) {
-      const zone = (await strapi.entityService.findMany(
-        "api::vendor-country-zone.vendor-country-zone",
-        {
-          filters: {
-            vendor: vendor,
-            delivery_type: isExport ? "export" : "import",
-            country_alpha_2: countryAlpha2,
-          },
-          limit: 1,
-        },
-      ))[0];
-      if (!zone) throw new Error("Unsupported Country Code: " + countryAlpha2)
-
-      rateCardList = await strapi.entityService.findMany(
-        "api::rate-card.rate-card",
-        {
-          filters: {
-            vendor: vendor,
-            vendor_service: service,
-            user_tier: user.user_tier,
-            delivery_type: isExport ? "export" : "import",
-            weight_till: { $gte: rateCardWeight },
-            to_code_type: "zone",
-            to_code: zone.zone_code,
-          },
-          sort: { weight_till: 'asc' },
-          limit: 1,
-        },
-      );
-    }
-
-    const rateCard = rateCardList[0];
+    const rateCard = await strapi.service("api::rate-card.rate-card").matchRateCard({
+      vendor, service, isExport, userTier: user.user_tier, countryAlpha2, rateCardWeight
+    });
     if (!rateCard) throw new Error("Unsupported Order")
 
+    // check if weight < than rate card min
     const chargeWeight = rateCard.weight_from > rateCardWeight ? 1 : rateCardWeight
     req.price_amt = rateCard.price_amt * chargeWeight
 

@@ -41,7 +41,7 @@ function LoginForm({
             })
             .catch((error) => {
               console.log(error);
-              alert("invalid email or password")
+              // alert("Invalid email or password")
             });
         }}
       >

@@ -16,6 +16,7 @@ async function create(data, userType, userId) {
   data.order_id = genAutoId();
   data.total_weight = data.packages.reduce((acc, pkg) => acc.plus(new BigNumber(pkg.weight).multipliedBy(pkg.quantity)), new BigNumber(0))
 
+  // TODO: move to async instead
   data.credential_rating = await quoteOrder(data);
   data.billing_weight = data.credential_rating?.billing?.weight;
 

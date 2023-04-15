@@ -63,5 +63,6 @@ async function quoteByCredential(credential, req) {
 }
 
 function getFuelCharges() {
+  // TODO : make this cache
   return ups().getFuelCharges()
 }

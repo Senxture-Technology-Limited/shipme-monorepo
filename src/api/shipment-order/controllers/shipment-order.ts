@@ -78,8 +78,11 @@ async function create(ctx, next) {
     const dimensionDivider = new BigNumber(isMetric ? 5000 : 139)
     let billableWeight = new BigNumber(0)
     req.packages.forEach((pkg) => {
-      let dimensionWeight = new BigNumber(pkg.height).multipliedBy(pkg.width).multipliedBy(pkg.length).dividedBy(dimensionDivider)
-      billableWeight = billableWeight.plus(dimensionWeight.isGreaterThan(pkg.weight) ? dimensionWeight : new BigNumber(pkg.weight))
+      const dimensionWeight = new BigNumber(pkg.height).multipliedBy(pkg.width).multipliedBy(pkg.length).dividedBy(dimensionDivider)
+      const pkgBillableWeight = dimensionWeight.isGreaterThan(pkg.weight)
+        ? dimensionWeight.multipliedBy(pkg.quantity)
+        : new BigNumber(pkg.weight).multipliedBy(pkg.quantity)
+      billableWeight = billableWeight.plus(pkgBillableWeight)
     })
     req.billable_weight = billableWeight
 
@@ -87,7 +90,7 @@ async function create(ctx, next) {
     const shipper_country_a2 = req.shipper_country_a2.toUpperCase()
     const receiver_country_a2 = req.receiver_country_a2.toUpperCase()
     const { vendor, service } = req
-    
+
     if (!isMetric) billableWeight = measureUnitService.poundToKg(billableWeight)
     const rateCardWeight = billableWeight.integerValue(BigNumber.ROUND_UP).toNumber()
     const isExport = shipper_country_a2 === "HK"

@@ -6,7 +6,7 @@ import { useRouter } from 'next/router';
 
 function Dashboard() {
   const [isLoading, setIsLoading] = useState(false)
-  const router = useRouter();
+    const router = useRouter();
 
   return (
     <>
@@ -30,8 +30,8 @@ function Dashboard() {
               onSubmit={(fields) => {
                 setIsLoading(true);
                 shipmentOrderService.create(fields, 'user').then((resp) => {
-                  console.log("resp", resp)
-                  resp ? router.push("/dashboard/order") : setIsLoading(false);
+                  setIsLoading(false)
+                  if (resp) router.push("/dashboard/order")
                 })
               }}
             />

@@ -1,10 +1,9 @@
 import { ErrorMessage, Field, FieldArray, Form, Formik, } from "formik";
 import Loader from "../elements/Loader";
 import * as Yup from "yup";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import countries from "countries-list";
 
-import { tmsService } from '../../services/tms.service';
 import { addressService } from "../../services/address.service";
 
 const initialValues = {
@@ -71,6 +70,7 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
   const spCodeMap = addressService.getSpCodeMap()
   let [fromCountryCode, setFromCountryCode] = useState("");
   let [toCountryCode, setToCountryCode] = useState("");
+  let [quotation, setQuotation] = useState(null);
 
   const validatePackages = async (values) => {
     if (values.packages.length <= 0) {
@@ -767,8 +767,11 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                     </div>
                   )}
                 />
+              </div>
+            </div>
 
-                <hr className="dropdown-divider my-4" />
+            <div className="card">
+              <div className="card-body">
                 <h4 className="card-title mb-3">Services</h4>
                 <div className="row" key="services">
                   <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
@@ -818,26 +821,6 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                       className="invalid-feedback"
                     />
                   </div>
-
-                  {/* // TODO : TBC
-              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                <label className="form-label-light">Declared Value (HKD)</label>
-                <Field
-                  name="declared_val_amt"
-                  type="number"
-                  className={
-                    "form-control" +
-                    (errors.declared_val_amt && touched.declared_val_amt
-                      ? " is-invalid"
-                      : "")
-                  }
-                />
-                <ErrorMessage
-                  name="declared_val_amt"
-                  component="div"
-                  className="invalid-feedback"
-                />
-              </div> */}
 
                   <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
                     <label className="form-label-light">Duty & Tax (Pay By)</label>
@@ -899,25 +882,6 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                     />
                   </div>
 
-                  {/* <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
-                <label className="form-label-light">Available Pick Up Date & Time (提貨日期和時間)</label>
-                <Field
-                  name="available_pick_up_at"
-                  type="text"
-                  className={
-                    "form-control" +
-                    (errors.available_pick_up_at && touched.available_pick_up_at
-                      ? " is-invalid"
-                      : "")
-                  }
-                />
-                <ErrorMessage
-                  name="available_pick_up_at"
-                  component="div"
-                  className="invalid-feedback"
-                />
-              </div> */}
-
                   <div className="col-xxl-9 col-xl-9 col-lg-9 mb-3">
                     <label className="form-label-light">Specific Goods Description (商品名稱/說明)</label>
                     <Field
@@ -938,6 +902,25 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                   </div>
                 </div>
 
+                {/* <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
+                  <label className="form-label-light">Available Pick Up Date & Time (提貨日期和時間)</label>
+                  <Field
+                    name="available_pick_up_at"
+                    type="text"
+                    className={
+                      "form-control" +
+                      (errors.available_pick_up_at && touched.available_pick_up_at
+                        ? " is-invalid"
+                        : "")
+                    }
+                  />
+                  <ErrorMessage
+                    name="available_pick_up_at"
+                    component="div"
+                    className="invalid-feedback"
+                  />
+                </div> */}
+
                 <div className="mt-3">
                   {isLoading ? <Loader /> :
                     <button
@@ -951,9 +934,29 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                 </div>
               </div>
             </div>
+
+
+
+            {
+              quotation ? <div className="card">
+                <div className="card-body">
+                  <div className="mt-3">
+                    {isLoading ? <Loader /> :
+                      <button
+                        type="submit"
+                        className="btn btn-primary mr-2"
+                        disabled={isLoading}
+                      >
+                        Create
+                      </button>
+                    }
+                  </div>
+                </div>
+              </div> : null
+            }
           </Form>
         )}
-      </Formik>
+      </Formik >
     </>
   );
 }

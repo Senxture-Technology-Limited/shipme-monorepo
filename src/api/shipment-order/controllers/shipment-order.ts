@@ -64,11 +64,47 @@ async function list(ctx, next) {
 async function create(ctx, next) {
   try {
     const [userType, userId] = getUserTypeAndId(ctx);
+    const user = ctx.state.user;
 
     let req = { ...ctx.request.body }
     // TODO validate req
     req.user_id = userId
     req.status = 'pending'
+
+    // calculate billable weight
+    const measureUnitService = await strapi.service('api::measure-unit.measure-unit')
+    const isMetric = measureUnitService.isMetric(req.shipper_country_a2)
+
+    const dimensionDivider = new BigNumber(isMetric ? 5000 : 139)
+    let billableWeight = new BigNumber(0)
+    req.packages.forEach((pkg) => {
+      const dimensionWeight = new BigNumber(pkg.height).multipliedBy(pkg.width).multipliedBy(pkg.length).dividedBy(dimensionDivider)
+      const pkgBillableWeight = dimensionWeight.isGreaterThan(pkg.weight)
+        ? dimensionWeight.multipliedBy(pkg.quantity)
+        : new BigNumber(pkg.weight).multipliedBy(pkg.quantity)
+      billableWeight = billableWeight.plus(pkgBillableWeight)
+    })
+    req.billable_weight = billableWeight
+
+    // assign order price according to user tier & rate card
+    const shipper_country_a2 = req.shipper_country_a2.toUpperCase()
+    const receiver_country_a2 = req.receiver_country_a2.toUpperCase()
+    const { vendor, service } = req
+
+    if (!isMetric) billableWeight = measureUnitService.poundToKg(billableWeight)
+    const rateCardWeight = billableWeight.integerValue(BigNumber.ROUND_UP).toNumber()
+    const isExport = shipper_country_a2 === "HK"
+    const countryAlpha2 = isExport ? receiver_country_a2 : shipper_country_a2
+
+    const rateCard = await strapi.service("api::rate-card.rate-card").matchRateCard({
+      vendor, service, isExport, userTier: user.user_tier, countryAlpha2, rateCardWeight
+    });
+    if (!rateCard) throw new Error("Unsupported Order")
+
+    // check if weight < than rate card min
+    const chargeWeight = rateCard.weight_from > rateCardWeight ? 1 : rateCardWeight
+    req.price_amt = rateCard.price_amt * chargeWeight
+
     const data = await strapi.service('api::shipment-order.shipment-order').create(req, userType, userId)
     ctx.body = data;
   } catch (err) {

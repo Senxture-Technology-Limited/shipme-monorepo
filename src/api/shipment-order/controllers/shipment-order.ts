@@ -74,11 +74,13 @@ async function create(ctx, next) {
     // calculate billable weight
     const measureUnitService = await strapi.service('api::measure-unit.measure-unit')
     const isMetric = measureUnitService.isMetric(req.shipper_country_a2)
+    const dimensionDivider = 5000
 
-    const dimensionDivider = new BigNumber(isMetric ? 5000 : 139)
     let billableWeight = new BigNumber(0)
     req.packages.forEach((pkg) => {
-      const dimensionWeight = new BigNumber(pkg.height).multipliedBy(pkg.width).multipliedBy(pkg.length).dividedBy(dimensionDivider)
+      let dimensionWeight = new BigNumber(pkg.height).multipliedBy(pkg.width).multipliedBy(pkg.length).dividedBy(dimensionDivider)
+      if (!isMetric) dimensionWeight = dimensionWeight.multipliedBy(2.54).multipliedBy(2.54).multipliedBy(2.54)
+
       const pkgBillableWeight = dimensionWeight.isGreaterThan(pkg.weight)
         ? dimensionWeight.multipliedBy(pkg.quantity)
         : new BigNumber(pkg.weight).multipliedBy(pkg.quantity)
@@ -91,7 +93,6 @@ async function create(ctx, next) {
     const receiver_country_a2 = req.receiver_country_a2.toUpperCase()
     const { vendor, service } = req
 
-    if (!isMetric) billableWeight = measureUnitService.poundToKg(billableWeight)
     const rateCardWeight = billableWeight.integerValue(BigNumber.ROUND_UP).toNumber()
     const isExport = shipper_country_a2 === "HK"
     const countryAlpha2 = isExport ? receiver_country_a2 : shipper_country_a2

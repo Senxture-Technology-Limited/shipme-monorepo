@@ -42,7 +42,6 @@ async function createOrUpdate(ctx, next) {
           ...common,
          
           weight_from: rateCard.weight_from,
-          weight_till: rateCard.weight_till,
           price_amt: price_amt,
           to_code: zone_code,
           to_code_type: "zone",
@@ -54,7 +53,6 @@ async function createOrUpdate(ctx, next) {
           ...common,
 
           weight_from: rateCard.weight_from,
-          weight_till: rateCard.weight_till,
           price_amt: price_amt,
           to_code: country_alpha_2,
           to_code_type: "country_alpha_2",

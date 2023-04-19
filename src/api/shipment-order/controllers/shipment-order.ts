@@ -73,38 +73,48 @@ async function create(ctx, next) {
 
     // calculate billable weight
     const measureUnitService = await strapi.service('api::measure-unit.measure-unit')
-    const isMetric = measureUnitService.isMetric(req.shipper_country_a2)
+    const isMetric = await measureUnitService.isMetric(req.shipper_country_a2)
     const dimensionDivider = 5000
 
     let billableWeight = new BigNumber(0)
     req.packages.forEach((pkg) => {
       let dimensionWeight = new BigNumber(pkg.height).multipliedBy(pkg.width).multipliedBy(pkg.length).dividedBy(dimensionDivider)
-      if (!isMetric) dimensionWeight = dimensionWeight.multipliedBy(2.54).multipliedBy(2.54).multipliedBy(2.54)
+      let pkgWeight = new BigNumber(pkg.weight)
+      if (!isMetric) {
+        dimensionWeight = dimensionWeight.multipliedBy(2.54).multipliedBy(2.54).multipliedBy(2.54)
+        pkgWeight = pkgWeight.multipliedBy(0.45359237)
+      }
 
-      const pkgBillableWeight = dimensionWeight.isGreaterThan(pkg.weight)
-        ? dimensionWeight.multipliedBy(pkg.quantity)
-        : new BigNumber(pkg.weight).multipliedBy(pkg.quantity)
+      let pkgBillableWeight = dimensionWeight.isGreaterThan(pkgWeight) ? dimensionWeight : pkgWeight
+      pkgBillableWeight = pkgBillableWeight.multipliedBy(pkg.quantity)
+
       billableWeight = billableWeight.plus(pkgBillableWeight)
+      console.log("isMetric, dimensionWeight, pkgWeight", isMetric, dimensionWeight, pkgWeight, billableWeight)
     })
-    req.billable_weight = billableWeight
 
     // assign order price according to user tier & rate card
     const shipper_country_a2 = req.shipper_country_a2.toUpperCase()
     const receiver_country_a2 = req.receiver_country_a2.toUpperCase()
     const { vendor, service } = req
 
-    const rateCardWeight = billableWeight.integerValue(BigNumber.ROUND_UP).toNumber()
+    const chargeWeight = billableWeight <= 20
+      ? (Math.ceil(billableWeight.multipliedBy(2).toNumber()) / 2).toFixed(1)
+      : billableWeight.integerValue(BigNumber.ROUND_UP).toNumber()
+    console.log(billableWeight, (Math.ceil(billableWeight.multipliedBy(2).toNumber()) / 2))
+    req.billable_weight = chargeWeight
+
     const isExport = shipper_country_a2 === "HK"
     const countryAlpha2 = isExport ? receiver_country_a2 : shipper_country_a2
 
+    console.log(vendor, service, isExport, user.user_tier, countryAlpha2, chargeWeight)
     const rateCard = await strapi.service("api::rate-card.rate-card").matchRateCard({
-      vendor, service, isExport, userTier: user.user_tier, countryAlpha2, rateCardWeight
+      vendor, service, isExport, userTier: user.user_tier, countryAlpha2, rateCardWeight: chargeWeight
     });
     if (!rateCard) throw new Error("Unsupported Order")
 
     // check if weight < than rate card min
-    const chargeWeight = rateCard.weight_from > rateCardWeight ? 1 : rateCardWeight
-    req.price_amt = rateCard.price_amt * chargeWeight
+    req.price_amt = BigNumber(rateCard.price_amt).multipliedBy(chargeWeight).toNumber();
+    console.log(rateCard.price_amt, billableWeight, chargeWeight, req.price_amt)
 
     const data = await strapi.service('api::shipment-order.shipment-order').create(req, userType, userId)
     ctx.body = data;

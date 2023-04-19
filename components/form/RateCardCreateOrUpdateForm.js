@@ -28,7 +28,7 @@ function RateCardCreateOrUpdateForm({ vendorServiceMap, userTierMap, onSubmit })
 
           Object.entries(row).forEach(([key, value]) => {
             key = key.replace(/ /g, "").toUpperCase()
-            value = value.trim()
+            value = value.trim().replace(/,/g, "")
             if (key === "WEIGHT") {
               let arr = value.replace(">", "").split("-")
               obj["weight_from"] = arr[0]

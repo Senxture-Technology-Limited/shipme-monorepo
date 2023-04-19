@@ -20,6 +20,11 @@ const RateCardTable = ({ rateCard }) => {
   ];
 
   const dataSource = rateCard.rowList;
+  dataSource = dataSource.sort((a, b) => {
+    console.log(Number(a.weightRange), Number(b.weightRange), Number(a.weightRange) < Number(b.weightRange))
+    return Number(a.weightRange) - Number(b.weightRange)
+  })
+  console.log(dataSource)
 
   return (
     <>

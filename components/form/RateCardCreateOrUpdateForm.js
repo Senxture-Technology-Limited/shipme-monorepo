@@ -30,17 +30,13 @@ function RateCardCreateOrUpdateForm({ vendorServiceMap, userTierMap, onSubmit })
             key = key.replace(/ /g, "").toUpperCase()
             value = value.trim()
             if (key === "WEIGHT") {
-              [obj["weight_from"], obj["weight_till"]] = value.split("-")
+              let arr = value.replace(">", "").split("-")
+              obj["weight_from"] = arr[0]
+ 
               if (isNaN(obj["weight_from"]) || obj["weight_from"] <= 0) {
                 throw new Error("Invalid weight: " + obj["weight_from"])
               } else {
                 obj["weight_from"] = parseFloat(obj["weight_from"])
-              }
-
-              if (isNaN(obj["weight_till"]) || obj["weight_till"] <= 0) {
-                throw new Error("Invalid weight: " + obj["weight_till"])
-              } else {
-                obj["weight_till"] = parseFloat(obj["weight_till"])
               }
             } else if (countries[key]) {
               if (isNaN(value) || value <= 0) {

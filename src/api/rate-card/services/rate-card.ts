@@ -25,13 +25,13 @@ async function matchRateCard({
 }) {
   const deliveryType = isExport ? "export" : "import"
 
-  const commonMeta = { sort: { weight_till: 'asc' } }
+  const commonMeta = { sort: { weight_from: 'desc' } }
   const commonFilters = {
     vendor: vendor,
     vendor_service: service,
     user_tier: userTier,
     delivery_type: deliveryType,
-    weight_till: { $gte: rateCardWeight },
+    weight_from: { $lte: rateCardWeight },
   }
 
   let rateCard = await get({

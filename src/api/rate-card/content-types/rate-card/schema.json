@@ -21,9 +21,6 @@
     "weight_from": {
       "type": "float"
     },
-    "weight_till": {
-      "type": "float"
-    },
     "price_amt": {
       "type": "float"
     },

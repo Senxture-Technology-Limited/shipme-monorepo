@@ -1,10 +1,11 @@
 import { ErrorMessage, Field, FieldArray, Form, Formik, } from "formik";
 import Loader from "../elements/Loader";
 import * as Yup from "yup";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import countries from "countries-list";
 
 import { addressService } from "../../services/address.service";
+import { shipmentOrderService } from "../../services/shipment.order.service";
 
 const initialValues = {
   shipper_country_a2: "",
@@ -32,7 +33,7 @@ const initialValues = {
 
   packages: [{ quantity: 1 }],
 
-  service: "ups;65",
+  vendor_service: "ups;65",
   spec_good_desc: "",
   hs_code: "",
   declared_val_amt: 0,
@@ -61,12 +62,15 @@ const validationSchema = Yup.object().shape({
   receiver_email: Yup.string().email("Receiver email is invalid"),
   receiver_phone_no: Yup.string().matches(/^[0-9]{10,}?$/, 'Phone number is not valid').required("Receiver phone number is required"),
 
-  service: Yup.string().required("Service is required"),
+  vendor_service: Yup.string().required("Service is required"),
   spec_good_desc: Yup.string().required("Specific good description is required"),
   hs_code: Yup.string().required("HS Code is required"),
 });
 
-function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
+function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
+  const formikRef = useRef(null);
+  const [isLoading, setIsLoading] = useState(false)
+
   const spCodeMap = addressService.getSpCodeMap()
   let [fromCountryCode, setFromCountryCode] = useState("");
   let [toCountryCode, setToCountryCode] = useState("");
@@ -112,6 +116,7 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
   return (
     <>
       <Formik
+        innerRef={formikRef}
         initialValues={initialValues}
         validationSchema={validationSchema}
         onSubmit={async (fields) => {
@@ -120,14 +125,16 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
           let isPackageValid = await validatePackages(v)
           if (!isPackageValid) return
 
-          const [vendor, service] = v.service.split(";");
-          v['vendor'] = vendor
-          v['service'] = service
+          v.quotationPriceAmt = quotation?.priceAmt
 
-          onSubmit(v)
+          setIsLoading(true);
+          shipmentOrderService.create(v, 'user').then((resp) => {
+            setIsLoading(false)
+            onSubmit(resp)
+          })
         }}
       >
-        {({ errors, status, touched, values }) => (
+        {({ errors, status, touched, values, validateForm, setErrors, setTouched }) => (
           <Form>
             <div className="row">
               <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
@@ -421,7 +428,7 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                   <div className="card-body">
                     <h4 className="card-title mb-3">Receiver Information</h4>
                     <div className="row" key="address-to">
-                      <div className="row" key="address-from-email">
+                      <div className="row" key="address-to-country">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
                           <label className="form-label-light">Destination Country (收件國家)</label>
                           <Field
@@ -452,7 +459,7 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                         </div>
                       </div>
 
-                      <div className="row" key="address-from-email">
+                      <div className="row" key="address-to-postalcode">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
                           <label className="form-label-light">Postal Code (郵區)</label>
                           <Field
@@ -473,7 +480,7 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                         </div>
                       </div>
 
-                      <div className="row" key="address-from-email">
+                      <div className="row" key="address-to-spcode">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
                           <label className="form-label-light">State/Province Code (州/省代碼)</label>
                           <Field
@@ -508,7 +515,7 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                         </div>
                       </div>
 
-                      <div className="row" key="address-from-email">
+                      <div className="row" key="address-to-city">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
                           <label className="form-label-light">City (城市)</label>
                           <Field
@@ -529,7 +536,7 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                         </div>
                       </div>
 
-                      <div className="row" key="address-from-email">
+                      <div className="row" key="address-to-street">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
                           <label className="form-label-light">Delivery Street (收件派貨街道)</label>
                           <Field
@@ -550,7 +557,7 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                         </div>
                       </div>
 
-                      <div className="row" key="address-from-email">
+                      <div className="row" key="address-to-address-1">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
                           <label className="form-label-light">Address - Line 1 (收件派貨地址)</label>
                           <Field
@@ -571,7 +578,7 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                         </div>
                       </div>
 
-                      <div className="row" key="address-from-email">
+                      <div className="row" key="address-to-address-2">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
                           <label className="form-label-light">Address - Line 2 (收件派貨地址，可不填)</label>
                           <Field
@@ -592,7 +599,7 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                         </div>
                       </div>
 
-                      <div className="row" key="address-from-email">
+                      <div className="row" key="address-to-company">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
                           <label className="form-label-light">Receiver Company Name (收件人公司名稱)</label>
                           <Field
@@ -613,7 +620,7 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                         </div>
                       </div>
 
-                      <div className="row" key="address-from-email">
+                      <div className="row" key="address-to-contact">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
                           <label className="form-label-light">Contact Name (收件人名稱)</label>
                           <Field
@@ -634,7 +641,7 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                         </div>
                       </div>
 
-                      <div className="row" key="address-from-email">
+                      <div className="row" key="address-to-phone">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
                           <label className="form-label-light">Phone No. (收件人聯絡電話號)</label>
                           <Field
@@ -656,7 +663,7 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                         </div>
                       </div>
 
-                      <div className="row" key="address-from-email">
+                      <div className="row" key="address-to-email">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
                           <label className="form-label-light">Email Address (電子郵件地址, 如沒有可不填)</label>
                           <Field
@@ -773,15 +780,15 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
             <div className="card">
               <div className="card-body">
                 <h4 className="card-title mb-3">Services</h4>
-                <div className="row" key="services">
+                <div className="row" key="vendor_service">
                   <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
                     <label className="form-label-light">Service</label>
                     <Field
-                      name="service"
+                      name="vendor_service"
                       as="select"
                       className={
                         "form-control" +
-                        (errors.service && touched.service
+                        (errors.vendor_service && touched.vendor_service
                           ? " is-invalid"
                           : "")
                       }
@@ -793,7 +800,7 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
                       {/* <option value="dhl;P">DHL - Express Worldwide nondoc</option> */}
                     </Field>
                     <ErrorMessage
-                      name="service"
+                      name="vendor_service"
                       component="div"
                       className="invalid-feedback"
                     />
@@ -923,23 +930,52 @@ function ShipmentOrderCreateForm({ isLoading, onSubmit, lang = 'en' }) {
 
                 <div className="mt-3">
                   {isLoading ? <Loader /> :
-                    <button
-                      type="submit"
+                    <a
                       className="btn btn-primary mr-2"
                       disabled={isLoading}
+                      onClick={async () => {
+                        setIsLoading(true);
+                        setQuotation(null);
+
+                        try {
+                          const validations = await validateForm();
+                          if (validations && Object.keys(validations).length > 0) {
+                            setErrors(validations);
+                            let newTouched = { ...touched }
+                            Object.keys(validations).forEach((k) => { newTouched[k] = true })
+                            setTouched(newTouched)
+                          } else {
+                            const resp = await shipmentOrderService.quote(formikRef.current.values, 'user');
+                            setQuotation(resp)
+                            console.log(resp)
+                          }
+                        } catch (e) {
+                          console.log(e)
+                        }
+
+                        setIsLoading(false)
+                      }}
                     >
-                      Create
-                    </button>
+                      Quote
+                    </a>
                   }
                 </div>
               </div>
             </div>
 
-
-
             {
               quotation ? <div className="card">
                 <div className="card-body">
+                  <h4 className="card-title mb-3">Quotation</h4>
+
+                  <div className="col-xxl-9 col-xl-9 col-lg-9 mb-3">
+                    <label className="form-label-light">Price (價錢): {quotation.priceAmt} {quotation.priceCcy}</label>
+                  </div>
+                  
+                  <div className="col-xxl-9 col-xl-9 col-lg-9 mb-3">
+                    <label className="form-label-light">Billable Weight (計價重量): {quotation.billableWeight} KG</label>
+                  </div>
+
                   <div className="mt-3">
                     {isLoading ? <Loader /> :
                       <button

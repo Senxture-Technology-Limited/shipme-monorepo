@@ -8,6 +8,7 @@ const baseUrl = `${publicRuntimeConfig.apiUrl}`;
 export const shipmentOrderService = {
   getById,
   list,
+  quote,
   create,
   update,
   submitReview,
@@ -28,6 +29,16 @@ function list(userType, { status, reviewResult }) {
   if (reviewResult) query.push("review_result=" + reviewResult)
 
   return restClient.get(`${baseUrl}/shipment-orders/list${query ? `?${query.join('&')}` : ""}`, userType);
+}
+
+/**
+ * @param {
+* }
+* @returns {{
+* }}
+*/
+function quote(req, userType) {
+  return restClient.post(`${baseUrl}/shipment-orders/quote`, req, userType);
 }
 
 /**

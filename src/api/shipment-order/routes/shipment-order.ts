@@ -20,6 +20,15 @@ export default {
     },
     {
       method: 'POST',
+      path: '/shipment-orders/quote',
+      handler: 'shipment-order.quote',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
       path: '/shipment-orders/create',
       handler: 'shipment-order.create',
       config: {

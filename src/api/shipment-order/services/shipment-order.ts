@@ -7,17 +7,65 @@ import { getVendor } from '../../../vendor/vendor';
 const BigNumber = require('bignumber.js')
 
 export default {
+  quoteFromRateCard,
   create,
   update,
   submitReview,
+}
+
+async function quoteFromRateCard(data, userTier) {
+  let req = { ...data }
+  // TODO validate req
+
+  // calculate billable weight
+  const measureUnitService = await strapi.service('api::measure-unit.measure-unit')
+  const isMetric = await measureUnitService.isMetric(req.shipper_country_a2)
+  const dimensionDivider = 5000
+
+  let billableWeight = new BigNumber(0)
+  req.packages.forEach((pkg) => {
+    let dimensionWeight = new BigNumber(pkg.height).multipliedBy(pkg.width).multipliedBy(pkg.length).dividedBy(dimensionDivider)
+    let pkgWeight = new BigNumber(pkg.weight)
+    if (!isMetric) {
+      dimensionWeight = dimensionWeight.multipliedBy(2.54).multipliedBy(2.54).multipliedBy(2.54)
+      pkgWeight = pkgWeight.multipliedBy(0.45359237)
+    }
+
+    let pkgBillableWeight = dimensionWeight.isGreaterThan(pkgWeight) ? dimensionWeight : pkgWeight
+    pkgBillableWeight = pkgBillableWeight.multipliedBy(pkg.quantity)
+
+    billableWeight = billableWeight.plus(pkgBillableWeight)
+  })
+
+  // assign order price according to user tier & rate card
+  const shipper_country_a2 = req.shipper_country_a2.toUpperCase()
+  const receiver_country_a2 = req.receiver_country_a2.toUpperCase()
+  const [vendor, service] = req.vendor_service.split(";")
+
+  billableWeight = billableWeight <= 20
+    ? (Math.ceil(billableWeight.multipliedBy(2).toNumber()) / 2).toFixed(1)
+    : billableWeight.integerValue(BigNumber.ROUND_UP).toNumber()
+
+  const isExport = shipper_country_a2 === "HK"
+  const countryAlpha2 = isExport ? receiver_country_a2 : shipper_country_a2
+
+  const rateCard = await strapi.service("api::rate-card.rate-card").matchRateCard({
+    vendor, service, isExport, userTier, countryAlpha2, rateCardWeight: billableWeight
+  });
+  if (!rateCard) throw new Error("Unsupported Order")
+
+  // check if weight < than rate card min
+  const priceAmt = BigNumber(rateCard.price_amt).multipliedBy(billableWeight).toNumber();
+
+  return { billableWeight: billableWeight, priceAmt: priceAmt, priceCcy: rateCard.price_ccy };
 }
 
 async function create(data, userType, userId) {
   data.order_id = genAutoId();
   data.total_weight = data.packages.reduce((acc, pkg) => acc.plus(new BigNumber(pkg.weight).multipliedBy(pkg.quantity)), new BigNumber(0))
 
-  // TODO: move to async instead
-  data.credential_rating = await quoteOrder(data);
+  data.credential_rating = await quoteOrderFromVendor(data);
+  // TODO: verify last & current quotation
   data.billing_weight = data.credential_rating?.billing?.weight;
 
   const total = data.credential_rating?.rate?.total
@@ -41,7 +89,7 @@ async function create(data, userType, userId) {
 }
 
 async function update(order, updateParams, userType, userId) {
-  const credentialRating = await quoteOrder(order)
+  const credentialRating = await quoteOrderFromVendor(order)
   const total = credentialRating?.rate?.total
   let data = {
     credential_rating: credentialRating,
@@ -114,7 +162,7 @@ function genAutoId() {
   return idPrefix + salt;
 }
 
-async function quoteOrder(order) {
+async function quoteOrderFromVendor(order) {
   const credentialRatingList = await strapi.service("api::rating.rating").quote({
     vendor: order.vendor,
     service: order.service,

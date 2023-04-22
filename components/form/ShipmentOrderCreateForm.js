@@ -944,10 +944,10 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
                             let newTouched = { ...touched }
                             Object.keys(validations).forEach((k) => { newTouched[k] = true })
                             setTouched(newTouched)
+                            alert("Please check the form again")
                           } else {
                             const resp = await shipmentOrderService.quote(formikRef.current.values, 'user');
                             setQuotation(resp)
-                            console.log(resp)
                           }
                         } catch (e) {
                           console.log(e)

@@ -7,6 +7,7 @@ const BigNumber = require('bignumber.js')
 export default {
   getById,
   list,
+  quote,
   create,
   update,
   submitReview,
@@ -61,63 +62,35 @@ async function list(ctx, next) {
   }
 }
 
+async function quote(ctx, next) {
+  try {
+    const user = ctx.state.user;
+    const orderService = await strapi.service('api::shipment-order.shipment-order')
+    ctx.body =  await orderService.quoteFromRateCard(ctx.request.body, user.user_tier);
+  } catch (err) {
+    console.log(err)
+    ctx.badRequest(err);
+  }
+}
+
 async function create(ctx, next) {
   try {
     const [userType, userId] = getUserTypeAndId(ctx);
     const user = ctx.state.user;
+    const orderService = await strapi.service('api::shipment-order.shipment-order')
 
     let req = { ...ctx.request.body }
     // TODO validate req
     req.user_id = userId
     req.status = 'pending'
 
-    // calculate billable weight
-    const measureUnitService = await strapi.service('api::measure-unit.measure-unit')
-    const isMetric = await measureUnitService.isMetric(req.shipper_country_a2)
-    const dimensionDivider = 5000
+    let quotation =  await orderService.quoteFromRateCard(ctx.request.body, user.user_tier);
+    req.billable_weight = quotation.billableWeight;
+    req.price_amt = quotation.priceAmt;
 
-    let billableWeight = new BigNumber(0)
-    req.packages.forEach((pkg) => {
-      let dimensionWeight = new BigNumber(pkg.height).multipliedBy(pkg.width).multipliedBy(pkg.length).dividedBy(dimensionDivider)
-      let pkgWeight = new BigNumber(pkg.weight)
-      if (!isMetric) {
-        dimensionWeight = dimensionWeight.multipliedBy(2.54).multipliedBy(2.54).multipliedBy(2.54)
-        pkgWeight = pkgWeight.multipliedBy(0.45359237)
-      }
+    [req.vendor, req.service] = req.vendor_service.split(";")
 
-      let pkgBillableWeight = dimensionWeight.isGreaterThan(pkgWeight) ? dimensionWeight : pkgWeight
-      pkgBillableWeight = pkgBillableWeight.multipliedBy(pkg.quantity)
-
-      billableWeight = billableWeight.plus(pkgBillableWeight)
-      console.log("isMetric, dimensionWeight, pkgWeight", isMetric, dimensionWeight, pkgWeight, billableWeight)
-    })
-
-    // assign order price according to user tier & rate card
-    const shipper_country_a2 = req.shipper_country_a2.toUpperCase()
-    const receiver_country_a2 = req.receiver_country_a2.toUpperCase()
-    const { vendor, service } = req
-
-    const chargeWeight = billableWeight <= 20
-      ? (Math.ceil(billableWeight.multipliedBy(2).toNumber()) / 2).toFixed(1)
-      : billableWeight.integerValue(BigNumber.ROUND_UP).toNumber()
-    console.log(billableWeight, (Math.ceil(billableWeight.multipliedBy(2).toNumber()) / 2))
-    req.billable_weight = chargeWeight
-
-    const isExport = shipper_country_a2 === "HK"
-    const countryAlpha2 = isExport ? receiver_country_a2 : shipper_country_a2
-
-    console.log(vendor, service, isExport, user.user_tier, countryAlpha2, chargeWeight)
-    const rateCard = await strapi.service("api::rate-card.rate-card").matchRateCard({
-      vendor, service, isExport, userTier: user.user_tier, countryAlpha2, rateCardWeight: chargeWeight
-    });
-    if (!rateCard) throw new Error("Unsupported Order")
-
-    // check if weight < than rate card min
-    req.price_amt = BigNumber(rateCard.price_amt).multipliedBy(chargeWeight).toNumber();
-    console.log(rateCard.price_amt, billableWeight, chargeWeight, req.price_amt)
-
-    const data = await strapi.service('api::shipment-order.shipment-order').create(req, userType, userId)
-    ctx.body = data;
+    ctx.body = await orderService.create(req, userType, userId);
   } catch (err) {
     console.log(err)
     ctx.badRequest(err);

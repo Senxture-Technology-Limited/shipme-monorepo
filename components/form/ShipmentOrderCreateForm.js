@@ -1,3 +1,4 @@
+import moment from "moment";
 import { ErrorMessage, Field, FieldArray, Form, Formik, } from "formik";
 import Loader from "../elements/Loader";
 import * as Yup from "yup";
@@ -973,7 +974,7 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
 
             {
               quotation ? <div className="card">
-                <div className="card-body">
+                <div className="card-body card-body-dark">
                   <h4 className="card-title mb-3">Quotation</h4>
 
                   <div className="row">
@@ -981,7 +982,7 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
                       <label className="form-label">Sending shipment on</label>
                       <div className="row">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
-                          { }
+                          {moment(new Date()).format('DD MMM YYYY')}
                         </div>
                       </div>
                     </div>
@@ -1017,7 +1018,7 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
                     {isLoading ? <Loader /> :
                       <button
                         type="submit"
-                        className="btn btn-primary mr-2"
+                        className="btn btn-success mr-2"
                         disabled={isLoading}
                       >
                         Create

@@ -25,23 +25,23 @@ async function createOrUpdate(ctx, next) {
     let records = []
 
     let [vendor, vendor_service] = req.vendor_service.split(";")
+    let common = {
+      vendor: vendor,
+      vendor_service: vendor_service,
+      user_tier: req.user_tier,
+      delivery_type: req.delivery_type,
+      
+      weight_unit: "KGS",
+      price_ccy: "HKD",
+    }
 
     req.rate_card_list?.forEach((rateCard) => {
-      let common = {
-        vendor: vendor,
-        vendor_service: vendor_service,
-        user_tier: req.user_tier,
-        delivery_type: req.delivery_type,
-        
-        weight_unit: "KGS",
-        price_ccy: "HKD",
-      }
-
       Object.entries(rateCard.zoneMap).forEach(([zone_code, price_amt]) => {
         records.push({
           ...common,
          
           weight_from: rateCard.weight_from,
+          weight_till: rateCard.weight_till,
           price_amt: price_amt,
           to_code: zone_code,
           to_code_type: "zone",
@@ -53,6 +53,7 @@ async function createOrUpdate(ctx, next) {
           ...common,
 
           weight_from: rateCard.weight_from,
+          weight_till: rateCard.weight_till,
           price_amt: price_amt,
           to_code: country_alpha_2,
           to_code_type: "country_alpha_2",

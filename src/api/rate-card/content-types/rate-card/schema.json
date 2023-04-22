@@ -41,6 +41,9 @@
     },
     "delivery_type": {
       "type": "string"
+    },
+    "weight_till": {
+      "type": "float"
     }
   }
 }

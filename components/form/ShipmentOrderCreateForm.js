@@ -67,6 +67,14 @@ const validationSchema = Yup.object().shape({
   hs_code: Yup.string().required("HS Code is required"),
 });
 
+const serviceDisplayMap = {
+  "ups;65": "UPS - Saver",
+  "ups;08": "UPS - Expedited",
+  "ups;07": "UPS - Express",
+  "ups;96": "UPS - Worldwide Express Freight",
+  // "dhl;P": "DHL - Express Worldwide nondoc",
+}
+
 function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
   const formikRef = useRef(null);
   const [isLoading, setIsLoading] = useState(false)
@@ -793,11 +801,11 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
                           : "")
                       }
                     >
-                      <option value="ups;65">UPS - Saver</option>
-                      <option value="ups;08">UPS - Expedited</option>
-                      <option value="ups;07">UPS - Express</option>
-                      <option value="ups;96">UPS - Worldwide Express Freight</option>
-                      {/* <option value="dhl;P">DHL - Express Worldwide nondoc</option> */}
+                      {
+                        Object.entries(serviceDisplayMap).map(([key, value]) => {
+                          return <option value={key}>{value}</option>
+                        })
+                      }
                     </Field>
                     <ErrorMessage
                       name="vendor_service"
@@ -968,12 +976,41 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
                 <div className="card-body">
                   <h4 className="card-title mb-3">Quotation</h4>
 
-                  <div className="col-xxl-9 col-xl-9 col-lg-9 mb-3">
-                    <label className="form-label-light">Total Price (總價錢): {quotation.priceAmt} {quotation.priceCcy}</label>
-                  </div>
+                  <div className="row">
+                  <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                      <label className="form-label">Sending shipment on</label>
+                      <div className="row">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                          { }
+                        </div>
+                      </div>
+                    </div>
 
-                  <div className="col-xxl-9 col-xl-9 col-lg-9 mb-3">
-                    <label className="form-label-light">Total Chargeable Weight (總計價重量): {quotation.billableWeight} {quotation.billableWeightUnit}</label>
+                    <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                      <label className="form-label">Total Chargeable Weight</label>
+                      <div className="row">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                          {quotation.billableWeight} {quotation.billableWeightUnit}                        </div>
+                      </div>
+                    </div>
+
+                    <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                      <label className="form-label">Delivery Service</label>
+                      <div className="row">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                          {serviceDisplayMap[formikRef.current.values["vendor_service"]]}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                      <label className="form-label">Estimated Price</label>
+                      <div className="row">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                          {quotation.priceAmt} {quotation.priceCcy}
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
                   <div className="mt-3">

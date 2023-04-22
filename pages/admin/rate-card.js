@@ -38,7 +38,12 @@ function RateCard() {
           if (!rateCard.zone) rateCard.zone = {}
           if (!rateCard.country) rateCard.country = {}
 
-          const weightRange = `${record.weight_from}`
+          let weightRange = `${record.weight_from}`
+          if (!record.weight_till) {
+            weightRange = ">" + weightRange
+          } else if (record.weight_till > record.weight_from) {
+            weightRange += `-${record.weight_till}`
+          }
 
           switch (record.to_code_type.toLowerCase()) {
             case "zone":

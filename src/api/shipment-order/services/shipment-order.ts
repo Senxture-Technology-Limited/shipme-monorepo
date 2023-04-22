@@ -55,9 +55,12 @@ async function quoteFromRateCard(data, userTier) {
   if (!rateCard) throw new Error("Unsupported Order")
 
   // check if weight < than rate card min
-  const priceAmt = BigNumber(rateCard.price_amt).multipliedBy(billableWeight).toNumber();
+  let priceAmt = rateCard.price_amt
+  if (rateCard.weight_from < rateCard.weight_till) {
+    priceAmt = BigNumber(rateCard.price_amt).multipliedBy(billableWeight).toNumber();
+  }
 
-  return { billableWeight: billableWeight, priceAmt: priceAmt, priceCcy: rateCard.price_ccy };
+  return { billableWeight: billableWeight, billableWeightUnit: "KG", priceAmt: priceAmt, priceCcy: rateCard.price_ccy };
 }
 
 async function create(data, userType, userId) {

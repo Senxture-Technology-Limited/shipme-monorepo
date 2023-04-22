@@ -945,7 +945,7 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
                             Object.keys(validations).forEach((k) => { newTouched[k] = true })
                             setTouched(newTouched)
                             alert("Please check the form again")
-                          } else {
+                          } else if (await validatePackages(formikRef.current.values)) {
                             const resp = await shipmentOrderService.quote(formikRef.current.values, 'user');
                             setQuotation(resp)
                           }
@@ -969,11 +969,11 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
                   <h4 className="card-title mb-3">Quotation</h4>
 
                   <div className="col-xxl-9 col-xl-9 col-lg-9 mb-3">
-                    <label className="form-label-light">Price (價錢): {quotation.priceAmt} {quotation.priceCcy}</label>
+                    <label className="form-label-light">Total Price (總價錢): {quotation.priceAmt} {quotation.priceCcy}</label>
                   </div>
-                  
+
                   <div className="col-xxl-9 col-xl-9 col-lg-9 mb-3">
-                    <label className="form-label-light">Billable Weight (計價重量): {quotation.billableWeight} KG</label>
+                    <label className="form-label-light">Total Chargeable Weight (總計價重量): {quotation.billableWeight} {quotation.billableWeightUnit}</label>
                   </div>
 
                   <div className="mt-3">

@@ -13824,6 +13824,16 @@ strong {
   border-radius: 8px;
 }
 
+.card .card-body {
+  padding: 30px;
+  border-radius: 8px;
+}
+
+.card-body-dark {
+  --bs-bg-opacity: 1;
+  background-color: #fafbfe !important;
+}
+
 @media only screen and (min-width: 1200px) {
   .card .card-body {
     padding: 20px;

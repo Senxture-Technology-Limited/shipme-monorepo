@@ -26,16 +26,19 @@ function AdminShipmentUpsDetails({ order, order_id, details }) {
   const billingWeight = result?.BillingWeight
   const negotiatedTotalCharges = result?.NegotiatedRateCharges?.TotalCharge
 
-  function downloadLabels() {
-    const name = `order-labels-${order_id}`;
+  function downloadZip() {
+    const name = `order-${order_id}`;
     var zip = new JSZip();
     var img = zip.folder(name);
 
     let packages = result?.PackageResults || []
     packages = Array.isArray(packages) ? packages : [packages];
     packages.forEach((result, i) => {
-      img.file(`${name}-${i + 1}.png`, result?.ShippingLabel?.GraphicImage, { base64: true });
+      img.file(`label-${order_id}-${i + 1}.png`, result?.ShippingLabel?.GraphicImage, { base64: true });
     })
+    if (result?.Form?.Image?.GraphicImage) {
+      img.file(`commerical-invoice-${order_id}.pdf`, result?.Form?.Image?.GraphicImage, { base64: true })
+    }
 
     zip.generateAsync({ type: "blob" }).then(function (content) {
       saveAs(content, `${name}.zip`);
@@ -65,8 +68,8 @@ function AdminShipmentUpsDetails({ order, order_id, details }) {
       </div>
 
       <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-        <label className="form-label">Shipment Package Labels (PNG)</label>
-        <p><a className="btn btn-primary" onClick={downloadLabels}>Download</a></p>
+        <label className="form-label">Labels & Invoice</label>
+        <p><a className="btn btn-primary" onClick={downloadZip}>Download</a></p>
       </div>
     </div>
   </>

@@ -65,11 +65,7 @@ function Dashboard() {
                               <td>{order.status == "reviewed" ? order.review_result : order.status}</td>
 
 
-                              <td>{
-                                order.status == "drafting"
-                                  ? <a className="btn btn-success" onClick={() => { }}>CONTINUE</a>
-                                  : <a className="btn btn-primary" onClick={() => { }}>DETAILS</a>
-                              }</td>
+                              <td>{<a className="btn btn-primary" href={`/dashboard/order/details?id=${order.id}`}>DETAILS</a>}</td>
                             </tr>
                           )
                         })

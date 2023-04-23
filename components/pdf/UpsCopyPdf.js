@@ -245,6 +245,13 @@ const styles = StyleSheet.create({
     top: "62px",
     left: "395px",
   },
+  shipment_no: {
+    position: 'absolute',
+    display: 'block',
+    fontSize: 9,
+    top: "96px",
+    left: "395px",
+  },
   collection_date: {
     position: 'absolute',
     display: 'block',
@@ -395,9 +402,9 @@ function PdfContent({ order }) {
         <Text style={styles.residential}>No</Text>
         <Text style={styles.shipper_ref_no}>{order.shipper_ref_no}</Text>
 
-        <Text style={styles.track_no}>{results.ShipmentIdentificationNumber}</Text>
+        <Text style={styles.track_no}>{pkgResults[0].TrackingNumber}</Text>
 
-        {/* TODO: Shipment Number */}
+        <Text style={styles.shipment_no}>{results.ShipmentIdentificationNumber}</Text>
 
         {getUpsCopyPdfSpecialInstruction({ order }).map(instruction => {
           return (<Text style={instruction.styles}>{instruction.text}</Text>)

@@ -26,22 +26,6 @@ function AdminShipmentUpsDetails({ order, order_id, details }) {
   const billingWeight = result?.BillingWeight
   const negotiatedTotalCharges = result?.NegotiatedRateCharges?.TotalCharge
 
-  function downloadLabels() {
-    const name = `order-labels-${order_id}`;
-    var zip = new JSZip();
-    var img = zip.folder(name);
-
-    let packages = result?.PackageResults || []
-    packages = Array.isArray(packages) ? packages : [packages];
-    packages.forEach((result, i) => {
-      img.file(`${name}-${i + 1}.png`, result?.ShippingLabel?.GraphicImage, { base64: true });
-    })
-
-    zip.generateAsync({ type: "blob" }).then(function (content) {
-      saveAs(content, `${name}.zip`);
-    });
-  }
-
   function downloadZip() {
     const name = `order-${order_id}`;
     var zip = new JSZip();

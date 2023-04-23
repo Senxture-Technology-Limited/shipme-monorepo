@@ -69,7 +69,6 @@ async function create(data, userType, userId) {
 
   data.credential_rating = await quoteOrderFromVendor(data);
   // TODO: verify last & current quotation
-  data.billing_weight = data.credential_rating?.billing?.weight;
 
   const total = data.credential_rating?.rate?.total
   data.quotation_amt = total?.negotiatedAmount || total?.amount
@@ -96,7 +95,6 @@ async function update(order, updateParams, userType, userId) {
   const total = credentialRating?.rate?.total
   let data = {
     credential_rating: credentialRating,
-    billing_weight: credentialRating?.billing?.weight,
     quotation_amt: total?.negotiatedAmount || total?.amount,
     quotation_ccy: total?.negotiatedCurrency || total?.currency,
     // TODO updateParams
@@ -117,13 +115,12 @@ async function update(order, updateParams, userType, userId) {
   return updated;
 }
 
-async function submitReview({ order, reviewResult, reviewReason, priceAmt, priceCcy, userType, userId }) {
+async function submitReview({ order, reviewResult, reviewReason, priceCcy, userType, userId }) {
   // TODO validate latest quotation
   const data = {
     status: 'reviewed',
     review_result: reviewResult,
     review_reason: reviewReason,
-    price_amt: priceAmt,
     price_ccy: priceCcy,
   }
   let updated = await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {

@@ -85,7 +85,7 @@ async function create(ctx, next) {
     req.status = 'pending'
 
     let quotation =  await orderService.quoteFromRateCard(ctx.request.body, user.user_tier);
-    req.billable_weight = quotation.billableWeight;
+    req.billing_weight = quotation.billableWeight;
     req.price_amt = quotation.priceAmt;
 
     [req.vendor, req.service] = req.vendor_service.split(";")
@@ -123,17 +123,10 @@ async function update(ctx, next) {
 }
 
 async function submitReview(ctx, next) {
-  const { orderId, priceAmt, priceCcy, reviewResult, reviewReason } = ctx.request.body;
+  const { orderId, priceCcy, reviewResult, reviewReason } = ctx.request.body;
   if (!reviewResult) {
     ctx.badRequest("Invalid Review Result");
     return
-  }
-
-  if (reviewResult === 'approved') {
-    if (!priceAmt || priceAmt <= 0) {
-      ctx.badRequest("Invalid Price Amount");
-      return
-    }
   }
 
   const order = await findOrderById(ctx, orderId, {});
@@ -144,7 +137,7 @@ async function submitReview(ctx, next) {
 
   const [userType, userId] = getUserTypeAndId(ctx);
   const data = await strapi.service('api::shipment-order.shipment-order').submitReview({
-    order, reviewResult, reviewReason, priceAmt, priceCcy, userType, userId
+    order, reviewResult, reviewReason, priceCcy, userType, userId
   });
   ctx.body = data;
 }

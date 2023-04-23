@@ -7,7 +7,6 @@ import Loader from "../elements/Loader";
 const validationSchema = Yup.object().shape({
   reviewResult: Yup.string().nullable().required("Review result is required"),
   reviewReason: Yup.string().nullable(),
-  priceAmt: Yup.number().nullable().min(0),
   priceCcy: Yup.string().nullable(),
 });
 
@@ -17,7 +16,6 @@ function AdminShipmentOrderReviewForm({ order, onSubmitReview }) {
   const initialValues = {
     reviewResult: order.review_result,
     reviewReason: order.review_reason,
-    priceAmt: order.price_amt,
   };
 
   return (
@@ -72,25 +70,6 @@ function AdminShipmentOrderReviewForm({ order, onSubmitReview }) {
                 />
                 <ErrorMessage
                   name="reviewReason"
-                  component="div"
-                  className="invalid-feedback"
-                />
-              </div>
-
-              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-                <label className="form-label">Price Amount ({order.quotation_ccy})</label>
-                <Field
-                  name="priceAmt"
-                  type="number"
-                  className={
-                    "form-control" +
-                    (errors.priceAmt && touched.priceAmt
-                      ? " is-invalid"
-                      : "")
-                  }
-                />
-                <ErrorMessage
-                  name="priceAmt"
                   component="div"
                   className="invalid-feedback"
                 />

@@ -7,6 +7,7 @@ import countries from "countries-list";
 
 import { addressService } from "../../services/address.service";
 import { shipmentOrderService } from "../../services/shipment.order.service";
+import { Checkbox } from 'antd';
 
 const initialValues = {
   shipper_country_a2: "",
@@ -34,9 +35,14 @@ const initialValues = {
 
   packages: [{ quantity: 1 }],
 
+  invoice: {
+    is_needed: false,
+    export_reason: "SALE",
+    products: [{}],
+  },
+
   vendor_service: "ups;65",
   spec_good_desc: "",
-  hs_code: "",
   declared_val_amt: 0,
   declared_val_ccy: "HKD",
   ioss_no: "",
@@ -65,7 +71,6 @@ const validationSchema = Yup.object().shape({
 
   vendor_service: Yup.string().required("Service is required"),
   spec_good_desc: Yup.string().required("Specific good description is required"),
-  hs_code: Yup.string().required("HS Code is required"),
 });
 
 const serviceDisplayMap = {
@@ -84,6 +89,7 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
   let [fromCountryCode, setFromCountryCode] = useState("");
   let [toCountryCode, setToCountryCode] = useState("");
   let [quotation, setQuotation] = useState(null);
+  let [isInvoiceNeeded, setIsInvoiceNeeded] = useState(false);
 
   const validatePackages = async (values) => {
     if (values.packages.length <= 0) {
@@ -143,7 +149,7 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
           })
         }}
       >
-        {({ errors, status, touched, values, validateForm, setErrors, setTouched }) => (
+        {({ errors, status, touched, values, validateForm, setFieldValue, setErrors, setTouched }) => (
           <Form>
             <div className="row">
               <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
@@ -259,27 +265,6 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
                         </div>
                       </div>
 
-                      <div className="row" key="address-from-street">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
-                          <label className="form-label-light">Collection Street (寄件提貨街道)</label>
-                          <Field
-                            name="shipper_street"
-                            type="text"
-                            className={
-                              "form-control" +
-                              (errors.shipper_street && touched.shipper_street
-                                ? " is-invalid"
-                                : "")
-                            }
-                          />
-                          <ErrorMessage
-                            name="shipper_street"
-                            component="div"
-                            className="invalid-feedback"
-                          />
-                        </div>
-                      </div>
-
                       <div className="row" key="address-from-line1">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
                           <label className="form-label-light">Address - Line 1 (寄件提貨地址)</label>
@@ -316,6 +301,27 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
                           />
                           <ErrorMessage
                             name="shipper_addr_2"
+                            component="div"
+                            className="invalid-feedback"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="row" key="address-from-street">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                          <label className="form-label-light">Collection Street (寄件提貨街道)</label>
+                          <Field
+                            name="shipper_street"
+                            type="text"
+                            className={
+                              "form-control" +
+                              (errors.shipper_street && touched.shipper_street
+                                ? " is-invalid"
+                                : "")
+                            }
+                          />
+                          <ErrorMessage
+                            name="shipper_street"
                             component="div"
                             className="invalid-feedback"
                           />
@@ -545,27 +551,6 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
                         </div>
                       </div>
 
-                      <div className="row" key="address-to-street">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
-                          <label className="form-label-light">Delivery Street (收件派貨街道)</label>
-                          <Field
-                            name="receiver_street"
-                            type="text"
-                            className={
-                              "form-control" +
-                              (errors.receiver_street && touched.receiver_street
-                                ? " is-invalid"
-                                : "")
-                            }
-                          />
-                          <ErrorMessage
-                            name="receiver_street"
-                            component="div"
-                            className="invalid-feedback"
-                          />
-                        </div>
-                      </div>
-
                       <div className="row" key="address-to-address-1">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
                           <label className="form-label-light">Address - Line 1 (收件派貨地址)</label>
@@ -602,6 +587,27 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
                           />
                           <ErrorMessage
                             name="receiver_addr_2"
+                            component="div"
+                            className="invalid-feedback"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="row" key="address-to-street">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                          <label className="form-label-light">Delivery Street (收件派貨街道)</label>
+                          <Field
+                            name="receiver_street"
+                            type="text"
+                            className={
+                              "form-control" +
+                              (errors.receiver_street && touched.receiver_street
+                                ? " is-invalid"
+                                : "")
+                            }
+                          />
+                          <ErrorMessage
+                            name="receiver_street"
                             component="div"
                             className="invalid-feedback"
                           />
@@ -788,6 +794,170 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
 
             <div className="card">
               <div className="card-body">
+                <h4 className="card-title mb-3">Commercial Invoice</h4>
+
+                <div className="row">
+                  <Checkbox
+                    onChange={(e) => {
+                      setIsInvoiceNeeded(e.target.checked)
+                      setFieldValue("invoice.is_needed", e.target.checked)
+                    }}
+                  >
+                    I need Commercial Invoice
+                  </Checkbox>
+                </div>
+
+                {
+                  isInvoiceNeeded ? <>
+                    <div className="row my-4">
+                      <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                        <label className="form-label-light">Invoice Number</label>
+                        <Field
+                          name="invoice.invoice_number"
+                          type="text"
+                          className={"form-control"}
+                        />
+                      </div>
+
+                      <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                        <label className="form-label-light">Reason For Export</label>
+                        <Field
+                          name="invoice.export_reason"
+                          as="select"
+                          className={"form-control"}
+                        >
+                          <option value="SALE">SALE</option>
+                          <option value="GIFT">GIFT</option>
+                          <option value="SAMPLE">SAMPLE</option>
+                          <option value="RETURN">RETURN</option>
+                          <option value="REPAIR">REPAIR</option>
+                          <option value="INTERCOMPANYDATA">INTER COMPANY DATA</option>
+                          <option value="OTHER">OTHER</option>
+                        </Field>
+                      </div>
+
+                      <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+                        <label className="form-label-light">Currency Code</label>
+                        <Field
+                          name="invoice.ccy"
+                          type="text"
+                          className={"form-control"}
+                        />
+                      </div>
+                    </div>
+
+                    <FieldArray
+                      name="invoice.products"
+                      render={(arrayHelpers) => (
+                        <div>
+                          {(
+                            values.invoice.products.map((p, index) => (
+                              <>
+                                <div className="row" key={`product-${index}`}>
+                                  <div className="col-xxl-12 col-xl-12 col-lg-12">
+                                    <a
+                                      className="c-pointer"
+                                      onClick={() => arrayHelpers.remove(index)} // remove a friend from the list
+                                    >
+                                      X
+                                    </a>
+                                    <strong> Product {index + 1} </strong>
+                                  </div>
+
+                                  <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+                                    <label className="form-label-light">Unit</label>
+                                    <Field
+                                      name={`invoice.products[${index}].no_of_unit`}
+                                      type="number"
+                                      className={"form-control"}
+                                      value={p.no_of_unit}
+                                    />
+                                  </div>
+
+                                  <div className="col-xxl-1 col-xl-1 col-lg-1 mb-3">
+                                    <label className="form-label-light">U/M</label>
+                                    <Field
+                                      name={`invoice.products[${index}].unit_measurement`}
+                                      type="text"
+                                      className={"form-control"}
+                                      value={p.unit_measurement}
+                                    />
+                                  </div>
+
+                                  <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                                    <label className="form-label-light">Description of Goods/Part No.</label>
+                                    <Field
+                                      name={`invoice.products[${index}].desc`}
+                                      type="text"
+                                      className={"form-control"}
+                                      value={p.desc}
+                                    />
+                                  </div>
+
+                                  <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+                                    <label className="form-label-light">HS Code</label>
+                                    <Field
+                                      name={`invoice.products[${index}].hs_code`}
+                                      type="text"
+                                      className={"form-control"}
+                                      value={p.hs_code}
+                                    />
+                                  </div>
+
+                                  <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+                                    <label className="form-label-light">C/T/O</label>
+                                    <Field
+                                      name={`invoice.products[${index}].origin_country_a2`}
+                                      as="select"
+                                      className={"form-control"}
+                                      value={p.origin_country_a2}
+                                    >
+                                      <option value="">-- SELECT --</option>
+                                      {Object.entries(countries.countries).map(([alpha2, country], i) => {
+                                        return <option value={alpha2} key={`origin-country-${i}`}>{alpha2 + " - " + country.name}</option>
+                                      })}
+                                    </Field>
+                                  </div>
+
+                                  <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+                                    <label className="form-label-light">Unit Value</label>
+                                    <Field
+                                      name={`invoice.products[${index}].unit_value`}
+                                      type="number"
+                                      className={"form-control"}
+                                      value={p.unit_value}
+                                    />
+                                  </div>
+                                </div>
+                              </>
+                            ))
+                          )}
+                          <span>
+                            <a
+                              className="btn btn-primary mr-2"
+                              onClick={() => {
+                                let add = {}
+                                if (values.invoice.products.length > 0) {
+                                  let lastProduct = values.invoice.products[values.invoice.products.length - 1]
+                                  add.origin_country_a2 = lastProduct?.origin_country_a2
+                                  add.unit_measurement = lastProduct?.unit_measurement
+                                }
+                                arrayHelpers.insert(values.invoice.products.length, add) // insert an empty string at a position
+                              }}
+                            >
+                              ADD
+                            </a>
+                          </span>
+                        </div>
+                      )}
+                    />
+                  </> : null
+                }
+              </div>
+            </div>
+
+            <div className="card">
+              <div className="card-body">
                 <h4 className="card-title mb-3">Services</h4>
                 <div className="row" key="vendor_service">
                   <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
@@ -855,25 +1025,6 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
                     </Field>
                     <ErrorMessage
                       name="tnd_pay_by"
-                      component="div"
-                      className="invalid-feedback"
-                    />
-                  </div>
-
-                  <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                    <label className="form-label-light">HS Code</label>
-                    <Field
-                      name="hs_code"
-                      type="text"
-                      className={
-                        "form-control" +
-                        (errors.hs_code && touched.hs_code
-                          ? " is-invalid"
-                          : "")
-                      }
-                    />
-                    <ErrorMessage
-                      name="hs_code"
                       component="div"
                       className="invalid-feedback"
                     />
@@ -949,6 +1100,7 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
                         try {
                           const validations = await validateForm();
                           if (validations && Object.keys(validations).length > 0) {
+                            console.log(validations)
                             setErrors(validations);
                             let newTouched = { ...touched }
                             Object.keys(validations).forEach((k) => { newTouched[k] = true })
@@ -978,7 +1130,7 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
                   <h4 className="card-title mb-3">Quotation</h4>
 
                   <div className="row">
-                  <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                    <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
                       <label className="form-label">Sending shipment on</label>
                       <div className="row">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">

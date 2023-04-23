@@ -1,4 +1,5 @@
 import axios from 'axios';
+import moment from "moment";
 
 const SERVICE_PACKAGE = new Map<string, string>([
   ["65", "02"], // 65 UPS Saver, 02 Package
@@ -458,21 +459,20 @@ async function createOrder(credential, order): Promise<Object> {
         "TaxInformationIndicator": "",
         "ShipmentRatingOptions": {
           "NegotiatedRatesIndicator": ""
-        }
+        },
+        "ShipmentServiceOptions": {},
       },
       "LabelSpecification": {
         "LabelImageFormat": {
-            "Code": "PNG"
+          "Code": "PNG"
         },
       }
     }
   }
 
   if (order.signature_type != "") {
-    req.ShipmentRequest.Shipment["ShipmentServiceOptions"] = {
-      "DeliveryConfirmation": {
-        "DCISType": `${order.signature_type}`,
-      }
+    req.ShipmentRequest.Shipment.ShipmentServiceOptions["DeliveryConfirmation"] = {
+      "DCISType": `${order.signature_type}`,
     }
   }
 
@@ -496,6 +496,50 @@ async function createOrder(credential, order): Promise<Object> {
     )
   }
 
+  if (order.invoice?.is_needed) {
+    let forms = req.ShipmentRequest.Shipment.ShipmentServiceOptions["InternationalForms"] || []
+
+    forms.push({
+      "FormType": "01",
+      "InvoiceDate": moment(new Date()).format('YYYYMMDD'),
+      "InvoiceNumber": order.invoice?.invoice_number,
+      "ReasonForExport": order.invoice?.export_reason,
+      "CurrencyCode": order.invoice?.ccy,
+      "Product": order.invoice?.products?.map(product => {
+        return {
+          "Description": product.desc,
+          "CommodityCode": product.hs_code,
+          "Unit": {
+            "Number": `${product.no_of_unit}`,
+            "UnitOfMeasurement": {
+              "Code": product.unit_measurement,
+            },
+            "Value": `${product.unit_value}`,
+          },
+          "OriginCountryCode": product.origin_country_a2,
+        }
+      }),
+      "Contacts": {
+        "SoldTo": {
+          "Name": order.receiver_company_name,
+          "AttentionName": order.receiver_name,
+          "Phone": {
+            "Number": order.receiver_phone_no
+          },
+          "Address": {
+            "AddressLine": shipToAddressLine,
+            "City": order.receiver_city,
+            "StateProvinceCode": order.receiver_spcode,
+            "PostalCode": order.receiver_postcode,
+            "CountryCode": order.receiver_country_a2,
+          }
+        },
+      },
+    })
+
+    req.ShipmentRequest.Shipment.ShipmentServiceOptions["InternationalForms"] = forms
+  }
+
   await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
     data: {
       vendor_req: req,
@@ -508,8 +552,14 @@ async function createOrder(credential, order): Promise<Object> {
       req: req,
       resp: resp.data,
     }
-  }).catch(err => {
+  }).catch(async (err) => {
     if (err.response?.status === 400) {
+      console.log(err.response)
+      await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
+        data: {
+          vendor_err: err.response.headers,
+        }
+      })
       throw err.response.headers?.apierrormsg
     }
     throw err

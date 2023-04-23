@@ -155,6 +155,12 @@
     },
     "receiver_addr_2": {
       "type": "string"
+    },
+    "invoice": {
+      "type": "json"
+    },
+    "vendor_err": {
+      "type": "json"
     }
   }
 }

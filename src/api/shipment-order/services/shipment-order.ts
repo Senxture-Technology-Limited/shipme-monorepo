@@ -117,13 +117,12 @@ async function update(order, updateParams, userType, userId) {
   return updated;
 }
 
-async function submitReview({ order, reviewResult, reviewReason, priceAmt, priceCcy, userType, userId }) {
+async function submitReview({ order, reviewResult, reviewReason, priceCcy, userType, userId }) {
   // TODO validate latest quotation
   const data = {
     status: 'reviewed',
     review_result: reviewResult,
     review_reason: reviewReason,
-    price_amt: priceAmt,
     price_ccy: priceCcy,
   }
   let updated = await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {

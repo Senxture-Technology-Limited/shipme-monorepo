@@ -85,7 +85,7 @@ async function create(ctx, next) {
     req.status = 'pending'
 
     let quotation =  await orderService.quoteFromRateCard(ctx.request.body, user.user_tier);
-    req.billable_weight = quotation.billableWeight;
+    req.billing_weight = quotation.billableWeight;
     req.price_amt = quotation.priceAmt;
 
     [req.vendor, req.service] = req.vendor_service.split(";")

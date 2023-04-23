@@ -69,7 +69,6 @@ async function create(data, userType, userId) {
 
   data.credential_rating = await quoteOrderFromVendor(data);
   // TODO: verify last & current quotation
-  data.billing_weight = data.credential_rating?.billing?.weight;
 
   const total = data.credential_rating?.rate?.total
   data.quotation_amt = total?.negotiatedAmount || total?.amount
@@ -96,7 +95,6 @@ async function update(order, updateParams, userType, userId) {
   const total = credentialRating?.rate?.total
   let data = {
     credential_rating: credentialRating,
-    billing_weight: credentialRating?.billing?.weight,
     quotation_amt: total?.negotiatedAmount || total?.amount,
     quotation_ccy: total?.negotiatedCurrency || total?.currency,
     // TODO updateParams

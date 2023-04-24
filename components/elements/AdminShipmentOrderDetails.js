@@ -253,7 +253,9 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
           <hr className="dropdown-divider my-4" />
           <h4 className="card-title mb-3">{order.vendor.toUpperCase()} Details</h4>
           <AdminShipmentVendorDetails order={order} />
-        </> : null
+        </> : <>{
+          order.vendor_err ? <a className="text-danger">ERROR: {order.vendor_err.apierrormsg}</a> : null
+        }</>
       }
     </>
   );

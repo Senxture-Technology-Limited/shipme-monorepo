@@ -12570,7 +12570,8 @@ strong {
   .menu ul li:hover a .nav-text,
   .menu ul li:focus a .nav-text,
   .menu ul li:active a .nav-text {
-    display: none;
+    color: #008AFF;
+    opacity: 1;
   }
 }
 

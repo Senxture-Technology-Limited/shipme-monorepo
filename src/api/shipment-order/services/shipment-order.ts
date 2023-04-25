@@ -116,6 +116,14 @@ async function update(order, updateParams, userType, userId) {
 }
 
 async function submitReview({ order, reviewResult, reviewReason, priceCcy, userType, userId }) {
+  let credential;
+
+  if (reviewResult === 'approved') {
+    const credentialId = order.credential_rating.credential.id
+    credential = await strapi.entityService.findOne("api::credential.credential", credentialId)
+    if (credential?.blocked) throw new Error("Credential Is Blocked, Please Refresh Quotation")
+  }
+
   // TODO validate latest quotation
   const data = {
     status: 'reviewed',
@@ -138,8 +146,6 @@ async function submitReview({ order, reviewResult, reviewReason, priceCcy, userT
   })
 
   if (reviewResult === 'approved') {
-    const credentialId = order.credential_rating.credential.id
-    const credential = await strapi.entityService.findOne("api::credential.credential", credentialId)
     const result = await getVendor(order.vendor).createOrder(credential, order)
     await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
       data: {

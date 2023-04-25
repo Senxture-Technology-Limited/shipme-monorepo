@@ -66,7 +66,7 @@ async function quote(ctx, next) {
   try {
     const user = ctx.state.user;
     const orderService = await strapi.service('api::shipment-order.shipment-order')
-    ctx.body =  await orderService.quoteFromRateCard(ctx.request.body, user.user_tier);
+    ctx.body = await orderService.quoteFromRateCard(ctx.request.body, user.user_tier);
   } catch (err) {
     console.log(err)
     ctx.badRequest(err);
@@ -84,7 +84,7 @@ async function create(ctx, next) {
     req.user_id = userId
     req.status = 'pending'
 
-    let quotation =  await orderService.quoteFromRateCard(ctx.request.body, user.user_tier);
+    let quotation = await orderService.quoteFromRateCard(ctx.request.body, user.user_tier);
     req.billing_weight = quotation.billableWeight;
     req.price_amt = quotation.priceAmt;
 
@@ -123,23 +123,27 @@ async function update(ctx, next) {
 }
 
 async function submitReview(ctx, next) {
-  const { orderId, priceCcy, reviewResult, reviewReason } = ctx.request.body;
-  if (!reviewResult) {
-    ctx.badRequest("Invalid Review Result");
-    return
-  }
+  try {
+    const { orderId, priceCcy, reviewResult, reviewReason } = ctx.request.body;
+    if (!reviewResult) {
+      ctx.badRequest("Invalid Review Result");
+      return
+    }
 
-  const order = await findOrderById(ctx, orderId, {});
-  if (!order) {
-    ctx.badRequest("Order not found");
-    return;
-  }
+    const order = await findOrderById(ctx, orderId, {});
+    if (!order) {
+      ctx.badRequest("Order not found");
+      return;
+    }
 
-  const [userType, userId] = getUserTypeAndId(ctx);
-  const data = await strapi.service('api::shipment-order.shipment-order').submitReview({
-    order, reviewResult, reviewReason, priceCcy, userType, userId
-  });
-  ctx.body = data;
+    const [userType, userId] = getUserTypeAndId(ctx);
+    const data = await strapi.service('api::shipment-order.shipment-order').submitReview({
+      order, reviewResult, reviewReason, priceCcy, userType, userId
+    });
+    ctx.body = data;
+  } catch (err) {
+    ctx.badRequest(err?.message);
+  }
 }
 
 /**

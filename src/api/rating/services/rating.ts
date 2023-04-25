@@ -38,7 +38,8 @@ async function quote(req) {
     {
       fields: ["id", "display_name", "vendor", "username", "password", "access_key", "account_no"],
       filters: {
-        vendor: req.vendor
+        vendor: req.vendor,
+        blocked: false,
       },
       publicationState: "live"
     },

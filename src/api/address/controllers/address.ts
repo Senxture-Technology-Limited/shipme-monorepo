@@ -10,7 +10,7 @@ export default {
         .validate(ctx);
       ctx.body = data;
     } catch (err) {
-      ctx.badRequest("Post report controller error", { moreDetails: err });
+      ctx.badRequest(err?.message);
     }
   }
 };

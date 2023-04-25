@@ -38,7 +38,12 @@ const initialValues = {
   invoice: {
     is_needed: false,
     export_reason: "SALE",
-    products: [{}],
+    ccy: "HKD",
+    products: [{
+      no_of_unit: 1,
+      unit_measurement: "PC",
+      origin_country_a2: "HK",
+    }],
   },
 
   vendor_service: "ups;65",

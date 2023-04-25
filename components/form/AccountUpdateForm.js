@@ -122,7 +122,7 @@ function AccountUpdateForm({ account, userTierList, onUpdate, onDelete, onCancel
                     }
                   </Field>
                   <ErrorMessage
-                    name="user_tier"
+                    name="user_type"
                     component="div"
                     className="invalid-feedback"
                   />
@@ -138,7 +138,7 @@ function AccountUpdateForm({ account, userTierList, onUpdate, onDelete, onCancel
                     />
                   </div>
                   <ErrorMessage
-                    name="user_type"
+                    name="blocked"
                     component="div"
                     className="invalid-feedback"
                   />

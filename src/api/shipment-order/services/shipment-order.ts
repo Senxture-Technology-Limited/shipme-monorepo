@@ -185,7 +185,7 @@ async function quoteOrderFromVendor(order) {
   }
 
   let quotation = await credentialRatingList.reduce((prev, curr) => {
-    return prev?.rate?.total?.negotiatedAmount < curr?.rate?.total?.negotiatedAmount ? prev : curr;
+    return new BigNumber(prev?.rate?.total?.negotiatedAmount).isGreaterThan(new BigNumber(curr?.rate?.total?.negotiatedAmount)) ? curr : prev;
   })
   const resp = await strapi.service("api::rating.rating").getFuelCharges()
   const fuelCharges = resp.FuelSurchargeResponse?.SurchargeHistory_en?.RevenueSurchargeHistory || []

@@ -4,7 +4,8 @@
   "info": {
     "singularName": "user-tier",
     "pluralName": "user-tiers",
-    "displayName": "User Tier"
+    "displayName": "User Tier",
+    "description": ""
   },
   "options": {
     "draftAndPublish": true
@@ -13,6 +14,10 @@
   "attributes": {
     "display_name": {
       "type": "string"
+    },
+    "order_auto_approve": {
+      "type": "boolean",
+      "default": false
     }
   }
 }

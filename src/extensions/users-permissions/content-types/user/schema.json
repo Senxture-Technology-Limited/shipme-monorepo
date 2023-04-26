@@ -74,6 +74,10 @@
     },
     "user_tier": {
       "type": "string"
+    },
+    "order_auto_approve": {
+      "type": "boolean",
+      "default": false
     }
   }
 }

@@ -12,6 +12,7 @@ const AccountTable = ({ accountList, userTierMap, onModify }) => {
               <th>User Type</th>
               <th>User Tier</th>
               <th>Blocked</th>
+              <th>Order Auto Approve</th>
 
               <th>Action</th>
             </tr>
@@ -35,8 +36,17 @@ const AccountTable = ({ accountList, userTierMap, onModify }) => {
                   </td>
                   <td>{userTierMap[`${account.user_tier}`]?.display_name || account.user_tier}</td>
                   <td>
-                    <div className="form-check form-switch">
-                      <input className="form-check-input" type="checkbox" checked={account.blocked} readOnly />
+                    <div style={{ display: "flex" }}>
+                      <div className="form-check form-switch" style={{ margin: "0 auto" }}>
+                        <input className="form-check-input" type="checkbox" checked={account.blocked} readOnly />
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div style={{ display: "flex" }}>
+                      <div className="form-check form-switch" style={{ margin: "0 auto" }}>
+                        <input className="form-check-input" type="checkbox" checked={account.order_auto_approve} readOnly />
+                      </div>
                     </div>
                   </td>
                   <td><a className="btn btn-primary" onClick={() => { onModify({ ...account, id: id }) }}>Modify</a></td>

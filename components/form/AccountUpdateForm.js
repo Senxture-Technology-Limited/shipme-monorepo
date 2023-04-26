@@ -6,6 +6,7 @@ const validationSchema = Yup.object().shape({
   name: Yup.string().required("Name is required"),
   user_type: Yup.string().required("User type is required"),
   blocked: Yup.boolean(),
+  order_auto_approve: Yup.boolean(),
 });
 
 function AccountUpdateForm({ account, userTierList, onUpdate, onDelete, onCancel }) {
@@ -139,6 +140,22 @@ function AccountUpdateForm({ account, userTierList, onUpdate, onDelete, onCancel
                   </div>
                   <ErrorMessage
                     name="blocked"
+                    component="div"
+                    className="invalid-feedback"
+                  />
+                </div>
+
+                <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                  <label className="form-label">Order Auto Approve</label>
+                  <div className="form-check form-switch">
+                    <Field
+                      name="order_auto_approve"
+                      type="checkbox"
+                      className="form-check-input"
+                    />
+                  </div>
+                  <ErrorMessage
+                    name="order_auto_approve"
                     component="div"
                     className="invalid-feedback"
                   />

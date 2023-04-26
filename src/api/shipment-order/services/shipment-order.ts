@@ -75,6 +75,7 @@ async function create(data, userType, userId) {
   data.quotation_ccy = total?.negotiatedCurrency || total?.currency
 
   // TODO wrap into transaction
+  await strapi.entityService.create("api::shipment-order-detail.shipment-order-detail", { data: { order_id: data.order_id } })
   let order = await strapi.entityService.create("api::shipment-order.shipment-order", { data: data })
   await strapi.entityService.create("api::shipment-order-snapshot.shipment-order-snapshot", {
     data: {
@@ -158,7 +159,6 @@ async function submitReview({ order, reviewResult, reviewReason, priceCcy, userT
   let updated = await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
     data: data,
   })
-  await strapi.entityService.create("api::shipment-order-detail.shipment-order-detail", { data: { order_id: order.order_id } })
   await strapi.entityService.create("api::shipment-order-snapshot.shipment-order-snapshot", {
     data: {
       order_id: order.order_id,

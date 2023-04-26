@@ -534,7 +534,8 @@ async function createOrder(credential, order): Promise<Object> {
     req.ShipmentRequest.Shipment.ShipmentServiceOptions["InternationalForms"] = forms
   }
 
-  await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
+  const detail = (await strapi.entityService.findMany("api::shipment-order-detail.shipment-order-detail", { filters: { order_id: order.order_id }, limit: 1 }))[0] || {}
+  await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
     data: {
       vendor_req: req,
     }
@@ -549,7 +550,9 @@ async function createOrder(credential, order): Promise<Object> {
   }).catch(async (err) => {
     if (err.response?.status === 400) {
       console.log(err.response)
-      await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
+      const detail = (await strapi.entityService.findMany("api::shipment-order-detail.shipment-order-detail", { filters: { order_id: order.order_id }, limit: 1 }))[0]
+      console.log("err", detail)
+      await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
         data: {
           vendor_err: err.response.headers,
         }

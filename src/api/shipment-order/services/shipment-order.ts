@@ -75,6 +75,7 @@ async function create(data, userType, userId) {
   data.quotation_ccy = total?.negotiatedCurrency || total?.currency
 
   // TODO wrap into transaction
+  await strapi.entityService.create("api::shipment-order-detail.shipment-order-detail", { data: { order_id: data.order_id } })
   let order = await strapi.entityService.create("api::shipment-order.shipment-order", { data: data })
   await strapi.entityService.create("api::shipment-order-snapshot.shipment-order-snapshot", {
     data: {
@@ -109,7 +110,7 @@ async function create(data, userType, userId) {
 async function isUserAutoApproveOrder(userId) {
   const user = await strapi.entityService.findOne("plugin::users-permissions.user", userId)
   if (user.order_auto_approve) return true
-    
+
   const userTier = await strapi.entityService.findOne("api::user-tier.user-tier", user.user_tier)
   return userTier.order_auto_approve == true
 }
@@ -171,7 +172,8 @@ async function submitReview({ order, reviewResult, reviewReason, priceCcy, userT
 
   if (reviewResult === 'approved') {
     const result = await getVendor(order.vendor).createOrder(credential, order)
-    await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
+    const detail = (await strapi.entityService.findMany("api::shipment-order-detail.shipment-order-detail", { filters: { order_id: order.order_id }, limit: 1 }))[0] || {}
+    await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
       data: {
         vendor_resp: result['resp'],
       }

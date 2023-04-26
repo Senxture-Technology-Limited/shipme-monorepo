@@ -132,12 +132,6 @@
     "review_reason": {
       "type": "string"
     },
-    "vendor_req": {
-      "type": "json"
-    },
-    "vendor_resp": {
-      "type": "json"
-    },
     "vendor": {
       "type": "string"
     },
@@ -157,9 +151,6 @@
       "type": "string"
     },
     "invoice": {
-      "type": "json"
-    },
-    "vendor_err": {
       "type": "json"
     },
     "shipme_acct_no": {

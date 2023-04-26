@@ -88,9 +88,8 @@ async function create(data, userType, userId) {
   })
 
   try {
-    const user = await strapi.entityService.findOne("plugin::users-permissions.user", order.user_id)
-    const userTier = await strapi.entityService.findOne("api::user-tier.user-tier", user.user_tier)
-    if (userTier.order_auto_approve) {
+    const isAutoApprove = await isUserAutoApproveOrder(order.user_id)
+    if (isAutoApprove) {
       order = await submitReview({
         order,
         reviewResult: "approved",
@@ -105,6 +104,14 @@ async function create(data, userType, userId) {
   }
 
   return order;
+}
+
+async function isUserAutoApproveOrder(userId) {
+  const user = await strapi.entityService.findOne("plugin::users-permissions.user", userId)
+  if (user.order_auto_approve) return true
+    
+  const userTier = await strapi.entityService.findOne("api::user-tier.user-tier", user.user_tier)
+  return userTier.order_auto_approve == true
 }
 
 async function update(order, updateParams, userType, userId) {

@@ -534,9 +534,9 @@ async function createOrder(credential, order): Promise<Object> {
     req.ShipmentRequest.Shipment.ShipmentServiceOptions["InternationalForms"] = forms
   }
 
-  await strapi.entityService.create("api::shipment-order-detail.shipment-order-detail", {
+  const detail = (await strapi.entityService.findMany("api::shipment-order-detail.shipment-order-detail", { filters: { order_id: order.order_id }, limit: 1 }))[0] || {}
+  await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
     data: {
-      order_id: order.order_id,
       vendor_req: req,
     }
   })

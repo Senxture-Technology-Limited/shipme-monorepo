@@ -10,6 +10,8 @@ import { shipmentOrderService } from "../../services/shipment.order.service";
 import { Checkbox } from 'antd';
 
 const initialValues = {
+  shipme_acct_no: "",
+
   shipper_country_a2: "",
   shipper_postcode: "",
   shipper_spcode: "",
@@ -56,6 +58,8 @@ const initialValues = {
 };
 
 const validationSchema = Yup.object().shape({
+  shipme_acct_no: Yup.string().required("Shipme account number is required"),
+
   shipper_country_a2: Yup.string().required("Shipper country is required"),
   shipper_street: Yup.string().max(35, 'Street only allows 35 characters').required("Shipper street is required"),
   shipper_addr: Yup.string().max(35, 'Address Line 1 only allows 35 characters').required("Shipper address is required"),
@@ -157,6 +161,27 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
         {({ errors, status, touched, values, validateForm, setFieldValue, setErrors, setTouched }) => (
           <Form>
             <div className="row">
+              <div className="row">
+                <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                  <label className="form-label-light">Shipme Account Number</label>
+                  <Field
+                    name="shipme_acct_no"
+                    type="text"
+                    className={
+                      "form-control" +
+                      (errors.shipme_acct_no && touched.shipme_acct_no
+                        ? " is-invalid"
+                        : "")
+                    }
+                  />
+                  <ErrorMessage
+                    name="shipme_acct_no"
+                    component="div"
+                    className="invalid-feedback"
+                  />
+                </div>
+              </div>
+
               <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
                 <div className="card">
                   <div className="card-body">

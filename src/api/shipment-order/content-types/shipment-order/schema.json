@@ -161,6 +161,9 @@
     },
     "vendor_err": {
       "type": "json"
+    },
+    "shipme_acct_no": {
+      "type": "string"
     }
   }
 }

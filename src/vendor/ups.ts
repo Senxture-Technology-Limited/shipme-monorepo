@@ -385,18 +385,12 @@ async function createOrder(credential, order): Promise<Object> {
   const shipFromAddressLine = [order.shipper_addr, order.shipper_addr_2, order.shipper_street].filter(line => line);
   const shipToAddressLine = [order.receiver_addr, order.receiver_addr_2, order.receiver_street].filter(line => line);
   let req = {
-    // TODO : TBC
-    // "UPSSecurity": {
-    //   "UsernameToken": {
-    //     "Username": credential.username,
-    //     "Password": credential.password,
-    //   },
-    //   "ServiceAccessToken": {
-    //     "AccessLicenseNumber": credential.access_key,
-    //   }
-    // },
     "ShipmentRequest": {
       "Shipment": {
+        "ReferenceNumber": {
+          "Code": "TN",
+          "Value": order.shipme_acct_no || "",
+        },
         "Description": order.spec_good_desc,
         "Shipper": {
           "ShipperNumber": credential.account_no,

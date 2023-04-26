@@ -16,9 +16,11 @@ const UserTierTable = ({ userTierList, onModify }) => {
               <>
                 <tr>
                   <td>{userTier.display_name}</td>
-                  <td style={{ display: "flex" }}>
-                    <div className="form-check form-switch" style={{ margin: "0 auto" }}>
-                      <input className="form-check-input" type="checkbox" checked={userTier.order_auto_approve} readOnly />
+                  <td>
+                    <div style={{ display: "flex" }}>
+                      <div className="form-check form-switch" style={{ margin: "0 auto" }}>
+                        <input className="form-check-input" type="checkbox" checked={userTier.order_auto_approve} readOnly />
+                      </div>
                     </div>
                   </td>
                   <td><a className="btn btn-primary" onClick={() => { onModify({ ...userTier, id: id }) }}>Modify</a></td>

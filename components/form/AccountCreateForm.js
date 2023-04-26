@@ -11,6 +11,7 @@ const initialValues = {
   name: "",
   user_type: "user",
   user_tier: "",
+  order_auto_approve: false,
 };
 
 const validationSchema = Yup.object().shape({
@@ -20,6 +21,7 @@ const validationSchema = Yup.object().shape({
   name: Yup.string().required("Name is required"),
   user_type: Yup.string().required("User type is required"),
   user_tier: Yup.string().when("user_type", { is: "user", then: Yup.string().required("User type is required") }),
+  order_auto_approve: Yup.boolean().required("Order Auto Approve is required"),
 });
 
 function AccountCreateForm({ userTierList, onSubmit }) {
@@ -154,6 +156,22 @@ function AccountCreateForm({ userTierList, onSubmit }) {
                 </Field>
                 <ErrorMessage
                   name="user_tier"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
+
+              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                <label className="form-label">Order Auto Approve</label>
+                <div className="form-check form-switch">
+                  <Field
+                    name="order_auto_approve"
+                    type="checkbox"
+                    className="form-check-input"
+                  />
+                </div>
+                <ErrorMessage
+                  name="order_auto_approve"
                   component="div"
                   className="invalid-feedback"
                 />

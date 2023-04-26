@@ -1,6 +1,3 @@
-import moment from "moment";
-
-const BigNumber = require('bignumber.js')
 
 /**
  * shipment-order controller
@@ -19,10 +16,18 @@ async function getById(ctx, next) {
   try {
     const { id } = ctx.params;
 
-    const order = await findOrderById(ctx, id, {})
-    if (order && order.user_id) {
-      const user = await strapi.entityService.findOne("plugin::users-permissions.user", order.user_id);
-      order.user = user
+    let order = await findOrderById(ctx, id, {})
+    if (order) {
+      if (order.user_id) {
+        const user = await strapi.entityService.findOne("plugin::users-permissions.user", order.user_id);
+        order.user = user
+      }
+
+      const detail = (await strapi.entityService.findMany("api::shipment-order-detail.shipment-order-detail", {
+        filters: { order_id: order.order_id },
+        limit: 1,
+      }))[0] || {};
+      order = { ...detail, ...order }
     }
 
     ctx.body = order;
@@ -34,40 +39,31 @@ async function getById(ctx, next) {
 
 async function list(ctx, next) {
   try {
-    let start = moment();
     let filters = {}
     if (ctx.state.user.role.type.toLowerCase() === 'admin') {
     } else {
       filters["user_id"] = ctx.state.user.id.toString()
     }
-    console.log(moment().diff(start))
 
     const { status, review_result } = ctx.request.query;
     if (status) filters["status"] = status
     if (review_result) filters["review_result"] = review_result
-    console.log(moment().diff(start))
 
     const data = await strapi.entityService.findMany("api::shipment-order.shipment-order", {
       filters: filters,
       sort: { createdAt: 'desc' },
     })
-    console.log(moment().diff(start))
 
     const userIdList = [...new Set(data.map(order => order.user_id))]
-    console.log(moment().diff(start))
     const userList = await strapi.entityService.findMany("plugin::users-permissions.user", {
       filters: { id: userIdList },
     });
-    console.log(moment().diff(start))
     const userMap = userList.reduce((acc, user) => { acc[user.id] = user; return acc }, {})
-    console.log(moment().diff(start))
 
     data.forEach(order => order.user = userMap[order.user_id])
-    console.log(moment().diff(start))
 
     ctx.body = data;
   } catch (err) {
-    console.log(err)
     ctx.badRequest(err);
   }
 }

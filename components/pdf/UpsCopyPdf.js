@@ -400,7 +400,7 @@ function PdfContent({ order }) {
 
         <Text style={styles.good_desc}>{shipment.Description}</Text>
         <Text style={styles.residential}>No</Text>
-        <Text style={styles.shipper_ref_no}>{order.shipme_acct_no || ""}</Text>
+        <Text style={styles.shipper_ref_no}>{(order.shipme_acct_no || "") + " - " + order.billing_weight}</Text>
 
         <Text style={styles.track_no}>{pkgResults[0].TrackingNumber}</Text>
 

@@ -389,7 +389,7 @@ async function createOrder(credential, order): Promise<Object> {
       "Shipment": {
         "ReferenceNumber": {
           "Code": "TN",
-          "Value": order.shipme_acct_no || "",
+          "Value": (order.shipme_acct_no || "") + " - " + order.billing_weight,
         },
         "Description": order.spec_good_desc,
         "Shipper": {

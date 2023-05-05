@@ -608,7 +608,7 @@ function ShipmentOrderUpdateForm({ order, onSubmit, lang = 'en' }) {
 
                       <div className="row" key="address-to-address-2">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
-                          <label className="form-label-light">Address - Line 2 (收件派貨地址 2，可不填)</label>
+                          <label className="form-label-light">Address - Line 2 (收件派貨地址 2)</label>
                           <Field
                             name="receiver_addr_2"
                             type="text"

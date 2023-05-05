@@ -15,10 +15,12 @@ export const shipmentOrderService = {
 
   getCmOrInch,
   getKgOrPounds,
+
+  getStatusDisplayName,
 };
 
 function getById(id, userType) {
-  return restClient.get(`${baseUrl}/shipment-orders/get/${id}`, userType);
+  return restClient.get(`${baseUrl}/shipment-orders/get?id=${id}`, userType);
 }
 
 /**
@@ -61,7 +63,7 @@ function update(id, updateParams, userType) {
   return restClient.post(`${baseUrl}/shipment-orders/update`, {
     orderId: id,
     updateParams: updateParams,
-  }, userType).then((resp) => { return resp?.data });
+  }, userType);
 }
 
 /**
@@ -87,4 +89,20 @@ function getKgOrPounds(order) {
 
 function isOrderMetric(order) {
   return order.shipper_country_a2.toLowerCase() == "HK".toLowerCase()
+}
+
+const STATUS_DISPLAY_NAME = {
+  "pending_submit": "Pending Submit", 
+  "submitted": "Submitted", 
+  "approved": "Approved",
+  "rejected": "Rejected",
+}
+
+function getStatusDisplayName(order) {
+  let status = order.status;
+  if (status == "reviewed") {
+    status = order.review_result;
+  }
+
+  return STATUS_DISPLAY_NAME[status] || status;
 }

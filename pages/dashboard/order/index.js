@@ -62,7 +62,7 @@ function Dashboard() {
                               <td>{moment(order.createdAt).format("YYYY-MM-DD HH:mm:ss")}</td>
                               <td>{`${order.shipper_country_a2} > ${order.receiver_country_a2}`}</td>
                               <td>{spec_good_desc}</td>
-                              <td>{order.status == "reviewed" ? order.review_result : order.status}</td>
+                              <td>{shipmentOrderService.getStatusDisplayName(order)}</td>
 
 
                               <td>{<a className="btn btn-primary" href={`/dashboard/order/details?id=${order.id}`}>DETAILS</a>}</td>

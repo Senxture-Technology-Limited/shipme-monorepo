@@ -14,7 +14,7 @@ export default {
 
 async function getById(ctx, next) {
   try {
-    const { id } = ctx.params;
+    const { id } = ctx.request.query;
 
     let order = await findOrderById(ctx, id, {})
     if (order) {
@@ -85,18 +85,13 @@ async function create(ctx, next) {
     const user = ctx.state.user;
     const orderService = await strapi.service('api::shipment-order.shipment-order')
 
-    let req = { ...ctx.request.body }
+    let req = { ...ctx.request.body };
     // TODO validate req
-    req.user_id = userId
-    req.status = 'pending'
+    req.user_id = userId;
+    req.status = 'pending';
+    [req.vendor, req.service] = req.vendor_service.split(";");
 
-    let quotation = await orderService.quoteFromRateCard(ctx.request.body, user.user_tier);
-    req.billing_weight = quotation.billableWeight;
-    req.price_amt = quotation.priceAmt;
-
-    [req.vendor, req.service] = req.vendor_service.split(";")
-
-    ctx.body = await orderService.create(req, userType, userId);
+    ctx.body = await orderService.create(req, userType, userId, user.user_tier);
   } catch (err) {
     console.log(err)
     ctx.badRequest(err);
@@ -105,22 +100,30 @@ async function create(ctx, next) {
 
 async function update(ctx, next) {
   try {
+    const [userType, userId] = getUserTypeAndId(ctx);
+    const user = ctx.state.user;
+   
     let { orderId, updateParams } = ctx.request.body
-    // TODO validate updateParams
+    let params = { ...updateParams };
+    [params.vendor, params.service] = params.vendor_service.split(";");
 
     const order = await findOrderById(ctx, orderId, {})
     if (!order) {
       ctx.badRequest("Order not found");
       return
-    } else if (order.status === 'reviewed') {
-      ctx.badRequest("Order is reviewed");
+    } else if (userType === "user" && order.status !== 'pending_submit') {
+      ctx.badRequest("Order is not pending submit");
+      return
+    } else if (userType === "admin" && order.status !== 'pending') {
+      ctx.badRequest("Order is not pending");
       return
     }
 
-    const [userType, userId] = getUserTypeAndId(ctx);
     const data = await strapi.service('api::shipment-order.shipment-order').update(
-      order, updateParams, userType, userId
+      order, params, userType, userId, user.user_tier,
     )
+
+    
     ctx.body = data;
   } catch (err) {
     console.log(err)

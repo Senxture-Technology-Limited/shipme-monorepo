@@ -552,10 +552,11 @@ async function createOrder(credential, order): Promise<Object> {
       console.log(err.response)
       const detail = (await strapi.entityService.findMany("api::shipment-order-detail.shipment-order-detail", { filters: { order_id: order.order_id }, limit: 1 }))[0]
       console.log("err", detail)
+      await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
+        data: { status: "pending_submit" },
+      })
       await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
-        data: {
-          vendor_err: err.response.headers,
-        }
+        data: { vendor_err: err.response.headers },
       })
       throw err.response.headers?.apierrormsg
     }

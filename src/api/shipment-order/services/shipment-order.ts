@@ -63,8 +63,14 @@ async function quoteFromRateCard(data, userTier) {
   return { billableWeight: billableWeight, billableWeightUnit: "KG", priceAmt: priceAmt, priceCcy: rateCard.price_ccy };
 }
 
-async function create(data, userType, userId) {
+async function create(data, userType, userId, userTier) {
+  const orderService = await strapi.service('api::shipment-order.shipment-order');
   data.order_id = genAutoId();
+
+  let quotation = await orderService.quoteFromRateCard(data, userTier);
+  data.billing_weight = quotation.billableWeight;
+  data.price_amt = quotation.priceAmt;
+
   data.total_weight = data.packages.reduce((acc, pkg) => acc.plus(new BigNumber(pkg.weight).multipliedBy(pkg.quantity)), new BigNumber(0))
 
   data.credential_rating = await quoteOrderFromVendor(data);
@@ -115,14 +121,24 @@ async function isUserAutoApproveOrder(userId) {
   return userTier.order_auto_approve == true
 }
 
-async function update(order, updateParams, userType, userId) {
+async function update(order, updateParams, userType, userId, userTier) {
+  const orderService = await strapi.service('api::shipment-order.shipment-order');
+
+  let quotation = await orderService.quoteFromRateCard(updateParams, userTier);
+  updateParams.billing_weight = quotation.billableWeight;
+  updateParams.price_amt = quotation.priceAmt;
+
   const credentialRating = await quoteOrderFromVendor(order)
   const total = credentialRating?.rate?.total
   let data = {
+    ...updateParams,
     credential_rating: credentialRating,
     quotation_amt: total?.negotiatedAmount || total?.amount,
     quotation_ccy: total?.negotiatedCurrency || total?.currency,
-    // TODO updateParams
+    total_weight: updateParams.packages.reduce((acc, pkg) =>
+      acc.plus(new BigNumber(pkg.weight).multipliedBy(pkg.quantity)), new BigNumber(0)
+    ),
+    status: 'pending',
   };
 
   let updated = await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: data })
@@ -136,6 +152,22 @@ async function update(order, updateParams, userType, userId) {
       description: 'Order Updated',
     }
   })
+
+  try {
+    const isAutoApprove = await isUserAutoApproveOrder(order.user_id)
+    if (isAutoApprove) {
+      order = await submitReview({
+        order,
+        reviewResult: "approved",
+        reviewReason: "User Tier Auto Approve",
+        priceCcy: "HKD",
+        userType: "system",
+        userId: "system"
+      })
+    }
+  } catch (err) {
+    console.log(err)
+  }
 
   return updated;
 }

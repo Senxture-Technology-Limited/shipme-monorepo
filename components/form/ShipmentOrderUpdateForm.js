@@ -322,7 +322,7 @@ function ShipmentOrderUpdateForm({ order, onSubmit, lang = 'en' }) {
 
                       <div className="row" key="address-from-line2">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
-                          <label className="form-label-light">Address - Line 2 (寄件派貨地址，可不填)</label>
+                          <label className="form-label-light">Address - Line 2 (寄件提貨地址 2，可不填)</label>
                           <Field
                             name="shipper_addr_2"
                             type="text"
@@ -608,7 +608,7 @@ function ShipmentOrderUpdateForm({ order, onSubmit, lang = 'en' }) {
 
                       <div className="row" key="address-to-address-2">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
-                          <label className="form-label-light">Address - Line 2 (收件派貨地址，可不填)</label>
+                          <label className="form-label-light">Address - Line 2 (收件派貨地址 2，可不填)</label>
                           <Field
                             name="receiver_addr_2"
                             type="text"

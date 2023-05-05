@@ -11,7 +11,7 @@ export default {
     },
     {
       method: 'GET',
-      path: '/shipment-orders/get/:id',
+      path: '/shipment-orders/get',
       handler: 'shipment-order.getById',
       config: {
         policies: [],

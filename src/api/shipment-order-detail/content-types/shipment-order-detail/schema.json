@@ -4,7 +4,8 @@
   "info": {
     "singularName": "shipment-order-detail",
     "pluralName": "shipment-order-details",
-    "displayName": "Shipment Order Detail"
+    "displayName": "Shipment Order Detail",
+    "description": ""
   },
   "options": {
     "draftAndPublish": true
@@ -21,6 +22,15 @@
       "type": "json"
     },
     "vendor_err": {
+      "type": "json"
+    },
+    "pickup_req": {
+      "type": "json"
+    },
+    "pickup_resp": {
+      "type": "json"
+    },
+    "pickup_err": {
       "type": "json"
     }
   }

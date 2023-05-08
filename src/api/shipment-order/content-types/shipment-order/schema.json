@@ -155,6 +155,21 @@
     },
     "shipme_acct_no": {
       "type": "string"
+    },
+    "pickup": {
+      "type": "json"
+    },
+    "shipper_phone_country_code": {
+      "type": "string"
+    },
+    "receiver_phone_country_code": {
+      "type": "string"
+    },
+    "shipper_is_residential": {
+      "type": "boolean"
+    },
+    "receiver_is_residential": {
+      "type": "boolean"
     }
   }
 }

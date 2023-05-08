@@ -3,7 +3,7 @@ import dhl from "./dhl";
 
 interface Vendor {
   quote(credential, data): Promise<Object>
-  createOrder(credential, order): Promise<Object>
+  createOrder(credential, order)
 }
 
 export function getVendor(vendor): Vendor {

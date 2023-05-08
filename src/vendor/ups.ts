@@ -338,7 +338,7 @@ function getFuelCharges() {
   return axios.get("https://www.ups.com/assets/resources/fuel-surcharge/hk.json").then(resp => resp.data)
 }
 
-async function createOrder(credential, order): Promise<Object> {
+async function createOrder(credential, order) {
   let packageCode = SERVICE_PACKAGE.has(order.service) ? SERVICE_PACKAGE.get(order.service) : "02"; // default 02 package
   let isHk = order.shipper_country_a2 == "HK";
   let dimensionUnit = isHk ? "CM" : "IN";
@@ -384,6 +384,9 @@ async function createOrder(credential, order): Promise<Object> {
 
   const shipFromAddressLine = [order.shipper_addr, order.shipper_addr_2, order.shipper_street].filter(line => line);
   const shipToAddressLine = [order.receiver_addr, order.receiver_addr_2, order.receiver_street].filter(line => line);
+  let shipper_phone_extension = order.shipper_phone_country_code || ""
+  let receiver_phone_extension = order.receiver_phone_country_code || ""
+
   let req = {
     "ShipmentRequest": {
       "Shipment": {
@@ -397,7 +400,7 @@ async function createOrder(credential, order): Promise<Object> {
           "Name": order.shipper_company_name,
           "AttentionName": order.shipper_name,
           "Phone": {
-            "Number": order.shipper_phone_no
+            "Number": shipper_phone_extension + order.shipper_phone_no
           },
           "Address": {
             "AddressLine": shipFromAddressLine,
@@ -426,7 +429,7 @@ async function createOrder(credential, order): Promise<Object> {
           "Name": order.receiver_company_name,
           "AttentionName": order.receiver_name,
           "Phone": {
-            "Number": order.receiver_phone_no
+            "Number": receiver_phone_extension + order.receiver_phone_no
           },
           "Address": {
             "AddressLine": shipToAddressLine,
@@ -536,27 +539,111 @@ async function createOrder(credential, order): Promise<Object> {
 
   const detail = (await strapi.entityService.findMany("api::shipment-order-detail.shipment-order-detail", { filters: { order_id: order.order_id }, limit: 1 }))[0] || {}
   await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
-    data: {
-      vendor_req: req,
-    }
+    data: { vendor_req: req },
   })
 
   let url = strapi.config.get('url.ups.base', '') + "/ship/v1807/shipments?additionaladdressvalidation=city";
-  return axios.post(url, req, config).then(resp => {
-    return {
-      req: req,
-      resp: resp.data,
-    }
+  await axios.post(url, req, config).then(async (resp) => {
+    await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
+      data: { vendor_resp: resp.data },
+    })
+
+    await schedulePickup(credential, order.pickup, order.id, detail.id)
   }).catch(async (err) => {
     if (err.response?.status === 400) {
-      console.log(err.response)
-      const detail = (await strapi.entityService.findMany("api::shipment-order-detail.shipment-order-detail", { filters: { order_id: order.order_id }, limit: 1 }))[0]
-      console.log("err", detail)
       await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
         data: { status: "pending_submit" },
       })
       await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
         data: { vendor_err: err.response.headers },
+      })
+      throw err.response.headers?.apierrormsg
+    }
+    throw err
+  })
+}
+
+async function schedulePickup(credential, pickup, orderId, orderDetailId) {
+  if (!credential || !pickup || !pickup?.is_needed) return
+
+  let req = {
+    "PickupCreationRequest": {
+      "RatePickupIndicator": "N",
+      "Shipper": {
+        "Account": {
+          "AccountNumber": credential?.account_no,
+          "AccountCountryCode": "HK"
+        }
+      },
+      "PickupDateInfo": {
+        "ReadyTime": pickup.ready_time,
+        "CloseTime": pickup.close_time,
+        "PickupDate": pickup.pickup_date,
+      },
+      "PickupAddress": {
+        "CompanyName": pickup.company_name,
+        "ContactName": pickup.company_name,
+        "AddressLine": pickup.address_line,
+        "City": pickup.shipper_city || pickup.shipper_country_a2,
+        "StateProvince": pickup.shipper_spcode,
+        "PostalCode": pickup.shipper_postcode,
+        "CountryCode": pickup.shipper_country_a2,
+        "ResidentialIndicator": pickup.is_residential ? "Y" : "N",
+        "PickupPoint": pickup.pickup_point,
+        "Phone": {
+          "Number": pickup.phone_no,
+          "Extension": pickup.phone_country_code
+        }
+      },
+      "AlternateAddressIndicator": "Y",
+      "PickupPiece": (pickup.pieces || []).map(piece => {
+        return {
+          "ServiceCode": piece.vendor_service.padStart(3, '0'),
+          "Quantity": `${piece.quantity}`,
+          "DestinationCountryCode": piece.receiver_country_a2,
+          "ContainerCode": SERVICE_PACKAGE.has(piece.vendor_service) ? SERVICE_PACKAGE.get(piece.vendor_service) : "02",
+        }
+      }),
+      "TotalWeight": {
+        "Weight": `${pickup.total_weight}`,
+        "UnitOfMeasurement": pickup.weight_unit,
+      },
+      "OverweightIndicator": pickup.is_overweight ? "Y" : "N",
+      "PaymentMethod": "01",
+      "SpecialInstruction": pickup.instructions,
+    }
+  }
+
+  await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
+    data: { pickup_req: req },
+  })
+
+  let url = strapi.config.get('url.ups.base', '') + "/ship/v1707/pickups";
+  // set content-type header and data as json in args parameter
+  let config = {
+    headers: {
+      "Content-Type": "application/json",
+      "AccessLicenseNumber": credential.access_key,
+      "Username": credential.username,
+      "Password": credential.password,
+      "transId": `shipme.pickup.${Date.now()}`,
+      "transactionSrc": `shipme.order.${orderId}`,
+    }
+  }
+
+  await axios.post(url, req, config).then(async (resp) => {
+    await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
+      data: { pickup_resp: resp.data },
+    })
+  }).catch(async (err) => {
+    if (err.response?.status === 400) {
+      await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
+        data: {
+          pickup_err: {
+            headers: err.response.headers,
+            data: err.response.data,
+          }
+        },
       })
       throw err.response.headers?.apierrormsg
     }

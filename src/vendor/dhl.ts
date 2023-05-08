@@ -188,6 +188,6 @@ async function quote(credential, data): Promise<Object> {
   });
 }
 
-async function createOrder(credential, order): Promise<Object> {
+async function createOrder(credential, order) {
   throw Error("DHL create order not yet supported")
 }

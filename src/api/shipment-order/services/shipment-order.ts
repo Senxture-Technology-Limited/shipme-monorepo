@@ -203,13 +203,8 @@ async function submitReview({ order, reviewResult, reviewReason, priceCcy, userT
   })
 
   if (reviewResult === 'approved') {
-    const result = await getVendor(order.vendor).createOrder(credential, order)
-    const detail = (await strapi.entityService.findMany("api::shipment-order-detail.shipment-order-detail", { filters: { order_id: order.order_id }, limit: 1 }))[0] || {}
-    await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
-      data: {
-        vendor_resp: result['resp'],
-      }
-    })
+    await getVendor(order.vendor).createOrder(credential, order)
+    updated = strapi.entityService.findOne("api::shipment-order.shipment-order", order.id)
   }
 
   return updated

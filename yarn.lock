@@ -2802,6 +2802,11 @@ countries-list@^2.6.1:
   resolved "https://registry.yarnpkg.com/countries-list/-/countries-list-2.6.1.tgz#d479757ac873b1e596ccea0a925962d20396c0cb"
   integrity sha512-jXM1Nv3U56dPQ1DsUSsEaGmLHburo4fnB7m+1yhWDUVvx5gXCd1ok/y3gXCjXzhqyawG+igcPYcAl4qjkvopaQ==
 
+country-codes-list@^1.6.10:
+  version "1.6.10"
+  resolved "https://registry.yarnpkg.com/country-codes-list/-/country-codes-list-1.6.10.tgz#861f68a37c2ffbc94a5fb6a18fd216345271d8d7"
+  integrity sha512-qlESEocNo1AO3X3aOv3p5ENCm0Rb+NHrUuJqec6Rf1c5D7Xd0vzsAq/kkVnPKcmnVI7j5ptxB9d4c68Jn6moxg==
+
 cross-fetch@^3.1.5:
   version "3.1.5"
   resolved "https://registry.yarnpkg.com/cross-fetch/-/cross-fetch-3.1.5.tgz#e1389f44d9e7ba767907f7af8454787952ab534f"

@@ -36,10 +36,7 @@ const AdminShipmentOrderTable = ({ orderList }) => {
                   <td>{order.credential_rating?.credential?.displayName}</td>
                   <td>{order.spec_good_desc}</td>
                   <td><a className="btn btn-primary" onClick={() => {
-                    router.push({
-                      pathname: '/admin/shipment-order/details',
-                      query: { id: order.id },
-                    })
+                    window.open(`/admin/shipment-order/details?id=${order.id}`, '_blank')
                   }}>Details</a></td>
                 </tr>
               </>

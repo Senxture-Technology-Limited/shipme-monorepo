@@ -5,6 +5,7 @@ import AdminShipmentVendorDetails from "./AdminShipmentVendorDetails";
 import CredentialRating from "./CredentialRating";
 
 function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubmitReview }) {
+  console.log(order.pickup_err?.headers)
   const isHk = () => {
     return !["MM", "US", "LR"].includes(order.shipper_country_a2.toUpperCase())
   }
@@ -20,6 +21,17 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
   return (
     <>
       <h4 className="card-title mb-3">Order ({order.order_id})</h4>
+
+      {
+        order.vendor_resp ? <></> : <>
+          {order.vendor_err ? <a className="text-danger">ERROR (Order): {order.vendor_err.apierrormsg}</a> : null}
+        </>
+      }
+      {
+        order.pickup_resp ? <></> : <>
+          {order.pickup_err?.headers ? <a className="text-danger">ERROR (Pickup): {order.pickup_err.headers.apierrormsg}</a> : null}
+        </>
+      }
 
       <hr className="dropdown-divider my-4" />
       <h4 className="card-title mb-3">Shipper Information</h4>
@@ -191,7 +203,7 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
           />
         </>
       }
-      
+
       {order.status !== "reviewed" ? <>
         <button
           className="btn btn-primary mr-2"
@@ -249,13 +261,11 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
       }
 
       {
-        order.vendor_resp ? <>
+        order.vendor_resp && <>
           <hr className="dropdown-divider my-4" />
           <h4 className="card-title mb-3">{order.vendor.toUpperCase()} Details</h4>
           <AdminShipmentVendorDetails order={order} />
-        </> : <>{
-          order.vendor_err ? <a className="text-danger">ERROR: {order.vendor_err.apierrormsg}</a> : null
-        }</>
+        </>
       }
     </>
   );

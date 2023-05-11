@@ -2,11 +2,8 @@ import { vendorService } from "../../services/vendor.service";
 import DashboardShipmentVendorDetails from "./DashboardShipmentVendorDetails";
 import { shipmentOrderService } from "../../services/shipment.order.service";
 import ShipmentOrderUpdateForm from "../form/ShipmentOrderUpdateForm";
-import { useRouter } from 'next/router';
 
 function DashboardShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubmitReview }) {
-  const router = useRouter();
- 
   const isHk = () => {
     return !["MM", "US", "LR"].includes(order.shipper_country_a2.toUpperCase())
   }
@@ -25,8 +22,9 @@ function DashboardShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, on
         order.status == 'pending_submit' ?
           <>
             <h4 className="card-title mb-3">Order ({order.order_id})</h4>
-            {order.vendor_err ? <a className="text-danger">ERROR: {order.vendor_err.apierrormsg}</a> : null}
-            <hr className="dropdown-divider my-4" />
+            {order.vendor_err ? <a className="text-danger">ERROR (Order): {order.vendor_err.apierrormsg}</a> : null}
+            {order.pickup_err?.headers ? <a className="text-danger">ERROR (Pickup): {order.pickup_err.headers.apierrormsg}</a> : null}
+            < hr className="dropdown-divider my-4" />
             <ShipmentOrderUpdateForm
               order={order}
               onSubmit={(resp) => {

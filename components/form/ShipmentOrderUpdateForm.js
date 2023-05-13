@@ -2,60 +2,13 @@ import moment from "moment";
 import { ErrorMessage, Field, FieldArray, Form, Formik, } from "formik";
 import Loader from "../elements/Loader";
 import * as Yup from "yup";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import countries from "countries-list";
+const countryCodeList = require('country-codes-list').all().sort((a, b) => a.countryCallingCode.localeCompare(b.countryCallingCode));
 
 import { addressService } from "../../services/address.service";
 import { shipmentOrderService } from "../../services/shipment.order.service";
 import { Checkbox } from 'antd';
-
-const initialValues = {
-  shipme_acct_no: "",
-
-  shipper_country_a2: "",
-  shipper_postcode: "",
-  shipper_spcode: "",
-  shipper_city: "",
-  shipper_street: "",
-  shipper_addr: "",
-  shipper_name: "",
-  shipper_company_name: "",
-  shipper_phone_no: "",
-  shipper_email: "",
-  shipper_ref_no: "",
-
-  receiver_country_a2: "",
-  receiver_postcode: "",
-  receiver_spcode: "",
-  receiver_city: "",
-  receiver_street: "",
-  receiver_addr: "",
-  receiver_name: "",
-  receiver_company_name: "",
-  receiver_phone_no: "",
-  receiver_email: "",
-
-  packages: [{ quantity: 1 }],
-
-  invoice: {
-    is_needed: false,
-    export_reason: "SALE",
-    ccy: "HKD",
-    products: [{
-      no_of_unit: 1,
-      unit_measurement: "PC",
-      origin_country_a2: "HK",
-    }],
-  },
-
-  vendor_service: "ups;65",
-  spec_good_desc: "",
-  declared_val_amt: 0,
-  declared_val_ccy: "HKD",
-  ioss_no: "",
-  tnd_pay_by: "consignee",
-  signature_type: "",
-};
 
 const validationSchema = Yup.object().shape({
   shipme_acct_no: Yup.string().required("Shipme account number is required"),
@@ -67,7 +20,8 @@ const validationSchema = Yup.object().shape({
   shipper_company_name: Yup.string().required("Shipper company name is required"),
   shipper_name: Yup.string().required("Shipper name is required"),
   shipper_email: Yup.string().email("Shipper email is invalid"),
-  shipper_phone_no: Yup.string().matches(/^[0-9]{10,}?$/, 'Phone number is not valid').required("Shipper phone number is required"),
+  shipper_phone_country_code: Yup.string().required("Shipper phone country code is required"),
+  shipper_phone_no: Yup.string().matches(/^[0-9]{1,}?$/, 'Shipper phone number is invalid').required("Shipper phone number is required"),
 
   receiver_country_a2: Yup.string().required("Receiver country is required"),
   receiver_street: Yup.string().max(35, 'Street only allows 35 characters').required("Receiver street is required"),
@@ -76,7 +30,8 @@ const validationSchema = Yup.object().shape({
   receiver_company_name: Yup.string().required("Receiver company name is required"),
   receiver_name: Yup.string().required("Receiver name is required"),
   receiver_email: Yup.string().email("Receiver email is invalid"),
-  receiver_phone_no: Yup.string().matches(/^[0-9]{10,}?$/, 'Phone number is not valid').required("Receiver phone number is required"),
+  receiver_phone_country_code: Yup.string().required("Receiver phone country code is required"),
+  receiver_phone_no: Yup.string().matches(/^[0-9]{1,}?$/, 'Receiver phone number is invalid').required("Receiver phone number is required"),
 
   vendor_service: Yup.string().required("Service is required"),
   spec_good_desc: Yup.string().required("Specific good description is required"),
@@ -91,6 +46,10 @@ const serviceDisplayMap = {
 }
 
 function ShipmentOrderUpdateForm({ order, onSubmit, lang = 'en' }) {
+  const [pickupDate, setPickupDate] = useState(null);
+  const [pickupReadyTime, setPickupReadyTime] = useState(null);
+  const [pickupCloseTime, setPickupCloseTime] = useState(null);
+
   const formikRef = useRef(null);
   const [isLoading, setIsLoading] = useState(false)
 
@@ -99,6 +58,68 @@ function ShipmentOrderUpdateForm({ order, onSubmit, lang = 'en' }) {
   let [toCountryCode, setToCountryCode] = useState("");
   let [quotation, setQuotation] = useState(null);
   let [isInvoiceNeeded, setIsInvoiceNeeded] = useState(order.invoice?.is_needed);
+  let [isPickupNeeded, setIsPickupNeeded] = useState(false);
+
+  const validatePickup = async (values) => {
+    if (!isPickupNeeded) return true;
+
+    let now = moment();
+    if (now.day() != pickupDate.day()) {
+      alert("Pickup date is outdated, page is refreshed")
+      refreshPickupDate()
+      return
+    }
+
+    if (pickupReadyTime.isBefore(now)) {
+      alert("Pickup ready time cannot before now")
+      return false;
+    }
+
+    if (pickupCloseTime.isBefore(moment(pickupReadyTime).add(2, 'hours'))) {
+      alert("Pickup close time at least 2 hours after ready time")
+      return false;
+    }
+
+    let pickup = values.pickup
+    pickup.pickup_date = pickupDate.format("YYYYMMDD")
+    pickup.ready_time = pickupReadyTime.format("HHmm")
+    pickup.close_time = pickupCloseTime.format("HHmm")
+
+    pickup.company_name = values.shipper_company_name
+    pickup.address_line = [values.shipper_addr, values.shipper_addr_2].join(", ")
+    pickup.shipper_city = values.shipper_city
+    pickup.shipper_country_a2 = values.shipper_country_a2
+    pickup.shipper_spcode = values.shipper_spcode
+    pickup.shipper_postcode = values.shipper_postcode
+    pickup.is_residential = values.shipper_is_residential
+    pickup.phone_no = values.shipper_phone_no
+    pickup.phone_country_code = values.shipper_phone_country_code
+
+    const [_, service] = values.vendor_service?.split(";")
+    pickup.pieces = [
+      {
+        vendor_service: service,
+        quantity: values.packages.length,
+        receiver_country_a2: values.receiver_country_a2,
+      }
+    ]
+
+    pickup.weight_unit = "KGS"
+
+    pickup.is_overweight = false
+    for (let pkg in values.packages) {
+      if (isMetric()) {
+        if (pkg.weight > 32) values.is_overweight = true
+      } else {
+        if (pkg.weight > 70) pickup.is_overweight = true
+      }
+
+      if (pickup.is_overweight) break
+    }
+
+    values.pickup = pickup
+    return true;
+  }
 
   const validatePackages = async (values) => {
     if (values.packages.length <= 0) {
@@ -133,10 +154,25 @@ function ShipmentOrderUpdateForm({ order, onSubmit, lang = 'en' }) {
     return true;
   }
 
-  const isFromHk = () => {
+  const refreshPickupDate = (values) => {
+    const now = moment();
+    const roundUp15Min = moment(now).add(15 - (now.minute() % 15), 'minutes').startOf('minute');
+    const roundUp15MinAdd2h = moment(roundUp15Min).add(2, 'hours').startOf('minute');
+
+    setPickupDate(now)
+    setPickupReadyTime(roundUp15Min)
+    setPickupCloseTime(roundUp15MinAdd2h)
+  }
+
+  const isMetric = () => {
     return !["MM", "US", "LR"].includes(fromCountryCode.toUpperCase())
   }
-  const initValues = { 
+
+  useEffect(() => {
+    if (!pickupDate) refreshPickupDate()
+  }, [pickupDate])
+
+  const initValues = {
     ...order,
     vendor_service: order.vendor + ";" + order.service,
   }
@@ -154,6 +190,9 @@ function ShipmentOrderUpdateForm({ order, onSubmit, lang = 'en' }) {
           if (!isPackageValid) return
 
           v.quotationPriceAmt = quotation?.priceAmt
+
+          let isPickupValid = await validatePickup(v)
+          if (!isPickupValid) return
 
           setIsLoading(true);
           shipmentOrderService.update(order.id, v, 'user').then((resp) => {
@@ -407,22 +446,43 @@ function ShipmentOrderUpdateForm({ order, onSubmit, lang = 'en' }) {
                       <div className="row" key="address-from-phone">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
                           <label className="form-label-light">Phone No. (寄件人聯絡電話號)</label>
-                          <Field
-                            name="shipper_phone_no"
-                            type="text"
-                            className={
-                              "form-control" +
-                              (errors.shipper_phone_no && touched.shipper_phone_no
-                                ? " is-invalid"
-                                : "")
-                            }
-                            placeholder="e.g. 85298765432 // include area code"
-                          />
-                          <ErrorMessage
-                            name="shipper_phone_no"
-                            component="div"
-                            className="invalid-feedback"
-                          />
+                          <div className="row">
+                            <div className="col-xxl-3 col-xl-3 col-lg-3">
+                              <Field
+                                name="shipper_phone_country_code"
+                                as="select"
+                                className={
+                                  "form-control" +
+                                  (errors.shipper_phone_country_code && touched.shipper_phone_country_code
+                                    ? " is-invalid"
+                                    : "")
+                                }
+                              >
+                                <option value="">-- Select --</option>
+                                {countryCodeList.map(country => {
+                                  return <option value={country.countryCallingCode}>+{country.countryCallingCode}</option>
+                                })}
+                              </Field>
+                            </div>
+                            <div className="col-xxl-9 col-xl-9 col-lg-9">
+                              <Field
+                                name="shipper_phone_no"
+                                type="text"
+                                className={
+                                  "form-control" +
+                                  (errors.shipper_phone_no && touched.shipper_phone_no
+                                    ? " is-invalid"
+                                    : "")
+                                }
+                                placeholder="e.g. 85298765432 // include area code"
+                              />
+                              <ErrorMessage
+                                name="shipper_phone_no"
+                                component="div"
+                                className="invalid-feedback"
+                              />
+                            </div>
+                          </div>
                         </div>
                       </div>
 
@@ -693,24 +753,47 @@ function ShipmentOrderUpdateForm({ order, onSubmit, lang = 'en' }) {
                       <div className="row" key="address-to-phone">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
                           <label className="form-label-light">Phone No. (收件人聯絡電話號)</label>
-                          <Field
-                            name="receiver_phone_no"
-                            type="text"
-                            className={
-                              "form-control" +
-                              (errors.receiver_phone_no && touched.receiver_phone_no
-                                ? " is-invalid"
-                                : "")
-                            }
-                            placeholder="e.g. 85298765432 // include area code"
-                          />
-                          <ErrorMessage
-                            name="receiver_phone_no"
-                            component="div"
-                            className="invalid-feedback"
-                          />
+
+                          <div className="row">
+                            <div className="col-xxl-3 col-xl-3 col-lg-3">
+                              <Field
+                                name="receiver_phone_country_code"
+                                as="select"
+                                className={
+                                  "form-control" +
+                                  (errors.receiver_phone_country_code && touched.receiver_phone_country_code
+                                    ? " is-invalid"
+                                    : "")
+                                }
+                              >
+                                <option value="">-- Select --</option>
+                                {countryCodeList.map(country => {
+                                  return <option value={country.countryCallingCode}>+{country.countryCallingCode}</option>
+                                })}
+                              </Field>
+                            </div>
+                            <div className="col-xxl-9 col-xl-9 col-lg-9">
+                              <Field
+                                name="receiver_phone_no"
+                                type="text"
+                                className={
+                                  "form-control" +
+                                  (errors.receiver_phone_no && touched.receiver_phone_no
+                                    ? " is-invalid"
+                                    : "")
+                                }
+                                placeholder="e.g. 85298765432 // include area code"
+                              />
+                              <ErrorMessage
+                                name="receiver_phone_no"
+                                component="div"
+                                className="invalid-feedback"
+                              />
+                            </div>
+                          </div>
                         </div>
                       </div>
+
 
                       <div className="row" key="address-to-email">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
@@ -740,7 +823,7 @@ function ShipmentOrderUpdateForm({ order, onSubmit, lang = 'en' }) {
 
             <div className="card">
               <div className="card-body">
-                <h4 className="card-title mb-3">Packages ({isFromHk() ? "KG" : "Pounds"} / {isFromHk() ? "CM" : "IN"})</h4>
+                <h4 className="card-title mb-3">Packages ({isMetric() ? "KG" : "Pounds"} / {isMetric() ? "CM" : "IN"})</h4>
                 <FieldArray
                   name="packages"
                   render={(arrayHelpers) => (
@@ -987,6 +1070,119 @@ function ShipmentOrderUpdateForm({ order, onSubmit, lang = 'en' }) {
                       )}
                     />
                   </> : null
+                }
+              </div>
+            </div>
+
+            <div className="card">
+              <div className="card-body">
+                <h4 className="card-title mb-3">Pickup</h4>
+
+                <div className="row mb-3">
+                  <Checkbox
+                    onChange={(e) => {
+                      setIsPickupNeeded(e.target.checked)
+                      setFieldValue("pickup.is_needed", e.target.checked)
+                    }}
+                  >
+                    Schedule Pickup
+                  </Checkbox>
+                </div>
+
+                {
+                  isPickupNeeded ? <>
+                    <div className="row">
+                      <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        I am sending my shipment on <strong>{pickupDate.format("DD MMM")} (Today)</strong> ready from &nbsp;
+
+                        <TimePicker
+                          onChange={(time) => {
+                            setPickupReadyTime(moment(time.toDate()))
+                          }}
+                          minuteStep={15}
+                          format="HH:mm"
+                          value={dayjs(pickupReadyTime.format("HH:mm"), 'HH:mm')}
+                          placeholder="Ready Time"
+                          disabledTime={() => {
+                            return {
+                              disabledHours: () => Array.from({ length: pickupReadyTime.hour() }, (_, i) => i),
+                              disabledMinutes: () => Array.from({ length: Math.floor(pickupReadyTime.minute() / 15) }, (_, i) => i * 15),
+                            }
+                          }}
+                        /> &nbsp; till &nbsp;
+
+                        <TimePicker
+                          onChange={(time) => {
+                            setPickupCloseTime(moment(time.toDate()))
+                          }}
+                          minuteStep={15}
+                          format="HH:mm"
+                          value={dayjs(pickupCloseTime.format("HH:mm"), 'HH:mm')}
+                          placeholder="Close Time"
+                          disabledTime={() => {
+                            return {
+                              disabledHours: () => Array.from({ length: pickupCloseTime.hour() }, (_, i) => i),
+                              disabledMinutes: () => Array.from({ length: Math.floor(pickupCloseTime.minute() / 15) }, (_, i) => i * 15),
+                            }
+                          }}
+                        />
+                      </div>
+
+                      <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                        <div className="mb-3">
+                          <label className="form-label-light">Where should the courier pick up the shipment?</label>
+                          <Field
+                            name={`pickup.pickup_point`}
+                            as="select"
+                            className={"form-control"}
+                          >
+                            <option value="">-- SELECT --</option>
+                            <option value="reception">Reception</option>
+                            <option value="lobby">Lobby</option>
+                          </Field>
+                        </div>
+
+                        <div className="mb-3">
+                          <label className="form-label-light">Total Pickup Weight (KG)</label>
+                          <Field
+                            name={`pickup.total_weight`}
+                            type="number"
+                            className={"form-control"}
+                          />
+                        </div>
+
+                        <div className="mb-3">
+                          <label className="form-label-light">Instructions for the courier</label>
+                          <Field
+                            name={`pickup.instructions`}
+                            as='textarea'
+                            className={"form-control"}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+                      </div>
+
+                      <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
+
+                        <div className="row">
+                          <label className="form-label">Pickup Address</label>
+
+                          {values.shipper_is_residential ? <a>(Residential Address)</a> : <></>}
+                          <a>{values.shipper_name}</a>
+                          <a>{values.shipper_company_name}</a>
+                          <a>{values.shipper_addr}</a>
+                          <a>{values.shipper_addr_2}</a>
+                          <a>{values.shipper_street}</a>
+                          <a>{values.shipper_city}</a>
+                          <a>{values.shipper_country_a2}</a>
+                          <a>{values.shipper_email}</a>
+                          <a>{values.shipper_phone_no}</a>
+                        </div>
+                      </div>
+                    </div>
+                  </> : <></>
                 }
               </div>
             </div>

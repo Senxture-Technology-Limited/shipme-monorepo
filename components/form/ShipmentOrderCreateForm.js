@@ -157,6 +157,8 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
   }
 
   const validatePickup = async (values) => {
+    if (!isPickupNeeded) return true;
+
     let now = moment();
     if (now.day() != pickupDate.day()) {
       alert("Pickup date is outdated, page is refreshed")

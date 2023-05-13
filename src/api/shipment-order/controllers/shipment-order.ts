@@ -72,7 +72,8 @@ async function quote(ctx, next) {
   try {
     const user = ctx.state.user;
     const orderService = await strapi.service('api::shipment-order.shipment-order')
-    ctx.body = await orderService.quoteFromRateCard(ctx.request.body, user.user_tier);
+    const fuel_charge = await orderService.getLatestFuelCharge(new Date());
+    ctx.body = await orderService.quoteFromRateCard(ctx.request.body, fuel_charge, user.user_tier);
   } catch (err) {
     console.log(err)
     ctx.badRequest(err);

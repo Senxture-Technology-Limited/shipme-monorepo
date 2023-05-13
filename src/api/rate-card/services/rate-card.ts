@@ -38,7 +38,6 @@ async function matchRateCard({
     ...commonMeta,
     filters: { ...commonFilters, to_code_type: "country_alpha_2", to_code: countryAlpha2 },
   });
-  if (rateCard) return rateCard
 
   const zone = await strapi
     .service('api::vendor-country-zone.vendor-country-zone')
@@ -50,9 +49,10 @@ async function matchRateCard({
       }
     });
   if (!zone) throw new Error("Unsupported Country Code: " + countryAlpha2)
-
-  return await get({
+  rateCard = rateCard || await get({
     ...commonMeta,
     filters: { ...commonFilters, to_code_type: "zone", to_code: zone.zone_code },
-  });
+  })
+  
+  return { ...rateCard, zone_code: zone?.zone_code }
 }

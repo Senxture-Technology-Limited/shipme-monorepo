@@ -6,14 +6,28 @@ import moment from 'moment';
 import { getVendor } from '../../../vendor/vendor';
 const BigNumber = require('bignumber.js')
 
+const UPS_DEMAND_SURCHARGE = {
+  "1": BigNumber(4.8),
+  "2": BigNumber(4.8),
+  "3": BigNumber(27.5),
+  "4": BigNumber(12.6),
+  "5": BigNumber(21.3),
+  "6": BigNumber(12.6),
+  "7": BigNumber(12.6),
+  "8": BigNumber(21.3),
+  "9": BigNumber(21.3),
+}
+
 export default {
   quoteFromRateCard,
   create,
   update,
   submitReview,
+
+  getLatestFuelCharge,
 }
 
-async function quoteFromRateCard(data, userTier) {
+async function quoteFromRateCard(data, fuelCharge, userTier) {
   let req = { ...data }
   // TODO validate req
 
@@ -54,26 +68,37 @@ async function quoteFromRateCard(data, userTier) {
   });
   if (!rateCard) throw new Error("Unsupported Order")
 
-  // check if weight < than rate card min
-  let priceAmt = rateCard.price_amt
+  // check if weight < than rate card minimum
+  let priceAmt = BigNumber(rateCard.price_amt)
   if (rateCard.weight_from < rateCard.weight_till) {
-    priceAmt = BigNumber(rateCard.price_amt).multipliedBy(billableWeight).toNumber();
+    priceAmt = priceAmt.multipliedBy(billableWeight);
   }
 
-  return { billableWeight: billableWeight, billableWeightUnit: "KG", priceAmt: priceAmt, priceCcy: rateCard.price_ccy };
+  let demandSurcharge = UPS_DEMAND_SURCHARGE[`${rateCard.zone_code}`]
+  if (!demandSurcharge) throw new Error("Unsupported Zone Code (Without Demand Surcharge)")
+
+  priceAmt = priceAmt.plus(BigNumber(demandSurcharge).multipliedBy(billableWeight))
+  fuelCharge = new BigNumber(fuelCharge.Field2?.replace("%", ""))?.dividedBy(100)?.plus(1);
+  priceAmt = priceAmt.multipliedBy(fuelCharge)
+
+  return {
+    billableWeight: billableWeight,
+    billableWeightUnit: "KG",
+    priceAmt: priceAmt.decimalPlaces(2, BigNumber.ROUND_UP),
+    priceCcy: rateCard.price_ccy
+  }
 }
 
 async function create(data, userType, userId, userTier) {
   const orderService = await strapi.service('api::shipment-order.shipment-order');
   data.order_id = genAutoId();
 
-  let quotation = await orderService.quoteFromRateCard(data, userTier);
-  data.billing_weight = quotation.billableWeight;
-  data.price_amt = quotation.priceAmt;
-
   data.total_weight = data.packages.reduce((acc, pkg) => acc.plus(new BigNumber(pkg.weight).multipliedBy(pkg.quantity)), new BigNumber(0))
 
   data.credential_rating = await quoteOrderFromVendor(data);
+  let quotation = await orderService.quoteFromRateCard(data, data.credential_rating?.fuel_charge, userTier);
+  data.billing_weight = quotation.billableWeight;
+  data.price_amt = quotation.priceAmt;
   // TODO: verify last & current quotation
 
   const total = data.credential_rating?.rate?.total
@@ -124,11 +149,11 @@ async function isUserAutoApproveOrder(userId) {
 async function update(order, updateParams, userType, userId, userTier) {
   const orderService = await strapi.service('api::shipment-order.shipment-order');
 
-  let quotation = await orderService.quoteFromRateCard(updateParams, userTier);
+  const credentialRating = await quoteOrderFromVendor(order)
+  let quotation = await orderService.quoteFromRateCard(updateParams, credentialRating.fuel_charge, userTier);
   updateParams.billing_weight = quotation.billableWeight;
   updateParams.price_amt = quotation.priceAmt;
 
-  const credentialRating = await quoteOrderFromVendor(order)
   const total = credentialRating?.rate?.total
   let data = {
     ...updateParams,
@@ -246,8 +271,12 @@ async function quoteOrderFromVendor(order) {
   let quotation = await credentialRatingList.reduce((prev, curr) => {
     return new BigNumber(prev?.rate?.total?.negotiatedAmount).isGreaterThan(new BigNumber(curr?.rate?.total?.negotiatedAmount)) ? curr : prev;
   })
+  quotation.fuel_charge = await getLatestFuelCharge(new Date())
+  return quotation
+}
+
+async function getLatestFuelCharge(justBefore) {
   const resp = await strapi.service("api::rating.rating").getFuelCharges()
   const fuelCharges = resp.FuelSurchargeResponse?.SurchargeHistory_en?.RevenueSurchargeHistory || []
-  quotation.fuel_charge = fuelCharges.find(charge => moment(charge.Field1, 'YYYY/MM/DD').isBefore(new Date(), "day"))
-  return quotation
+  return fuelCharges.find(charge => moment(charge.Field1, 'YYYY/MM/DD').isSameOrBefore(justBefore, "day"))
 }

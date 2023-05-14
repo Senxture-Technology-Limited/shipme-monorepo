@@ -1423,7 +1423,7 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
                       <label className="form-label">Sending shipment on</label>
                       <div className="row">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
-                          {moment(new Date()).format('DD MMM YYYY')}
+                          <strong>{moment(new Date()).format('DD MMM YYYY')}</strong>
                         </div>
                       </div>
                     </div>
@@ -1432,7 +1432,8 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
                       <label className="form-label">Total Chargeable Weight</label>
                       <div className="row">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
-                          {quotation.billableWeight} {quotation.billableWeightUnit}                        </div>
+                          <strong>{quotation.billableWeight} {quotation.billableWeightUnit}</strong>
+                        </div>
                       </div>
                     </div>
 
@@ -1440,7 +1441,7 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
                       <label className="form-label">Delivery Service</label>
                       <div className="row">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
-                          {serviceDisplayMap[formikRef.current.values["vendor_service"]]}
+                          <strong>{serviceDisplayMap[formikRef.current.values["vendor_service"]]}</strong>
                         </div>
                       </div>
                     </div>
@@ -1449,7 +1450,13 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
                       <label className="form-label">Estimated Price</label>
                       <div className="row">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
-                          {quotation.priceAmt} {quotation.priceCcy}
+                          <strong>{quotation.priceAmt} {quotation.priceCcy}</strong> (Total)
+                        </div>
+
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                          {quotation.breakdown?.base} (Base)<br />
+                          {quotation.breakdown?.fuelCharge} (Fuel Surcharge)<br />
+                          {quotation.breakdown?.demandSurcharge} (Demand Surcharge)<br />
                         </div>
                       </div>
                     </div>

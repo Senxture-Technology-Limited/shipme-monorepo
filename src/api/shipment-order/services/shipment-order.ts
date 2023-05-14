@@ -27,7 +27,7 @@ export default {
   getLatestFuelCharge,
 }
 
-async function quoteFromRateCard(data, fuelCharge, userTier) {
+async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
   let req = { ...data }
   // TODO validate req
 
@@ -69,23 +69,30 @@ async function quoteFromRateCard(data, fuelCharge, userTier) {
   if (!rateCard) throw new Error("Unsupported Order")
 
   // check if weight < than rate card minimum
-  let priceAmt = BigNumber(rateCard.price_amt)
+  let base = BigNumber(rateCard.price_amt)
   if (rateCard.weight_from < rateCard.weight_till) {
-    priceAmt = priceAmt.multipliedBy(billableWeight);
+    base = base.multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
   }
 
   let demandSurcharge = UPS_DEMAND_SURCHARGE[`${rateCard.zone_code}`]
   if (!demandSurcharge) throw new Error("Unsupported Zone Code (Without Demand Surcharge)")
+  demandSurcharge = BigNumber(demandSurcharge).multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
 
-  priceAmt = priceAmt.plus(BigNumber(demandSurcharge).multipliedBy(billableWeight))
-  fuelCharge = new BigNumber(fuelCharge.Field2?.replace("%", ""))?.dividedBy(100)?.plus(1);
-  priceAmt = priceAmt.multipliedBy(fuelCharge)
+  let priceAmt = BigNumber(base).plus(demandSurcharge)
+  let fuelChargePercentage = new BigNumber(fuelChargeMeta.Field2?.replace("%", ""))?.dividedBy(100);
+  let fuelCharge = priceAmt.multipliedBy(fuelChargePercentage).decimalPlaces(2, BigNumber.ROUND_UP);
+  priceAmt = priceAmt.plus(fuelCharge)
 
   return {
     billableWeight: billableWeight,
     billableWeightUnit: "KG",
     priceAmt: priceAmt.decimalPlaces(2, BigNumber.ROUND_UP),
-    priceCcy: rateCard.price_ccy
+    priceCcy: rateCard.price_ccy,
+    breakdown: {
+      base: base.toNumber(),
+      demandSurcharge: demandSurcharge.toNumber(),
+      fuelCharge: fuelCharge.toNumber(),
+    },
   }
 }
 

@@ -4,7 +4,7 @@
  */
 
 export default {
-  getById,
+  get,
   list,
   quote,
   create,
@@ -12,7 +12,7 @@ export default {
   submitReview,
 };
 
-async function getById(ctx, next) {
+async function get(ctx, next) {
   try {
     const { id } = ctx.request.query;
 

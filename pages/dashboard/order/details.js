@@ -13,7 +13,7 @@ function ShipmentOrderDetails() {
   const [isUpateForm, setIsUpdateForm] = useState(false)
 
   const refresh = () => {
-    shipmentOrderService.getById(orderId, 'admin').then(resp => { setOrder(resp) });
+    shipmentOrderService.getById(orderId, 'user').then(resp => { setOrder(resp) });
   }
 
   useEffect(() => {

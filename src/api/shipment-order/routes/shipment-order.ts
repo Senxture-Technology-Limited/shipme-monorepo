@@ -12,7 +12,7 @@ export default {
     {
       method: 'GET',
       path: '/shipment-orders/get',
-      handler: 'shipment-order.getById',
+      handler: 'shipment-order.get',
       config: {
         policies: [],
         middlewares: [],

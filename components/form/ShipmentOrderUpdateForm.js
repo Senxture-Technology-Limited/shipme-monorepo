@@ -5,10 +5,11 @@ import * as Yup from "yup";
 import { useEffect, useRef, useState } from "react";
 import countries from "countries-list";
 const countryCodeList = require('country-codes-list').all().sort((a, b) => a.countryCallingCode.localeCompare(b.countryCallingCode));
+import dayjs from 'dayjs';
 
 import { addressService } from "../../services/address.service";
 import { shipmentOrderService } from "../../services/shipment.order.service";
-import { Checkbox } from 'antd';
+import { Checkbox, TimePicker } from 'antd';
 
 const validationSchema = Yup.object().shape({
   shipme_acct_no: Yup.string().required("Shipme account number is required"),
@@ -58,7 +59,7 @@ function ShipmentOrderUpdateForm({ order, onSubmit, lang = 'en' }) {
   let [toCountryCode, setToCountryCode] = useState("");
   let [quotation, setQuotation] = useState(null);
   let [isInvoiceNeeded, setIsInvoiceNeeded] = useState(order.invoice?.is_needed);
-  let [isPickupNeeded, setIsPickupNeeded] = useState(false);
+  let [isPickupNeeded, setIsPickupNeeded] = useState(order.pickup?.is_needed);
 
   const validatePickup = async (values) => {
     if (!isPickupNeeded) return true;
@@ -1084,6 +1085,7 @@ function ShipmentOrderUpdateForm({ order, onSubmit, lang = 'en' }) {
                       setIsPickupNeeded(e.target.checked)
                       setFieldValue("pickup.is_needed", e.target.checked)
                     }}
+                    checked={order.pickup?.is_needed}
                   >
                     Schedule Pickup
                   </Checkbox>

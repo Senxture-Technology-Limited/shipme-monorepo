@@ -65,18 +65,18 @@ function ShipmentOrderUpdateForm({ order, onSubmit, lang = 'en' }) {
     if (!isPickupNeeded) return true;
 
     let now = moment();
-    if (now.day() != pickupDate.day()) {
+    if (now.day() != pickupDate?.day()) {
       alert("Pickup date is outdated, page is refreshed")
       refreshPickupDate()
       return
     }
 
-    if (pickupReadyTime.isBefore(now)) {
+    if (pickupReadyTime?.isBefore(now)) {
       alert("Pickup ready time cannot before now")
       return false;
     }
 
-    if (pickupCloseTime.isBefore(moment(pickupReadyTime).add(2, 'hours'))) {
+    if (pickupCloseTime?.isBefore(moment(pickupReadyTime).add(2, 'hours'))) {
       alert("Pickup close time at least 2 hours after ready time")
       return false;
     }
@@ -1092,7 +1092,7 @@ function ShipmentOrderUpdateForm({ order, onSubmit, lang = 'en' }) {
                 </div>
 
                 {
-                  isPickupNeeded ? <>
+                  isPickupNeeded && pickupDate && pickupReadyTime && pickupCloseTime ? <>
                     <div className="row">
                       <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
                         I am sending my shipment on <strong>{pickupDate.format("DD MMM")} (Today)</strong> ready from &nbsp;

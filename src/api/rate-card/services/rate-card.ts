@@ -53,6 +53,7 @@ async function matchRateCard({
     ...commonMeta,
     filters: { ...commonFilters, to_code_type: "zone", to_code: zone.zone_code },
   })
+  if (!rateCard) return null
   
   return { ...rateCard, zone_code: zone?.zone_code }
 }

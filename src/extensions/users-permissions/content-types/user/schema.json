@@ -78,6 +78,9 @@
     "order_auto_approve": {
       "type": "boolean",
       "default": false
+    },
+    "config": {
+      "type": "json"
     }
   }
 }

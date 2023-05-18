@@ -1,9 +1,11 @@
 import LayoutDashboard from "../../../components/layout/LayoutDashboard";
 import ShipmentOrderCreateForm from "../../../components/form/ShipmentOrderCreateForm";
 import { useRouter } from 'next/router';
+import { useState } from "react";
 
 function Dashboard() {
-    const router = useRouter();
+  const router = useRouter();
+  const [me, setMe] = useState(null);
 
   return (
     <>
@@ -16,17 +18,22 @@ function Dashboard() {
           { name: "Order", link: "/dashboard/order" },
           { name: "Create", link: "/dashboard/order/create" },
         ]}
+        setUser={setMe}
       >
         <div className="row">
           <div className="col-12">
             <div className="card-header px-0">
               <h4 className=" mb-0">Create Shipment Order</h4>
             </div>
-            <ShipmentOrderCreateForm 
-              onSubmit={(resp) => {
-                if (resp) router.push("/dashboard/order")
-              }}
-            />
+            {
+              me ?
+                <ShipmentOrderCreateForm
+                  userConfig={me.config}
+                  onSubmit={(resp) => {
+                    if (resp) router.push("/dashboard/order")
+                  }}
+                /> : null
+            }
           </div>
         </div>
       </LayoutDashboard>

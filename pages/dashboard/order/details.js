@@ -11,6 +11,7 @@ function ShipmentOrderDetails() {
 
   const [order, setOrder] = useState([])
   const [isUpateForm, setIsUpdateForm] = useState(false)
+  const [me, setMe] = useState(null)
 
   const refresh = () => {
     shipmentOrderService.getById(orderId, 'user').then(resp => { setOrder(resp) });
@@ -32,6 +33,7 @@ function ShipmentOrderDetails() {
           { name: "Order", link: "/dashboard/order" },
           { name: "Details", link: `/dashboard/order/details?id=${orderId}` },
         ]}
+        setUser={setMe}
       >
         <div className="row">
           <>
@@ -39,21 +41,10 @@ function ShipmentOrderDetails() {
               <div className="card">
                 <div className="card-body">
                   {
-                    order ?
+                    me && order ?
                       <DashboardShipmentOrderDetails
+                        userConfig={me.config}
                         order={order}
-                        onRefreshQuotation={(order) => {
-                          shipmentOrderService.update(order.id, {}, 'admin').then(resp => {
-                            refresh();
-                          })
-                        }}
-                        onUpdate={(order) => { setIsUpdateForm(true) }}
-                        onSubmitReview={(order, fields) => {
-                          return shipmentOrderService.submitReview(order.id, fields, 'admin')
-                            .then(resp => {
-                              refresh();
-                            })
-                        }}
                       /> : null
                   }
                 </div>

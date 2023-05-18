@@ -3,7 +3,9 @@ import DashboardShipmentVendorDetails from "./DashboardShipmentVendorDetails";
 import { shipmentOrderService } from "../../services/shipment.order.service";
 import ShipmentOrderUpdateForm from "../form/ShipmentOrderUpdateForm";
 
-function DashboardShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubmitReview }) {
+function DashboardShipmentOrderDetails({ userConfig, order }) {
+  userConfig = userConfig || {}
+
   const isHk = () => {
     return !["MM", "US", "LR"].includes(order.shipper_country_a2.toUpperCase())
   }
@@ -26,6 +28,7 @@ function DashboardShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, on
             {order.pickup_err?.headers ? <a className="text-danger">ERROR (Pickup): {order.pickup_err.headers.apierrormsg}</a> : null}
             < hr className="dropdown-divider my-4" />
             <ShipmentOrderUpdateForm
+              userConfig={userConfig}
               order={order}
               onSubmit={(resp) => {
                 if (resp) window.location.reload();

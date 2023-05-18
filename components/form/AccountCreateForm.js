@@ -1,10 +1,9 @@
-import { userTierService } from "../../services/user.tier.service";
+import { vendorService } from "../../services/vendor.service";
 
 import { ErrorMessage, Field, Form, Formik } from "formik";
-import { useEffect, useState } from "react";
 import * as Yup from "yup";
 
-const initialValues = {
+const defaultInitialValues = {
   acct_no: "",
   email: "",
   password: "",
@@ -12,6 +11,7 @@ const initialValues = {
   user_type: "user",
   user_tier: "",
   order_auto_approve: false,
+  config: {},
 };
 
 const validationSchema = Yup.object().shape({
@@ -25,6 +25,13 @@ const validationSchema = Yup.object().shape({
 });
 
 function AccountCreateForm({ userTierList, onSubmit }) {
+  const vendorServiceMap = vendorService.getVendorServiceMap()
+  const vendorServiceList = Object.entries(vendorServiceMap)
+  let initialValues = { ...defaultInitialValues }
+  initialValues.config = {
+    vendor_service: vendorServiceList.reduce((obj, [key, value]) => { obj[key] = true; return obj }, {})
+  }
+
   return (
     <>
       <Formik
@@ -175,6 +182,28 @@ function AccountCreateForm({ userTierList, onSubmit }) {
                   component="div"
                   className="invalid-feedback"
                 />
+              </div>
+
+              <hr className="dropdown-divider my-4" />
+
+              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                <label className="form-label">Vendor Service</label>
+                {
+                  vendorServiceList.map(([key, value]) => {
+                    return <>
+                      <div className="col-xxl-12 col-xl-12 col-lg-12">
+                        <div className="form-check form-switch">
+                          <Field
+                            name={`config.vendor_service.${key}`}
+                            type="checkbox"
+                            className="form-check-input"
+                          />
+                          {value}
+                        </div>
+                      </div>
+                    </>
+                  })
+                }
               </div>
             </div>
 

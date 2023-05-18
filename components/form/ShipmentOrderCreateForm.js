@@ -9,9 +9,10 @@ import dayjs from 'dayjs';
 import { addressService } from "../../services/address.service";
 import { shipmentOrderService } from "../../services/shipment.order.service";
 import { Checkbox, TimePicker } from 'antd';
+import { vendorService } from "../../services/vendor.service";
 const countryCodeList = require('country-codes-list').all().sort((a, b) => a.countryCallingCode.localeCompare(b.countryCallingCode));
 
-const initialValues = {
+const defaultInitialValues = {
   shipme_acct_no: "",
 
   shipper_country_a2: "",
@@ -100,15 +101,17 @@ const validationSchema = Yup.object().shape({
   spec_good_desc: Yup.string().required("Specific good description is required"),
 });
 
-const serviceDisplayMap = {
-  "ups;65": "UPS - Saver",
-  "ups;08": "UPS - Expedited",
-  "ups;07": "UPS - Express",
-  "ups;96": "UPS - Worldwide Express Freight",
-  // "dhl;P": "DHL - Express Worldwide nondoc",
-}
+function ShipmentOrderCreateForm({ userConfig, onSubmit, lang = 'en' }) {
+  const vendorServiceMap = vendorService.getVendorServiceMap();
 
-function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
+  userConfig = userConfig || {};
+  const userVendorServiceConfig = userConfig.vendor_service || {};
+  const allowedVendorService = Object.entries(vendorServiceMap).filter(([key, value]) => { return userVendorServiceConfig[key] == true });
+  if (!allowedVendorService || allowedVendorService.length <= 0) {
+    alert("No service available");
+    return null;
+  }
+
   const [pickupDate, setPickupDate] = useState(null);
   const [pickupReadyTime, setPickupReadyTime] = useState(null);
   const [pickupCloseTime, setPickupCloseTime] = useState(null);
@@ -234,6 +237,9 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
   useEffect(() => {
     if (!pickupDate) refreshPickupDate()
   }, [pickupDate])
+
+  const initialValues = { ...defaultInitialValues }
+  initialValues.vendor_service = allowedVendorService[0][0]
 
   return (
     <>
@@ -1281,7 +1287,7 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
                       }
                     >
                       {
-                        Object.entries(serviceDisplayMap).map(([key, value]) => {
+                        allowedVendorService.map(([key, value]) => {
                           return <option value={key}>{value}</option>
                         })
                       }
@@ -1441,7 +1447,7 @@ function ShipmentOrderCreateForm({ onSubmit, lang = 'en' }) {
                       <label className="form-label">Delivery Service</label>
                       <div className="row">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
-                          <strong>{serviceDisplayMap[formikRef.current.values["vendor_service"]]}</strong>
+                          <strong>{vendorServiceMap[formikRef.current.values["vendor_service"]]}</strong>
                         </div>
                       </div>
                     </div>

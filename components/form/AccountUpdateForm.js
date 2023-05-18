@@ -1,5 +1,6 @@
 import { ErrorMessage, Field, Form, Formik } from "formik";
 import * as Yup from "yup";
+import { vendorService } from "../../services/vendor.service";
 
 const validationSchema = Yup.object().shape({
   email: Yup.string().required("Email is required"),
@@ -10,6 +11,8 @@ const validationSchema = Yup.object().shape({
 });
 
 function AccountUpdateForm({ account, userTierList, onUpdate, onDelete, onCancel }) {
+  const vendorServiceMap = vendorService.getVendorServiceMap()
+
   return (
     <>
       <div display="none">
@@ -159,6 +162,28 @@ function AccountUpdateForm({ account, userTierList, onUpdate, onDelete, onCancel
                     component="div"
                     className="invalid-feedback"
                   />
+                </div>
+
+                <hr className="dropdown-divider my-4" />
+
+                <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                  <label className="form-label">Vendor Service</label>
+                  {
+                    Object.entries(vendorServiceMap).map(([key, value]) => {
+                      return <>
+                        <div className="col-xxl-12 col-xl-12 col-lg-12">
+                          <div className="form-check form-switch">
+                            <Field
+                              name={`config.vendor_service.${key}`}
+                              type="checkbox"
+                              className="form-check-input"
+                            />
+                            {value}
+                          </div>
+                        </div>
+                      </>
+                    })
+                  }
                 </div>
               </div>
 

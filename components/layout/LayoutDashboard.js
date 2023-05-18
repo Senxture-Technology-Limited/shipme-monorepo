@@ -16,6 +16,7 @@ const LayoutDashboard = ({
   pageTitleSub,
   pageClass,
   pageSegments,
+  setUser,
 }) => {
   const router = useRouter();
   const urlPrefix = '/dashboard';
@@ -33,6 +34,7 @@ const LayoutDashboard = ({
     }
 
     setThisUser(user)
+    setUser && setUser(user)
     setIsAuthed(true)
   }, []);
 

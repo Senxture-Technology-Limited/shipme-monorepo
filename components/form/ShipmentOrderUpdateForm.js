@@ -10,6 +10,7 @@ import dayjs from 'dayjs';
 import { addressService } from "../../services/address.service";
 import { shipmentOrderService } from "../../services/shipment.order.service";
 import { Checkbox, TimePicker } from 'antd';
+import { vendorService } from "../../services/vendor.service";
 
 const validationSchema = Yup.object().shape({
   shipme_acct_no: Yup.string().required("Shipme account number is required"),
@@ -38,15 +39,17 @@ const validationSchema = Yup.object().shape({
   spec_good_desc: Yup.string().required("Specific good description is required"),
 });
 
-const serviceDisplayMap = {
-  "ups;65": "UPS - Saver",
-  "ups;08": "UPS - Expedited",
-  "ups;07": "UPS - Express",
-  "ups;96": "UPS - Worldwide Express Freight",
-  // "dhl;P": "DHL - Express Worldwide nondoc",
-}
+function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
+  const vendorServiceMap = vendorService.getVendorServiceMap();
 
-function ShipmentOrderUpdateForm({ order, onSubmit, lang = 'en' }) {
+  userConfig = userConfig || {};
+  const userVendorServiceConfig = userConfig.vendor_service || {};
+  const allowedVendorService = Object.entries(vendorServiceMap).filter(([key, value]) => { return userVendorServiceConfig[key] == true });
+  if (!allowedVendorService || allowedVendorService.length <= 0) {
+    alert("No service available");
+    return null;
+  }
+
   const [pickupDate, setPickupDate] = useState(null);
   const [pickupReadyTime, setPickupReadyTime] = useState(null);
   const [pickupCloseTime, setPickupCloseTime] = useState(null);
@@ -173,9 +176,10 @@ function ShipmentOrderUpdateForm({ order, onSubmit, lang = 'en' }) {
     if (!pickupDate) refreshPickupDate()
   }, [pickupDate])
 
+  const orderVendorService = order.vendor + ";" + order.service
   const initValues = {
     ...order,
-    vendor_service: order.vendor + ";" + order.service,
+    vendor_service: userVendorServiceConfig[orderVendorService] ? orderVendorService : allowedVendorService[0][0],
   }
 
   return (
@@ -1206,7 +1210,7 @@ function ShipmentOrderUpdateForm({ order, onSubmit, lang = 'en' }) {
                       }
                     >
                       {
-                        Object.entries(serviceDisplayMap).map(([key, value]) => {
+                        allowedVendorService.map(([key, value]) => {
                           return <option value={key}>{value}</option>
                         })
                       }
@@ -1384,7 +1388,7 @@ function ShipmentOrderUpdateForm({ order, onSubmit, lang = 'en' }) {
                       <label className="form-label">Delivery Service</label>
                       <div className="row">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
-                          {serviceDisplayMap[formikRef.current.values["vendor_service"]]}
+                          {vendorServiceMap[formikRef.current.values["vendor_service"]]}
                         </div>
                       </div>
                     </div>

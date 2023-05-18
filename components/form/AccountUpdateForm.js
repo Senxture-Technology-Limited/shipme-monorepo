@@ -12,6 +12,9 @@ const validationSchema = Yup.object().shape({
 
 function AccountUpdateForm({ account, userTierList, onUpdate, onDelete, onCancel }) {
   const vendorServiceMap = vendorService.getVendorServiceMap()
+  if (!account.order_auto_approve) account.order_auto_approve = false;
+  if (!account.config) account.config = {}
+  if (!account.config.vendor_service) account.config.vendor_service = {}
 
   return (
     <>

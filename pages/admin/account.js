@@ -60,6 +60,7 @@ function Account() {
               account={account}
               userTierList={userTierList}
               onUpdate={(account) => {
+                console.log("On Update")
                 userService.update(account.id, account).then(() => {
                   account.id == thisUser.id ? reload() : refresh();
                 })

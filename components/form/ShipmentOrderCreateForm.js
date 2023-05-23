@@ -45,7 +45,7 @@ const defaultInitialValues = {
   packages: [{ quantity: 1 }],
 
   pickup: {
-    is_needed: false,
+    is_needed: true,
     pickup_point: "",
     total_weight: 0,
     instructions: "",
@@ -124,7 +124,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
   let [toCountryCode, setToCountryCode] = useState("");
   let [quotation, setQuotation] = useState(null);
   let [isInvoiceNeeded, setIsInvoiceNeeded] = useState(false);
-  let [isPickupNeeded, setIsPickupNeeded] = useState(false);
+  let [isPickupNeeded, setIsPickupNeeded] = useState(true);
 
   const validatePackages = async (values) => {
     if (values.packages.length <= 0) {
@@ -1168,13 +1168,14 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       setIsPickupNeeded(e.target.checked)
                       setFieldValue("pickup.is_needed", e.target.checked)
                     }}
+                    checked={isPickupNeeded}
                   >
                     Schedule Pickup
                   </Checkbox>
                 </div>
 
                 {
-                  isPickupNeeded ? <>
+                  isPickupNeeded && pickupDate && pickupReadyTime && pickupCloseTime ? <>
                     <div className="row">
                       <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
                         I am sending my shipment on <strong>{pickupDate.format("DD MMM")} (Today)</strong> ready from &nbsp;

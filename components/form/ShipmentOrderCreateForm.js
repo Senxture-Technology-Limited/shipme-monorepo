@@ -45,7 +45,7 @@ const defaultInitialValues = {
   packages: [{ quantity: 1 }],
 
   pickup: {
-    is_needed: false,
+    is_needed: true,
     pickup_point: "",
     total_weight: 0,
     instructions: "",

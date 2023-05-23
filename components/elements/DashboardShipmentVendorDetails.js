@@ -44,12 +44,12 @@ function DashboardShipmentUpsDetails({ order, order_id, details }) {
 
   return <>
     <div className="row">
-      <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+      <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
         <label className="form-label">UPS Copy</label>
-        <p><a className="btn btn-primary" target="_blank" href={`/admin/shipment-order/ups-copy?id=${order.id}`} rel="noopener noreferrer">Download</a></p>
+        <p><a className="btn btn-primary" target="_blank" href={`/dashboard/order/ups-copy?id=${order.id}`} rel="noopener noreferrer">Download</a></p>
       </div>
 
-      <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+      <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
         <label className="form-label">Labels & Invoice</label>
         <p><a className="btn btn-primary" onClick={downloadZip}>Download</a></p>
       </div>

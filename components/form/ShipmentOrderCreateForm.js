@@ -101,7 +101,7 @@ const validationSchema = Yup.object().shape({
   spec_good_desc: Yup.string().required("Specific good description is required"),
 });
 
-function ShipmentOrderCreateForm({ userConfig, onSubmit, lang = 'en' }) {
+function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
   const vendorServiceMap = vendorService.getVendorServiceMap();
 
   userConfig = userConfig || {};
@@ -240,6 +240,7 @@ function ShipmentOrderCreateForm({ userConfig, onSubmit, lang = 'en' }) {
 
   const initialValues = { ...defaultInitialValues }
   initialValues.vendor_service = allowedVendorService[0][0]
+  initialValues.shipme_acct_no = user.acct_no
 
   return (
     <>

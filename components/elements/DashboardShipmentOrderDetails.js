@@ -199,18 +199,26 @@ function DashboardShipmentOrderDetails({ userConfig, order }) {
             <h4 className="card-title mb-3">Order Details</h4>
 
             <div className="row">
-              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
                 <label className="form-label">Order Status</label>
                 <p> {shipmentOrderService.getStatusDisplayName(order)} </p>
               </div>
-              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
                 <label className="form-label">Price</label>
                 <p> {order.price_amt ? (order.price_amt + ' ' + order.quotation_ccy || '') : 'N/A'} </p>
               </div>
-              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
                 <label className="form-label">Billing Weight</label>
                 <p>{order?.billing_weight} KG</p>
               </div>
+              {
+                order?.pickup_resp ? <>
+                  <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                    <label className="form-label">PRN (Pickup Request Number)</label>
+                    <p>{order.pickup_resp.PickupCreationResponse?.PRN}</p>
+                  </div>
+                </> : <></>
+              }
             </div>
 
             {

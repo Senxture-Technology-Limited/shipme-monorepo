@@ -28,6 +28,7 @@ function Dashboard() {
             {
               me ?
                 <ShipmentOrderCreateForm
+                  user={me}
                   userConfig={me.config}
                   onSubmit={(resp) => {
                     if (resp) router.push("/dashboard/order")

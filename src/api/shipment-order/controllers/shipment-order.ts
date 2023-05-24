@@ -47,7 +47,7 @@ async function list(ctx, next) {
       filters["user_id"] = ctx.state.user.id.toString()
     }
 
-    const { status, review_result, from_date, till_date } = ctx.request.query;
+    const { status, review_result, from_date, till_date, is_detail_required } = ctx.request.query;
     console.log(from_date, till_date)
     if (status) filters["status"] = status
     if (review_result) filters["review_result"] = review_result
@@ -65,7 +65,19 @@ async function list(ctx, next) {
     });
     const userMap = userList.reduce((acc, user) => { acc[user.id] = user; return acc }, {})
 
-    data.forEach(order => order.user = userMap[order.user_id])
+    let orderDetailMap = {}
+    if (is_detail_required) {
+      const orderIdList = [...new Set(data.map(order => order.order_id))]
+      const orderDetailList = await strapi.entityService.findMany("api::shipment-order-detail.shipment-order-detail", {
+        filters: { order_id: orderIdList },
+      });
+      orderDetailMap = orderDetailList.reduce((m, detail) => { m[detail.order_id] = detail; return m }, {})
+    }
+
+    data.forEach(order => {
+      order.user = userMap[order.user_id]
+      order.detail = orderDetailMap[order.order_id]
+    })
 
     ctx.body = data;
   } catch (err) {

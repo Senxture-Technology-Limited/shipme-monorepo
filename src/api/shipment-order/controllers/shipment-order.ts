@@ -3,6 +3,8 @@
  * shipment-order controller
  */
 
+import moment from "moment";
+
 export default {
   get,
   list,
@@ -45,9 +47,12 @@ async function list(ctx, next) {
       filters["user_id"] = ctx.state.user.id.toString()
     }
 
-    const { status, review_result } = ctx.request.query;
+    const { status, review_result, from_date, till_date } = ctx.request.query;
+    console.log(from_date, till_date)
     if (status) filters["status"] = status
     if (review_result) filters["review_result"] = review_result
+    if (from_date) filters["createdAt"] = {...(filters["createdAt"] || {}), "$gte": from_date}
+    if (till_date) filters["createdAt"] = {...(filters["createdAt"] || {}), "$lte": till_date}
 
     const data = await strapi.entityService.findMany("api::shipment-order.shipment-order", {
       filters: filters,

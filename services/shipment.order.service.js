@@ -25,10 +25,12 @@ function getById(id, userType) {
 
 /**
  */
-function list(userType, { status, reviewResult }) {
+function list(userType, { status, reviewResult, fromDate, tillDate }) {
   let query = []
   if (status) query.push("status=" + status)
   if (reviewResult) query.push("review_result=" + reviewResult)
+  if (fromDate) query.push("from_date=" + fromDate)
+  if (tillDate) query.push("till_date=" + tillDate)
 
   return restClient.get(`${baseUrl}/shipment-orders/list${query ? `?${query.join('&')}` : ""}`, userType);
 }

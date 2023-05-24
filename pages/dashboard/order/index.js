@@ -3,14 +3,27 @@ import LayoutDashboard from "../../../components/layout/LayoutDashboard";
 import { useEffect, useState } from "react";
 import { shipmentOrderService } from "../../../services/shipment.order.service";
 
+import dayjs from 'dayjs';
+import { DatePicker } from 'antd';
+const { RangePicker } = DatePicker;
+
+const dateFormat = 'YYYY-MM-DD';
+
 function Dashboard() {
   const [orderList, setOrderList] = useState([])
 
+  const [tillDate, setTillDate] = useState(moment())
+  const [fromDate, setFromDate] = useState(moment().subtract(7, 'days'))
+
   useEffect(() => {
-    shipmentOrderService.list('user', {}).then((orderList) => {
+    refresh()
+  }, [])
+
+  const refresh = () => {
+    shipmentOrderService.list('user', { fromDate: fromDate.format(dateFormat), tillDate: tillDate.format(dateFormat) }).then((orderList) => {
       setOrderList(orderList)
     })
-  }, [])
+  }
 
   return (
     <>
@@ -37,6 +50,19 @@ function Dashboard() {
                 Create
               </a>
             </div>
+            <div className="row">
+              <div className="col-4 mb-3">
+                <RangePicker
+                  defaultValue={[dayjs(fromDate.format(dateFormat), dateFormat), dayjs(tillDate.format(dateFormat), dateFormat)]}
+                  onChange={([from, till]) => {
+                    setFromDate(moment(from.format(dateFormat), dateFormat))
+                    setTillDate(moment(till.format(dateFormat), dateFormat))
+                    refresh()
+                  }}
+                />
+              </div>
+              <div className="mb-3" />
+            </div>
             <div className="card">
               <div className="card-body">
                 <div className="table-responsive">
@@ -53,6 +79,7 @@ function Dashboard() {
                     <tbody>
                       {
                         orderList?.map(order => {
+                          console.log(order)
                           const max = 25
                           let spec_good_desc = order?.spec_good_desc || ""
                           if (spec_good_desc.length > max) spec_good_desc = order.spec_good_desc.substring(0, max) + "..."

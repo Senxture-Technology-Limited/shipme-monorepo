@@ -25,10 +25,13 @@ function getById(id, userType) {
 
 /**
  */
-function list(userType, { status, reviewResult }) {
+function list(userType, { status, reviewResult, fromDate, tillDate, isDetailRequired}) {
   let query = []
   if (status) query.push("status=" + status)
   if (reviewResult) query.push("review_result=" + reviewResult)
+  if (fromDate) query.push("from_date=" + fromDate)
+  if (tillDate) query.push("till_date=" + tillDate)
+  if (isDetailRequired) query.push("is_detail_required=" + isDetailRequired);
 
   return restClient.get(`${baseUrl}/shipment-orders/list${query ? `?${query.join('&')}` : ""}`, userType);
 }
@@ -72,7 +75,7 @@ function update(id, updateParams, userType) {
  * @returns {{
  * }}
  */
-function submitReview(id, {reviewResult, reviewReason, priceAmt, priceCcy}, userType) {
+function submitReview(id, { reviewResult, reviewReason, priceAmt, priceCcy }, userType) {
   return restClient.post(`${baseUrl}/shipment-orders/review`, {
     orderId: id,
     reviewResult, reviewReason, priceAmt, priceCcy
@@ -92,8 +95,8 @@ function isOrderMetric(order) {
 }
 
 const STATUS_DISPLAY_NAME = {
-  "pending_submit": "Pending Submit", 
-  "submitted": "Submitted", 
+  "pending_submit": "Pending Submit",
+  "submitted": "Submitted",
   "approved": "Approved",
   "rejected": "Rejected",
 }

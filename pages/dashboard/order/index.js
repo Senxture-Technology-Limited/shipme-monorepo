@@ -16,11 +16,15 @@ function Dashboard() {
   const [fromDate, setFromDate] = useState(moment().subtract(7, 'days'))
 
   useEffect(() => {
-    refresh()
-  }, [])
+    refresh({fromDate, tillDate})
+  }, [fromDate, tillDate])
 
-  const refresh = () => {
-    shipmentOrderService.list('user', { fromDate: fromDate.format(dateFormat), tillDate: tillDate.format(dateFormat) }).then((orderList) => {
+  const refresh = ({fromDate, tillDate}) => {
+    shipmentOrderService.list('user', { 
+      fromDate: fromDate.format(dateFormat), 
+      tillDate: tillDate.format(dateFormat),
+      isDetailRequired: true
+    }).then((orderList) => {
       setOrderList(orderList)
     })
   }
@@ -57,7 +61,6 @@ function Dashboard() {
                   onChange={([from, till]) => {
                     setFromDate(moment(from.format(dateFormat), dateFormat))
                     setTillDate(moment(till.format(dateFormat), dateFormat))
-                    refresh()
                   }}
                 />
               </div>
@@ -69,6 +72,7 @@ function Dashboard() {
                   <table className="table">
                     <thead>
                       <tr>
+                        <th>Shipment ID</th>
                         <th>Date</th>
                         <th>{'From > To'}</th>
                         <th>Specific Good Description</th>
@@ -84,8 +88,10 @@ function Dashboard() {
                           let spec_good_desc = order?.spec_good_desc || ""
                           if (spec_good_desc.length > max) spec_good_desc = order.spec_good_desc.substring(0, max) + "..."
 
+                          console.log(order.detail)
                           return (
                             <tr>
+                              <td>{order.detail?.vendor_resp?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber}</td>
                               <td>{moment(order.createdAt).format("YYYY-MM-DD HH:mm:ss")}</td>
                               <td>{`${order.shipper_country_a2} > ${order.receiver_country_a2}`}</td>
                               <td>{spec_good_desc}</td>

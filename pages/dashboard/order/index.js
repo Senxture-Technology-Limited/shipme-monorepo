@@ -61,7 +61,7 @@ function Dashboard() {
                   onChange={(meta) => {
                     if (!Array.isArray(meta)) return
 
-                    [from, till] = meta
+                    let [from, till] = meta
                     setFromDate(moment(from.format(dateFormat), dateFormat))
                     setTillDate(moment(till.format(dateFormat), dateFormat))
                   }}

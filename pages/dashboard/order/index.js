@@ -22,7 +22,7 @@ function Dashboard() {
   const refresh = ({fromDate, tillDate}) => {
     shipmentOrderService.list('user', { 
       fromDate: fromDate.format(dateFormat), 
-      tillDate: tillDate.format(dateFormat),
+      tillDate: tillDate.add(1, 'day').format(dateFormat),
       isDetailRequired: true
     }).then((orderList) => {
       setOrderList(orderList)
@@ -58,7 +58,10 @@ function Dashboard() {
               <div className="col-4 mb-3">
                 <RangePicker
                   defaultValue={[dayjs(fromDate.format(dateFormat), dateFormat), dayjs(tillDate.format(dateFormat), dateFormat)]}
-                  onChange={([from, till]) => {
+                  onChange={(meta) => {
+                    if (!Array.isArray(meta)) return
+
+                    [from, till] = meta
                     setFromDate(moment(from.format(dateFormat), dateFormat))
                     setTillDate(moment(till.format(dateFormat), dateFormat))
                   }}

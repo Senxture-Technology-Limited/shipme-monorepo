@@ -28,3 +28,22 @@ const (
 	CSVChargedTypeFRT = "FRT"
 	CSVChargedTypeINF = "INF"
 )
+
+const (
+	InvoiceTemplateSheet = "Sheet1"
+)
+
+const (
+	ExcelCellInvoiceDate = "C4"
+	ExcelCellAccountNo   = "C5"
+	ExcelCellInvoiceNo   = "C6"
+	ExcelCellTotalAmount = "C7"
+
+	ExcelCellCompany      = "A10"
+	ExcelCellName         = "A11"
+	ExcelCellAddressLine1 = "A12"
+	ExcelCellAddressLine2 = "A13"
+	ExcelCellAddressLine3 = "A14"
+
+	ExcelCellInvoiceDueDate = "C33"
+)

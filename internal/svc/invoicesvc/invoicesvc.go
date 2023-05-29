@@ -2,7 +2,6 @@ package invoicesvc
 
 import (
 	"encoding/csv"
-	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -10,86 +9,82 @@ import (
 	"shipme-invoice/internal/svc/filesvc"
 	"strconv"
 	"strings"
+	"time"
+
+	"github.com/360EntSecGroup-Skylar/excelize"
 )
 
 const (
-	CSVInputFolderPath = "./assets/input"
-	TemplatePath       = "./assets/config/invoice_template.xlsx"
+	CSVInputFolderPath     = "./assets/input"
+	CSVInputDoneFolderPath = "./assets/input/done"
+	TemplatePath           = "./assets/config/template/invoice_template.xlsx"
+	InvoiceOutputFolder    = "./assets/output"
 )
 
-func Generate() (failed []string, err error) {
-	failed = []string{}
-
+func Generate() (err error) {
 	// Open the folder
-	folder, err := os.Open(CSVInputFolderPath)
+	folderPath := CSVInputFolderPath
+	folder, err := os.Open(folderPath)
 	if err != nil {
-		return failed, fmt.Errorf("failed to open CSV input folder: %w", err)
+		return fmt.Errorf("open CSV input folder (%s): %w", folderPath, err)
 	}
 	defer folder.Close()
 
 	// Read all files in the folder
 	fileInfos, err := folder.Readdir(-1)
 	if err != nil {
-		return failed, fmt.Errorf("Failed to read folder contents: %w", err)
+		return fmt.Errorf("read folder contents (%s): %w", folderPath, err)
 	}
 
 	// Iterate over the files
+	csvFileNameList := []string{}
+	invoiceMap := map[string]*Invoice{} // shipme account number -> invoice
 	for _, fileInfo := range fileInfos {
 		if fileInfo.IsDir() || filepath.Ext(fileInfo.Name()) != ".csv" {
 			// skip non-csv file
 			continue
 		}
 
+		csvFileNameList = append(csvFileNameList, fileInfo.Name())
 		filePath := filepath.Join(CSVInputFolderPath, fileInfo.Name())
-		fmt.Println("Reading file:", filePath)
+		fmt.Println("Reading Input File:", filePath)
 
 		// Open the CSV file
 		csvFile, err := os.Open(filePath)
 		if err != nil {
-			fmt.Println("Failed to open CSV file ("+filePath+"):", err)
-			failed = append(failed, filePath)
-			continue
+			return fmt.Errorf("open CSV file (%s): %w", filePath, err)
 		}
 		defer csvFile.Close()
 
 		// Create a new CSV reader
 		reader := csv.NewReader(csvFile)
-		err = generateExcelInvoiceFromCSV(reader)
+		err = parseCSVIntoModelInvoiceMap(invoiceMap, reader)
 		if err != nil {
-			fmt.Println("Failed to parse CSV file to Excel Inovice ("+filePath+"):", err)
-			failed = append(failed, filePath)
-			continue
+			return fmt.Errorf("parse CSV file to Excel Inovice (%s): %w", filePath, err)
 		}
 	}
 
-	return failed, nil
-}
-
-func generateExcelInvoiceFromCSV(reader *csv.Reader) (err error) {
-	invoiceMap, err := parseCSVToModelInvoiceMap(reader)
+	// generate excel invoice from invoiceMap
+	err = generateExcelInvoiceFromModelInvoiceMap(invoiceMap)
 	if err != nil {
-		return fmt.Errorf("failed to parse CSV to model invoice: %w", err)
+		return fmt.Errorf("generate Excel Invoice: %w", err)
 	}
 
-	anyErr := err
-	for _, invoice := range invoiceMap {
-		b, _ := json.Marshal(&invoice)
-		fmt.Println(string(b))
-
-		// TODO:
-		// err = generateExcelInvoiceFromModelInvoice(invoice)
-		// if err != nil {
-		// 	fmt.Printf("Failed to create Excel invoice (%s): %s\n", invoice.ShipmeAcctNo, err.Error())
-		// 	anyErr = err
-		// }
+	// move input invoice files to done folder
+	_ = os.Mkdir(CSVInputDoneFolderPath, os.ModePerm)
+	for _, csvFileName := range csvFileNameList {
+		err = os.Rename(folderPath+"/"+csvFileName, CSVInputDoneFolderPath+"/"+csvFileName)
+		if err != nil {
+			return fmt.Errorf("move input CSV file to done folder (%s): %w", csvFileName, err)
+		}
 	}
 
-	return anyErr
+	fmt.Println("Completed Successfully")
+	return nil
 }
 
-func parseCSVToModelInvoiceMap(reader *csv.Reader) (invoiceMap map[string]*Invoice, err error) {
-	invoiceMap = map[string]*Invoice{} // shipme account number -> invoice
-
+// invoiceMap: shipme account number -> invoice
+func parseCSVIntoModelInvoiceMap(invoiceMap map[string]*Invoice, reader *csv.Reader) (err error) {
 	// Read and process the CSV records
 	for {
 		record, err := reader.Read()
@@ -97,7 +92,7 @@ func parseCSVToModelInvoiceMap(reader *csv.Reader) (invoiceMap map[string]*Invoi
 			break
 		}
 		if err != nil {
-			return map[string]*Invoice{}, err
+			return err
 		}
 
 		// skip INF record
@@ -168,15 +163,51 @@ func parseCSVToModelInvoiceMap(reader *csv.Reader) (invoiceMap map[string]*Invoi
 		})
 	}
 
-	return invoiceMap, nil
+	return nil
 }
 
-func generateExcelInvoiceFromModelInvoice(invoice Invoice) (err error) {
-	outputPath := fmt.Sprintf("./assets/output/%s.xlsx", invoice.ShipmeAcctNo) // TODO : get company name & invoice number??
+func generateExcelInvoiceFromModelInvoiceMap(invoiceMap map[string]*Invoice) (err error) {
+	currentTime := time.Now()
+	outputFolder := InvoiceOutputFolder + "/" + currentTime.Format("20060102_150405")
+	_ = os.Mkdir(outputFolder, os.ModePerm)
 
-	filesvc.Copy(TemplatePath, outputPath)
+	for _, invoice := range invoiceMap {
+		outputPath := fmt.Sprintf("%s/%s.xlsx", outputFolder, invoice.ShipmeAcctNo) // TODO : get company name & invoice number??
+		fmt.Println("Generating Excel Invoice:", outputPath)
 
-	// TODO : write invoice data to excel
+		filesvc.Copy(TemplatePath, outputPath)
+
+		// open an existing Excel file
+		excel, err := excelize.OpenFile(outputPath)
+		if err != nil {
+			fmt.Println(err)
+			return fmt.Errorf("open excel file: %w", err)
+		}
+
+		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellInvoiceDate, time.Now().Format("02-Jan-06"))
+		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAccountNo, invoice.ShipmeAcctNo)
+		// TODO: excel.SetCellValue(InvoiceTemplateSheet, ExcelCellInvoiceNo, "")
+		// TODO: excel.SetCellValue(InvoiceTemplateSheet, ExcelCellCompany, "")
+		// TODO: excel.SetCellValue(InvoiceTemplateSheet, ExcelCellName, "")
+		// TODO: excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine1, "")
+		// TODO: excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine2, "")
+		// TODO: excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine3, "")
+		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellInvoiceDueDate, time.Now().Add(7*24*time.Hour).Format("02-Jan-06"))
+
+		// TODO: dunno why below cause some error on excel
+		// shipmentDetailsRow := 18
+		// excel.InsertRow(InvoiceTemplateSheet, shipmentDetailsRow)
+		// excel.InsertRow(InvoiceTemplateSheet, shipmentDetailsRow)
+		// excel.InsertRow(InvoiceTemplateSheet, shipmentDetailsRow)
+		// excel.InsertRow(InvoiceTemplateSheet, shipmentDetailsRow)
+		// excel.InsertRow(InvoiceTemplateSheet, shipmentDetailsRow)
+		// shipmentDetailsRow += 5
+
+		// Save Excel
+		if err = excel.Save(); err != nil {
+			return fmt.Errorf("save excel file (%s): %w", outputPath, err)
+		}
+	}
 
 	return nil
 }

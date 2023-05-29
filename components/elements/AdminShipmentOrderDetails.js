@@ -18,6 +18,7 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
     return isHk() ? "KG" : "Pounds"
   }
 
+  console.log(order)
   return (
     <>
       <h4 className="card-title mb-3">Order ({order.order_id})</h4>

@@ -125,6 +125,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
   let [quotation, setQuotation] = useState(null);
   let [isInvoiceNeeded, setIsInvoiceNeeded] = useState(false);
   let [isPickupNeeded, setIsPickupNeeded] = useState(true);
+  let [isPickupAvailable, setIsPickupAvailable] = useState(true);
 
   const validatePackages = async (values) => {
     if (values.packages.length <= 0) {
@@ -222,12 +223,22 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
 
   const refreshPickupDate = (values) => {
     const now = moment();
-    const roundUp15Min = moment(now).add(15 - (now.minute() % 15), 'minutes').startOf('minute');
-    const roundUp15MinAdd2h = moment(roundUp15Min).add(2, 'hours').startOf('minute');
-
     setPickupDate(now)
-    setPickupReadyTime(roundUp15Min)
-    setPickupCloseTime(roundUp15MinAdd2h)
+
+    let defaultReadyTime = moment(now).startOf('hour');
+    if (defaultReadyTime.isBefore(now)) {
+      defaultReadyTime = defaultReadyTime.add(1, 'hours');
+    }
+    let defaultCloseTime = moment(defaultReadyTime).add(6, 'hours').subtract(1, 'minutes');
+
+    if (defaultCloseTime.day() != now.day() || now.day() == 0) {
+      setIsPickupNeeded(false)
+      setIsPickupAvailable(false)
+      return
+    }
+
+    setPickupReadyTime(defaultReadyTime)
+    setPickupCloseTime(defaultCloseTime)
   }
 
   const isMetric = () => {
@@ -1158,119 +1169,128 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
               </div>
             </div>
 
-            <div className="card">
-              <div className="card-body">
-                <h4 className="card-title mb-3">Pickup</h4>
+            {
+              isPickupAvailable ? <>
+                <div className="card">
+                  <div className="card-body">
+                    <h4 className="card-title mb-3">Pickup</h4>
 
-                <div className="row mb-3">
-                  <Checkbox
-                    onChange={(e) => {
-                      setIsPickupNeeded(e.target.checked)
-                      setFieldValue("pickup.is_needed", e.target.checked)
-                    }}
-                    checked={isPickupNeeded}
-                  >
-                    Schedule Pickup
-                  </Checkbox>
-                </div>
-
-                {
-                  isPickupNeeded && pickupDate && pickupReadyTime && pickupCloseTime ? <>
-                    <div className="row">
-                      <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
-                        I am sending my shipment on <strong>{pickupDate.format("DD MMM")} (Today)</strong> ready from &nbsp;
-
-                        <TimePicker
-                          onChange={(time) => {
-                            setPickupReadyTime(moment(time.toDate()))
-                          }}
-                          minuteStep={15}
-                          format="HH:mm"
-                          value={dayjs(pickupReadyTime.format("HH:mm"), 'HH:mm')}
-                          placeholder="Ready Time"
-                          disabledTime={() => {
-                            return {
-                              disabledHours: () => Array.from({ length: pickupReadyTime.hour() }, (_, i) => i),
-                              disabledMinutes: () => Array.from({ length: Math.floor(pickupReadyTime.minute() / 15) }, (_, i) => i * 15),
-                            }
-                          }}
-                        /> &nbsp; till &nbsp;
-
-                        <TimePicker
-                          onChange={(time) => {
-                            setPickupCloseTime(moment(time.toDate()))
-                          }}
-                          minuteStep={15}
-                          format="HH:mm"
-                          value={dayjs(pickupCloseTime.format("HH:mm"), 'HH:mm')}
-                          placeholder="Close Time"
-                          disabledTime={() => {
-                            return {
-                              disabledHours: () => Array.from({ length: pickupCloseTime.hour() }, (_, i) => i),
-                              disabledMinutes: () => Array.from({ length: Math.floor(pickupCloseTime.minute() / 15) }, (_, i) => i * 15),
-                            }
-                          }}
-                        />
-                      </div>
-
-                      <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-                        <div className="mb-3">
-                          <label className="form-label-light">Where should the courier pick up the shipment?</label>
-                          <Field
-                            name={`pickup.pickup_point`}
-                            as="select"
-                            className={"form-control"}
-                          >
-                            <option value="">-- SELECT --</option>
-                            <option value="reception">Reception</option>
-                            <option value="lobby">Lobby</option>
-                          </Field>
-                        </div>
-
-                        <div className="mb-3">
-                          <label className="form-label-light">Total Pickup Weight (KG)</label>
-                          <Field
-                            name={`pickup.total_weight`}
-                            type="number"
-                            className={"form-control"}
-                          />
-                        </div>
-
-                        <div className="mb-3">
-                          <label className="form-label-light">Instructions for the courier</label>
-                          <Field
-                            name={`pickup.instructions`}
-                            as='textarea'
-                            className={"form-control"}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
-                      </div>
-
-                      <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
-
-                        <div className="row">
-                          <label className="form-label">Pickup Address</label>
-
-                          {values.shipper_is_residential ? <a>(Residential Address)</a> : <></>}
-                          <a>{values.shipper_name}</a>
-                          <a>{values.shipper_company_name}</a>
-                          <a>{values.shipper_addr}</a>
-                          <a>{values.shipper_addr_2}</a>
-                          <a>{values.shipper_street}</a>
-                          <a>{values.shipper_city}</a>
-                          <a>{values.shipper_country_a2}</a>
-                          <a>{values.shipper_email}</a>
-                          <a>{values.shipper_phone_no}</a>
-                        </div>
-                      </div>
+                    <div className="row mb-3">
+                      <Checkbox
+                        onChange={(e) => {
+                          setIsPickupNeeded(e.target.checked)
+                          setFieldValue("pickup.is_needed", e.target.checked)
+                        }}
+                        checked={isPickupNeeded}
+                      >
+                        Schedule Pickup
+                      </Checkbox>
                     </div>
-                  </> : <></>
-                }
-              </div>
-            </div>
+
+                    {
+                      isPickupNeeded && pickupDate && pickupReadyTime && pickupCloseTime ? <>
+                        <div className="row">
+                          <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                            I am sending my shipment on <strong>{pickupDate.format("DD MMM")} (Today)</strong> ready from &nbsp;
+
+                            <TimePicker
+                              onChange={(time) => {
+                                setPickupReadyTime(moment(time.toDate()))
+                              }}
+                              minuteStep={60}
+                              format="HH:mm"
+                              value={dayjs(pickupReadyTime.format("HH:mm"), 'HH:mm')}
+                              placeholder="Ready Time"
+                              disabledTime={() => {
+                                return {
+                                  disabledHours: () => Array.from({ length: pickupReadyTime.hour() }, (_, i) => i),
+                                }
+                              }}
+                            /> &nbsp; till &nbsp;
+
+                            <TimePicker
+                              onChange={(time) => {
+                                setPickupCloseTime(moment(time.toDate()))
+                              }}
+                              minuteStep={1}
+                              format="HH:mm"
+                              value={dayjs(pickupCloseTime.format("HH:mm"), 'HH:mm')}
+                              placeholder="Close Time"
+                              disabledTime={() => {
+                                return {
+                                  disabledHours: () => Array.from({ length: pickupCloseTime.hour() }, (_, i) => i),
+                                  disabledMinutes: () => {
+                                    const minutes = [];
+                                    for (let i = 0; i < 59; i++) {
+                                      minutes.push(i);
+                                    }
+                                    return minutes;
+                                  },
+                                }
+                              }}
+                            />
+                          </div>
+
+                          <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                            <div className="mb-3">
+                              <label className="form-label-light">Where should the courier pick up the shipment?</label>
+                              <Field
+                                name={`pickup.pickup_point`}
+                                as="select"
+                                className={"form-control"}
+                              >
+                                <option value="">-- SELECT --</option>
+                                <option value="reception">Reception</option>
+                                <option value="lobby">Lobby</option>
+                              </Field>
+                            </div>
+
+                            <div className="mb-3">
+                              <label className="form-label-light">Total Pickup Weight (KG)</label>
+                              <Field
+                                name={`pickup.total_weight`}
+                                type="number"
+                                className={"form-control"}
+                              />
+                            </div>
+
+                            <div className="mb-3">
+                              <label className="form-label-light">Instructions for the courier</label>
+                              <Field
+                                name={`pickup.instructions`}
+                                as='textarea'
+                                className={"form-control"}
+                              />
+                            </div>
+                          </div>
+
+                          <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+                          </div>
+
+                          <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
+
+                            <div className="row">
+                              <label className="form-label">Pickup Address</label>
+
+                              {values.shipper_is_residential ? <a>(Residential Address)</a> : <></>}
+                              <a>{values.shipper_name}</a>
+                              <a>{values.shipper_company_name}</a>
+                              <a>{values.shipper_addr}</a>
+                              <a>{values.shipper_addr_2}</a>
+                              <a>{values.shipper_street}</a>
+                              <a>{values.shipper_city}</a>
+                              <a>{values.shipper_country_a2}</a>
+                              <a>{values.shipper_email}</a>
+                              <a>{values.shipper_phone_no}</a>
+                            </div>
+                          </div>
+                        </div>
+                      </> : <></>
+                    }
+                  </div>
+                </div>
+              </> : null
+            }
 
             <div className="card">
               <div className="card-body">

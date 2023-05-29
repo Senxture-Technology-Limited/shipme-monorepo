@@ -31,7 +31,7 @@ export default () => ({
   * }
   * @returns [ credential rating ]
   */
-async function quote(req) {
+async function quote({req, isNegotiatedRateRequired}) {
   // fetching corresponding credentials
   const credentialList = await strapi.entityService.findMany(
     "api::credential.credential",
@@ -53,7 +53,9 @@ async function quote(req) {
   const rates = await Promise.all(credentialList.slice(1).map((credential) => {
     return quoteByCredential(credential, req)
   }))
-  return [firstRate, ...rates].filter(rate => !!rate);
+  return [firstRate, ...rates].filter(rate => {
+    return !!rate && (!isNegotiatedRateRequired || rate.rate?.total?.negotiatedAmount > 0)
+  });
 }
 
 async function quoteByCredential(credential, req) {

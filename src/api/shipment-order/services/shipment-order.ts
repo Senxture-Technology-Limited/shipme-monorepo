@@ -255,20 +255,22 @@ function genAutoId() {
 
 async function quoteOrderFromVendor(order) {
   const credentialRatingList = await strapi.service("api::rating.rating").quote({
-    vendor: order.vendor,
-    service: order.service,
-    fromCountryCode: order.shipper_country_a2,
-    fromPostalCode: order.shipper_postcode,
-    fromStateProvinceCode: order.shipper_spcode,
-    fromCity: order.shipper_city,
-    toCountryCode: order.receiver_country_a2,
-    toPostalCode: order.receiver_postcode,
-    toStateProvinceCode: order.receiver_spcode,
-    toCity: order.receiver_city,
-    packages: order.packages,
-    signatureType: order.signature_type,
-    declaredValue: order.declared_val_amt,
-    dutyAndTaxPayer: order.tnd_pay_by,
+    req: {
+      vendor: order.vendor,
+      service: order.service,
+      fromCountryCode: order.shipper_country_a2,
+      fromPostalCode: order.shipper_postcode,
+      fromStateProvinceCode: order.shipper_spcode,
+      fromCity: order.shipper_city,
+      toCountryCode: order.receiver_country_a2,
+      toPostalCode: order.receiver_postcode,
+      toStateProvinceCode: order.receiver_spcode,
+      toCity: order.receiver_city,
+      packages: order.packages,
+      signatureType: order.signature_type,
+      declaredValue: order.declared_val_amt,
+      dutyAndTaxPayer: order.tnd_pay_by,
+    }, isNegotiatedRateRequired: true
   })
 
   if (!credentialRatingList || credentialRatingList.length <= 0) {

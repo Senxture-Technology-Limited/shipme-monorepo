@@ -229,12 +229,9 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
     if (defaultReadyTime.isBefore(now)) {
       defaultReadyTime = defaultReadyTime.add(1, 'hours');
     }
-    let defaultCloseTime = moment(defaultReadyTime).add(3, 'hours').startOf('hour');
-    if (now.weekday() % 6 == 0) {
-      defaultCloseTime = moment(defaultReadyTime).add(6, 'hours').startOf('hour');
-    }
+    let defaultCloseTime = moment(defaultReadyTime).add(6, 'hours').subtract(1, 'minutes');
 
-    if (defaultCloseTime.day() != now.day()) {
+    if (defaultCloseTime.day() != now.day() || now.day() == 0) {
       setIsPickupNeeded(false)
       setIsPickupAvailable(false)
       return
@@ -1215,13 +1212,20 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                               onChange={(time) => {
                                 setPickupCloseTime(moment(time.toDate()))
                               }}
-                              minuteStep={60}
+                              minuteStep={1}
                               format="HH:mm"
                               value={dayjs(pickupCloseTime.format("HH:mm"), 'HH:mm')}
                               placeholder="Close Time"
                               disabledTime={() => {
                                 return {
                                   disabledHours: () => Array.from({ length: pickupCloseTime.hour() }, (_, i) => i),
+                                  disabledMinutes: () => {
+                                    const minutes = [];
+                                    for (let i = 0; i < 59; i++) {
+                                      minutes.push(i);
+                                    }
+                                    return minutes;
+                                  },
                                 }
                               }}
                             />

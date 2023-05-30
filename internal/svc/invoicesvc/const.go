@@ -47,3 +47,44 @@ const (
 
 	ExcelCellInvoiceDueDate = "C33"
 )
+
+// Others
+const (
+	ExcelShipmentNeedsRows  = 8
+	ExcelShipmentStartRowNo = 18
+
+	ExcelShipmentDateRow        = 1
+	ExcelShipmentShipmentNoRow  = 2
+	ExcelShipmentZoneRow        = 3
+	ExcelShipmentWeightRow      = 4
+	ExcelShipmentServiceRow     = 5
+	ExcelShipmentDestinationRow = 6
+	ExcelShipmentRemarksRow     = 7
+
+	ExcelShipmentFreightCostRow         = 1
+	ExcelShipmentFuelCostRow            = 2
+	ExcelShipmentPeakSeasonSurchargeRow = 3
+	ExcelShipmentAdditional1Row         = 4
+	ExcelShipmentAdditional2Row         = 5
+	ExcelShipmentAdditional3Row         = 6
+	ExcelShipmentTotalCostRow           = 7
+
+	ExcelShipmentTotalHiddenRow = 1
+
+	ExcelShipmentFormulaWeightRow  = 1
+	ExcelShipmentFormulaZoneRow    = 2
+	ExcelShipmentFormulaServiceRow = 3
+	ExcelShipmentFormulaTotalRow   = 4
+
+	ExcelShipmentDetailsHeaderColumn   = "A"
+	ExcelShipmentDetailsValueColumn    = "C"
+	ExcelShipmentAmountHeaderColumn    = "G"
+	ExcelShipmentAmountValueColumn     = "J"
+	ExcelShipmentAmountValueTillColumn = "K"
+
+	ExcelShipmentTotalHiddenHeaderColumn = "X"
+	ExcelShipmentTotalHiddenValueColumn  = "Y"
+
+	ExcelShipmentFormulaHeaderColumn = "AA"
+	ExcelShipmentFormulaValueColumn  = "AB"
+)

@@ -75,6 +75,7 @@ function Dashboard() {
                   <table className="table">
                     <thead>
                       <tr>
+                        <th>Shipme Acct No.</th>
                         <th>Shipment ID</th>
                         <th>Date</th>
                         <th>{'From > To'}</th>
@@ -94,6 +95,7 @@ function Dashboard() {
                           console.log(order.detail)
                           return (
                             <tr>
+                              <td>{order.shipme_acct_no}</td>
                               <td>{order.detail?.vendor_resp?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber}</td>
                               <td>{moment(order.createdAt).format("YYYY-MM-DD HH:mm:ss")}</td>
                               <td>{`${order.shipper_country_a2} > ${order.receiver_country_a2}`}</td>

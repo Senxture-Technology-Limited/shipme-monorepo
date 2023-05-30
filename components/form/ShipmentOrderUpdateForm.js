@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import countries from "countries-list";
 const countryCallingCodeList = [...new Set(require('country-codes-list').all().map(a => a.countryCallingCode))].sort((a, b) => a.localeCompare(b));
 import dayjs from 'dayjs';
+import BigNumber from "bignumber.js";
 
 import { addressService } from "../../services/address.service";
 import { shipmentOrderService } from "../../services/shipment.order.service";
@@ -110,6 +111,7 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
     ]
 
     pickup.weight_unit = "KGS"
+    pickup.total_weight = getTotalWeightFromPkg(values.packages)
 
     pickup.is_overweight = false
     for (let pkg in values.packages) {
@@ -124,6 +126,17 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
 
     values.pickup = pickup
     return true;
+  }
+
+  const getTotalWeightFromPkg = (pkgs) => {
+    let total = pkgs.reduce((sum, pkg) => {
+      return pkg.weight ? BigNumber.sum(sum, new BigNumber(pkg.weight)) : sum
+    }, new BigNumber(0))
+
+    if (total.isNaN()) total = new BigNumber(0)
+
+    total = isMetric() ? total : total.multipliedBy(new BigNumber(0.453592).toFixed(1))
+    return total.toNumber();
   }
 
   const validatePackages = async (values) => {
@@ -1164,15 +1177,6 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
                             </div>
 
                             <div className="mb-3">
-                              <label className="form-label-light">Total Pickup Weight (KG)</label>
-                              <Field
-                                name={`pickup.total_weight`}
-                                type="number"
-                                className={"form-control"}
-                              />
-                            </div>
-
-                            <div className="mb-3">
                               <label className="form-label-light">Instructions for the courier</label>
                               <Field
                                 name={`pickup.instructions`}
@@ -1186,6 +1190,11 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
                           </div>
 
                           <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
+
+                            <div className="row mb-3">
+                              <label className="form-label">Total Pickup Weight (KG)</label>
+                              <a>{getTotalWeightFromPkg(values.packages)} KG</a>
+                            </div>
 
                             <div className="row">
                               <label className="form-label">Pickup Address</label>

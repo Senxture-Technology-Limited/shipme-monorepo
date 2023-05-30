@@ -586,9 +586,9 @@ async function schedulePickup(credential, pickup, orderId, orderDetailId) {
         "PickupDate": pickup.pickup_date,
       },
       "PickupAddress": {
-        "CompanyName": pickup.company_name,
-        "ContactName": pickup.company_name,
-        "AddressLine": pickup.address_line,
+        "CompanyName": cutString(pickup.company_name, 27),
+        "ContactName": cutString(pickup.company_name, 22),
+        "AddressLine": cutString(pickup.address_line, 73),
         "City": pickupCity,
         "StateProvince": pickup.shipper_spcode || pickup.shipper_country_a2,
         "PostalCode": pickup.shipper_postcode,
@@ -654,4 +654,11 @@ async function schedulePickup(credential, pickup, orderId, orderDetailId) {
     }
     throw err
   })
+}
+
+function cutString(str, length) {
+  if (str.length > length) {
+    return str.slice(0, length)
+  }
+  return str
 }

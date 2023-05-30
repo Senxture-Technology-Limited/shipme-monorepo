@@ -10,7 +10,7 @@ import { addressService } from "../../services/address.service";
 import { shipmentOrderService } from "../../services/shipment.order.service";
 import { Checkbox, TimePicker } from 'antd';
 import { vendorService } from "../../services/vendor.service";
-const countryCodeList = require('country-codes-list').all().sort((a, b) => a.countryCallingCode.localeCompare(b.countryCallingCode));
+const countryCallingCodeList = [...new Set(require('country-codes-list').all().map(a => a.countryCallingCode))].sort((a, b) => a.localeCompare(b));
 
 const defaultInitialValues = {
   shipme_acct_no: "",
@@ -547,8 +547,8 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                                 }
                               >
                                 <option value="">-- Select --</option>
-                                {countryCodeList.map(country => {
-                                  return <option value={country.countryCallingCode}>+{country.countryCallingCode}</option>
+                                {countryCallingCodeList.map(code => {
+                                  return <option value={code}>+{code}</option>
                                 })}
                               </Field>
                             </div>
@@ -865,8 +865,8 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                                 }
                               >
                                 <option value="">-- Select --</option>
-                                {countryCodeList.map(country => {
-                                  return <option value={country.countryCallingCode}>+{country.countryCallingCode}</option>
+                                {countryCallingCodeList.map(code => {
+                                  return <option value={code}>+{code}</option>
                                 })}
                               </Field>
                             </div>

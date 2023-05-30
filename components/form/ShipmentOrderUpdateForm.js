@@ -4,7 +4,7 @@ import Loader from "../elements/Loader";
 import * as Yup from "yup";
 import { useEffect, useRef, useState } from "react";
 import countries from "countries-list";
-const countryCodeList = require('country-codes-list').all().sort((a, b) => a.countryCallingCode.localeCompare(b.countryCallingCode));
+const countryCallingCodeList = [...new Set(require('country-codes-list').all().map(a => a.countryCallingCode))].sort((a, b) => a.localeCompare(b));
 import dayjs from 'dayjs';
 
 import { addressService } from "../../services/address.service";
@@ -478,8 +478,8 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
                                 }
                               >
                                 <option value="">-- Select --</option>
-                                {countryCodeList.map(country => {
-                                  return <option value={country.countryCallingCode}>+{country.countryCallingCode}</option>
+                                {countryCallingCodeList.map(code => {
+                                  return <option value={code}>+{code}</option>
                                 })}
                               </Field>
                             </div>
@@ -786,8 +786,8 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
                                 }
                               >
                                 <option value="">-- Select --</option>
-                                {countryCodeList.map(country => {
-                                  return <option value={country.countryCallingCode}>+{country.countryCallingCode}</option>
+                                {countryCallingCodeList.map(code => {
+                                  return <option value={code}>+{code}</option>
                                 })}
                               </Field>
                             </div>

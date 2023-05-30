@@ -24,6 +24,7 @@ func SetUp(path string) (err error) {
 		return fmt.Errorf("read excel rows: %w", err)
 	}
 
+	rows.Next()
 	for rows.Next() {
 		row := rows.Columns()
 

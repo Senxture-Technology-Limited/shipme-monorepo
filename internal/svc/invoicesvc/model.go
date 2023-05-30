@@ -1,5 +1,7 @@
 package invoicesvc
 
+import "time"
+
 type Invoice struct {
 	ShipmeAcctNo string
 	ShipmentMap  map[string]*Shipment // shipment number -> shipment
@@ -10,7 +12,7 @@ type Shipment struct {
 
 	Currency                 string
 	ShipmentNumber           string
-	ShipDate                 string
+	ShipDate                 *time.Time
 	Zone                     string
 	BillableWeight           string
 	DestinationCountryAlpha2 string
@@ -22,5 +24,5 @@ type Shipment struct {
 type Charge struct {
 	Title  string
 	Type   string
-	Amount string
+	Amount float64
 }

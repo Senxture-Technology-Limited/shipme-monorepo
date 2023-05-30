@@ -91,6 +91,9 @@ const (
 	ExcelShipmentAmountHeaderColumn  = "G"
 	ExcelShipmentAmountValueColumn   = "K"
 
+	ExcelShipmentFuelHeaderColumn = "N"
+	ExcelShipmentFuelValueColumn  = "O"
+
 	ExcelShipmentTotalHiddenHeaderColumn = "X"
 	ExcelShipmentTotalHiddenValueColumn  = "Y"
 

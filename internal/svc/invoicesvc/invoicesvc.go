@@ -2,6 +2,7 @@ package invoicesvc
 
 import (
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -12,6 +13,8 @@ import (
 	"strings"
 	"time"
 
+	_ "image/png"
+
 	"github.com/xuri/excelize/v2"
 )
 
@@ -19,6 +22,7 @@ const (
 	CSVInputFolderPath     = "./assets/input"
 	CSVInputDoneFolderPath = "./assets/input/done"
 	TemplatePath           = "./assets/config/template/invoice_template.xlsx"
+	LogoPath               = "./assets/config/template/logo.png"
 	InvoiceOutputFolder    = "./assets/output"
 )
 
@@ -199,15 +203,43 @@ func generateExcelInvoiceFromModelInvoiceMap(invoiceMap map[string]*Invoice) (er
 		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine3, customer.Address2)
 		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellInvoiceDueDate, time.Now().Add(7*24*time.Hour).Format("02-Jan-06"))
 
-		// Set Shipment
-		shipmentDetailsRowNo := ExcelShipmentStartRowNo
-		for _, shipment := range invoice.ShipmentMap {
-			shipmentDetailsRowNo = addShipmentDetailsToExcelInvoice(excel, shipment, shipmentDetailsRowNo)
-		}
-		excel.InsertRows(InvoiceTemplateSheet, shipmentDetailsRowNo, 1)
+		// Set Shipments
+		countOfShipment := len(invoice.ShipmentMap)
+		countOfPage := (countOfShipment / ExcelShipmentPerPage) + 1
+		totalFormula := "="
+		for i := 0; i < countOfPage; i++ {
+			copyTemplatePage(excel, i+1)
 
-		// Set Formula
-		excel.SetCellFormula(InvoiceTemplateSheet, ExcelCellTotalAmount, fmt.Sprintf("=SUM(%s:%s)", ExcelShipmentTotalHiddenValueColumn, ExcelShipmentTotalHiddenValueColumn))
+			page := fmt.Sprintf("%s%d", InvoicePageSheet, (i/ExcelShipmentPerPage)+1)
+			column := ExcelShipmentTotalHiddenValueColumn
+			totalFormula += fmt.Sprintf("SUM('%s'!%s:%s)+", page, column, column)
+		}
+		totalFormula = totalFormula[:len(totalFormula)-1]
+
+		moveUPSPage(excel)
+
+		i := 0
+		for _, shipment := range invoice.ShipmentMap {
+			err = addShipmentDetailsToExcelInvoice(excel, customer, shipment, i)
+			if err != nil {
+				return fmt.Errorf("add shipment details to excel invoice: %w", err)
+			}
+
+			if i%ExcelShipmentPerPage == ExcelShipmentPerPage-1 || i == countOfShipment-1 {
+				pageNo := (i / ExcelShipmentPerPage) + 1
+				page := fmt.Sprintf("%s%d", InvoicePageSheet, pageNo)
+				excel.SetCellFormula(page, ExcelCellTotalAmount, totalFormula)
+			}
+
+			i++
+		}
+
+		if i == 0 {
+			// no shipment
+			return fmt.Errorf("no shipment for invoice (%s): %w", outputPath, err)
+		}
+
+		excel.DeleteSheet(InvoiceTemplateSheet)
 
 		// Save Excel
 		if err = excel.Save(); err != nil {
@@ -218,82 +250,121 @@ func generateExcelInvoiceFromModelInvoiceMap(invoiceMap map[string]*Invoice) (er
 	return nil
 }
 
-func addShipmentDetailsToExcelInvoice(excel *excelize.File, shipment *Shipment, startRowNo int) (nextStartRowNo int) {
-	excel.InsertRows(InvoiceTemplateSheet, startRowNo, ExcelShipmentNeedsRows)
-	amountMergeRowList := []int{ExcelShipmentFreightCostRow, ExcelShipmentFuelCostRow, ExcelShipmentPeakSeasonSurchargeRow, ExcelShipmentAdditional1Row, ExcelShipmentAdditional2Row, ExcelShipmentAdditional3Row, ExcelShipmentTotalCostRow}
-	for _, row := range amountMergeRowList {
-		excel.MergeCell(
-			InvoiceTemplateSheet,
-			fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+row),
-			fmt.Sprintf("%s%d", ExcelShipmentAmountValueTillColumn, startRowNo+row),
-		)
-	}
+func addShipmentDetailsToExcelInvoice(excel *excelize.File, customer customersvc.Customer, shipment *Shipment, iOfShipment int) (err error) {
+	iOfShipmentInPage := iOfShipment % ExcelShipmentPerPage
+	pageNo := (iOfShipment / ExcelShipmentPerPage) + 1
+	page := fmt.Sprintf("%s%d", InvoicePageSheet, pageNo)
+	startRowNo := ExcelShipmentStartRowNo + iOfShipmentInPage*ExcelShipmentNeedsRows
 
 	/*
 	 *	Set Shipment Details Header
 	 */
-	excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentDetailsHeaderColumn, startRowNo+ExcelShipmentDateRow), "Date :")
-	excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentDetailsHeaderColumn, startRowNo+ExcelShipmentShipmentNoRow), "Shipment No :")
-	excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentDetailsHeaderColumn, startRowNo+ExcelShipmentZoneRow), "Zone :")
-	excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentDetailsHeaderColumn, startRowNo+ExcelShipmentWeightRow), "Weight :")
-	excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentDetailsHeaderColumn, startRowNo+ExcelShipmentServiceRow), "Service :")
-	excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentDetailsHeaderColumn, startRowNo+ExcelShipmentDestinationRow), "Destination :")
-	excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentDetailsHeaderColumn, startRowNo+ExcelShipmentRemarksRow), "Remark :")
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsHeaderColumn, startRowNo+ExcelShipmentDateRow), "Date :")
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsHeaderColumn, startRowNo+ExcelShipmentShipmentNoRow), "Shipment No :")
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsHeaderColumn, startRowNo+ExcelShipmentZoneRow), "Zone :")
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsHeaderColumn, startRowNo+ExcelShipmentWeightRow), "Weight :")
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsHeaderColumn, startRowNo+ExcelShipmentServiceRow), "Service :")
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsHeaderColumn, startRowNo+ExcelShipmentDestinationRow), "Destination :")
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsHeaderColumn, startRowNo+ExcelShipmentRemarksRow), "Remark :")
 
-	excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentFreightCostRow), "Freight Cost :")
-	excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), "Fuel Cost :")
-	excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), "Peak Season Surcharge :")
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentFreightCostRow), "Freight Cost :")
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), "Fuel Cost :")
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), "Peak Season Surcharge :")
 	// TODO: Additional Surcharge 1
 	// TODO: Additional Surcharge 2:
 	// TODO: Additional Surcharge 3:
-	excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentTotalCostRow), "Total Cost :")
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentTotalCostRow), "Total Cost :")
 
 	/*
 	 *	Set Shipment Details Value
 	 */
-	excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentDateRow), shipment.ShipDate)
-	excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentShipmentNoRow), shipment.ShipmentNumber)
-	excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow), strings.TrimLeft(shipment.Zone, "0"))
-	excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentWeightRow), shipment.BillableWeight)
-	// TODO: excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentServiceRow), shipment.Service)
-	excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentDestinationRow), shipment.DestinationCountryAlpha2)
-	// TODO: excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentRemarksRow), shipment.Remark)
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentDateRow), shipment.ShipDate)
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentShipmentNoRow), shipment.ShipmentNumber)
+	zone, _ := strconv.ParseInt(shipment.Zone, 10, 64)
+	excel.SetCellInt(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow), int(zone))
+	billableWeight, _ := strconv.ParseFloat(shipment.BillableWeight, 64)
+	excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentWeightRow), billableWeight, 1, 64)
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentDestinationRow), shipment.DestinationCountryAlpha2)
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentRemarksRow), customer.Discount)
 
-	for i, charge := range shipment.ChargeList {
+	additional := 0
+	for _, charge := range shipment.ChargeList {
 		amount, _ := strconv.ParseFloat(charge.Amount, 64)
-		excel.SetCellFloat(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+i+1), amount, 2, 64)
+		if strings.ToUpper(charge.Type) == CSVChargedTypeFRT {
+			lowerTitle := strings.ToLower(charge.Title)
+			service := ""
+			if strings.Contains(lowerTitle, UPSServiceKeywordSaver) {
+				service = "UPSSaver"
+			} else if strings.Contains(lowerTitle, UPSServiceKeywordExpress) {
+				service = "UPSExpress"
+			} else if strings.Contains(lowerTitle, UPSServiceKeywordExpedited) {
+				service = "UPSExpedited"
+			} else {
+				return fmt.Errorf("unknown service: %s", charge.Title)
+			}
+
+			excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentServiceRow), service)
+		} else if strings.Contains(strings.ToLower(charge.Title), strings.ToLower(UPSChargeKeywordFuel)) {
+			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFuelCostRow), amount, 2, 64)
+		} else if strings.Contains(strings.ToLower(charge.Title), strings.ToLower(UPSChargeKeywordDemand)) {
+			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), amount, 2, 64)
+		} else if additional == 0 {
+			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentAdditional1Row), amount, 2, 64)
+			additional += 1
+		} else if additional == 1 {
+			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentAdditional2Row), amount, 2, 64)
+			additional += 1
+		} else if additional == 2 {
+			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentAdditional3Row), amount, 2, 64)
+			additional += 1
+		} else {
+			return fmt.Errorf("shipment (%s): %w", shipment.ShipmentNumber, errors.New("too many additional charges"))
+		}
 	}
-	// TODO: excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), "Freight Cost :")
-	// TODO: excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFuelCostRow), "Fuel Cost :")
-	// TODO: excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), "Peak Season Surcharge :")
-	// TODO: Additional Surcharge 1 :
-	// TODO: Additional Surcharge 2 :
-	// TODO: Additional Surcharge 3:
-	excel.SetCellFormula(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentTotalCostRow), fmt.Sprintf("=SUM(%s%d:%s%d)", ExcelShipmentAmountValueColumn, startRowNo+1, ExcelShipmentAmountValueColumn, startRowNo+6))
+	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), fmt.Sprintf("=%s%d", ExcelShipmentFormulaValueColumn, ExcelShipmentFormulaTotalRow))
+	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentTotalCostRow), fmt.Sprintf("=SUM(%s%d:%s%d)", ExcelShipmentAmountValueColumn, startRowNo+1, ExcelShipmentAmountValueColumn, startRowNo+6))
 
 	/*
 	 *	Set Formula
 	 */
-	excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentFormulaHeaderColumn, startRowNo+ExcelShipmentTotalHiddenRow), "Total")
-	excel.SetCellFormula(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentFormulaValueColumn, startRowNo+ExcelShipmentTotalHiddenRow), fmt.Sprintf("=%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentTotalCostRow))
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentTotalHiddenHeaderColumn, startRowNo+ExcelShipmentTotalHiddenRow), "Total")
+	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalHiddenRow), fmt.Sprintf("=%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentTotalCostRow))
 
-	excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentFormulaHeaderColumn, startRowNo+ExcelShipmentFormulaWeightRow), "重")
-	excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentFormulaHeaderColumn, startRowNo+ExcelShipmentFormulaZoneRow), "區")
-	excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentFormulaHeaderColumn, startRowNo+ExcelShipmentFormulaServiceRow), "Service")
-	excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentFormulaHeaderColumn, startRowNo+ExcelShipmentFormulaTotalRow), "Total")
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFormulaHeaderColumn, startRowNo+ExcelShipmentFormulaWeightRow), "重")
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFormulaHeaderColumn, startRowNo+ExcelShipmentFormulaZoneRow), "區")
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFormulaHeaderColumn, startRowNo+ExcelShipmentFormulaServiceRow), "Service")
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFormulaHeaderColumn, startRowNo+ExcelShipmentFormulaTotalRow), "Total")
 
-	excel.SetCellFormula(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentFormulaValueColumn, startRowNo+ExcelShipmentFormulaWeightRow),
-		fmt.Sprintf("=MATCH($%s%d,UPS!$A$4:$A$3130,0)", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentWeightRow),
+	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentFormulaValueColumn, startRowNo+ExcelShipmentFormulaWeightRow),
+		fmt.Sprintf("=MATCH($%s%d,%s!$A$4:$A$3130,0)", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentWeightRow, InvoiceUPSSheet),
 	)
-	excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentFormulaValueColumn, startRowNo+ExcelShipmentFormulaZoneRow),
-		fmt.Sprintf("=MATCH($%s%d,UPS!$B$3:$AL$3,0)", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow),
+	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentFormulaValueColumn, startRowNo+ExcelShipmentFormulaZoneRow),
+		fmt.Sprintf("=MATCH($%s%d,%s!$B$3:$AL$3,0)", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow, InvoiceUPSSheet),
 	)
-	excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentFormulaValueColumn, startRowNo+ExcelShipmentFormulaServiceRow),
-		fmt.Sprintf("=MATCH($%s$%d&$%s$%d,UPS!$B$1:$AL$1,0)", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentServiceRow, ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow),
+	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentFormulaValueColumn, startRowNo+ExcelShipmentFormulaServiceRow),
+		fmt.Sprintf("=MATCH($%s$%d&$%s$%d,%s!$B$1:$AL$1,0)", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentServiceRow, ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow, InvoiceUPSSheet),
 	)
-	excel.SetCellValue(InvoiceTemplateSheet, fmt.Sprintf("%s%d", ExcelShipmentFormulaValueColumn, startRowNo+ExcelShipmentFormulaTotalRow),
-		fmt.Sprintf("=@INDEX(UPS!B4:AL3130,%s%d,%s%d)", ExcelShipmentFormulaValueColumn, startRowNo+ExcelShipmentFormulaWeightRow, ExcelShipmentFormulaValueColumn, startRowNo+ExcelShipmentFormulaServiceRow),
+	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentFormulaValueColumn, startRowNo+ExcelShipmentFormulaTotalRow),
+		fmt.Sprintf("=@INDEX(%s!B4:AL3130,%s%d,%s%d)", InvoiceUPSSheet, ExcelShipmentFormulaValueColumn, startRowNo+ExcelShipmentFormulaWeightRow, ExcelShipmentFormulaValueColumn, startRowNo+ExcelShipmentFormulaServiceRow),
 	)
 
-	return startRowNo + ExcelShipmentNeedsRows
+	return nil
+}
+
+func copyTemplatePage(excel *excelize.File, pageNo int) {
+	sheetName := fmt.Sprintf("%s%d", InvoicePageSheet, pageNo)
+	newSheet, _ := excel.NewSheet(sheetName)
+	excel.CopySheet(InvoiceTemplateSheetID, newSheet)
+	excel.SetCellValue(sheetName, ExcelCellPage, fmt.Sprintf("Page %d", pageNo))
+	err := excel.AddPicture(sheetName, ExcelCellLogo, LogoPath, nil)
+	if err != nil {
+		panic(err)
+	}
+}
+
+func moveUPSPage(excel *excelize.File) {
+	newSheet, _ := excel.NewSheet(InvoiceUPSSheet + "Copy")
+	excel.CopySheet(InvoiceUPSSheetID, newSheet)
+	excel.DeleteSheet(InvoiceUPSSheet)
+	excel.SetSheetName(InvoiceUPSSheet+"Copy", InvoiceUPSSheet)
 }

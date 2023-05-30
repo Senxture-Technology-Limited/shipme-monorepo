@@ -41,6 +41,7 @@ func SetUp(path string) (err error) {
 			ByAcc:          strings.TrimSpace(row[ExcelColumnByAcc]),
 			CreditLimit:    strings.TrimSpace(row[ExcelColumnCreditLimit]),
 			SpecialRate:    strings.TrimSpace(row[ExcelColumnSpecialRate]),
+			Discount:       strings.TrimSpace(row[ExcelColumnDiscount]),
 			Email:          strings.TrimSpace(row[ExcelColumnEmail]),
 			Email2:         strings.TrimSpace(row[ExcelColumnEmail2]),
 			Email3:         strings.TrimSpace(row[ExcelColumnEmail3]),

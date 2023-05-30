@@ -30,28 +30,38 @@ const (
 )
 
 const (
-	InvoiceTemplateSheet = "Sheet1"
+	InvoiceTemplateSheet = "Template"
+	InvoiceUPSSheet      = "UPS"
+
+	InvoiceTemplateSheetID = 0
+	InvoiceUPSSheetID      = 1
+
+	InvoicePageSheet = "Page"
 )
 
 const (
-	ExcelCellInvoiceDate = "C4"
-	ExcelCellAccountNo   = "C5"
-	ExcelCellInvoiceNo   = "C6"
-	ExcelCellTotalAmount = "C7"
+	ExcelCellLogo = "J1"
 
-	ExcelCellCompany      = "A10"
-	ExcelCellName         = "A11"
-	ExcelCellAddressLine1 = "A12"
-	ExcelCellAddressLine2 = "A13"
-	ExcelCellAddressLine3 = "A14"
+	ExcelCellInvoiceDate = "C6"
+	ExcelCellAccountNo   = "C7"
+	ExcelCellInvoiceNo   = "C8"
+	ExcelCellTotalAmount = "C9"
 
-	ExcelCellInvoiceDueDate = "C33"
+	ExcelCellCompany      = "A12"
+	ExcelCellName         = "A13"
+	ExcelCellAddressLine1 = "A14"
+	ExcelCellAddressLine2 = "A15"
+	ExcelCellAddressLine3 = "A16"
+
+	ExcelCellInvoiceDueDate = "C67"
+
+	ExcelCellPage = "I16"
 )
 
 // Others
 const (
 	ExcelShipmentNeedsRows  = 8
-	ExcelShipmentStartRowNo = 18
+	ExcelShipmentStartRowNo = 20
 
 	ExcelShipmentDateRow        = 1
 	ExcelShipmentShipmentNoRow  = 2
@@ -76,15 +86,27 @@ const (
 	ExcelShipmentFormulaServiceRow = 3
 	ExcelShipmentFormulaTotalRow   = 4
 
-	ExcelShipmentDetailsHeaderColumn   = "A"
-	ExcelShipmentDetailsValueColumn    = "C"
-	ExcelShipmentAmountHeaderColumn    = "G"
-	ExcelShipmentAmountValueColumn     = "J"
-	ExcelShipmentAmountValueTillColumn = "K"
+	ExcelShipmentDetailsHeaderColumn = "A"
+	ExcelShipmentDetailsValueColumn  = "C"
+	ExcelShipmentAmountHeaderColumn  = "G"
+	ExcelShipmentAmountValueColumn   = "K"
 
 	ExcelShipmentTotalHiddenHeaderColumn = "X"
 	ExcelShipmentTotalHiddenValueColumn  = "Y"
 
 	ExcelShipmentFormulaHeaderColumn = "AA"
 	ExcelShipmentFormulaValueColumn  = "AB"
+)
+
+const (
+	ExcelShipmentPerPage = 4
+)
+
+const (
+	UPSServiceKeywordSaver     = "saver"
+	UPSServiceKeywordExpress   = "express"
+	UPSServiceKeywordExpedited = "expedited"
+
+	UPSChargeKeywordFuel   = "fuel"
+	UPSChargeKeywordDemand = "demand"
 )

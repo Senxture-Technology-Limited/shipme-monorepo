@@ -1,5 +1,6 @@
 import axios from 'axios';
 import moment from "moment";
+import { countries } from 'countries-list';
 
 const SERVICE_PACKAGE = new Map<string, string>([
   ["65", "02"], // 65 UPS Saver, 02 Package
@@ -566,6 +567,10 @@ async function createOrder(credential, order) {
 async function schedulePickup(credential, pickup, orderId, orderDetailId) {
   if (!credential || !pickup || !pickup?.is_needed) return
 
+  let pickupCity = pickup.shipper_city || pickup.shipper_country_a2
+  let pickupCountry = countries[pickupCity.toUpperCase().trim()]
+  pickupCity = pickupCountry ? pickupCountry.name : pickupCity
+
   let req = {
     "PickupCreationRequest": {
       "RatePickupIndicator": "N",
@@ -584,8 +589,8 @@ async function schedulePickup(credential, pickup, orderId, orderDetailId) {
         "CompanyName": pickup.company_name,
         "ContactName": pickup.company_name,
         "AddressLine": pickup.address_line,
-        "City": pickup.shipper_city || pickup.shipper_country_a2,
-        "StateProvince": pickup.shipper_spcode,
+        "City": pickupCity,
+        "StateProvince": pickup.shipper_spcode || pickup.shipper_country_a2,
         "PostalCode": pickup.shipper_postcode,
         "CountryCode": pickup.shipper_country_a2,
         "ResidentialIndicator": pickup.is_residential ? "Y" : "N",

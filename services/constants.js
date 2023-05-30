@@ -14,7 +14,7 @@ const SP_CODE_MAP = {
     DE: 'Delaware',
     DC: 'District of Columbia',
     FL: 'Florida',
-    GA: 'Georgia',
+    GA: 'Alpharetta',
     HI: 'Hawaii',
     ID: 'Idaho',
     IL: 'Illinois',

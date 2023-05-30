@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"shipme-invoice/internal/svc/customersvc"
 	"shipme-invoice/internal/svc/filesvc"
 	"strconv"
 	"strings"
@@ -172,7 +173,12 @@ func generateExcelInvoiceFromModelInvoiceMap(invoiceMap map[string]*Invoice) (er
 	_ = os.Mkdir(outputFolder, os.ModePerm)
 
 	for _, invoice := range invoiceMap {
-		outputPath := fmt.Sprintf("%s/%s.xlsx", outputFolder, invoice.ShipmeAcctNo) // TODO : get company name & invoice number??
+		customer, err := customersvc.GetCustomer(invoice.ShipmeAcctNo)
+		if err != nil {
+			return fmt.Errorf("get customer: %w", err)
+		}
+
+		outputPath := fmt.Sprintf("%s/%s.xlsx", outputFolder, customer.ShipmeAcctNo) // TODO : get company name & invoice number??
 		fmt.Println("Generating Excel Invoice:", outputPath)
 
 		filesvc.Copy(TemplatePath, outputPath)
@@ -180,18 +186,17 @@ func generateExcelInvoiceFromModelInvoiceMap(invoiceMap map[string]*Invoice) (er
 		// open an existing Excel file
 		excel, err := excelize.OpenFile(outputPath)
 		if err != nil {
-			fmt.Println(err)
-			return fmt.Errorf("open excel file: %w", err)
+			return fmt.Errorf("open excel file (%s): %w", outputPath, err)
 		}
 
 		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellInvoiceDate, time.Now().Format("02-Jan-06"))
 		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAccountNo, invoice.ShipmeAcctNo)
 		// TODO: excel.SetCellValue(InvoiceTemplateSheet, ExcelCellInvoiceNo, "")
-		// TODO: excel.SetCellValue(InvoiceTemplateSheet, ExcelCellCompany, "")
-		// TODO: excel.SetCellValue(InvoiceTemplateSheet, ExcelCellName, "")
-		// TODO: excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine1, "")
-		// TODO: excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine2, "")
-		// TODO: excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine3, "")
+		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellCompany, customer.CompanyName)
+		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellName, customer.ContactName)
+		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine1, customer.Address)
+		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine2, customer.Address1)
+		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine3, customer.Address2)
 		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellInvoiceDueDate, time.Now().Add(7*24*time.Hour).Format("02-Jan-06"))
 
 		// TODO: dunno why below cause some error on excel

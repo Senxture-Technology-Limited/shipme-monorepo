@@ -91,7 +91,7 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
     pickup.close_time = pickupCloseTime.format("HHmm")
 
     pickup.company_name = values.shipper_company_name
-    pickup.address_line = [values.shipper_addr, values.shipper_addr_2].join(", ")
+    pickup.address_line = [values.shipper_addr, values.shipper_addr_2, values.shipper_street].join(", ")
     pickup.shipper_city = values.shipper_city
     pickup.shipper_country_a2 = values.shipper_country_a2
     pickup.shipper_spcode = values.shipper_spcode

@@ -157,7 +157,8 @@ async function update(order, updateParams, userType, userId, userTier) {
   const orderService = await strapi.service('api::shipment-order.shipment-order');
 
   const credentialRating = await quoteOrderFromVendor(order)
-  let quotation = await orderService.quoteFromRateCard(updateParams, credentialRating.fuel_charge, userTier);
+  let params = {...order, ...updateParams, vendor_service: order.vendor + ";" + order.service}
+  let quotation = await orderService.quoteFromRateCard(params, credentialRating.fuel_charge, userTier);
   updateParams.billing_weight = quotation.billableWeight;
   updateParams.price_amt = quotation.priceAmt;
 
@@ -167,7 +168,7 @@ async function update(order, updateParams, userType, userId, userTier) {
     credential_rating: credentialRating,
     quotation_amt: total?.negotiatedAmount || total?.amount,
     quotation_ccy: total?.negotiatedCurrency || total?.currency,
-    total_weight: updateParams.packages.reduce((acc, pkg) =>
+    total_weight: params.packages.reduce((acc, pkg) =>
       acc.plus(new BigNumber(pkg.weight).multipliedBy(pkg.quantity)), new BigNumber(0)
     ),
     status: 'pending',

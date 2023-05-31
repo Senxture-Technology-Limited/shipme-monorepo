@@ -575,6 +575,11 @@ async function schedulePickup(credential, pickup, orderId, orderDetailId) {
   if (!credential || !pickup || !pickup?.is_needed) return
 
   let pickupCity = pickup.shipper_city || pickup.shipper_country_a2
+  if (pickup.shipper_country_a2 == "HK") {
+    pickupCity = pickup.shipper_country_a2
+    pickup.shipper_spcode = null
+  }
+
   let pickupCountry = countries[pickupCity.toUpperCase().trim()]
   pickupCity = pickupCountry ? pickupCountry.name : pickupCity
 

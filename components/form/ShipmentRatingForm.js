@@ -179,12 +179,6 @@ function ShipmentRatingForm({ isLoading, onSubmit, onError }) {
           v["toStateProvinceCode"] = toSpAndCity[0]
           v["toCity"] = toSpAndCity.length > 1 ? toSpAndCity[1] : ""
 
-          let packages = []
-          v.packages.forEach(pkg => {
-            const { quantity, ...clone } = pkg;
-            packages.push(...Array(pkg.quantity).fill(clone))
-          })
-          v["packages"] = packages
 
           const [vendor, service] = v.service.split(";");
           v['vendor'] = vendor

@@ -146,6 +146,13 @@ const quoteUps = async (credential, data): Promise<Object> => {
   let packageCode = SERVICE_PACKAGE.has(data.service) ? SERVICE_PACKAGE.get(data.service) : "02"; // default 02 package
   let isHk = !["MM", "US", "LR"].includes(data.fromCountryCode);
 
+  let packages = []
+  data.packages?.forEach(pkg => {
+    if (!pkg.quantity) return
+    const { quantity, ...clone } = pkg;
+    packages.push(...Array(pkg.quantity).fill(clone))
+  })
+
   let reqBody = {
     "UPSSecurity": {
       "UsernameToken": {
@@ -188,7 +195,7 @@ const quoteUps = async (credential, data): Promise<Object> => {
             "City": data.toCity,
           }
         },
-        "Package": data.packages.map(pkg => ({
+        "Package": packages.map(pkg => ({
           "PackagingType": {
             "Code": `${packageCode}`
           },

@@ -123,7 +123,7 @@ async function update(ctx, next) {
    
     let { orderId, updateParams } = ctx.request.body
     let params = { ...updateParams };
-    [params.vendor, params.service] = params.vendor_service.split(";");
+    if (params.vendor_service) [params.vendor, params.service] = params.vendor_service.split(";");
 
     const order = await findOrderById(ctx, orderId, {})
     if (!order) {

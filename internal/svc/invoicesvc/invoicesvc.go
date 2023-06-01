@@ -19,13 +19,21 @@ import (
 	"github.com/xuri/excelize/v2"
 )
 
-const (
-	CSVInputFolderPath     = "./assets/input"
-	CSVInputDoneFolderPath = "./assets/input/done"
-	TemplatePath           = "./assets/config/template/invoice_template.xlsx"
-	LogoPath               = "./assets/config/template/logo.png"
-	InvoiceOutputFolder    = "./assets/output"
+var (
+	CSVInputFolderPath     = "/assets/input"
+	CSVInputDoneFolderPath = "/assets/input/done"
+	TemplatePath           = "/assets/config/template/invoice_template.xlsx"
+	LogoPath               = "/assets/config/template/logo.png"
+	InvoiceOutputFolder    = "/assets/output"
 )
+
+func Setup(path string) {
+	CSVInputFolderPath = path + CSVInputFolderPath
+	CSVInputDoneFolderPath = path + CSVInputDoneFolderPath
+	TemplatePath = path + TemplatePath
+	LogoPath = path + LogoPath
+	InvoiceOutputFolder = path + InvoiceOutputFolder
+}
 
 func Generate() (err error) {
 	// Open the folder
@@ -238,6 +246,7 @@ func generateExcelInvoiceFromModelInvoiceMap(invoiceMap map[string]*Invoice) (er
 				pageNo := (i / ExcelShipmentPerPage) + 1
 				page := fmt.Sprintf("%s%d", InvoicePageSheet, pageNo)
 				excel.SetCellFormula(page, ExcelCellTotalAmount, totalFormula)
+				excel.SetCellFormula(page, ExcelCellTotalAmountBottom, totalFormula)
 			}
 
 			i++

@@ -6,6 +6,8 @@ import * as XLSX from 'xlsx';
 import csv from "../../utils/csv";
 import invoice from "../../utils/invoice";
 import moment from "moment";
+import { useState } from "react";
+import Loader from "../../components/elements/Loader";
 
 const { Mutex } = require('async-mutex');
 const { Dragger } = Upload;
@@ -34,6 +36,8 @@ const UPSCSVHeaders = {
 }
 
 function Invoice() {
+  const [isLoading, setIsLoading] = useState(false)
+
   let customerMap = {};
   let fuelSurchargeList = [];
 
@@ -275,18 +279,22 @@ function Invoice() {
 
                 <Row>
                   <Col span={24} offset={0}>
-                    <Button type="primary" block onClick={() => {
-                      let merged = {}
-                      Object.values(upsInvoiceCSVMap).forEach((invoiceMap) => {
-                        merged = invoice.mergeInvoiceMap(merged, invoiceMap)
-                      })
+                    {
+                      isLoading ? <Loader /> : <Button type="primary" block onClick={() => {
+                        setIsLoading(true);
 
-                      invoice.generateExcelInvoice(merged, customerMap, fuelSurchargeList).catch((e) => {
-                        message.error(`Failed to generate excel invoice: ${e}`);
-                      })
-                    }}>
-                      Generate
-                    </Button>
+                        let merged = {}
+                        Object.values(upsInvoiceCSVMap).forEach((invoiceMap) => {
+                          merged = invoice.mergeInvoiceMap(merged, invoiceMap)
+                        })
+
+                        invoice.generateExcelInvoice(merged, customerMap, fuelSurchargeList).catch((e) => {
+                          message.error(`Failed to generate excel invoice: ${e}`);
+                        }).finally(() => { setIsLoading(false) })
+                      }}>
+                        Generate
+                      </Button>
+                    }
                   </Col>
                 </Row>
               </div>

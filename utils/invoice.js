@@ -1,0 +1,113 @@
+import moment from "moment";
+import getConfig from 'next/config';
+const { publicRuntimeConfig } = getConfig();
+
+export default {
+  mergeInvoiceMap,
+  parseRecordListToInvoiceMap,
+  generateExcelInvoice,
+};
+
+function mergeInvoiceMap(a, b) {
+  let merged = { ...a }
+  Object.entries(b).forEach(([shipmeAcctNo, invoice]) => {
+    let mergingInvoice = merged[shipmeAcctNo]
+    if (!mergingInvoice) {
+      merged[shipmeAcctNo] = { ...invoice }
+      return
+    }
+
+    mergingInvoice.shipmentMap = { ...mergingInvoice.shipmentMap, ...invoice.shipmentMap }
+    merged[shipmeAcctNo] = mergingInvoice
+  })
+
+  return merged
+}
+
+function parseRecordListToInvoiceMap(recordList, invoiceMap) {
+  recordList.forEach((record) => {
+    // skip INF record
+    let chargedType = record.chargedType?.trim()?.toUpperCase()
+    if (chargedType == "INF") return
+
+    // get shipme account number
+    let [shipmeAcctNo, _] = record.ref?.replaceAll(" ", "")?.split("-")
+    let invoice = invoiceMap[shipmeAcctNo] || {
+      shipmeAcctNo: shipmeAcctNo,
+      shipmentMap: {},
+    }
+
+    // get shipment number
+    let shipmentNumber = record.shipmentNo?.trim()
+    let shipment = invoice.shipmentMap[shipmentNumber] || {
+      shipmentNumber: shipmentNumber,
+      shipperAcctNo: record.shipperAcctNo?.trim(),
+      currency: record.currency?.trim(),
+      zone: record.zone?.trim(),
+      billableWeight: parseFloat(record.billableWeight?.trim()),
+      destinationCountryAlpha2: record.destination?.trim()?.toUpperCase(),
+      chargeList: [],
+    }
+
+    if (!shipment.shipperAcctNo) shipment.shipperAcctNo = record.shipperAcctNo?.trim()
+    if (!shipment.currency) shipment.currency = record.currency?.trim()
+    if (!shipment.zone) shipment.zone = record.zone?.trim()
+    if (!shipment.billableWeight || shipment.billableWeight <= 0) shipment.billableWeight = parseFloat(record.billableWeight?.trim())
+    if (!shipment.destinationCountryAlpha2) shipment.destinationCountryAlpha2 = record.destination?.trim()?.toUpperCase()
+    if (!shipment.shipDate && record.shipDate) {
+      shipment.shipDate = moment(record.shipDate?.trim(), "YYYY-MM-DD")
+      shipment.shipDateUnixDay = shipment.shipDate.valueOf() / 1000;
+    }
+
+    let amount = parseFloat(record.basicTierDiscount)
+    if (amount <= 0) amount = parseFloat(record.netCharges)
+
+    shipment.chargeList.push({
+      title: record.chargedTitle?.trim(),
+      type: chargedType,
+      amount: amount,
+    })
+
+    invoice.shipmentMap[shipmentNumber] = shipment;
+    invoiceMap[shipmeAcctNo] = invoice;
+  })
+
+  return invoiceMap;
+}
+
+async function generateExcelInvoice(invoiceMap, customerMap, fuelSurchargeList) {
+  let url = publicRuntimeConfig.goApiUrl + '/v1/invoice/generate'
+  console.log(url)
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    responseType: 'arraybuffer',
+    body: JSON.stringify({
+      invoiceMap: invoiceMap,
+      customerMap: customerMap,
+      fuelSurchargeList: fuelSurchargeList,
+    })
+  });
+  if (response.status != 200) {
+    throw new Error('API returned: ' + response.status);
+  }
+
+  const zipBytes = await response.arrayBuffer();
+
+  // Create a Blob from the byte array
+  const blob = new Blob([zipBytes], { type: 'application/zip' });
+
+  // Create a download link element
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'example.zip';
+
+  // Append the link to the document body
+  document.body.appendChild(link);
+
+  // Simulate a click on the link to trigger the download
+  link.click();
+
+  // Clean up by removing the link
+  document.body.removeChild(link);
+}

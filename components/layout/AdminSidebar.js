@@ -60,12 +60,12 @@ function AdminSidebar({urlPrefix}) {
                                 <span className="nav-text">Rating</span>
                             </a>
                         </li>
-                        <li className={router.pathname == "/settings" ? "active" : ""}>
-                            <a href={`${urlPrefix}/settings`}>
+                        <li className={router.pathname == "/invoice" ? "active" : ""}>
+                            <a href={`${urlPrefix}/invoice`}>
                                 <span>
-                                    <i className="ri-settings-3-line"></i>
+                                    <i className="ri-honour-line"></i>
                                 </span>
-                                <span className="nav-text">Settings</span>
+                                <span className="nav-text">Invoice</span>
                             </a>
                         </li>
                         <li className={router.pathname == "/shipment-order" ? "active" : ""}>
@@ -76,7 +76,7 @@ function AdminSidebar({urlPrefix}) {
                                 <span className="nav-text">Shipment Order</span>
                             </a>
                         </li>
-                        <li className={router.pathname == "/login" ? "active" : "logout"}>
+                        <li className={router.pathname == "/login" ? "active" : ""}>
                             <a href={`${urlPrefix}/login`}>
                                 <span>
                                     <i className="ri-logout-circle-line"></i>
@@ -85,87 +85,6 @@ function AdminSidebar({urlPrefix}) {
                             </a>
                         </li>
                     </ul>
-                </div>
-
-                <div className="card-limit-progress">
-                    <div className="d-flex justify-content-between align-items-center mb-3">
-                        <div className="flex-grow-2 me-3">
-                            <div className="d-flex justify-content-between mb-1">
-                                <h5 className="mb-1">Visa</h5>
-                                <p className="mb-0">
-                                    <strong>75% </strong>
-                                </p>
-                            </div>
-                            <div className="progress">
-                                <div
-                                    className="progress-bar bg-light"
-                                    role="progressbar"
-                                    style={{
-                                        width: "75%",
-                                    }}
-                                ></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="d-flex justify-content-between align-items-center mb-3">
-                        <div className="flex-grow-2 me-3">
-                            <div className="d-flex justify-content-between mb-1">
-                                <h5 className="mb-1">Master</h5>
-                                <p className="mb-0">
-                                    <strong>65% </strong>
-                                </p>
-                            </div>
-                            <div className="progress">
-                                <div
-                                    className="progress-bar bg-white"
-                                    role="progressbar"
-                                    style={{
-                                        width: "65%",
-                                    }}
-                                ></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="d-flex justify-content-between align-items-center mb-3">
-                        <div className="flex-grow-2 me-3">
-                            <div className="d-flex justify-content-between mb-1">
-                                <h5 className="mb-1">Paypal</h5>
-                                <p className="mb-0">
-                                    <strong>50% </strong>
-                                </p>
-                            </div>
-                            <div className="progress">
-                                <div
-                                    className="progress-bar bg-white"
-                                    role="progressbar"
-                                    style={{
-                                        width: "50%",
-                                    }}
-                                ></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="d-flex justify-content-between align-items-center mb-2">
-                        <div className="flex-grow-2 me-3">
-                            <div className="d-flex justify-content-between mb-1">
-                                <h5 className="mb-1">Amex</h5>
-                                <p className="mb-0">
-                                    <strong>20% </strong>
-                                </p>
-                            </div>
-                            <div className="progress">
-                                <div
-                                    className="progress-bar bg-white"
-                                    role="progressbar"
-                                    style={{
-                                        width: "20%",
-                                    }}
-                                >
-
-                                </div>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
         </>

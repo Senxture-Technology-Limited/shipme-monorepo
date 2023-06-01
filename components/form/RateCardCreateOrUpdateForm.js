@@ -18,7 +18,7 @@ function RateCardCreateOrUpdateForm({ vendorServiceMap, userTierMap, onSubmit })
       let delivery_type = form.getFieldValue("delivery_type")
       let zoneMap = zoneService.getZoneMap(vendor, delivery_type);
 
-      const rows = csv.csvToJSON(e.target.result);
+      const rows = csv.csvToJSON({csv: e.target.result});
       try {
         rows.forEach((row) => {
           let obj = {

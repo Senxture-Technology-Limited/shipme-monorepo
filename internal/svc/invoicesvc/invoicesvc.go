@@ -1,202 +1,51 @@
 package invoicesvc
 
 import (
-	"encoding/csv"
+	"archive/zip"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
-	"shipme-invoice/internal/svc/customersvc"
+	"shipme-invoice/internal/model"
 	"shipme-invoice/internal/svc/filesvc"
-	"shipme-invoice/internal/svc/fuelsvc"
 	"strconv"
 	"strings"
 	"time"
 
 	_ "image/png"
 
+	"github.com/google/uuid"
 	"github.com/xuri/excelize/v2"
 )
 
 var (
-	CSVInputFolderPath     = "/assets/input"
-	CSVInputDoneFolderPath = "/assets/input/done"
-	TemplatePath           = "/assets/config/template/invoice_template.xlsx"
-	LogoPath               = "/assets/config/template/logo.png"
-	InvoiceOutputFolder    = "/assets/output"
+	TemplatePath        = "/assets/template/invoice_template.xlsx"
+	LogoPath            = "/assets/template/logo.png"
+	InvoiceOutputFolder = "/assets/temp"
 )
 
 func Setup(path string) {
-	CSVInputFolderPath = path + CSVInputFolderPath
-	CSVInputDoneFolderPath = path + CSVInputDoneFolderPath
 	TemplatePath = path + TemplatePath
 	LogoPath = path + LogoPath
 	InvoiceOutputFolder = path + InvoiceOutputFolder
 }
 
-func Generate() (err error) {
-	// Open the folder
-	folderPath := CSVInputFolderPath
-	folder, err := os.Open(folderPath)
+func GenerateExcelInvoiceZipFromModelInvoiceMap(
+	invoiceMap map[string]model.Invoice,
+	customerMap map[string]model.Customer,
+	fuelSurchargeList []model.FuelSurcharge,
+) (zipFilePath string, err error) {
+	outputFolder := InvoiceOutputFolder + "/" + uuid.New().String()
+	err = os.MkdirAll(outputFolder, os.ModePerm)
 	if err != nil {
-		return fmt.Errorf("open CSV input folder (%s): %w", folderPath, err)
+		return "", fmt.Errorf("create output folder: %w", err)
 	}
-	defer folder.Close()
-
-	// Read all files in the folder
-	fileInfos, err := folder.Readdir(-1)
-	if err != nil {
-		return fmt.Errorf("read folder contents (%s): %w", folderPath, err)
-	}
-
-	// Iterate over the files
-	csvFileNameList := []string{}
-	invoiceMap := map[string]*Invoice{} // shipme account number -> invoice
-	for _, fileInfo := range fileInfos {
-		if fileInfo.IsDir() || filepath.Ext(fileInfo.Name()) != ".csv" {
-			// skip non-csv file
-			continue
-		}
-
-		csvFileNameList = append(csvFileNameList, fileInfo.Name())
-		filePath := filepath.Join(CSVInputFolderPath, fileInfo.Name())
-		fmt.Println("Reading Input File:", filePath)
-
-		// Open the CSV file
-		csvFile, err := os.Open(filePath)
-		if err != nil {
-			return fmt.Errorf("open CSV file (%s): %w", filePath, err)
-		}
-		defer csvFile.Close()
-
-		// Create a new CSV reader
-		reader := csv.NewReader(csvFile)
-		err = parseCSVIntoModelInvoiceMap(invoiceMap, reader)
-		if err != nil {
-			return fmt.Errorf("parse CSV file to Excel Inovice (%s): %w", filePath, err)
-		}
-	}
-
-	// generate excel invoice from invoiceMap
-	err = generateExcelInvoiceFromModelInvoiceMap(invoiceMap)
-	if err != nil {
-		return fmt.Errorf("generate Excel Invoice: %w", err)
-	}
-
-	// move input invoice files to done folder
-	_ = os.Mkdir(CSVInputDoneFolderPath, os.ModePerm)
-	for _, csvFileName := range csvFileNameList {
-		err = os.Rename(folderPath+"/"+csvFileName, CSVInputDoneFolderPath+"/"+csvFileName)
-		if err != nil {
-			return fmt.Errorf("move input CSV file to done folder (%s): %w", csvFileName, err)
-		}
-	}
-
-	fmt.Println("Completed Successfully")
-	return nil
-}
-
-// invoiceMap: shipme account number -> invoice
-func parseCSVIntoModelInvoiceMap(invoiceMap map[string]*Invoice, reader *csv.Reader) (err error) {
-	// Read and process the CSV records
-	for {
-		record, err := reader.Read()
-		if err == io.EOF {
-			break
-		}
-		if err != nil {
-			return err
-		}
-
-		// skip INF record
-		chargedType := strings.ToUpper(strings.TrimSpace(record[CSVIndexChargedType]))
-		if chargedType == CSVChargedTypeINF {
-			continue
-		}
-
-		// get shipme account number
-		reference := record[CSVIndexRef]
-		shipmeAcctNo := strings.TrimSpace(strings.Split(reference, "-")[0])
-
-		// get / set invoice
-		invoice, ok := invoiceMap[shipmeAcctNo]
-		if !ok || invoice == nil {
-			invoiceMap[shipmeAcctNo] = &Invoice{
-				ShipmeAcctNo: shipmeAcctNo,
-				ShipmentMap:  map[string]*Shipment{},
-			}
-			invoice = invoiceMap[shipmeAcctNo]
-		}
-
-		// get shipment number
-		shipmentNumber := strings.TrimSpace(record[CSVIndexShipmentNo])
-		shipment, ok := invoice.ShipmentMap[shipmentNumber]
-		if !ok || shipment == nil {
-			invoice.ShipmentMap[shipmentNumber] = &Shipment{
-				ShipmentNumber:           shipmentNumber,
-				ShipperAcctNo:            strings.TrimSpace(record[CSVIndexShipperAcctNo]),
-				Currency:                 strings.TrimSpace(record[CSVIndexCurrency]),
-				Zone:                     strings.TrimSpace(record[CSVIndexZone]),
-				BillableWeight:           strings.TrimSpace(record[CSVIndexBillableWeight]),
-				DestinationCountryAlpha2: strings.TrimSpace(record[CSVIndexDestination]),
-			}
-			shipment = invoice.ShipmentMap[shipmentNumber]
-		}
-
-		if shipment.ShipperAcctNo == "" {
-			shipment.ShipperAcctNo = strings.TrimSpace(record[CSVIndexShipperAcctNo])
-		}
-
-		if shipment.Currency == "" {
-			shipment.Currency = strings.TrimSpace(record[CSVIndexCurrency])
-		}
-
-		if shipment.ShipDate == nil {
-			t, err := time.Parse("2006-01-02", strings.TrimSpace(record[CSVIndexShipDate]))
-			if err != nil {
-				return fmt.Errorf("parse shipment date (%s): %w", strings.TrimSpace(record[CSVIndexShipDate]), err)
-			}
-			shipment.ShipDate = &t
-		}
-
-		if shipment.Zone == "" {
-			shipment.Zone = strings.TrimSpace(record[CSVIndexZone])
-		}
-
-		billableWeight, _ := strconv.ParseFloat(shipment.BillableWeight, 64)
-		if shipment.BillableWeight == "" || billableWeight <= 0 {
-			shipment.BillableWeight = strings.TrimSpace(record[CSVIndexBillableWeight])
-		}
-
-		if shipment.DestinationCountryAlpha2 == "" {
-			shipment.DestinationCountryAlpha2 = strings.TrimSpace(record[CSVIndexDestination])
-		}
-
-		amount, _ := strconv.ParseFloat(strings.TrimSpace(record[CSVIndexBasicTierDiscount]), 64)
-		if amount <= 0 {
-			amount, _ = strconv.ParseFloat(strings.TrimSpace(record[CSVIndexNetCharges]), 64)
-		}
-
-		shipment.ChargeList = append(shipment.ChargeList, Charge{
-			Title:  strings.TrimSpace(record[CSVIndexChargedTitle]),
-			Type:   strings.TrimSpace(record[CSVIndexChargedType]),
-			Amount: amount,
-		})
-	}
-
-	return nil
-}
-
-func generateExcelInvoiceFromModelInvoiceMap(invoiceMap map[string]*Invoice) (err error) {
-	currentTime := time.Now()
-	outputFolder := InvoiceOutputFolder + "/" + currentTime.Format("20060102_150405")
-	_ = os.Mkdir(outputFolder, os.ModePerm)
 
 	for _, invoice := range invoiceMap {
-		customer, err := customersvc.GetCustomer(invoice.ShipmeAcctNo)
-		if err != nil {
-			return fmt.Errorf("get customer: %w", err)
+		customer, ok := customerMap[invoice.ShipmeAcctNo]
+		if !ok {
+			return "", fmt.Errorf("get customer: %w", err)
 		}
 
 		outputPath := fmt.Sprintf("%s/%s.xlsx", outputFolder, customer.ShipmeAcctNo) // TODO : get company name & invoice number??
@@ -207,12 +56,12 @@ func generateExcelInvoiceFromModelInvoiceMap(invoiceMap map[string]*Invoice) (er
 		// open an existing Excel file
 		excel, err := excelize.OpenFile(outputPath)
 		if err != nil {
-			return fmt.Errorf("open excel file (%s): %w", outputPath, err)
+			return "", fmt.Errorf("open excel file (%s): %w", outputPath, err)
 		}
 
+		// TODO : implement invoice number also
 		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellInvoiceDate, time.Now().Format("02-Jan-06"))
 		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAccountNo, invoice.ShipmeAcctNo)
-		// TODO: excel.SetCellValue(InvoiceTemplateSheet, ExcelCellInvoiceNo, "")
 		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellCompany, customer.CompanyName)
 		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellName, customer.ContactName)
 		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine1, customer.Address)
@@ -237,9 +86,9 @@ func generateExcelInvoiceFromModelInvoiceMap(invoiceMap map[string]*Invoice) (er
 
 		i := 0
 		for _, shipment := range invoice.ShipmentMap {
-			err = addShipmentDetailsToExcelInvoice(excel, customer, shipment, i)
+			err = addShipmentDetailsToExcelInvoice(excel, customer, fuelSurchargeList, shipment, i)
 			if err != nil {
-				return fmt.Errorf("add shipment details to excel invoice: %w", err)
+				return "", fmt.Errorf("add shipment details to excel invoice: %w", err)
 			}
 
 			if i%ExcelShipmentPerPage == ExcelShipmentPerPage-1 || i == countOfShipment-1 {
@@ -254,21 +103,39 @@ func generateExcelInvoiceFromModelInvoiceMap(invoiceMap map[string]*Invoice) (er
 
 		if i == 0 {
 			// no shipment
-			return fmt.Errorf("no shipment for invoice (%s): %w", outputPath, err)
+			return "", fmt.Errorf("no shipment for invoice (%s): %w", outputPath, err)
 		}
 
 		excel.DeleteSheet(InvoiceTemplateSheet)
 
 		// Save Excel
 		if err = excel.Save(); err != nil {
-			return fmt.Errorf("save excel file (%s): %w", outputPath, err)
+			return "", fmt.Errorf("save excel file (%s): %w", outputPath, err)
 		}
 	}
 
-	return nil
+	// zip excel
+	zipFilePath, err = zipExcel(outputFolder)
+	if err != nil {
+		return "", fmt.Errorf("zip excel (%s): %w", outputFolder, err)
+	}
+
+	// // remove output folder
+	// err = os.RemoveAll(outputFolder)
+	// if err != nil {
+	// 	return nil, fmt.Errorf("remove output folder (%s): %w", outputFolder, err)
+	// }
+
+	return zipFilePath, nil
 }
 
-func addShipmentDetailsToExcelInvoice(excel *excelize.File, customer customersvc.Customer, shipment *Shipment, iOfShipment int) (err error) {
+func addShipmentDetailsToExcelInvoice(
+	excel *excelize.File,
+	customer model.Customer,
+	fuelSurchargeList []model.FuelSurcharge,
+	shipment model.Shipment,
+	iOfShipment int,
+) (err error) {
 	iOfShipmentInPage := iOfShipment % ExcelShipmentPerPage
 	pageNo := (iOfShipment / ExcelShipmentPerPage) + 1
 	page := fmt.Sprintf("%s%d", InvoicePageSheet, pageNo)
@@ -296,12 +163,11 @@ func addShipmentDetailsToExcelInvoice(excel *excelize.File, customer customersvc
 	/*
 	 *	Set Shipment Details Value
 	 */
-	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentDateRow), shipment.ShipDate.Format("02-Jan-06"))
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentDateRow), shipment.GetShipDate().Format("02-Jan-06"))
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentShipmentNoRow), shipment.ShipmentNumber)
 	zone, _ := strconv.ParseInt(shipment.Zone, 10, 64)
 	excel.SetCellInt(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow), int(zone))
-	billableWeight, _ := strconv.ParseFloat(shipment.BillableWeight, 64)
-	excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentWeightRow), billableWeight, 1, 64)
+	excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentWeightRow), shipment.BillableWeight, 1, 64)
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentDestinationRow), shipment.DestinationCountryAlpha2)
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentRemarksRow), customer.Discount)
 
@@ -375,7 +241,7 @@ func addShipmentDetailsToExcelInvoice(excel *excelize.File, customer customersvc
 	)
 
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFuelHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), "燃油附加費")
-	fuelPercentage := fuelsvc.GetFuelPercentage(*shipment.ShipDate)
+	fuelPercentage := GetFuelPercentage(shipment.GetShipDate(), fuelSurchargeList)
 	if fuelPercentage <= 0 {
 		return fmt.Errorf("shipment (%s): %w", shipment.ShipmentNumber, errors.New("invalid fuel percentage"))
 	}
@@ -387,6 +253,16 @@ func addShipmentDetailsToExcelInvoice(excel *excelize.File, customer customersvc
 	)
 
 	return nil
+}
+
+func GetFuelPercentage(t time.Time, fuelSurchargeList []model.FuelSurcharge) (surcharge float64) {
+	for _, s := range fuelSurchargeList {
+		if t.Unix() > s.EffectiveStartDateUnixDay {
+			return s.Surcharge
+		}
+	}
+
+	return -1
 }
 
 func copyTemplatePage(excel *excelize.File, pageNo int) {
@@ -405,4 +281,55 @@ func moveUPSPage(excel *excelize.File) {
 	excel.CopySheet(InvoiceUPSSheetID, newSheet)
 	excel.DeleteSheet(InvoiceUPSSheet)
 	excel.SetSheetName(InvoiceUPSSheet+"Copy", InvoiceUPSSheet)
+}
+
+func zipExcel(path string) (zipFilePath string, err error) {
+	folder, err := os.Open(path)
+	if err != nil {
+		return "", fmt.Errorf("open path (%s): %w", path, err)
+	}
+	defer folder.Close()
+
+	// Create a new zip writer
+	zipFilePath = path + ".zip"
+	zipFile, err := os.Create(zipFilePath)
+	if err != nil {
+		return "", fmt.Errorf("create zip file (%s): %w", path+".zip", err)
+	}
+	defer zipFile.Close()
+
+	zipWriter := zip.NewWriter(zipFile)
+	defer zipWriter.Close()
+
+	// Iterate over the files
+	err = filepath.Walk(path, func(filePath string, fileInfo os.FileInfo, err error) error {
+		if fileInfo.IsDir() || filepath.Ext(fileInfo.Name()) != ".xlsx" {
+			// skip non-excel file
+			return nil
+		}
+
+		// Open excel
+		file, err := os.Open(filePath)
+		if err != nil {
+			return fmt.Errorf("open file (%s): %w", filePath, err)
+		}
+		defer file.Close()
+
+		// write into zip
+		fileInZip, err := zipWriter.Create(fileInfo.Name())
+		if err != nil {
+			return fmt.Errorf("create file in zip (%s): %w", fileInfo.Name(), err)
+		}
+		_, err = io.Copy(fileInZip, file)
+		if err != nil {
+			return fmt.Errorf("copy file into zip (%s): %w", fileInfo.Name(), err)
+		}
+
+		return nil
+	})
+	if err != nil {
+		return "", fmt.Errorf("iterate path (%s): %w", path, err)
+	}
+
+	return zipFilePath, nil
 }

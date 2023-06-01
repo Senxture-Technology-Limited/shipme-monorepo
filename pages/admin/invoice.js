@@ -126,10 +126,12 @@ function Invoice() {
 
           fuelSurchargeList = (XLSX.utils.sheet_to_json(worksheet, { blankrows: false }) || [])
             .map((fuelSurcharge) => {
-              return {
+              let result = {
                 effectiveStartDate: moment(XLSX.SSF.parse_date_code(fuelSurcharge["Effective Start Date"])),
                 surcharge: fuelSurcharge["Surcharge"],
               }
+              result["effectiveStartDateUnixDay"] = result.effectiveStartDate.valueOf() / 1000;
+              return result
             }, {})
             .sort((a, b) => a.effectiveStartDate - b.effectiveStartDate)
 
@@ -279,7 +281,9 @@ function Invoice() {
                         merged = invoice.mergeInvoiceMap(merged, invoiceMap)
                       })
 
-                      invoice.generateExcelInvoice(merged)
+                      invoice.generateExcelInvoice(merged, customerMap, fuelSurchargeList).catch((e) => {
+                        message.error(`Failed to generate excel invoice: ${e}`);
+                      })
                     }}>
                       Generate
                     </Button>

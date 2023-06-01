@@ -1,4 +1,6 @@
 import moment from "moment";
+import getConfig from 'next/config';
+const { publicRuntimeConfig } = getConfig();
 
 export default {
   mergeInvoiceMap,
@@ -42,7 +44,7 @@ function parseRecordListToInvoiceMap(recordList, invoiceMap) {
       shipperAcctNo: record.shipperAcctNo?.trim(),
       currency: record.currency?.trim(),
       zone: record.zone?.trim(),
-      billableWeight: record.billableWeight?.trim(),
+      billableWeight: parseFloat(record.billableWeight?.trim()),
       destinationCountryAlpha2: record.destination?.trim()?.toUpperCase(),
       chargeList: [],
     }
@@ -50,9 +52,12 @@ function parseRecordListToInvoiceMap(recordList, invoiceMap) {
     if (!shipment.shipperAcctNo) shipment.shipperAcctNo = record.shipperAcctNo?.trim()
     if (!shipment.currency) shipment.currency = record.currency?.trim()
     if (!shipment.zone) shipment.zone = record.zone?.trim()
-    if (!shipment.billableWeight) shipment.billableWeight = record.billableWeight?.trim()
+    if (!shipment.billableWeight || shipment.billableWeight <= 0) shipment.billableWeight = parseFloat(record.billableWeight?.trim())
     if (!shipment.destinationCountryAlpha2) shipment.destinationCountryAlpha2 = record.destination?.trim()?.toUpperCase()
-    if (!shipment.shipDate && record.shipDate) shipment.shipDate = moment(record.shipDate?.trim(), "YYYY-MM-DD")
+    if (!shipment.shipDate && record.shipDate) {
+      shipment.shipDate = moment(record.shipDate?.trim(), "YYYY-MM-DD")
+      shipment.shipDateUnixDay = shipment.shipDate.valueOf() / 1000;
+    }
 
     let amount = parseFloat(record.basicTierDiscount)
     if (amount <= 0) amount = parseFloat(record.netCharges)
@@ -70,6 +75,39 @@ function parseRecordListToInvoiceMap(recordList, invoiceMap) {
   return invoiceMap;
 }
 
-function generateExcelInvoice(invoiceMap) {
-  console.log(invoiceMap)
+async function generateExcelInvoice(invoiceMap, customerMap, fuelSurchargeList) {
+  let url = publicRuntimeConfig.goApiUrl + '/v1/invoice/generate'
+  console.log(url)
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    responseType: 'arraybuffer',
+    body: JSON.stringify({
+      invoiceMap: invoiceMap,
+      customerMap: customerMap,
+      fuelSurchargeList: fuelSurchargeList,
+    })
+  });
+  if (response.status != 200) {
+    throw new Error('API returned: ' + response.status);
+  }
+
+  const zipBytes = await response.arrayBuffer();
+
+  // Create a Blob from the byte array
+  const blob = new Blob([zipBytes], { type: 'application/zip' });
+
+  // Create a download link element
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'example.zip';
+
+  // Append the link to the document body
+  document.body.appendChild(link);
+
+  // Simulate a click on the link to trigger the download
+  link.click();
+
+  // Clean up by removing the link
+  document.body.removeChild(link);
 }

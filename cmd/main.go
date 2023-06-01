@@ -10,7 +10,7 @@ func main() {
 
 	// setup router
 	router := route.GetRouter()
-	err := router.Run()
+	err := router.Run(":1357")
 	if err != nil {
 		panic(err)
 	}

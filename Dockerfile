@@ -1,0 +1,17 @@
+FROM golang:1.19
+
+ENV PORT 1357
+
+# Create app directory
+RUN mkdir -p /usr/src/app
+WORKDIR /usr/src/app
+
+# Copying source files
+COPY . /usr/src/app
+
+# Building app
+RUN go mod tidy
+EXPOSE 1357
+
+# Running the app
+CMD "go" "run" "./cmd/main.go"

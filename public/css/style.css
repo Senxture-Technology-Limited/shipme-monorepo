@@ -12510,6 +12510,7 @@ strong {
   bottom: 0px;
   border-radius: 0px;
   box-shadow: 0 0 1.25rem rgba(31, 45, 61, 0.05);
+  overflow-y: auto;
 }
 
 @media only screen and (max-width: 767px) {

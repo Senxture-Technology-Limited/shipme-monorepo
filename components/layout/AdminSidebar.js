@@ -76,7 +76,7 @@ function AdminSidebar({urlPrefix}) {
                                 <span className="nav-text">Shipment Order</span>
                             </a>
                         </li>
-                        <li className={router.pathname == "/login" ? "active" : "logout"}>
+                        <li className={router.pathname == "/login" ? "active" : ""}>
                             <a href={`${urlPrefix}/login`}>
                                 <span>
                                     <i className="ri-logout-circle-line"></i>
@@ -85,87 +85,6 @@ function AdminSidebar({urlPrefix}) {
                             </a>
                         </li>
                     </ul>
-                </div>
-
-                <div className="card-limit-progress">
-                    <div className="d-flex justify-content-between align-items-center mb-3">
-                        <div className="flex-grow-2 me-3">
-                            <div className="d-flex justify-content-between mb-1">
-                                <h5 className="mb-1">Visa</h5>
-                                <p className="mb-0">
-                                    <strong>75% </strong>
-                                </p>
-                            </div>
-                            <div className="progress">
-                                <div
-                                    className="progress-bar bg-light"
-                                    role="progressbar"
-                                    style={{
-                                        width: "75%",
-                                    }}
-                                ></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="d-flex justify-content-between align-items-center mb-3">
-                        <div className="flex-grow-2 me-3">
-                            <div className="d-flex justify-content-between mb-1">
-                                <h5 className="mb-1">Master</h5>
-                                <p className="mb-0">
-                                    <strong>65% </strong>
-                                </p>
-                            </div>
-                            <div className="progress">
-                                <div
-                                    className="progress-bar bg-white"
-                                    role="progressbar"
-                                    style={{
-                                        width: "65%",
-                                    }}
-                                ></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="d-flex justify-content-between align-items-center mb-3">
-                        <div className="flex-grow-2 me-3">
-                            <div className="d-flex justify-content-between mb-1">
-                                <h5 className="mb-1">Paypal</h5>
-                                <p className="mb-0">
-                                    <strong>50% </strong>
-                                </p>
-                            </div>
-                            <div className="progress">
-                                <div
-                                    className="progress-bar bg-white"
-                                    role="progressbar"
-                                    style={{
-                                        width: "50%",
-                                    }}
-                                ></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="d-flex justify-content-between align-items-center mb-2">
-                        <div className="flex-grow-2 me-3">
-                            <div className="d-flex justify-content-between mb-1">
-                                <h5 className="mb-1">Amex</h5>
-                                <p className="mb-0">
-                                    <strong>20% </strong>
-                                </p>
-                            </div>
-                            <div className="progress">
-                                <div
-                                    className="progress-bar bg-white"
-                                    role="progressbar"
-                                    style={{
-                                        width: "20%",
-                                    }}
-                                >
-
-                                </div>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
         </>

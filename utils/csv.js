@@ -4,27 +4,37 @@ export default {
   csvToJSON,
 };
 
-function csvToJSON(csv) {
+// headers: [header] => column index
+// result: [{}]
+function csvToJSON({ csv, headers }) {
   var table = CSV.parse(csv);
   var result = [];
-  var headers;
-  headers = table[0];
+  headers = headers || parseCsvHeaderRowToHeader(table[0]);
 
-  for (var i = 1; i < table.length; i++) {    
+  for (var i = 1; i < table.length; i++) {
     const row = table[i];
     var obj = {};
 
-    if (row.length !== headers.length) {
+    if (row.length < headers.length) {
       alert('Invalid CSV');
       throw new Error('Invalid CSV');
     }
 
-    for (var j = 0; j < row.length; j++) {
-      obj[headers[j].trim()] = row[j];
-    }
-    
+    Object.entries(headers).forEach(([header, j]) => {
+      obj[header.trim()] = row[j];
+    })
+
     result.push(obj);
   }
 
   return result;
+}
+
+function parseCsvHeaderRowToHeader(row) {
+  headers = {}
+  row.forEach((i, item) => {
+    headrs[item] = i
+  });
+
+  return headers
 }

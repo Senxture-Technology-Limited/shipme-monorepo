@@ -719,6 +719,10 @@ progress {
   }
 }
 
+.ant-row {
+  display: block;
+}
+
 .row {
   --bs-gutter-x: 30px;
   --bs-gutter-y: 0;

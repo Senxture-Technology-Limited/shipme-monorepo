@@ -60,12 +60,12 @@ function AdminSidebar({urlPrefix}) {
                                 <span className="nav-text">Rating</span>
                             </a>
                         </li>
-                        <li className={router.pathname == "/settings" ? "active" : ""}>
-                            <a href={`${urlPrefix}/settings`}>
+                        <li className={router.pathname == "/invoice" ? "active" : ""}>
+                            <a href={`${urlPrefix}/invoice`}>
                                 <span>
-                                    <i className="ri-settings-3-line"></i>
+                                    <i className="ri-honour-line"></i>
                                 </span>
-                                <span className="nav-text">Settings</span>
+                                <span className="nav-text">Invoice</span>
                             </a>
                         </li>
                         <li className={router.pathname == "/shipment-order" ? "active" : ""}>

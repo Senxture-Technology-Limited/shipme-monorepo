@@ -30,6 +30,7 @@ func HandleInvoiceGeneration(c *gin.Context) {
 	if err != nil {
 		panic(err)
 	}
+	defer invoicesvc.RemoveGeneratedZip(zipFilePath)
 
 	// Set the appropriate headers for the response
 	c.Header("Content-Type", "application/zip")

@@ -333,3 +333,18 @@ func zipExcel(path string) (zipFilePath string, err error) {
 
 	return zipFilePath, nil
 }
+
+func RemoveGeneratedZip(zipFilePath string) error {
+	err := os.Remove(zipFilePath)
+	if err != nil {
+		return fmt.Errorf("remove file (%s): %w", zipFilePath, err)
+	}
+
+	folderPath := strings.ReplaceAll(zipFilePath, ".zip", "")
+	err = os.RemoveAll(folderPath)
+	if err != nil {
+		return fmt.Errorf("remove folder (%s): %w", folderPath, err)
+	}
+
+	return nil
+}

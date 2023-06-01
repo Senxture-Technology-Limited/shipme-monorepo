@@ -1,9 +1,11 @@
 import LayoutAdmin from "../../components/layout/LayoutAdmin";
 import { message, Button, Upload, Row, Col } from 'antd';
 import { UploadOutlined, InboxOutlined } from '@ant-design/icons';
-import { useState } from "react";
+
+import * as XLSX from 'xlsx';
 import csv from "../../utils/csv";
 import invoice from "../../utils/invoice";
+import moment from "moment";
 
 const { Mutex } = require('async-mutex');
 const { Dragger } = Upload;
@@ -32,6 +34,9 @@ const UPSCSVHeaders = {
 }
 
 function Invoice() {
+  let customerMap = {};
+  let fuelSurchargeList = [];
+
   let upsInvoiceCSVMap = {};
   const upsInvoiceMapMutex = new Mutex();
 
@@ -60,6 +65,87 @@ function Invoice() {
     })
   }
 
+  const parseCustomerXlsx = (file) => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const sheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[sheetName];
+          const customerList = XLSX.utils.sheet_to_json(worksheet, { blankrows: false }) || [];
+
+          customerMap = customerList.reduce((m, customer) => {
+            if (!customer["ACC NO."]) throw new Error("Missing ACC NO.");
+            let serialized = {
+              shipmeAcctNo: customer["ACC NO."]?.trim(),
+              companyName: customer["COMPANY NAME"]?.trim(),
+              manager: customer["Manager"]?.trim(),
+              status: customer["Status"]?.trim(),
+              byAcc: customer["by acc"]?.trim(),
+              creditLimit: customer["Credit Limit"]?.trim(),
+              specialRate: customer["Special Rate - Number form"]?.trim(),
+              discount: customer["Discount"]?.trim(),
+              email: customer["EMAIL"]?.trim(),
+              email2: customer["EMAIL 2"]?.trim(),
+              email3: customer["EMAIL 3"]?.trim(),
+              contactName: customer["Contact Name"]?.trim(),
+              address: customer["Address"]?.trim(),
+              address1: customer["Address 1"]?.trim(),
+              address2: customer["Address 2"]?.trim(),
+              address3: customer["Address 3"]?.trim(),
+              remark: customer["Remark"]?.trim(),
+              remarkFullName: customer["Remark full name"]?.trim(),
+            }
+
+            m[serialized.shipmeAcctNo] = serialized;
+            return m
+          }, {})
+
+          resolve();
+        } catch (e) {
+          console.log(e)
+          reject(`invalid XLSX: ${e}`);
+        }
+      };
+
+      reader.readAsArrayBuffer(file);
+    })
+  }
+
+  const parseFuelXlsx = (file) => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const sheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[sheetName];
+
+          fuelSurchargeList = (XLSX.utils.sheet_to_json(worksheet, { blankrows: false }) || [])
+            .map((fuelSurcharge) => {
+              return {
+                effectiveStartDate: moment(XLSX.SSF.parse_date_code(fuelSurcharge["Effective Start Date"])),
+                surcharge: fuelSurcharge["Surcharge"],
+              }
+            }, {})
+            .sort((a, b) => a.effectiveStartDate - b.effectiveStartDate)
+
+          console.log(fuelSurchargeList)
+
+          resolve();
+        } catch (e) {
+          console.log(e)
+          reject(`invalid XLSX: ${e}`);
+        }
+      };
+
+      reader.readAsArrayBuffer(file);
+    })
+  }
+
   return (
     <>
       <LayoutAdmin
@@ -81,8 +167,26 @@ function Invoice() {
                   <div className="col-xxl-6 col-xl-6 col-lg-6">
                     <h4 className="card-title mb-3">Customer Excel</h4>
                     <Upload {...{
-                      name: 'customer_csv',
-                      onChange(info) { },
+                      name: 'customer_xlsx',
+                      accept: '.xlsx',
+                      multiple: false,
+                      onChange(info) {
+                        const { status } = info.file;
+                        if (status === 'error') {
+                          message.error(`${info.file.name} file upload failed.`);
+                        }
+                      },
+                      beforeUpload: async (file) => {
+                        let isSuccess = false
+                        await parseCustomerXlsx(file).then(() => {
+                          message.success(`${file.name} file uploaded successfully.`);
+                          isSuccess = true
+                        }).catch((msg) => {
+                          message.error(`${file.name} ${msg}`);
+                        })
+
+                        return isSuccess ? false : Upload.LIST_IGNORE;
+                      },
                     }}>
                       <Button icon={<UploadOutlined />}>Click to Upload</Button>
                     </Upload>
@@ -90,8 +194,25 @@ function Invoice() {
                   <div className="col-xxl-6 col-xl-6 col-lg-6">
                     <h4 className="card-title mb-3">Fuel Excel</h4>
                     <Upload {...{
-                      name: 'fuel_csv',
-                      onChange(info) { },
+                      name: 'fuel_xlsx',
+                      multiple: false,
+                      onChange(info) {
+                        const { status } = info.file;
+                        if (status === 'error') {
+                          message.error(`${info.file.name} file upload failed.`);
+                        }
+                      },
+                      beforeUpload: async (file) => {
+                        let isSuccess = false
+                        await parseFuelXlsx(file).then(() => {
+                          message.success(`${file.name} file uploaded successfully.`);
+                          isSuccess = true
+                        }).catch((msg) => {
+                          message.error(`${file.name} ${msg}`);
+                        })
+
+                        return isSuccess ? false : Upload.LIST_IGNORE;
+                      },
                     }}>
                       <Button icon={<UploadOutlined />}>Click to Upload</Button>
                     </Upload>

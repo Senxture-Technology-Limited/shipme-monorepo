@@ -31,9 +31,9 @@ function csvToJSON({ csv, headers }) {
 }
 
 function parseCsvHeaderRowToHeader(row) {
-  headers = {}
-  row.forEach((i, item) => {
-    headrs[item] = i
+  let headers = {}
+  row.forEach((item, i) => {
+    headers[`${item}`] = i
   });
 
   return headers

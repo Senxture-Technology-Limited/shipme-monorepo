@@ -492,7 +492,7 @@ async function createOrder(credential, order) {
 
   let tnd_pay_by_acct = order.tnd_pay_by_acct?.trim()
   if (order.tnd_pay_by == "shipper") tnd_pay_by_acct = credential.account_no
-  if (tnd_pay_by_acct) {
+  if (tnd_pay_by_acct && tnd_pay_by_acct != "") {
     req.ShipmentRequest.Shipment.PaymentInformation.ShipmentCharge.push(
       {
         "Type": "02",

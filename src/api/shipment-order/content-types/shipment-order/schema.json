@@ -170,6 +170,9 @@
     },
     "receiver_is_residential": {
       "type": "boolean"
+    },
+    "tnd_pay_by_acct": {
+      "type": "string"
     }
   }
 }

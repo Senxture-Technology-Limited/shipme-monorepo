@@ -72,6 +72,7 @@ const defaultInitialValues = {
   declared_val_ccy: "HKD",
   ioss_no: "",
   tnd_pay_by: "consignee",
+  tnd_pay_by_acct: "",
   signature_type: "",
 };
 
@@ -100,6 +101,10 @@ const validationSchema = Yup.object().shape({
 
   vendor_service: Yup.string().required("Service is required"),
   spec_good_desc: Yup.string().required("Specific good description is required"),
+  tnd_pay_by_acct: Yup.string().when(['tnd_pay_by'], {
+    is: (tnd_pay_by) => tnd_pay_by?.toLowerCase() === "consignee",
+    then: Yup.string().required("Tax & Duty Pay By Account is required"),
+  }),
 });
 
 function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
@@ -162,7 +167,10 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
   }
 
   const validatePickup = async (values) => {
-    if (!isPickupNeeded) return true;
+    if (!isPickupNeeded) {
+      values.pickup.is_needed = false
+      return true;
+    }
 
     let now = moment();
     if (now.day() != pickupDate.day()) {
@@ -490,7 +498,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                         </div>
                       </div>
 
-                      <div className="row" key="address-from-street">
+                      <div className="row" key="address-from-is-residential">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
                           <Checkbox
                             onChange={(e) => {
@@ -808,7 +816,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                         </div>
                       </div>
 
-                      <div className="row" key="address-from-street">
+                      <div className="row" key="address-to-is-residential">
                         <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
                           <Checkbox
                             onChange={(e) => {
@@ -1374,6 +1382,31 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       className="invalid-feedback"
                     />
                   </div>
+
+                  {
+                    values.tnd_pay_by === 'consignee' ?
+                      <>
+                        <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                          <label className="form-label-light">Tax & Duty UPS Account (Pay By)</label>
+                          <Field
+                            name="tnd_pay_by_acct"
+                            type="text"
+                            className={
+                              "form-control" +
+                              (errors.tnd_pay_by_acct && touched.tnd_pay_by_acct
+                                ? " is-invalid"
+                                : "")
+                            }
+                          />
+                          <ErrorMessage
+                            name="tnd_pay_by_acct"
+                            component="div"
+                            className="invalid-feedback"
+                          />
+                        </div>
+                      </> :
+                      <></>
+                  }
 
                   <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
                     <label className="form-label-light">IOSS Number (如有)</label>

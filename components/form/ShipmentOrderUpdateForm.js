@@ -1293,6 +1293,31 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
                     />
                   </div>
 
+                  {
+                    values.tnd_pay_by === 'consignee' ?
+                      <>
+                        <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                          <label className="form-label-light">Tax & Duty UPS Account (Pay By)</label>
+                          <Field
+                            name="tnd_pay_by_acct"
+                            type="text"
+                            className={
+                              "form-control" +
+                              (errors.tnd_pay_by_acct && touched.tnd_pay_by_acct
+                                ? " is-invalid"
+                                : "")
+                            }
+                          />
+                          <ErrorMessage
+                            name="tnd_pay_by_acct"
+                            component="div"
+                            className="invalid-feedback"
+                          />
+                        </div>
+                      </> :
+                      <></>
+                  }
+
                   <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
                     <label className="form-label-light">IOSS Number (如有)</label>
                     <Field

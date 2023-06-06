@@ -320,7 +320,7 @@ function UpsCopyPdf({ order }) {
 function PdfContent({ order }) {
   const vendorService = `${order.vendor};${order.service}`;
   const service = rateService.getServiceDisplayMap()[vendorService]?.toUpperCase();
-  const serviceSymbol = rateService.getServiceSymbolMap()[vendorService]?.toUpperCase();
+  const serviceSymbol = rateService.getServiceUpsCopySymbolMap()[vendorService]?.toUpperCase();
 
   const shipment = order?.vendor_req?.ShipmentRequest?.Shipment
   const shipperNumber = shipment?.Shipper?.ShipperNumber

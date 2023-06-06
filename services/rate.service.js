@@ -62,6 +62,6 @@ function getServiceUpsCopySymbolMap() {
     "ups;65": "1P",
     "ups;08": "2",
     "ups;07": "1",
-    "ups;96": "1",
+    "ups;96": "1P",
   }
 }

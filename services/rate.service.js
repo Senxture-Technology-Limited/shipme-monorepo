@@ -9,6 +9,7 @@ export const rateService = {
     quote,
     getServiceDisplayMap,
     getFuelCharges,
+    getServiceUpsCopySymbolMap,
 };
 
 /**
@@ -54,4 +55,13 @@ function getServiceDisplayMap() {
 
 function getFuelCharges() {
   return restClient.get(`${baseUrl}/rating/fuel-charge`, 'admin')
+}
+
+function getServiceUpsCopySymbolMap() {
+  return {
+    "ups;65": "1P",
+    "ups;08": "2",
+    "ups;07": "1",
+    "ups;96": "1",
+  }
 }

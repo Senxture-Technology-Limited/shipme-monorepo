@@ -45,7 +45,7 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 	for _, invoice := range invoiceMap {
 		customer, ok := customerMap[invoice.ShipmeAcctNo]
 		if !ok {
-			return "", fmt.Errorf("get customer: %w", err)
+			return "", fmt.Errorf("account (%s): %w", invoice.ShipmeAcctNo, errors.New("customer not found"))
 		}
 
 		outputPath := fmt.Sprintf("%s/%s.xlsx", outputFolder, customer.ShipmeAcctNo) // TODO : get company name & invoice number??
@@ -243,7 +243,7 @@ func addShipmentDetailsToExcelInvoice(
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFuelHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), "燃油附加費")
 	fuelPercentage := GetFuelPercentage(shipment.GetShipDate(), fuelSurchargeList)
 	if fuelPercentage <= 0 {
-		return fmt.Errorf("shipment (%s): %w", shipment.ShipmentNumber, errors.New("invalid fuel percentage"))
+		return fmt.Errorf("shipment (%s, %s): %w", shipment.ShipmentNumber, shipment.GetShipDate(), errors.New("invalid fuel percentage"))
 	}
 	excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow), fuelPercentage, 4, 64)
 	excel.SetCellFormula(

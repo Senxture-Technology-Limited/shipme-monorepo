@@ -184,7 +184,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
       return false;
     }
 
-    if (pickupCloseTime.isBefore(moment(pickupReadyTime).add(2, 'hours'))) {
+    if (pickupCloseTime.isBefore(moment(pickupReadyTime).add(5, 'hours'))) {
       alert("Pickup close time at least 2 hours after ready time")
       return false;
     }

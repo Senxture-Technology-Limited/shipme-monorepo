@@ -299,15 +299,11 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
             let isShipperAddressExsisted = false
             let receiverAddress = `${v.receiver_country_a2},${v.receiver_postcode},${v.receiver_spcode},${v.receiver_city},${v.receiver_street},${v.receiver_addr},${v.receiver_addr_2},${v.receiver_is_residential},${v.receiver_company_name},${v.receiver_name},${v.receiver_email},${v.receiver_phone_country_code},${v.receiver_phone_no}`
             let isReceiverAddressExsisted = false
-            console.log(shipperAddress)
-            console.log(receiverAddress)
 
             for (let i in userAddressList) {
               let data = userAddressList[i]
-              console.log(data)
               let address = data.attributes
               let flattenAddress = `${address.country_a2},${address.postcode},${address.spcode},${address.city},${address.street},${address.line_1},${address.line_2},${address.is_residential},${address.company},${address.name},${address.email},${address.phone_country},${address.phone}`
-              console.log(flattenAddress)
               isShipperAddressExsisted = isShipperAddressExsisted || (shipperAddress == flattenAddress)
               isReceiverAddressExsisted = isReceiverAddressExsisted || (receiverAddress == flattenAddress)
 

@@ -15,7 +15,7 @@ const validationSchema = Yup.object().shape({
   order_auto_approve: Yup.boolean(),
 });
 
-function AccountUpdateForm({ account, userTierList, onUpdate, onDelete, onCancel }) {
+export default function AccountUpdateForm({ account, userTierList, onUpdate, onDelete, onCancel }) {
   const vendorServiceMap = vendorService.getVendorServiceMap()
   if (!account.order_auto_approve) account.order_auto_approve = false;
   if (!account.config) account.config = {}
@@ -24,7 +24,7 @@ function AccountUpdateForm({ account, userTierList, onUpdate, onDelete, onCancel
   const [userAddressList, setUserAddressList] = useState([]);
 
   useEffect(() => {
-    addressService.getUserAddressList(account.id).then((resp) => {
+    addressService.getUserAddressList({userId: account.id, userType: "admin"}).then((resp) => {
       setUserAddressList(resp.data)
     })
   }, []);
@@ -183,11 +183,11 @@ function AccountUpdateForm({ account, userTierList, onUpdate, onDelete, onCancel
                 <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
                   <Collapse>
                     <Panel header="User Address" key="user_address">
-                      <Row>
-                        <Col span={24} offset={0} className="mb-3">
-                          <label className="form-label">Main Address</label>
+                      <div className="row mb-3">
+                        <div className="col-12 mb-3">
+                          <label className="form-label">Main Address (Export From)</label>
                           <Field
-                            name="main_address_id"
+                            name="export_from_address_id"
                             as="select"
                             className="form-control"
                           >
@@ -198,8 +198,25 @@ function AccountUpdateForm({ account, userTierList, onUpdate, onDelete, onCancel
                               })
                             }
                           </Field>
-                        </Col>
+                        </div>
+                        <div className="col-12">
+                          <label className="form-label">Main Address (Export To)</label>
+                          <Field
+                            name="export_to_address_id"
+                            as="select"
+                            className="form-control"
+                          >
+                            <option value={null}>-- Select --</option>
+                            {
+                              userAddressList.map((addr) => {
+                                return <option value={addr.id}>{addr.name},{addr.company},{addr.country_a2},{addr.city},{addr.line1},{addr.line2},{addr.line3}</option>
+                              })
+                            }
+                          </Field>
+                        </div>
+                      </div>
 
+                      <Row>
                         <Col span={24} offset={0} className="mb-3">
                           <label className="form-label">Addresses</label>
 
@@ -210,12 +227,6 @@ function AccountUpdateForm({ account, userTierList, onUpdate, onDelete, onCancel
                               <List.Item>{addr.name},{addr.company},{addr.country_a2},{addr.city},{addr.line1},{addr.line2},{addr.line3}</List.Item>
                             )}
                           />
-                        </Col>
-
-                        <Col span={24} offset={0} className="mb-3">
-                          <label className="form-label">Add New Address</label>
-                          
-                          <Button></Button>
                         </Col>
                       </Row>
                     </Panel>
@@ -270,4 +281,4 @@ function AccountUpdateForm({ account, userTierList, onUpdate, onDelete, onCancel
     </>
   );
 }
-export default AccountUpdateForm;
+

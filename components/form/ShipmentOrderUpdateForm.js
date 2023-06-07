@@ -109,7 +109,8 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
     pickup.total_weight = getTotalWeightFromPkg(values.packages)
 
     pickup.is_overweight = false
-    for (let pkg in values.packages) {
+    for (let i in values.packages) {
+      let pkg = values.packages[i]
       if (isMetric()) {
         if (pkg.weight > 32) values.is_overweight = true
       } else {

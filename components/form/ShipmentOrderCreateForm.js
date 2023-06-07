@@ -8,10 +8,11 @@ import dayjs from 'dayjs';
 
 import { addressService } from "../../services/address.service";
 import { shipmentOrderService } from "../../services/shipment.order.service";
-import { Checkbox, TimePicker } from 'antd';
+import { Button, Checkbox, Col, Collapse, List, Row, TimePicker } from 'antd';
 import { vendorService } from "../../services/vendor.service";
 import BigNumber from "bignumber.js";
 const countryCallingCodeList = [...new Set(require('country-codes-list').all().map(a => a.countryCallingCode))].sort((a, b) => a.localeCompare(b));
+const { Panel } = Collapse;
 
 const defaultInitialValues = {
   shipme_acct_no: "",
@@ -101,10 +102,6 @@ const validationSchema = Yup.object().shape({
 
   vendor_service: Yup.string().required("Service is required"),
   spec_good_desc: Yup.string().required("Specific good description is required"),
-  tnd_pay_by_acct: Yup.string().when(['tnd_pay_by'], {
-    is: (tnd_pay_by) => tnd_pay_by?.toLowerCase() === "consignee",
-    then: Yup.string().required("Tax & Duty Pay By Account is required"),
-  }),
 });
 
 function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
@@ -121,6 +118,8 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
   const [pickupDate, setPickupDate] = useState(null);
   const [pickupReadyTime, setPickupReadyTime] = useState(null);
   const [pickupCloseTime, setPickupCloseTime] = useState(null);
+
+  const [userAddressList, setUserAddressList] = useState([]);
 
   const formikRef = useRef(null);
   const [isLoading, setIsLoading] = useState(false)
@@ -212,7 +211,8 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
     pickup.total_weight = getTotalWeightFromPkg(values.packages)
 
     pickup.is_overweight = false
-    for (let pkg in values.packages) {
+    for (let i in values.packages) {
+      let pkg = values.packages[i]
       if (isMetric()) {
         if (pkg.weight > 32) values.is_overweight = true
       } else {
@@ -263,7 +263,10 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
 
   useEffect(() => {
     if (!pickupDate) refreshPickupDate()
-  }, [pickupDate])
+    if (userAddressList.length <= 0) addressService.getUserAddressList({ userId: user.id, userType: 'user' }).then((resp) => {
+      setUserAddressList(resp.data || [])
+    })
+  }, [pickupDate, userAddressList])
 
   const initialValues = { ...defaultInitialValues }
   initialValues.vendor_service = allowedVendorService[0][0]
@@ -290,11 +293,121 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
           shipmentOrderService.create(v, 'user').then((resp) => {
             setIsLoading(false)
             onSubmit(resp)
+
+            let toCreate = []
+            let shipperAddress = `${v.shipper_country_a2},${v.shipper_postcode},${v.shipper_spcode},${v.shipper_city},${v.shipper_street},${v.shipper_addr},${v.shipper_addr_2},${v.shipper_is_residential},${v.shipper_company_name},${v.shipper_name},${v.shipper_email},${v.shipper_phone_country_code},${v.shipper_phone_no}`
+            let isShipperAddressExsisted = false
+            let receiverAddress = `${v.receiver_country_a2},${v.receiver_postcode},${v.receiver_spcode},${v.receiver_city},${v.receiver_street},${v.receiver_addr},${v.receiver_addr_2},${v.receiver_is_residential},${v.receiver_company_name},${v.receiver_name},${v.receiver_email},${v.receiver_phone_country_code},${v.receiver_phone_no}`
+            let isReceiverAddressExsisted = false
+            console.log(shipperAddress)
+            console.log(receiverAddress)
+
+            for (let i in userAddressList) {
+              let data = userAddressList[i]
+              console.log(data)
+              let address = data.attributes
+              let flattenAddress = `${address.country_a2},${address.postcode},${address.spcode},${address.city},${address.street},${address.line_1},${address.line_2},${address.is_residential},${address.company},${address.name},${address.email},${address.phone_country},${address.phone}`
+              console.log(flattenAddress)
+              isShipperAddressExsisted = isShipperAddressExsisted || (shipperAddress == flattenAddress)
+              isReceiverAddressExsisted = isReceiverAddressExsisted || (receiverAddress == flattenAddress)
+
+              if (isShipperAddressExsisted && isReceiverAddressExsisted) break;
+            }
+
+            if (!isShipperAddressExsisted) toCreate.push({
+              country_a2: v.shipper_country_a2,
+              postcode: v.shipper_postcode,
+              spcode: v.shipper_spcode,
+              city: v.shipper_city,
+              street: v.shipper_street,
+              line_1: v.shipper_addr,
+              line_2: v.shipper_addr_2,
+              is_residential: v.shipper_is_residential,
+              company: v.shipper_company_name,
+              name: v.shipper_name,
+              email: v.shipper_email,
+              phone_country: v.shipper_phone_country_code,
+              phone: v.shipper_phone_no,
+            })
+
+            if (!isReceiverAddressExsisted) toCreate.push({
+              country_a2: v.receiver_country_a2,
+              postcode: v.receiver_postcode,
+              spcode: v.receiver_spcode,
+              city: v.receiver_city,
+              street: v.receiver_street,
+              line_1: v.receiver_addr,
+              line_2: v.receiver_addr_2,
+              is_residential: v.receiver_is_residential,
+              company: v.receiver_company_name,
+              name: v.receiver_name,
+              email: v.receiver_email,
+              phone_country: v.receiver_phone_country_code,
+              phone: v.receiver_phone_no,
+            })
+
+            addressService.batchCreate({
+              userId: user.id,
+              addressList: toCreate,
+              userType: 'user',
+            })
           })
         }}
       >
         {({ errors, status, touched, values, validateForm, setFieldValue, setErrors, setTouched }) => (
           <Form>
+            <Collapse className="mb-3">
+              <Panel header="Addresses" key="address">
+                <Row>
+                  <Col span={24} offset={0} className="mb-3">
+                    <List
+                      bordered
+                      dataSource={userAddressList}
+                      renderItem={(data) => {
+                        let address = data.attributes
+                        return <List.Item>
+                          {address.name},{address.company},{address.country_a2},{address.city},{address.line_1},{address.line_2},{address.street} &nbsp;
+                          <Button
+                            onClick={() => {
+                              setFieldValue('shipper_name', address.name)
+                              setFieldValue('shipper_company_name', address.company)
+                              setFieldValue('shipper_addr', address.line_1)
+                              setFieldValue('shipper_addr_2', address.line_2)
+                              setFieldValue('shipper_street', address.street)
+                              setFieldValue('shipper_city', address.city)
+                              setFieldValue('shipper_country_a2', address.country_a2)
+                              setFieldValue('shipper_spcode', address.spcode)
+                              setFieldValue('shipper_postcode', address.postcode)
+                              setFieldValue('shipper_is_residential', address.is_residential)
+                              setFieldValue('shipper_phone_no', address.phone)
+                              setFieldValue('shipper_phone_country_code', address.phone_country)
+                              setFieldValue('shipper_email', address.email)
+                            }}
+                          >Fill Shipper</Button>
+                          <Button
+                            onClick={() => {
+                              setFieldValue('receiver_name', address.name)
+                              setFieldValue('receiver_company_name', address.company)
+                              setFieldValue('receiver_addr', address.line_1)
+                              setFieldValue('receiver_addr_2', address.line_2)
+                              setFieldValue('receiver_street', address.street)
+                              setFieldValue('receiver_city', address.city)
+                              setFieldValue('receiver_country_a2', address.country_a2)
+                              setFieldValue('receiver_spcode', address.spcode)
+                              setFieldValue('receiver_postcode', address.postcode)
+                              setFieldValue('receiver_is_residential', address.is_residential)
+                              setFieldValue('receiver_phone_no', address.phone)
+                              setFieldValue('receiver_phone_country_code', address.phone_country)
+                              setFieldValue('receiver_email', address.email)
+                            }}
+                          >Fill Receiver</Button>
+                        </List.Item>
+                      }}
+                    />
+                  </Col>
+                </Row>
+              </Panel>
+            </Collapse>
             <div className="row">
               <div className="row">
                 <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
@@ -499,6 +612,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                             onChange={(e) => {
                               setFieldValue("shipper_is_residential", e.target.checked)
                             }}
+                            checked={values.shipper_is_residential}
                           /> &nbsp;
 
                           <label className="form-label-light">Residential Address (住宅地址)</label>

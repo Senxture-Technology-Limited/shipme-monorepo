@@ -81,6 +81,12 @@
     },
     "config": {
       "type": "json"
+    },
+    "export_to_address_id": {
+      "type": "string"
+    },
+    "export_from_address_id": {
+      "type": "string"
     }
   }
 }

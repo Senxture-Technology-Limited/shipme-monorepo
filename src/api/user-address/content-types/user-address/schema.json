@@ -1,0 +1,61 @@
+{
+  "kind": "collectionType",
+  "collectionName": "user_addresses",
+  "info": {
+    "singularName": "user-address",
+    "pluralName": "user-addresses",
+    "displayName": "User Address",
+    "description": ""
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "country_a2": {
+      "type": "string"
+    },
+    "line_1": {
+      "type": "string"
+    },
+    "line_2": {
+      "type": "string"
+    },
+    "line_3": {
+      "type": "string"
+    },
+    "postcode": {
+      "type": "string"
+    },
+    "spcode": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "street": {
+      "type": "string"
+    },
+    "company": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "phone_country": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "is_residential": {
+      "type": "boolean"
+    },
+    "user_id": {
+      "type": "string"
+    }
+  }
+}

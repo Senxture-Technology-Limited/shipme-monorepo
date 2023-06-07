@@ -490,12 +490,14 @@ async function createOrder(credential, order) {
     }
   }
 
-  if (order.tnd_pay_by == "shipper") {
+  let tnd_pay_by_acct = order.tnd_pay_by_acct?.trim()
+  if (order.tnd_pay_by == "shipper") tnd_pay_by_acct = credential.account_no
+  if (tnd_pay_by_acct && tnd_pay_by_acct != "") {
     req.ShipmentRequest.Shipment.PaymentInformation.ShipmentCharge.push(
       {
         "Type": "02",
         "BillShipper": {
-          "AccountNumber": credential.account_no
+          "AccountNumber": tnd_pay_by_acct
         }
       }
     )
@@ -549,6 +551,7 @@ async function createOrder(credential, order) {
   await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
     data: { vendor_req: req },
   })
+  console.log("omg")
 
   let url = strapi.config.get('url.ups.base', '') + "/ship/v1807/shipments?additionaladdressvalidation=city";
   await axios.post(url, req, config).then(async (resp) => {
@@ -579,6 +582,7 @@ async function schedulePickup(credential, pickup, orderId, orderDetailId) {
     pickupCity = pickup.shipper_country_a2
     pickup.shipper_spcode = null
   }
+  console.log(pickupCity, pickup)
 
   let pickupCountry = countries[pickupCity.toUpperCase().trim()]
   pickupCity = pickupCountry ? pickupCountry.name : pickupCity

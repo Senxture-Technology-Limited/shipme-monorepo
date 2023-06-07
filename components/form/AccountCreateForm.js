@@ -12,6 +12,7 @@ const defaultInitialValues = {
   user_tier: "",
   order_auto_approve: false,
   config: {},
+  main_address: {},
 };
 
 const validationSchema = Yup.object().shape({

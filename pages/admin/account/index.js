@@ -1,11 +1,11 @@
-import AccountTable from "../../components/elements/AccountTable";
-import LayoutAdmin from "../../components/layout/LayoutAdmin";
-import AccountCreateForm from "../../components/form/AccountCreateForm";
-import AccountUpdateForm from "../../components/form/AccountUpdateForm";
+import AccountTable from "../../../components/elements/AccountTable";
+import LayoutAdmin from "../../../components/layout/LayoutAdmin";
+import AccountCreateForm from "../../../components/form/AccountCreateForm";
+import AccountUpdateForm from "../../../components/form/AccountUpdateForm";
 
 import { useEffect, useState } from "react";
-import { userService } from "../../services/user.service";
-import { userTierService } from "../../services/user.tier.service";
+import { userService } from "../../../services/user.service";
+import { userTierService } from "../../../services/user.tier.service";
 import { useRouter } from 'next/router'
 import { Pagination } from 'antd';
 

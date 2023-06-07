@@ -318,7 +318,9 @@ function UpsCopyPdf({ order }) {
 
 // Create Document Component
 function PdfContent({ order }) {
-  const service = rateService.getServiceDisplayMap()[`${order.vendor};${order.service}`]?.toUpperCase();
+  const vendorService = `${order.vendor};${order.service}`;
+  const service = rateService.getServiceDisplayMap()[vendorService]?.toUpperCase();
+  const serviceSymbol = rateService.getServiceUpsCopySymbolMap()[vendorService]?.toUpperCase();
 
   const shipment = order?.vendor_req?.ShipmentRequest?.Shipment
   const shipperNumber = shipment?.Shipper?.ShipperNumber
@@ -363,7 +365,7 @@ function PdfContent({ order }) {
         <Image src="/images/pdf-bg.png" style={styles.pageBackground} />
 
         <Text style={styles.service}>{service}</Text>
-        <Text style={styles.p}>{`${shipment.Package.length}P`}</Text>
+        <Text style={styles.p}>{serviceSymbol}</Text>
 
         {isFromHk ? <Text style={styles.from_acct_no}>{shipperNumber}</Text> : null}
         <Text style={styles.from_contact_name}>{shipFrom.AttentionName}</Text>
@@ -453,7 +455,8 @@ function getUpsCopyPdfPaymentOfCharges({ order }) {
   const shipperNumber = shipment?.Shipper?.ShipperNumber
   const charges = shipment?.PaymentInformation?.ShipmentCharge || []
   let isDutyAndTaxByReceiver = true
-  for (let charge of charges) {
+  for (let i of charges) {
+    const charge = charges[i]
     if (charge.Type == "02") {
       isDutyAndTaxByReceiver = false
     }

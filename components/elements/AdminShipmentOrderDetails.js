@@ -5,7 +5,6 @@ import AdminShipmentVendorDetails from "./AdminShipmentVendorDetails";
 import CredentialRating from "./CredentialRating";
 
 function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubmitReview }) {
-  console.log(order.pickup_err?.headers)
   const isHk = () => {
     return !["MM", "US", "LR"].includes(order.shipper_country_a2.toUpperCase())
   }
@@ -18,7 +17,6 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
     return isHk() ? "KG" : "Pounds"
   }
 
-  console.log(order)
   return (
     <>
       <h4 className="card-title mb-3">Order ({order.order_id})</h4>

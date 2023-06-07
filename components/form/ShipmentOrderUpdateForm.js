@@ -70,19 +70,14 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
     if (!isPickupNeeded) return true;
 
     let now = moment();
-    if (now.day() != pickupDate?.day()) {
+    if (now.day() != pickupDate?.day() || pickupReadyTime?.isBefore(now)) {
       alert("Pickup date is outdated, page is refreshed")
       refreshPickupDate()
       return
     }
 
-    if (pickupReadyTime?.isBefore(now)) {
-      alert("Pickup ready time cannot before now")
-      return false;
-    }
-
-    if (pickupCloseTime?.isBefore(moment(pickupReadyTime).add(2, 'hours'))) {
-      alert("Pickup close time at least 2 hours after ready time")
+    if (pickupCloseTime?.isBefore(moment(pickupReadyTime).add(5, 'hours'))) {
+      alert("Pickup close time at least 5 hours after ready time")
       return false;
     }
 
@@ -114,7 +109,8 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
     pickup.total_weight = getTotalWeightFromPkg(values.packages)
 
     pickup.is_overweight = false
-    for (let pkg in values.packages) {
+    for (let i in values.packages) {
+      let pkg = values.packages[i]
       if (isMetric()) {
         if (pkg.weight > 32) values.is_overweight = true
       } else {
@@ -1292,6 +1288,31 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
                       className="invalid-feedback"
                     />
                   </div>
+
+                  {
+                    values.tnd_pay_by === 'consignee' ?
+                      <>
+                        <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                          <label className="form-label-light">Tax & Duty UPS Account (Pay By)</label>
+                          <Field
+                            name="tnd_pay_by_acct"
+                            type="text"
+                            className={
+                              "form-control" +
+                              (errors.tnd_pay_by_acct && touched.tnd_pay_by_acct
+                                ? " is-invalid"
+                                : "")
+                            }
+                          />
+                          <ErrorMessage
+                            name="tnd_pay_by_acct"
+                            component="div"
+                            className="invalid-feedback"
+                          />
+                        </div>
+                      </> :
+                      <></>
+                  }
 
                   <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
                     <label className="form-label-light">IOSS Number (如有)</label>

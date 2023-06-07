@@ -55,7 +55,8 @@ function parseRecordListToInvoiceMap(recordList, invoiceMap) {
     if (!shipment.billableWeight || shipment.billableWeight <= 0) shipment.billableWeight = parseFloat(record.billableWeight?.trim())
     if (!shipment.destinationCountryAlpha2) shipment.destinationCountryAlpha2 = record.destination?.trim()?.toUpperCase()
     if (!shipment.shipDate && record.shipDate) {
-      shipment.shipDate = moment(record.shipDate?.trim(), "YYYY-MM-DD")
+      let format = record.shipDate?.includes('/') ? "DD/MM/YYYY" : "YYYY-MM-DD"
+      shipment.shipDate = moment(record.shipDate?.trim(), format)
       shipment.shipDateUnixDay = shipment.shipDate.valueOf() / 1000;
     }
 

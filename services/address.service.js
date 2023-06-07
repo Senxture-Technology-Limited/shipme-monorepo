@@ -7,8 +7,11 @@ const { publicRuntimeConfig } = getConfig();
 const baseUrl = `${publicRuntimeConfig.apiUrl}`;
 
 export const addressService = {
+  batchCreate,
   validate,
   getSpCodeMap,
+  getUserAddress,
+  getUserAddressList,
 };
 
 /**
@@ -34,4 +37,19 @@ function validate(req) {
 function getSpCodeMap() {
   console.log(SP_CODE_MAP);
   return { ...SP_CODE_MAP } // { "country alpha2" : { "sp code" : "state / province name" } }
+}
+
+function getUserAddress({ userId, addressId, userType }) {
+  return restClient.get(`${baseUrl}/user-addresses?id=${addressId}&user_id=${userId}`, userType);
+}
+
+function getUserAddressList({ userId, userType }) {
+  return restClient.get(`${baseUrl}/user-addresses?user_id=${userId}`, userType);
+}
+
+function batchCreate({ userId, addressList, userType }) {
+  addressList.forEach(address => {
+    address.user_id = `${userId}`
+    restClient.post(`${baseUrl}/user-addresses`, { data: address }, userType);
+  })
 }

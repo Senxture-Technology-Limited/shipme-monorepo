@@ -14,6 +14,7 @@ export const userService = {
   login,
   logout,
 
+  getById,
   list,
   count,
   create,
@@ -74,6 +75,10 @@ function logout(userType) {
       userJwtValue.next(null);
       break;
   }
+}
+
+function getById({userId, userType}) {
+  return restClient.get(`${baseUrl}/users/${userId}`, userType);
 }
 
 /**

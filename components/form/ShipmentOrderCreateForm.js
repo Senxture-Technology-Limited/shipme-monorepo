@@ -173,19 +173,14 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
     }
 
     let now = moment();
-    if (now.day() != pickupDate.day()) {
+    if (now.day() != pickupDate.day() || pickupReadyTime.isBefore(now)) {
       alert("Pickup date is outdated, page is refreshed")
       refreshPickupDate()
       return
     }
 
-    if (pickupReadyTime.isBefore(now)) {
-      alert("Pickup ready time cannot before now")
-      return false;
-    }
-
     if (pickupCloseTime.isBefore(moment(pickupReadyTime).add(5, 'hours'))) {
-      alert("Pickup close time at least 2 hours after ready time")
+      alert("Pickup close time at least 5 hours after ready time")
       return false;
     }
 

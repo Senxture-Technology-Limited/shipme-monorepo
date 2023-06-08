@@ -9,7 +9,6 @@ import moment from "moment";
 import { useState } from "react";
 import Loader from "../../components/elements/Loader";
 
-const { Mutex } = require('async-mutex');
 const { Dragger } = Upload;
 
 const UPSCSVHeaders = {
@@ -38,17 +37,14 @@ const UPSCSVHeaders = {
 function Invoice() {
   const [isLoading, setIsLoading] = useState(false)
 
-  let customerMap = {};
-  let fuelSurchargeList = [];
-
-  let upsInvoiceCSVMap = {};
-  const upsInvoiceMapMutex = new Mutex();
 
   const [peakSeasonDiscountPercentage, setPeakSeasonDiscountPercentage] = useState(100)
   const [overrideShipmeAcct, setOverrideShipmeAcct] = useState("")
+  const [upsInvoiceCSVMap, setUpsInvoiceCSVMap] = useState({})
+  const [customerMap, setCustomerMap] = useState({})
+  const [fuelSurchargeList, setFuelSurchargeList] = useState([]);
 
   const parseUPSCSV = async (file) => {
-    await upsInvoiceMapMutex.acquire()
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = (e) => {
@@ -58,13 +54,13 @@ function Invoice() {
             headers: { ...UPSCSVHeaders },
           });
 
-          upsInvoiceCSVMap[file.uid] = invoice.parseRecordListToInvoiceMap(recordList, upsInvoiceCSVMap[file.uid] || {})
+          let m = { ...upsInvoiceCSVMap }
+          m[file.uid] = invoice.parseRecordListToInvoiceMap(recordList, m[file.uid] || {})
+          setUpsInvoiceCSVMap(m)
 
           resolve();
         } catch (e) {
           reject(`invalid CSV: ${e}`);
-        } finally {
-          upsInvoiceMapMutex.release()
         }
       };
 
@@ -83,32 +79,34 @@ function Invoice() {
           const worksheet = workbook.Sheets[sheetName];
           const customerList = XLSX.utils.sheet_to_json(worksheet, { blankrows: false }) || [];
 
-          customerMap = customerList.reduce((m, customer) => {
-            if (!customer["ACC NO."]) throw new Error("Missing ACC NO.");
-            let serialized = {
-              shipmeAcctNo: customer["ACC NO."]?.trim(),
-              companyName: customer["COMPANY NAME"]?.trim(),
-              manager: customer["Manager"]?.trim(),
-              status: customer["Status"]?.trim(),
-              byAcc: customer["by acc"]?.trim(),
-              creditLimit: customer["Credit Limit"]?.trim(),
-              specialRate: customer["Special Rate - Number form"]?.trim(),
-              discount: customer["Discount"]?.trim(),
-              email: customer["EMAIL"]?.trim(),
-              email2: customer["EMAIL 2"]?.trim(),
-              email3: customer["EMAIL 3"]?.trim(),
-              contactName: customer["Contact Name"]?.trim(),
-              address: customer["Address"]?.trim(),
-              address1: customer["Address 1"]?.trim(),
-              address2: customer["Address 2"]?.trim(),
-              address3: customer["Address 3"]?.trim(),
-              remark: customer["Remark"]?.trim(),
-              remarkFullName: customer["Remark full name"]?.trim(),
-            }
+          setCustomerMap(
+            customerList.reduce((m, customer) => {
+              if (!customer["ACC NO."]) throw new Error("Missing ACC NO.");
+              let serialized = {
+                shipmeAcctNo: customer["ACC NO."]?.trim(),
+                companyName: customer["COMPANY NAME"]?.trim(),
+                manager: customer["Manager"]?.trim(),
+                status: customer["Status"]?.trim(),
+                byAcc: customer["by acc"]?.trim(),
+                creditLimit: customer["Credit Limit"]?.trim(),
+                specialRate: customer["Special Rate - Number form"]?.trim(),
+                discount: customer["Discount"]?.trim(),
+                email: customer["EMAIL"]?.trim(),
+                email2: customer["EMAIL 2"]?.trim(),
+                email3: customer["EMAIL 3"]?.trim(),
+                contactName: customer["Contact Name"]?.trim(),
+                address: customer["Address"]?.trim(),
+                address1: customer["Address 1"]?.trim(),
+                address2: customer["Address 2"]?.trim(),
+                address3: customer["Address 3"]?.trim(),
+                remark: customer["Remark"]?.trim(),
+                remarkFullName: customer["Remark full name"]?.trim(),
+              }
 
-            m[serialized.shipmeAcctNo] = serialized;
-            return m
-          }, {})
+              m[serialized.shipmeAcctNo] = serialized;
+              return m
+            }, {})
+          )
 
           resolve();
         } catch (e) {
@@ -131,16 +129,18 @@ function Invoice() {
           const sheetName = workbook.SheetNames[0];
           const worksheet = workbook.Sheets[sheetName];
 
-          fuelSurchargeList = (XLSX.utils.sheet_to_json(worksheet, { blankrows: false }) || [])
-            .map((fuelSurcharge) => {
-              let result = {
-                effectiveStartDate: moment(XLSX.SSF.parse_date_code(fuelSurcharge["Effective Start Date"])),
-                surcharge: fuelSurcharge["Surcharge"],
-              }
-              result["effectiveStartDateUnixDay"] = result.effectiveStartDate.valueOf() / 1000;
-              return result
-            }, {})
-            .sort((a, b) => a.effectiveStartDate - b.effectiveStartDate)
+          setFuelSurchargeList(
+            (XLSX.utils.sheet_to_json(worksheet, { blankrows: false }) || [])
+              .map((fuelSurcharge) => {
+                let result = {
+                  effectiveStartDate: moment(XLSX.SSF.parse_date_code(fuelSurcharge["Effective Start Date"])),
+                  surcharge: fuelSurcharge["Surcharge"],
+                }
+                result["effectiveStartDateUnixDay"] = result.effectiveStartDate.valueOf() / 1000;
+                return result
+              }, {})
+              .sort((a, b) => a.effectiveStartDate - b.effectiveStartDate)
+          )
 
           console.log(fuelSurchargeList)
 
@@ -293,7 +293,7 @@ function Invoice() {
                     <label className="form-label">Discount (Peak Season) %</label>
                     <InputNumber
                       style={{ width: "100%" }}
-                      min={1} 
+                      min={1}
                       max={100}
                       value={peakSeasonDiscountPercentage}
                       onChange={setPeakSeasonDiscountPercentage}
@@ -317,11 +317,19 @@ function Invoice() {
 
                         let merged = {}
                         Object.values(upsInvoiceCSVMap).forEach((invoiceMap) => {
-                          merged = invoice.mergeInvoiceMap(merged, invoiceMap, { overrideShipmeAcct: overrideShipmeAcct?.trim() })
+                          if (overrideShipmeAcct?.trim()) {
+                            Object.values(invoiceMap).forEach((inv) => {
+                              merged = invoice.mergeInvoiceMap(merged, { [overrideShipmeAcct]: inv })
+                            })
+                          } else {
+                            merged = invoice.mergeInvoiceMap(merged, invoiceMap)
+                          }
                         })
 
+                        console.log(upsInvoiceCSVMap)
                         console.log(merged)
                         invoice.generateExcelInvoice({
+                          overrideShipmeAcct: overrideShipmeAcct?.trim(),
                           peakSeasonDiscountPercentage: peakSeasonDiscountPercentage,
                           invoiceMap: merged,
                           customerMap: customerMap,

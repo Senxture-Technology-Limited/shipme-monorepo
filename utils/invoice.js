@@ -8,17 +8,19 @@ export default {
   generateExcelInvoice,
 };
 
-function mergeInvoiceMap(a, b) {
+function mergeInvoiceMap(a, b, { overrideShipmeAcct }) {
   let merged = { ...a }
   Object.entries(b).forEach(([shipmeAcctNo, invoice]) => {
-    let mergingInvoice = merged[shipmeAcctNo]
+    let acctNo = overrideShipmeAcct || shipmeAcctNo
+
+    let mergingInvoice = merged[acctNo]
     if (!mergingInvoice) {
-      merged[shipmeAcctNo] = { ...invoice }
+      merged[acctNo] = { ...invoice }
       return
     }
 
     mergingInvoice.shipmentMap = { ...mergingInvoice.shipmentMap, ...invoice.shipmentMap }
-    merged[shipmeAcctNo] = mergingInvoice
+    merged[acctNo] = mergingInvoice
   })
 
   return merged
@@ -31,7 +33,7 @@ function parseRecordListToInvoiceMap(recordList, invoiceMap) {
     if (chargedType == "INF") return
 
     // get shipme account number
-    let [shipmeAcctNo, _] = record.ref?.replaceAll(" ", "")?.split("-")
+    let [shipmeAcctNo, _] = record.ref?.replaceAll(" ", "")?.split("-") || ["", ""]
     let invoice = invoiceMap[shipmeAcctNo] || {
       shipmeAcctNo: shipmeAcctNo,
       shipmentMap: {},
@@ -76,7 +78,10 @@ function parseRecordListToInvoiceMap(recordList, invoiceMap) {
   return invoiceMap;
 }
 
-async function generateExcelInvoice(invoiceMap, customerMap, fuelSurchargeList) {
+async function generateExcelInvoice({
+  peakSeasonDiscountPercentage,
+  invoiceMap, customerMap, fuelSurchargeList
+}) {
   let url = publicRuntimeConfig.goApiUrl + '/v1/invoice/generate'
   console.log(url)
   const response = await fetch(url, {
@@ -87,6 +92,7 @@ async function generateExcelInvoice(invoiceMap, customerMap, fuelSurchargeList) 
       invoiceMap: invoiceMap,
       customerMap: customerMap,
       fuelSurchargeList: fuelSurchargeList,
+      peakSeasonDiscountPercentage: peakSeasonDiscountPercentage,
     })
   });
   if (response.status != 200) {

@@ -1,5 +1,5 @@
 import LayoutAdmin from "../../components/layout/LayoutAdmin";
-import { message, Button, Upload, Row, Col } from 'antd';
+import { message, Button, Upload, Row, Col, Input, InputNumber } from 'antd';
 import { UploadOutlined, InboxOutlined } from '@ant-design/icons';
 
 import * as XLSX from 'xlsx';
@@ -43,6 +43,9 @@ function Invoice() {
 
   let upsInvoiceCSVMap = {};
   const upsInvoiceMapMutex = new Mutex();
+
+  const [peakSeasonDiscountPercentage, setPeakSeasonDiscountPercentage] = useState(100)
+  const [overrideShipmeAcct, setOverrideShipmeAcct] = useState("")
 
   const parseUPSCSV = async (file) => {
     await upsInvoiceMapMutex.acquire()
@@ -277,18 +280,53 @@ function Invoice() {
 
                 <hr className="dropdown-divider my-4" />
 
+                <div className="row">
+                  <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                    <label className="form-label">Override Shipme Account</label>
+                    <Input
+                      style={{ width: "100%" }}
+                      value={overrideShipmeAcct}
+                      onChange={(e) => setOverrideShipmeAcct(e.target.value)}
+                    />
+                  </div>
+                  <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                    <label className="form-label">Discount (Peak Season) %</label>
+                    <InputNumber
+                      style={{ width: "100%" }}
+                      min={1} 
+                      max={100}
+                      value={peakSeasonDiscountPercentage}
+                      onChange={setPeakSeasonDiscountPercentage}
+                    />
+                  </div>
+                </div>
+
+                <hr className="dropdown-divider my-4" />
+
                 <Row>
                   <Col span={24} offset={0}>
                     {
                       isLoading ? <Loader /> : <Button type="primary" block onClick={() => {
                         setIsLoading(true);
 
+                        if (peakSeasonDiscountPercentage <= 0 || peakSeasonDiscountPercentage > 100) {
+                          message.error(`Invalid peak season discount percentage (1 - 100)`);
+                          setIsLoading(false)
+                          return
+                        }
+
                         let merged = {}
                         Object.values(upsInvoiceCSVMap).forEach((invoiceMap) => {
-                          merged = invoice.mergeInvoiceMap(merged, invoiceMap)
+                          merged = invoice.mergeInvoiceMap(merged, invoiceMap, { overrideShipmeAcct: overrideShipmeAcct?.trim() })
                         })
 
-                        invoice.generateExcelInvoice(merged, customerMap, fuelSurchargeList).catch((e) => {
+                        console.log(merged)
+                        invoice.generateExcelInvoice({
+                          peakSeasonDiscountPercentage: peakSeasonDiscountPercentage,
+                          invoiceMap: merged,
+                          customerMap: customerMap,
+                          fuelSurchargeList: fuelSurchargeList,
+                        }).catch((e) => {
                           message.error(`Failed to generate excel invoice: ${e}`);
                         }).finally(() => { setIsLoading(false) })
                       }}>

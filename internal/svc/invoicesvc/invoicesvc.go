@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"shipme-invoice/internal/model"
 	"shipme-invoice/internal/svc/filesvc"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -256,6 +257,9 @@ func addShipmentDetailsToExcelInvoice(
 }
 
 func GetFuelPercentage(t time.Time, fuelSurchargeList []model.FuelSurcharge) (surcharge float64) {
+	sort.Slice(fuelSurchargeList, func(i, j int) bool {
+		return fuelSurchargeList[i].EffectiveStartDateUnixDay > fuelSurchargeList[j].EffectiveStartDateUnixDay
+	})
 	for _, s := range fuelSurchargeList {
 		if t.Unix() > s.EffectiveStartDateUnixDay {
 			return s.Surcharge

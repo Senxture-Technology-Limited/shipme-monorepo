@@ -10,6 +10,11 @@ help: Makefile
 	@echo "\nUsage: make <TARGETS> ...\n\nTargets:"
 	@sed -n 's/^##//p' $< | column -t -s ':' | sed -e 's/^/ /'
 
+## run: Run server.
+.PHONY: run
+run: 
+	go run cmd/main.go
+
 ## docker.image: Build all executable.
 .PHONY: docker.image
 docker.image: 

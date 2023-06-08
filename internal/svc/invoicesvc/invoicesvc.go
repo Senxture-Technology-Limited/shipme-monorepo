@@ -2,13 +2,16 @@ package invoicesvc
 
 import (
 	"archive/zip"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"shipme-invoice/internal/model"
 	"shipme-invoice/internal/svc/filesvc"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -16,6 +19,7 @@ import (
 	_ "image/png"
 
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"github.com/xuri/excelize/v2"
 )
 
@@ -32,10 +36,11 @@ func Setup(path string) {
 }
 
 func GenerateExcelInvoiceZipFromModelInvoiceMap(
-	invoiceMap map[string]model.Invoice,
-	customerMap map[string]model.Customer,
-	fuelSurchargeList []model.FuelSurcharge,
+	req model.HandleInvoiceGenerationReq,
 ) (zipFilePath string, err error) {
+	invoiceMap := req.InvoiceMap
+	customerMap := req.CustomerMap
+
 	outputFolder := InvoiceOutputFolder + "/" + uuid.New().String()
 	err = os.MkdirAll(outputFolder, os.ModePerm)
 	if err != nil {
@@ -43,13 +48,17 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 	}
 
 	for _, invoice := range invoiceMap {
-		customer, ok := customerMap[invoice.ShipmeAcctNo]
-		if !ok {
-			return "", fmt.Errorf("account (%s): %w", invoice.ShipmeAcctNo, errors.New("customer not found"))
+		shipmeAcctNo := invoice.ShipmeAcctNo
+		if req.OverrideShipmeAcct != "" {
+			shipmeAcctNo = req.OverrideShipmeAcct
 		}
 
-		outputPath := fmt.Sprintf("%s/%s.xlsx", outputFolder, customer.ShipmeAcctNo) // TODO : get company name & invoice number??
-		fmt.Println("Generating Excel Invoice:", outputPath)
+		customer, ok := customerMap[shipmeAcctNo]
+		if !ok {
+			return "", fmt.Errorf("account (%s): %w", shipmeAcctNo, errors.New("customer not found"))
+		}
+
+		outputPath := fmt.Sprintf("%s/%s.xlsx", outputFolder, shipmeAcctNo) // TODO : get company name & invoice number??
 
 		filesvc.Copy(TemplatePath, outputPath)
 
@@ -61,7 +70,7 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 
 		// TODO : implement invoice number also
 		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellInvoiceDate, time.Now().Format("02-Jan-06"))
-		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAccountNo, invoice.ShipmeAcctNo)
+		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAccountNo, shipmeAcctNo)
 		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellCompany, customer.CompanyName)
 		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellName, customer.ContactName)
 		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine1, customer.Address)
@@ -71,12 +80,12 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 
 		// Set Shipments
 		countOfShipment := len(invoice.ShipmentMap)
-		countOfPage := (countOfShipment / ExcelShipmentPerPage) + 1
+		countOfPage := (countOfShipment + ExcelShipmentPerPage - 1) / ExcelShipmentPerPage
 		totalFormula := "="
 		for i := 0; i < countOfPage; i++ {
 			copyTemplatePage(excel, i+1)
 
-			page := fmt.Sprintf("%s%d", InvoicePageSheet, (i/ExcelShipmentPerPage)+1)
+			page := fmt.Sprintf("%s%d", InvoicePageSheet, i+1)
 			column := ExcelShipmentTotalHiddenValueColumn
 			totalFormula += fmt.Sprintf("SUM('%s'!%s:%s)+", page, column, column)
 		}
@@ -85,8 +94,23 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 		moveUPSPage(excel)
 
 		i := 0
+		shipmentList := []model.Shipment{}
 		for _, shipment := range invoice.ShipmentMap {
-			err = addShipmentDetailsToExcelInvoice(excel, customer, fuelSurchargeList, shipment, i)
+			shipmentList = append(shipmentList, shipment)
+		}
+		sort.Slice(shipmentList, func(i, j int) bool {
+			if shipmentList[i].ShipDateUnixDay == shipmentList[j].ShipDateUnixDay {
+				return shipmentList[i].ShipmentNumber < shipmentList[j].ShipmentNumber
+			}
+			return shipmentList[i].ShipDateUnixDay < shipmentList[j].ShipDateUnixDay
+		})
+		b, _ := json.Marshal(shipmentList)
+		fmt.Println("shipmentList", string(b))
+		b, _ = json.Marshal(invoice.ShipmentMap)
+		fmt.Println("invoice.ShipmentMap", string(b))
+
+		for _, shipment := range shipmentList {
+			err = addShipmentDetailsToExcelInvoice(excel, customer, shipment, i, req)
 			if err != nil {
 				return "", fmt.Errorf("add shipment details to excel invoice: %w", err)
 			}
@@ -132,9 +156,9 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 func addShipmentDetailsToExcelInvoice(
 	excel *excelize.File,
 	customer model.Customer,
-	fuelSurchargeList []model.FuelSurcharge,
 	shipment model.Shipment,
 	iOfShipment int,
+	req model.HandleInvoiceGenerationReq,
 ) (err error) {
 	iOfShipmentInPage := iOfShipment % ExcelShipmentPerPage
 	pageNo := (iOfShipment / ExcelShipmentPerPage) + 1
@@ -167,7 +191,11 @@ func addShipmentDetailsToExcelInvoice(
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentShipmentNoRow), shipment.ShipmentNumber)
 	zone, _ := strconv.ParseInt(shipment.Zone, 10, 64)
 	excel.SetCellInt(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow), int(zone))
-	excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentWeightRow), shipment.BillableWeight, 1, 64)
+	billableWeight := shipment.BillableWeight
+	if billableWeight > 30 {
+		billableWeight = math.Ceil(billableWeight)
+	}
+	excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentWeightRow), billableWeight, 1, 64)
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentDestinationRow), shipment.DestinationCountryAlpha2)
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentRemarksRow), customer.Discount)
 
@@ -188,7 +216,8 @@ func addShipmentDetailsToExcelInvoice(
 
 			excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentServiceRow), service)
 		} else if strings.Contains(strings.ToLower(charge.Title), strings.ToLower(UPSChargeKeywordDemand)) {
-			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), charge.Amount, 2, 64)
+			chargeAmount, _ := decimal.NewFromFloat(charge.Amount).Mul(decimal.NewFromFloat(req.PeakSeasonDiscountPercentage)).Div(decimal.NewFromInt(100)).Float64()
+			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), chargeAmount, 2, 64)
 		} else if strings.Contains(strings.ToLower(charge.Title), strings.ToLower(UPSChargeKeywordFuel)) {
 			// ignore fuel charge
 		} else if additional == 0 {
@@ -241,7 +270,7 @@ func addShipmentDetailsToExcelInvoice(
 	)
 
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFuelHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), "燃油附加費")
-	fuelPercentage := GetFuelPercentage(shipment.GetShipDate(), fuelSurchargeList)
+	fuelPercentage := GetFuelPercentage(shipment.GetShipDate(), req.FuelSurchargeList)
 	if fuelPercentage <= 0 {
 		return fmt.Errorf("shipment (%s, %s): %w", shipment.ShipmentNumber, shipment.GetShipDate(), errors.New("invalid fuel percentage"))
 	}
@@ -256,6 +285,9 @@ func addShipmentDetailsToExcelInvoice(
 }
 
 func GetFuelPercentage(t time.Time, fuelSurchargeList []model.FuelSurcharge) (surcharge float64) {
+	sort.Slice(fuelSurchargeList, func(i, j int) bool {
+		return fuelSurchargeList[i].EffectiveStartDateUnixDay > fuelSurchargeList[j].EffectiveStartDateUnixDay
+	})
 	for _, s := range fuelSurchargeList {
 		if t.Unix() > s.EffectiveStartDateUnixDay {
 			return s.Surcharge

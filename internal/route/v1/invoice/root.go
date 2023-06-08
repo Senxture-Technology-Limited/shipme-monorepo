@@ -26,7 +26,7 @@ func HandleInvoiceGeneration(c *gin.Context) {
 	}
 
 	// handle invoice generation
-	zipFilePath, err := invoicesvc.GenerateExcelInvoiceZipFromModelInvoiceMap(req.InvoiceMap, req.CustomerMap, req.FuelSurchargeList)
+	zipFilePath, err := invoicesvc.GenerateExcelInvoiceZipFromModelInvoiceMap(req)
 	if err != nil {
 		panic(err)
 	}

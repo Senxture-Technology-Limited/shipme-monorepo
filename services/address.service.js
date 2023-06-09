@@ -44,7 +44,7 @@ function getUserAddress({ userId, addressId, userType }) {
 }
 
 function getUserAddressList({ userId, userType }) {
-  return restClient.get(`${baseUrl}/user-addresses?user_id=${userId}`, userType);
+  return restClient.get(`${baseUrl}/user-addresses?filters[user_id][$eq]=${userId}`, userType);
 }
 
 function batchCreate({ userId, addressList, userType }) {

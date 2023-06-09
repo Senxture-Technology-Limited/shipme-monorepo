@@ -2,7 +2,6 @@ package invoicesvc
 
 import (
 	"archive/zip"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -104,10 +103,6 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 			}
 			return shipmentList[i].ShipDateUnixDay < shipmentList[j].ShipDateUnixDay
 		})
-		b, _ := json.Marshal(shipmentList)
-		fmt.Println("shipmentList", string(b))
-		b, _ = json.Marshal(invoice.ShipmentMap)
-		fmt.Println("invoice.ShipmentMap", string(b))
 
 		for _, shipment := range shipmentList {
 			err = addShipmentDetailsToExcelInvoice(excel, customer, shipment, i, req)
@@ -187,7 +182,8 @@ func addShipmentDetailsToExcelInvoice(
 	/*
 	 *	Set Shipment Details Value
 	 */
-	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentDateRow), shipment.GetShipDate().Format("02-Jan-06"))
+	hkt, _ := time.LoadLocation("Asia/Hong_Kong")
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentDateRow), shipment.GetShipDate().In(hkt).Format("02-Jan-06"))
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentShipmentNoRow), shipment.ShipmentNumber)
 	zone, _ := strconv.ParseInt(shipment.Zone, 10, 64)
 	excel.SetCellInt(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow), int(zone))
@@ -289,7 +285,7 @@ func GetFuelPercentage(t time.Time, fuelSurchargeList []model.FuelSurcharge) (su
 		return fuelSurchargeList[i].EffectiveStartDateUnixDay > fuelSurchargeList[j].EffectiveStartDateUnixDay
 	})
 	for _, s := range fuelSurchargeList {
-		if t.Unix() > s.EffectiveStartDateUnixDay {
+		if t.Unix() >= s.EffectiveStartDateUnixDay {
 			return s.Surcharge
 		}
 	}

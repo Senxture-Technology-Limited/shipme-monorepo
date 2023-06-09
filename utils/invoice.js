@@ -1,4 +1,4 @@
-import moment from "moment";
+import moment from 'moment-timezone';
 import getConfig from 'next/config';
 const { publicRuntimeConfig } = getConfig();
 
@@ -57,7 +57,7 @@ function parseRecordListToInvoiceMap(recordList, invoiceMap) {
     if (!shipment.destinationCountryAlpha2) shipment.destinationCountryAlpha2 = record.destination?.trim()?.toUpperCase()
     if (!shipment.shipDate && record.shipDate) {
       let format = record.shipDate?.includes('/') ? "DD/MM/YYYY" : "YYYY-MM-DD"
-      shipment.shipDate = moment(record.shipDate?.trim(), format)
+      shipment.shipDate = moment.tz(record.shipDate?.trim(), format, 'Asia/Hong_Kong')
       shipment.shipDateUnixDay = shipment.shipDate.valueOf() / 1000;
     }
 

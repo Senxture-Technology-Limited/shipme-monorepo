@@ -86,7 +86,6 @@ function RateCardCreateOrUpdateForm({ vendorServiceMap, userTierMap, onSubmit })
     }
     reader.readAsText(values.csv.file.originFileObj);
   }
-  console.log(Object.entries(vendorServiceMap))
 
   return (
     <>

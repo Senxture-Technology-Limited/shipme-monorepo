@@ -29,6 +29,7 @@
     "fs": "^0.0.1-security",
     "jsbarcode": "^3.11.5",
     "jszip": "^3.10.1",
+    "moment-timezone": "^0.5.43",
     "next": "12.0.8",
     "next-barcode": "^1.4.0",
     "node-sass": "^5.0.0",

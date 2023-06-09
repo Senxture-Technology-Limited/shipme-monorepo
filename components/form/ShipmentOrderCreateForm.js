@@ -1564,7 +1564,6 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                         try {
                           const validations = await validateForm();
                           if (validations && Object.keys(validations).length > 0) {
-                            console.log(validations)
                             setErrors(validations);
                             let newTouched = { ...touched }
                             Object.keys(validations).forEach((k) => { newTouched[k] = true })

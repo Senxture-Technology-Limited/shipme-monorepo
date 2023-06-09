@@ -21,7 +21,6 @@ function AdminShipmentVendorDetails({ order }) {
 }
 
 function AdminShipmentUpsDetails({ order, order_id, details }) {
-  console.log(order)
   const result = details?.ShipmentResponse?.ShipmentResults
 
   const billingWeight = result?.BillingWeight

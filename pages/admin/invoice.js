@@ -129,20 +129,21 @@ function Invoice() {
           const sheetName = workbook.SheetNames[0];
           const worksheet = workbook.Sheets[sheetName];
 
+          let list = (XLSX.utils.sheet_to_json(worksheet, { blankrows: false }) || [])
+            .map((fuelSurcharge) => {
+              let result = {
+                effectiveStartDate: moment.tz(moment(new Date((fuelSurcharge["Effective Start Date"] - 25569) * 86400 * 1000)).format("YYYY-MM-DD"), "YYYY-MM-DD", 'Asia/Hong_Kong'),
+                surcharge: fuelSurcharge["Surcharge"],
+              }
+              result["effectiveStartDateUnixDay"] = result.effectiveStartDate.valueOf() / 1000;
+              return result
+            }, {})
+            .sort((a, b) => a.effectiveStartDate - b.effectiveStartDate)
           setFuelSurchargeList(
-            (XLSX.utils.sheet_to_json(worksheet, { blankrows: false }) || [])
-              .map((fuelSurcharge) => {
-                let result = {
-                  effectiveStartDate: moment(XLSX.SSF.parse_date_code(fuelSurcharge["Effective Start Date"])),
-                  surcharge: fuelSurcharge["Surcharge"],
-                }
-                result["effectiveStartDateUnixDay"] = result.effectiveStartDate.valueOf() / 1000;
-                return result
-              }, {})
-              .sort((a, b) => a.effectiveStartDate - b.effectiveStartDate)
+            list
           )
 
-          console.log(fuelSurchargeList)
+          console.log(list)
 
           resolve();
         } catch (e) {

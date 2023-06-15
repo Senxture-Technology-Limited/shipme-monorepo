@@ -186,7 +186,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
     let pickup = values.pickup
     pickup.pickup_date = pickupDate.format("YYYYMMDD")
     pickup.ready_time = pickupReadyTime.format("HHmm")
-    pickup.close_time = pickupCloseTime.format("HHmm")
+    pickup.close_time = pickupCloseTime.subtract(1, 'minutes').format("HHmm")
 
     pickup.company_name = values.shipper_company_name
     pickup.address_line = [values.shipper_addr, values.shipper_addr_2, values.shipper_street].join(", ")
@@ -245,7 +245,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
     if (defaultReadyTime.isBefore(now)) {
       defaultReadyTime = defaultReadyTime.add(1, 'hours');
     }
-    let defaultCloseTime = moment(defaultReadyTime).add(6, 'hours').subtract(1, 'minutes');
+    let defaultCloseTime = moment(defaultReadyTime).add(6, 'hours');
 
     if (defaultCloseTime.day() != now.day() || now.day() == 0) {
       setIsPickupNeeded(false)
@@ -1321,9 +1321,13 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
 
                             <TimePicker
                               onChange={(time) => {
-                                setPickupReadyTime(moment(time.toDate()))
+                                let newReadyTime = moment(time.toDate())
+                                setPickupReadyTime(newReadyTime)
+                                if (moment(newReadyTime).add(6, 'hour').isAfter(pickupCloseTime)) {
+                                  setPickupCloseTime(newReadyTime.clone().add(6, 'hour'))
+                                }
                               }}
-                              minuteStep={60}
+                              minuteStep={15}
                               format="HH:mm"
                               value={dayjs(pickupReadyTime.format("HH:mm"), 'HH:mm')}
                               placeholder="Ready Time"
@@ -1338,22 +1342,10 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                               onChange={(time) => {
                                 setPickupCloseTime(moment(time.toDate()))
                               }}
-                              minuteStep={1}
+                              minuteStep={15}
                               format="HH:mm"
                               value={dayjs(pickupCloseTime.format("HH:mm"), 'HH:mm')}
                               placeholder="Close Time"
-                              disabledTime={() => {
-                                return {
-                                  disabledHours: () => Array.from({ length: pickupCloseTime.hour() }, (_, i) => i),
-                                  disabledMinutes: () => {
-                                    const minutes = [];
-                                    for (let i = 0; i < 59; i++) {
-                                      minutes.push(i);
-                                    }
-                                    return minutes;
-                                  },
-                                }
-                              }}
                             />
                           </div>
 

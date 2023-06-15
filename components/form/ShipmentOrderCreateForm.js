@@ -268,7 +268,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
     if (userAddressList.length <= 0) addressService.getUserAddressList({ userId: user.id, userType: 'user' }).then((resp) => {
       setUserAddressList(resp.data || [])
     })
-  }, [pickupDate, userAddressList])
+  }, [])
 
   const initialValues = { ...defaultInitialValues }
   initialValues.vendor_service = allowedVendorService[0][0]

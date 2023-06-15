@@ -242,10 +242,8 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
     const now = moment();
     setPickupDate(now)
 
-    let defaultReadyTime = moment(now).startOf('hour');
-    if (defaultReadyTime.isBefore(now)) {
-      defaultReadyTime = defaultReadyTime.add(1, 'hours');
-    }
+    let defaultReadyTime = moment(now).add(15 - (now.minutes() % 15), "minutes");
+    console.log(defaultReadyTime)
     let defaultCloseTime = moment(defaultReadyTime).add(6, 'hours');
 
     if (defaultCloseTime.day() != now.day() || now.day() == 0) {

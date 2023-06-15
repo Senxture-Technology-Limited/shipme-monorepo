@@ -116,6 +116,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
   }
 
   const [pickupDate, setPickupDate] = useState(null);
+  const [allowedTime, setAllowedTime] = useState(null);
   const [pickupReadyTime, setPickupReadyTime] = useState(null);
   const [pickupCloseTime, setPickupCloseTime] = useState(null);
 
@@ -255,6 +256,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
 
     setPickupReadyTime(defaultReadyTime)
     setPickupCloseTime(defaultCloseTime)
+    setAllowedTime(defaultReadyTime)
   }
 
   const isMetric = () => {
@@ -1321,6 +1323,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
 
                             <TimePicker
                               onChange={(time) => {
+                                console.log(time)
                                 let newReadyTime = moment(time.toDate())
                                 setPickupReadyTime(newReadyTime)
                                 if (moment(newReadyTime).add(6, 'hour').isAfter(pickupCloseTime)) {
@@ -1333,7 +1336,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                               placeholder="Ready Time"
                               disabledTime={() => {
                                 return {
-                                  disabledHours: () => Array.from({ length: pickupReadyTime.hour() }, (_, i) => i),
+                                  disabledHours: () => Array.from({ length: allowedTime.hour() }, (_, i) => i),
                                 }
                               }}
                             /> &nbsp; till &nbsp;

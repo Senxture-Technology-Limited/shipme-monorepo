@@ -52,6 +52,7 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
   }
 
   const [pickupDate, setPickupDate] = useState(null);
+  const [allowedTime, setAllowedTime] = useState(null);
   const [pickupReadyTime, setPickupReadyTime] = useState(null);
   const [pickupCloseTime, setPickupCloseTime] = useState(null);
 
@@ -84,7 +85,7 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
     let pickup = values.pickup
     pickup.pickup_date = pickupDate.format("YYYYMMDD")
     pickup.ready_time = pickupReadyTime.format("HHmm")
-    pickup.close_time = pickupCloseTime.format("HHmm")
+    pickup.close_time = pickupCloseTime.subtract(1, 'minutes').format("HHmm")
 
     pickup.company_name = values.shipper_company_name
     pickup.address_line = [values.shipper_addr, values.shipper_addr_2, values.shipper_street].join(", ")
@@ -189,6 +190,7 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
 
     setPickupReadyTime(defaultReadyTime)
     setPickupCloseTime(defaultCloseTime)
+    setAllowedTime(defaultReadyTime)
   }
 
   const isMetric = () => {
@@ -1129,7 +1131,12 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
 
                             <TimePicker
                               onChange={(time) => {
-                                setPickupReadyTime(moment(time.toDate()))
+                                console.log(time)
+                                let newReadyTime = moment(time.toDate())
+                                setPickupReadyTime(newReadyTime)
+                                if (moment(newReadyTime).add(6, 'hour').isAfter(pickupCloseTime)) {
+                                  setPickupCloseTime(newReadyTime.clone().add(6, 'hour'))
+                                }
                               }}
                               minuteStep={60}
                               format="HH:mm"
@@ -1137,7 +1144,7 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
                               placeholder="Ready Time"
                               disabledTime={() => {
                                 return {
-                                  disabledHours: () => Array.from({ length: pickupReadyTime.hour() }, (_, i) => i),
+                                  disabledHours: () => Array.from({ length: allowedTime.hour() }, (_, i) => i),
                                 }
                               }}
                             /> &nbsp; till &nbsp;

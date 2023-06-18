@@ -453,7 +453,8 @@ async function createOrder(credential, order) {
               "Type": "01",
               "BillShipper": {
                 "AccountNumber": credential.account_no
-              }
+              },
+              "BillReceiver": null,
             }
           ]
         },
@@ -491,14 +492,24 @@ async function createOrder(credential, order) {
   }
 
   let tnd_pay_by_acct = order.tnd_pay_by_acct?.trim()
-  if (order.tnd_pay_by == "shipper") tnd_pay_by_acct = credential.account_no
-  if (tnd_pay_by_acct && tnd_pay_by_acct != "") {
+  if (order.tnd_pay_by == "shipper") {
     req.ShipmentRequest.Shipment.PaymentInformation.ShipmentCharge.push(
       {
         "Type": "02",
         "BillShipper": {
           "AccountNumber": tnd_pay_by_acct
-        }
+        },
+        "BillReceiver": null,
+      }
+    )
+  } else if (tnd_pay_by_acct && tnd_pay_by_acct != "") {
+    req.ShipmentRequest.Shipment.PaymentInformation.ShipmentCharge.push(
+      {
+        "Type": "02",
+        "BillShipper": null,
+        "BillReceiver": {
+          "AccountNumber": tnd_pay_by_acct
+        },
       }
     )
   }

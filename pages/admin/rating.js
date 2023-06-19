@@ -1,9 +1,11 @@
 import CredentialRating from "../../components/elements/CredentialRating";
 import LayoutAdmin from "../../components/layout/LayoutAdmin";
 import ShipmentRatingForm from "../../components/form/ShipmentRatingForm";
+const BigNumber = require('bignumber.js');
 
 import { useEffect, useState } from "react";
 import { rateService } from "../../services/rate.service";
+import moment from "moment-timezone";
 
 function Rating() {
   const [credentialRatingList, setCredentialRatingList] = useState([])
@@ -11,9 +13,14 @@ function Rating() {
   const [isLoading, setIsLoading] = useState(false)
 
   useEffect(() => {
-    rateService.getFuelCharges().then(resp => {
-      const result = resp?.FuelSurchargeResponse?.SurchargeHistory_en?.RevenueSurchargeHistory || []
-      setFuelChargeList(result.length > 2 ? result.slice(0, 2) : result)
+    rateService.getFuelCharges({page: 1, pageSize: 2}).then(resp => {
+      const result = resp?.data || []
+      setFuelChargeList(result.map((data) => {
+        let surcharge = data?.attributes || {}
+        surcharge.displayDate = moment(surcharge.date?.toString(), 'YYYYMMDD').format('YYYY/MM/DD')
+        surcharge.displayPercentage = new BigNumber(surcharge.percentage).times(100).toFixed(2) + '%'
+        return surcharge
+      }))
     })
   }, [])
 
@@ -70,7 +77,7 @@ function Rating() {
                         return <>
                           <div className="flex-grow-1">
                             <p className="mb-2">
-                              {fuelCharge.Field1} : <strong className="text-primary">{fuelCharge.Field2}</strong>
+                              {fuelCharge.displayDate} : <strong className="text-primary">{fuelCharge.displayPercentage}</strong>
                             </p>
                           </div>
                         </>

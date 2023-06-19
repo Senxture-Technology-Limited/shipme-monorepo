@@ -53,8 +53,8 @@ function getServiceDisplayMap() {
   }
 }
 
-function getFuelCharges() {
-  return restClient.get(`${baseUrl}/rating/fuel-charge`, 'admin')
+function getFuelCharges({page, pageSize}) {
+  return restClient.get(`${baseUrl}/ups-fuel-surcharges?publicationState=preview&pagination[page]=${page}&pagination[pageSize]=${pageSize}&sort=date:desc`, 'admin')
 }
 
 function getServiceUpsCopySymbolMap() {

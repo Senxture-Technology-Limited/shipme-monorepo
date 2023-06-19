@@ -497,7 +497,7 @@ async function createOrder(credential, order) {
       {
         "Type": "02",
         "BillShipper": {
-          "AccountNumber": tnd_pay_by_acct
+          "AccountNumber": credential.account_no
         },
         "BillReceiver": null,
       }

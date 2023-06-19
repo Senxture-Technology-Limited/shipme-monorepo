@@ -1,0 +1,25 @@
+{
+  "kind": "collectionType",
+  "collectionName": "ups_fuel_surcharges",
+  "info": {
+    "singularName": "ups-fuel-surcharge",
+    "pluralName": "ups-fuel-surcharges",
+    "displayName": "UPS Fuel Surcharge",
+    "description": ""
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "date": {
+      "type": "integer"
+    },
+    "percentage": {
+      "type": "float"
+    },
+    "country_alpha_2": {
+      "type": "string"
+    }
+  }
+}

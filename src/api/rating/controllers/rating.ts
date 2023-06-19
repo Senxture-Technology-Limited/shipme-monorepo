@@ -4,7 +4,6 @@
 
 export default {
   quote,
-  getFuelCharges,
 };
 
 async function quote(ctx, next) {
@@ -20,8 +19,4 @@ async function quote(ctx, next) {
     console.log(err)
     ctx.badRequest(err);
   }
-}
-
-async function getFuelCharges() {
-  return await strapi.service("api::rating.rating").getFuelCharges();
 }

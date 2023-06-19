@@ -79,7 +79,8 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
   demandSurcharge = BigNumber(demandSurcharge).multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
 
   let priceAmt = BigNumber(base).plus(demandSurcharge)
-  let fuelChargePercentage = new BigNumber(fuelChargeMeta.Field2?.replace("%", ""))?.dividedBy(100);
+  console.log(fuelChargeMeta)
+  let fuelChargePercentage = new BigNumber(fuelChargeMeta.percentage);
   let fuelCharge = priceAmt.multipliedBy(fuelChargePercentage).decimalPlaces(2, BigNumber.ROUND_UP);
   priceAmt = priceAmt.plus(fuelCharge)
 
@@ -286,7 +287,13 @@ async function quoteOrderFromVendor(order) {
 }
 
 async function getLatestFuelCharge(justBefore) {
-  const resp = await strapi.service("api::rating.rating").getFuelCharges()
-  const fuelCharges = resp.FuelSurchargeResponse?.SurchargeHistory_en?.RevenueSurchargeHistory || []
-  return fuelCharges.find(charge => moment(charge.Field1, 'YYYY/MM/DD').isSameOrBefore(justBefore, "day"))
+  const surchargeList = await strapi.entityService.findMany("api::ups-fuel-surcharge.ups-fuel-surcharge", {
+    filters: {
+      date: { $lte: parseInt(moment(justBefore).format('YYYYMMDD')) }
+    },
+    sort: { date: 'desc' },
+    limit: 1,
+  })
+  
+  return surchargeList[0]
 }

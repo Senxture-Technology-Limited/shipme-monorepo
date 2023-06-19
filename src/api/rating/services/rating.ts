@@ -7,7 +7,6 @@ import { getVendor } from "../../../vendor/vendor"
 
 export default () => ({
   quote,
-  getFuelCharges,
 });
 
 /**
@@ -63,9 +62,4 @@ async function quoteByCredential(credential, req) {
     rating['now'] = new Date();
     return rating
   })
-}
-
-function getFuelCharges() {
-  // TODO : make this cache
-  return ups().getFuelCharges()
 }

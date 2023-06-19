@@ -9,14 +9,5 @@ export default {
         middlewares: [],
       },
     },
-    {
-      method: 'GET',
-      path: '/rating/fuel-charge',
-      handler: 'rating.getFuelCharges',
-      config: {
-        policies: [],
-        middlewares: [],
-      },
-    },
   ],
 };

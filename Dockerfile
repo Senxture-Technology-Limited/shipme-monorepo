@@ -1,6 +1,6 @@
 # path: ./Dockerfile.prod
 
-FROM node:16-alpine as build
+FROM --platform=linux/amd64 node:16-alpine as build
 # Installing libvips-dev for sharp Compatibility
 RUN apk update && apk add build-base gcc autoconf automake zlib-dev libpng-dev vips-dev && rm -rf /var/cache/apk/* > /dev/null 2>&1
 ARG NODE_ENV=production

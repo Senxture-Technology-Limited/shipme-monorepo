@@ -14,11 +14,7 @@ module.exports = {
   redirects,
   reactStrictMode: true,
   publicRuntimeConfig: {
-    apiUrl: process.env.NODE_ENV === 'development'
-      ? 'http://localhost:1337/api' // development api
-      : 'http://cjp.ovr.mybluehost.me:1337/api', // production api
-    goApiUrl: process.env.NODE_ENV === 'development'
-      ? 'http://localhost:1357/api' // development api
-      : 'http://cjp.ovr.mybluehost.me:1357/api', // production api
+    apiUrl: process.env.SHIPME_API_URL,
+    goApiUrl: process.env.SHIPME_GO_API_URL,
   },
 }

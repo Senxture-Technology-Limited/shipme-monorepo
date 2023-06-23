@@ -13,8 +13,14 @@ const redirects = async () => {
 module.exports = {
   redirects,
   reactStrictMode: true,
-  publicRuntimeConfig: {
-    apiUrl: process.env.SHIPME_API_URL,
-    goApiUrl: process.env.SHIPME_GO_API_URL,
+  publicRuntimeConfig: process.env.NODE_ENV === "dev" ? {
+    apiUrl: "http://localhost:1337/api",
+    goApiUrl: "http://localhost:1357/api",
+  } : process.env.NODE_ENV === "testnet" ? {
+    apiUrl: "http://testapi.shipmehk.com/api",
+    goApiUrl: "http://testcore.shipmehk.com/api",
+  } : {
+    apiUrl: "http://api.shipmehk.com/api",
+    goApiUrl: "http://core.shipmehk.com/api",
   },
 }

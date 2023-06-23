@@ -508,7 +508,10 @@ async function createOrder(credential, order) {
         "Type": "02",
         "BillShipper": null,
         "BillReceiver": {
-          "AccountNumber": tnd_pay_by_acct
+          "AccountNumber": tnd_pay_by_acct,
+          "Address": {
+            "PostalCode": order.receiver_postcode,
+          }
         },
       }
     )

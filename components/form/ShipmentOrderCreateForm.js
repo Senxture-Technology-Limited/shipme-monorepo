@@ -179,8 +179,8 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
       return
     }
 
-    if (pickupCloseTime.isBefore(moment(pickupReadyTime).add(5, 'hours'))) {
-      alert("Pickup close time at least 5 hours after ready time")
+    if (pickupCloseTime.isBefore(moment(pickupReadyTime).add(6, 'hours'))) {
+      alert("Pickup close time at least 6 hours after ready time")
       return false;
     }
 
@@ -1321,12 +1321,11 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
 
                             <TimePicker
                               onChange={(time) => {
-                                console.log(time)
                                 let newReadyTime = moment(time.toDate())
                                 setPickupReadyTime(newReadyTime)
-                                if (moment(newReadyTime).add(6, 'hour').isAfter(pickupCloseTime)) {
-                                  setPickupCloseTime(newReadyTime.clone().add(6, 'hour'))
-                                }
+
+                                let newCloseTime = newReadyTime.clone().add(6, 'hour')
+                                if (newCloseTime.isAfter(pickupCloseTime)) setPickupCloseTime(newCloseTime)
                               }}
                               minuteStep={15}
                               format="HH:mm"
@@ -1341,7 +1340,14 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
 
                             <TimePicker
                               onChange={(time) => {
-                                setPickupCloseTime(moment(time.toDate()))
+                                let newCloseTime = moment(time.toDate())
+                                let newReadyTime = newCloseTime.clone().subtract(6, 'hour')
+                                if (newReadyTime.isBefore(allowedTime)) {
+                                  newReadyTime = allowedTime.clone()
+                                  newCloseTime = newReadyTime.clone().add(6, 'hour')
+                                }
+                                if (newReadyTime.isBefore(pickupReadyTime)) setPickupReadyTime(newReadyTime)
+                                setPickupCloseTime(newCloseTime)
                               }}
                               minuteStep={15}
                               format="HH:mm"

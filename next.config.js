@@ -19,8 +19,8 @@ module.exports = {
   } : process.env.NODE_ENV === "testnet" ? {
     apiUrl: "http://testapi.shipmehk.com/api",
     goApiUrl: "http://testcore.shipmehk.com/api",
-  } : {
+  } : process.env.NODE_ENV === "prod" ? {
     apiUrl: "http://api.shipmehk.com/api",
     goApiUrl: "http://core.shipmehk.com/api",
-  },
+  } : undefined,
 }

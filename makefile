@@ -2,11 +2,11 @@ PROJECT_NAME = shipme-nextjs
 DOCKER_IMAGE_TAG ?= $(shell bash -c 'read -p "Docker Image Tag (e.g. 0.1): " tag; echo $$tag')
 AWS_ECR_PATH = 786492285265.dkr.ecr.ap-southeast-1.amazonaws.com
 
-docker.image.testnet:
-	docker build --build-arg NODE_ENV=testnet -t ${PROJECT_NAME}:testnet-$(DOCKER_IMAGE_TAG) -f Dockerfile .
+docker.image.test:
+	docker build --build-arg NODE_ENV=test -t ${PROJECT_NAME}:test-$(DOCKER_IMAGE_TAG) -f Dockerfile .
 
 docker.image.prod:
-	docker build --build-arg NODE_ENV=prod -t ${PROJECT_NAME}:$(DOCKER_IMAGE_TAG) -f Dockerfile .
+	docker build --build-arg NODE_ENV=production -t ${PROJECT_NAME}:$(DOCKER_IMAGE_TAG) -f Dockerfile .
 
 pushecr:
 	docker build -t ${PROJECT_NAME} .

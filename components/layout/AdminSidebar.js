@@ -1,93 +1,97 @@
 import { useRouter } from "next/router";
 
-function AdminSidebar({urlPrefix}) {
-    const router = useRouter();
-    return (
-        <>
-            <div className="sidebar">
-                <div className="brand-logo">
-                    <a href={urlPrefix} className="full-logo">
-                        <img src="/images/logo.png" alt=""/>
-                    </a>
-                </div>
-                <div className="menu">
-                    <ul>
-                        <li className={router.pathname == "/account" ? "active" : ""}>
-                            <a href={`${urlPrefix}/account`}>
-                                <span>
-                                    <i className="ri-account-circle-line"></i>
-                                </span>
-                                <span className="nav-text">Account</span>
-                            </a>
-                        </li>
-                        <li className={router.pathname == "/user-tier" ? "active" : ""}>
-                            <a href={`${urlPrefix}/user-tier`}>
-                                <span>
-                                    <i className="ri-file-user-line"></i>
-                                </span>
-                                <span className="nav-text">User Tier</span>
-                            </a>
-                        </li>
-                        <li className={router.pathname == "/credential" ? "active" : ""}>
-                            <a href={`${urlPrefix}/credential`}>
-                                <span>
-                                    <i className="ri-links-line"></i>
-                                </span>
-                                <span className="nav-text">Credential</span>
-                            </a>
-                        </li>
-                        <li className={router.pathname == "/zone" ? "active" : ""}>
-                            <a href={`${urlPrefix}/zone`}>
-                                <span>
-                                    <i className="ri-global-line"></i>
-                                </span>
-                                <span className="nav-text">Zone</span>
-                            </a>
-                        </li>
-                        <li className={router.pathname == "/rate-card" ? "active" : ""}>
-                            <a href={`${urlPrefix}/rate-card`}>
-                                <span>
-                                    <i className="ri-slideshow-line"></i>
-                                </span>
-                                <span className="nav-text">Rate Card</span>
-                            </a>
-                        </li>
-                        <li className={router.pathname == "/rating" ? "active" : ""}>
-                            <a href={`${urlPrefix}/rating`}>
-                                <span>
-                                    <i className="ri-flag-fill"></i>
-                                </span>
-                                <span className="nav-text">Rating</span>
-                            </a>
-                        </li>
-                        <li className={router.pathname == "/invoice" ? "active" : ""}>
-                            <a href={`${urlPrefix}/invoice`}>
-                                <span>
-                                    <i className="ri-honour-line"></i>
-                                </span>
-                                <span className="nav-text">Invoice</span>
-                            </a>
-                        </li>
-                        <li className={router.pathname == "/shipment-order" ? "active" : ""}>
-                            <a href={`${urlPrefix}/shipment-order`}>
-                                <span>
-                                    <i className="ri-briefcase-line"></i>
-                                </span>
-                                <span className="nav-text">Shipment Order</span>
-                            </a>
-                        </li>
-                        <li className={router.pathname == "/login" ? "active" : ""}>
-                            <a href={`${urlPrefix}/login`}>
-                                <span>
-                                    <i className="ri-logout-circle-line"></i>
-                                </span>
-                                <span className="nav-text">Logout</span>
-                            </a>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </>
-    );
+import getConfig from 'next/config';
+function AdminSidebar({ urlPrefix }) {
+  const { publicRuntimeConfig } = getConfig();
+  const { env } = publicRuntimeConfig;
+
+  const router = useRouter();
+  return (
+    <>
+      <div className="sidebar">
+        <div className="brand-logo">
+          <a href={urlPrefix} className="full-logo">
+            <img src={`/images/${env}/logo.png`} alt="" />
+          </a>
+        </div>
+        <div className="menu">
+          <ul>
+            <li className={router.pathname == "/account" ? "active" : ""}>
+              <a href={`${urlPrefix}/account`}>
+                <span>
+                  <i className="ri-account-circle-line"></i>
+                </span>
+                <span className="nav-text">Account</span>
+              </a>
+            </li>
+            <li className={router.pathname == "/user-tier" ? "active" : ""}>
+              <a href={`${urlPrefix}/user-tier`}>
+                <span>
+                  <i className="ri-file-user-line"></i>
+                </span>
+                <span className="nav-text">User Tier</span>
+              </a>
+            </li>
+            <li className={router.pathname == "/credential" ? "active" : ""}>
+              <a href={`${urlPrefix}/credential`}>
+                <span>
+                  <i className="ri-links-line"></i>
+                </span>
+                <span className="nav-text">Credential</span>
+              </a>
+            </li>
+            <li className={router.pathname == "/zone" ? "active" : ""}>
+              <a href={`${urlPrefix}/zone`}>
+                <span>
+                  <i className="ri-global-line"></i>
+                </span>
+                <span className="nav-text">Zone</span>
+              </a>
+            </li>
+            <li className={router.pathname == "/rate-card" ? "active" : ""}>
+              <a href={`${urlPrefix}/rate-card`}>
+                <span>
+                  <i className="ri-slideshow-line"></i>
+                </span>
+                <span className="nav-text">Rate Card</span>
+              </a>
+            </li>
+            <li className={router.pathname == "/rating" ? "active" : ""}>
+              <a href={`${urlPrefix}/rating`}>
+                <span>
+                  <i className="ri-flag-fill"></i>
+                </span>
+                <span className="nav-text">Rating</span>
+              </a>
+            </li>
+            <li className={router.pathname == "/invoice" ? "active" : ""}>
+              <a href={`${urlPrefix}/invoice`}>
+                <span>
+                  <i className="ri-honour-line"></i>
+                </span>
+                <span className="nav-text">Invoice</span>
+              </a>
+            </li>
+            <li className={router.pathname == "/shipment-order" ? "active" : ""}>
+              <a href={`${urlPrefix}/shipment-order`}>
+                <span>
+                  <i className="ri-briefcase-line"></i>
+                </span>
+                <span className="nav-text">Shipment Order</span>
+              </a>
+            </li>
+            <li className={router.pathname == "/login" ? "active" : ""}>
+              <a href={`${urlPrefix}/login`}>
+                <span>
+                  <i className="ri-logout-circle-line"></i>
+                </span>
+                <span className="nav-text">Logout</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </>
+  );
 }
 export default AdminSidebar;

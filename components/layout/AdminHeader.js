@@ -1,9 +1,15 @@
 import { DropdownMenu, DropdownToggle, UncontrolledDropdown } from "reactstrap";
 import dynamic from 'next/dynamic'
+
+import getConfig from 'next/config';
+
 const ThemeSwitch = dynamic(() => import('../elements/ThemeSwitch'), {
   ssr: false
 })
 function AdminHeader({ urlPrefix, name }) {
+  const { publicRuntimeConfig } = getConfig();
+  const { env } = publicRuntimeConfig;
+
   return (
     <>
       <div className="header">
@@ -15,7 +21,7 @@ function AdminHeader({ urlPrefix, name }) {
                   <div className="brand-logo">
                     <a href="/" className="mini-logo">
                       <img
-                        src="/images/logoi.png"
+                        src={`/images/${env}/logo-white.png`}
                         alt=""
                         width="40"
                       />

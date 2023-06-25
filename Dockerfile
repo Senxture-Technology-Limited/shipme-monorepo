@@ -1,21 +1,19 @@
-FROM --platform=linux/amd64 node:12
+FROM --platform=linux/amd64 node:14.18.1
 
 ENV PORT 3000
+
+ARG NODE_ENV
+ENV NODE_ENV=$NODE_ENV
 
 # Create app directory
 RUN mkdir -p /usr/src/app
 WORKDIR /usr/src/app
 
-# Installing dependencies
-COPY package*.json /usr/src/app/
-RUN npm install
-
 # Copying source files
 COPY . /usr/src/app
-
-# Building app
-RUN npm run build
-EXPOSE 3000
+RUN yarn install
+RUN yarn build
 
 # Running the app
-CMD "npm" "run" "start"
+EXPOSE 3000
+CMD "yarn" "start"

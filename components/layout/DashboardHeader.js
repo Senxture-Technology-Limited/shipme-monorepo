@@ -1,6 +1,11 @@
 import { DropdownMenu, DropdownToggle, UncontrolledDropdown } from "reactstrap";
 
+import getConfig from 'next/config';
+
 function DashboardHeader({ urlPrefix, name }) {
+  const { publicRuntimeConfig } = getConfig();
+  const { env } = publicRuntimeConfig;
+
   return (
     <>
       <div className="header landing">
@@ -11,7 +16,7 @@ function DashboardHeader({ urlPrefix, name }) {
                 <nav className="navbar navbar-expand-lg navbar-light">
                   <div className="brand-logo">
                     <a href="/">
-                      <img src="/images/logo.png" alt="" className="logo-primary" />
+                      <img src={`/images/${env}/logo.png`} alt="" className="logo-primary" />
                     </a>
                   </div>
                   <div className="collapse navbar-collapse" />

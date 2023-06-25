@@ -1,7 +1,11 @@
 import LoginForm from "../../components/form/LoginForm";
 import PageHead from "../../components/layout/PageHead";
+import getConfig from "next/config";
 
 function Login() {
+  const { publicRuntimeConfig } = getConfig();
+  const { env } = publicRuntimeConfig;
+
   return (
     <>
       <PageHead headTitle={"Shipme HK | Dashboard"} />
@@ -11,7 +15,7 @@ function Login() {
             <div className="col-xl-5 col-md-6">
               <div className="mini-logo text-center my-4">
                 <a href="/">
-                  <img src="/images/logoh.png" alt="" />
+                  <img src={`/images/${env}/logoh.png`} alt="" />
                 </a>
                 <h4 className="card-title mt-5">
                   Shipme Dashboard | Login

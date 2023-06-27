@@ -261,11 +261,15 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
     return !["MM", "US", "LR"].includes(fromCountryCode.toUpperCase())
   }
 
+  const refreshAddressList = (tag) => {
+    addressService
+      .getUserAddressList({ userId: user.id, userType: 'user', tag: tag == user.acct_no ? null : tag })
+      .then((resp) => { setUserAddressList(resp.data || []) })
+  }
+
   useEffect(() => {
     if (!pickupDate) refreshPickupDate()
-    if (userAddressList.length <= 0) addressService.getUserAddressList({ userId: user.id, userType: 'user' }).then((resp) => {
-      setUserAddressList(resp.data || [])
-    })
+    if (userAddressList.length <= 0) refreshAddressList(user.acct_no)
   }, [])
 
   const initialValues = { ...defaultInitialValues }
@@ -324,6 +328,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
               email: v.shipper_email,
               phone_country: v.shipper_phone_country_code,
               phone: v.shipper_phone_no,
+              tag: v.shipme_acct_no,
             })
 
             if (!isReceiverAddressExsisted) toCreate.push({
@@ -340,6 +345,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
               email: v.receiver_email,
               phone_country: v.receiver_phone_country_code,
               phone: v.receiver_phone_no,
+              tag: v.shipme_acct_no,
             })
 
             addressService.batchCreate({
@@ -417,6 +423,9 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                         ? " is-invalid"
                         : "")
                     }
+                    onBlur={() => {
+                      refreshAddressList(values.shipme_acct_no)
+                    }}
                   />
                   <ErrorMessage
                     name="shipme_acct_no"

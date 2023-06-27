@@ -282,9 +282,10 @@ const quoteUps = async (credential, data): Promise<Object> => {
     let billingWeightUnit = rate.BillingWeight.UnitOfMeasurement.Code
 
     let itemizedCharges = rate.ItemizedCharges;
-    itemizedCharges = itemizedCharges ? itemizedCharges : [];
+    itemizedCharges = Array.isArray(itemizedCharges || []) ? (itemizedCharges || []) : [];
 
     let items = []
+    console.log(itemizedCharges)
     itemizedCharges.forEach((charge) => {
       items.push({
         "code": charge.Code,

@@ -9,9 +9,10 @@ export default {
 function csvToJSON({ csv, headers }) {
   var table = CSV.parse(csv);
   var result = [];
+  var start = headers ? 0 : 1;
   headers = headers || parseCsvHeaderRowToHeader(table[0]);
 
-  for (var i = 1; i < table.length; i++) {
+  for (var i = start; i < table.length; i++) {
     const row = table[i];
     var obj = {};
 

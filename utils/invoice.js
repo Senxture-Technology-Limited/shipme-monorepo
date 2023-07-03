@@ -52,7 +52,7 @@ function parseRecordListToInvoiceMap(recordList, invoiceMap) {
 
     if (!shipment.shipperAcctNo) shipment.shipperAcctNo = record.shipperAcctNo?.trim()
     if (!shipment.currency) shipment.currency = record.currency?.trim()
-    if (!shipment.zone) shipment.zone = record.zone?.trim()
+    if (!shipment.zone || shipment.zone <= 0) shipment.zone = record.zone?.trim()
     if (!shipment.billableWeight || shipment.billableWeight <= 0) shipment.billableWeight = parseFloat(record.billableWeight?.trim())
     if (!shipment.destinationCountryAlpha2) shipment.destinationCountryAlpha2 = record.destination?.trim()?.toUpperCase()
     if (!shipment.shipDate && record.shipDate) {

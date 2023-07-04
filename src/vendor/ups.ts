@@ -359,8 +359,8 @@ async function createOrder(credential, order) {
       "AccessLicenseNumber": credential.access_key,
       "Username": credential.username,
       "Password": credential.password,
-      "transId": `shipme.shipment.${order.id}.${order.order_id}`, // TODO : TBC, An identifier unique to the request.
-      "transactionSrc": "shipme.shipment.test", // TODO : TBC, Identifies the client/source application that is calling
+      "transId": `${order.id}.${order.order_id}`, // TODO : TBC, An identifier unique to the request.
+      "transactionSrc": `${credential.username}`, // TODO : TBC, Identifies the client/source application that is calling
     }
   }
 

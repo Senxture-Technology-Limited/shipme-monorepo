@@ -321,6 +321,7 @@ function PdfContent({ order }) {
   const vendorService = `${order.vendor};${order.service}`;
   const service = rateService.getServiceDisplayMap()[vendorService]?.toUpperCase();
   const serviceSymbol = rateService.getServiceUpsCopySymbolMap()[vendorService]?.toUpperCase();
+  const billingWeight = order?.billing_weight
 
   const shipment = order?.vendor_req?.ShipmentRequest?.Shipment
   const shipperNumber = shipment?.Shipper?.ShipperNumber
@@ -398,7 +399,7 @@ function PdfContent({ order }) {
         <Text style={styles.actual_weight}>{shipment.Package.reduce((sum, pkg) => {
           return BigNumber.sum(sum, pkg.PackageWeight.Weight)
         }, new BigNumber(0)).toFixed(1)}</Text> {/* TODO: lg packages */}
-        <Text style={styles.billable_weight}>{results.BillingWeight.Weight}</Text> {/* TODO: lg packages */}
+        <Text style={styles.billable_weight}>{billingWeight.toFixed(1)}</Text> {/* TODO: lg packages */}
 
         <Text style={styles.good_desc}>{shipment.Description}</Text>
         <Text style={styles.residential}>No</Text>

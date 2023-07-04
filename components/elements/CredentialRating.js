@@ -4,7 +4,7 @@ const BigNumber = require('bignumber.js');
 function CredentialRating({ credentialRating }) {
   if (!credentialRating || !credentialRating.credential) return null;
 
-  let { credential, rate, billing, fuel_charge } = credentialRating;
+  let { credential, rate, billing, fuel_charge, weight } = credentialRating;
   if (fuel_charge) {
     fuel_charge.displayDate = moment(fuel_charge.date?.toString(), 'YYYYMMDD').format('YYYY/MM/DD')
     fuel_charge.displayPercentage = new BigNumber(fuel_charge.percentage).times(100).toFixed(2) + '%'
@@ -15,6 +15,8 @@ function CredentialRating({ credentialRating }) {
 
   let { total, base, transportation, items } = rate;
   let billingWeight = billing ? billing.weight + ' ' + billing.weightUnit : null;
+  let actualWeight = weight?.actual
+  let dimensionWeight = weight?.dimension
 
   return (
     <>
@@ -91,10 +93,26 @@ function CredentialRating({ credentialRating }) {
               </h6>
             </div>
             {
+              actualWeight ?
+                <div className="flex-grow-1">
+                  <h6 className="mb-0">
+                    <span className="circle bg-success"></span> {`Actual: ${actualWeight}`}
+                  </h6>
+                </div> : null
+            }
+            {
+              dimensionWeight ?
+                <div className="flex-grow-1">
+                  <h6 className="mb-0">
+                    <span className="circle bg-success"></span> {`Dimension: ${dimensionWeight}`}
+                  </h6>
+                </div> : null
+            }
+            {
               billingWeight ?
                 <div className="flex-grow-1">
                   <h6 className="mb-0">
-                    <span className="circle bg-success"></span> {`Weight: ${billingWeight}`}
+                    <span className="circle bg-success"></span> {`Billable: ${billingWeight}`}
                   </h6>
                 </div> : null
             }

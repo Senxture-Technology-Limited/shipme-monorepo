@@ -1,15 +1,15 @@
 package main
 
 import (
-	"shipme-invoice/internal/route"
-	"shipme-invoice/internal/svc/invoicesvc"
+	"shipme-go/internal/api"
+	"shipme-go/internal/svc/invoicesvc"
 )
 
 func main() {
 	MustSetup()
 
 	// setup router
-	router := route.GetRouter()
+	router := api.NewAPI().GetRouter()
 	err := router.Run(":1357")
 	if err != nil {
 		panic(err)

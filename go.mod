@@ -1,4 +1,4 @@
-module shipme-invoice
+module shipme-go
 
 go 1.19
 

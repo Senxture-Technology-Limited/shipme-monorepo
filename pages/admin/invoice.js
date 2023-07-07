@@ -8,8 +8,10 @@ import invoice from "../../utils/invoice";
 import moment from "moment";
 import { useState } from "react";
 import Loader from "../../components/elements/Loader";
+import React from "react";
 
 const { Dragger } = Upload;
+const { Mutex } = require('async-mutex');
 
 const UPSCSVHeaders = {
   shipperAcctNo: 1,
@@ -37,35 +39,29 @@ const UPSCSVHeaders = {
 function Invoice() {
   const [isLoading, setIsLoading] = useState(false)
 
-
   const [peakSeasonDiscountPercentage, setPeakSeasonDiscountPercentage] = useState(100)
   const [overrideShipmeAcct, setOverrideShipmeAcct] = useState("")
-  const [upsInvoiceCSVMap, setUpsInvoiceCSVMap] = useState({})
   const [customerMap, setCustomerMap] = useState({})
   const [fuelSurchargeList, setFuelSurchargeList] = useState([]);
+  const upsInvoiceCSVMap = {};
+  const upsInvoiceCSVMapMutex = React.useMemo(() => new Mutex(), []);
 
   const parseUPSCSV = async (file) => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          let recordList = csv.csvToJSON({
-            csv: e.target.result,
-            headers: { ...UPSCSVHeaders },
-          });
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        let recordList = csv.csvToJSON({
+          csv: e.target.result,
+          headers: { ...UPSCSVHeaders },
+        });
 
-          let m = { ...upsInvoiceCSVMap }
-          m[file.uid] = invoice.parseRecordListToInvoiceMap(recordList, m[file.uid] || {})
-          setUpsInvoiceCSVMap(m)
+        upsInvoiceCSVMap[file.uid] = invoice.parseRecordListToInvoiceMap(recordList, upsInvoiceCSVMap[file.uid] || {})
+      } catch (e) {
+        throw(`invalid CSV: ${e}`);
+      }
+    };
 
-          resolve();
-        } catch (e) {
-          reject(`invalid CSV: ${e}`);
-        }
-      };
-
-      reader.readAsText(file)
-    })
+    reader.readAsText(file)
   }
 
   const parseCustomerXlsx = (file) => {
@@ -255,12 +251,17 @@ function Invoice() {
                         }
 
                         let isSuccess = false
-                        await parseUPSCSV(file).then(() => {
-                          message.success(`${file.name} file uploaded successfully.`);
-                          isSuccess = true
-                        }).catch((msg) => {
-                          message.error(`${file.name} ${msg}`);
-                        })
+                        let release = await upsInvoiceCSVMapMutex.acquire();
+                        try {
+                          await parseUPSCSV(file).then(() => {
+                            message.success(`${file.name} file uploaded successfully.`);
+                            isSuccess = true
+                          }).catch((msg) => {
+                            message.error(`${file.name} ${msg}`);
+                          })
+                        } finally {
+                          release();
+                        }
 
                         return isSuccess ? false : Upload.LIST_IGNORE;
                       },

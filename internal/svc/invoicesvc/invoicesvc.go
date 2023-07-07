@@ -188,7 +188,10 @@ func addShipmentDetailsToExcelInvoice(
 	zone, _ := strconv.ParseInt(shipment.Zone, 10, 64)
 	excel.SetCellInt(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow), int(zone))
 	billableWeight := shipment.BillableWeight
-	if billableWeight > 30 {
+	if billableWeight < shipment.ActualWeight {
+		billableWeight = shipment.ActualWeight
+	}
+	if isWeightRoundUpRequired(billableWeight) {
 		billableWeight = math.Ceil(billableWeight)
 	}
 	excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentWeightRow), billableWeight, 1, 64)
@@ -213,6 +216,9 @@ func addShipmentDetailsToExcelInvoice(
 			excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentServiceRow), service)
 		} else if strings.Contains(strings.ToLower(charge.Title), strings.ToLower(UPSChargeKeywordDemand)) {
 			chargeAmount, _ := decimal.NewFromFloat(charge.Amount).Mul(decimal.NewFromFloat(req.PeakSeasonDiscountPercentage)).Div(decimal.NewFromInt(100)).Float64()
+			if isWeightRoundUpRequired(billableWeight) {
+				chargeAmount = math.Ceil(chargeAmount)
+			}
 			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), chargeAmount, 2, 64)
 		} else if strings.Contains(strings.ToLower(charge.Title), strings.ToLower(UPSChargeKeywordFuel)) {
 			// ignore fuel charge
@@ -375,4 +381,8 @@ func RemoveGeneratedZip(zipFilePath string) error {
 	}
 
 	return nil
+}
+
+func isWeightRoundUpRequired(weight float64) bool {
+	return weight > 20
 }

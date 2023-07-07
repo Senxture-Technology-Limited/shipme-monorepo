@@ -2,7 +2,6 @@ package api
 
 import (
 	"os"
-	"shipme-go/internal/api/middleware"
 
 	"github.com/gin-gonic/gin"
 )
@@ -21,11 +20,11 @@ func NewAPI() *API {
 
 func (api *API) GetRouter() (router *gin.Engine) {
 	router = gin.Default()
-	router.Use(middleware.HandleCors("*")) // TODO: shall move to environment variable
+	router.Use(api.HandleCors)
 
 	apiUserV1 := router.Group("/api/user/v1")
 	{
-		apiUserV1.Use(middleware.RequireJWT(api.AuthURL))
+		apiUserV1.Use(api.RequireJWT)
 		apiUserV1.POST("/invoice/generate", api.HandleV1PostInvoiceGenerate)
 	}
 

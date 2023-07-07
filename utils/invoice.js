@@ -81,7 +81,7 @@ async function generateExcelInvoice({
   overrideShipmeAcct, peakSeasonDiscountPercentage,
   invoiceMap, customerMap, fuelSurchargeList
 }) {
-  let url = publicRuntimeConfig.goApiUrl + '/v1/invoice/generate'
+  let url = publicRuntimeConfig.goApiUrl + '/user/v1/invoice/generate'
   console.log(url)
   console.log(customerMap)
   const response = await fetch(url, {

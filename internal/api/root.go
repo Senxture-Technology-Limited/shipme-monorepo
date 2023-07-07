@@ -21,7 +21,7 @@ func NewAPI() *API {
 
 func (api *API) GetRouter() (router *gin.Engine) {
 	router = gin.Default()
-	router.Use(middleware.HandleCors("http://localhost:3000, http://shipmehk.com")) // TODO: shall move to environment variable
+	router.Use(middleware.HandleCors("*")) // TODO: shall move to environment variable
 
 	apiUserV1 := router.Group("/api/user/v1")
 	{

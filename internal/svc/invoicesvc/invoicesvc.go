@@ -384,5 +384,5 @@ func RemoveGeneratedZip(zipFilePath string) error {
 }
 
 func isWeightRoundUpRequired(weight float64) bool {
-	return weight > 21
+	return weight > 20
 }

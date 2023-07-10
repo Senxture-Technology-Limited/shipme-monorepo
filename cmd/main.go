@@ -1,7 +1,6 @@
 package main
 
 import (
-	"log"
 	"os"
 	"shipme-go/internal/api"
 	"shipme-go/internal/dao"
@@ -19,9 +18,6 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-
-	surcharge, err := dao.GetLatestUPSFuelSurcharge()
-	log.Println(surcharge, err)
 
 	// setup router
 	router := api.NewAPI(dao).GetRouter()

@@ -37,5 +37,10 @@ func SetupMySQL(config Config) (dao Dao, err error) {
 		return nil, fmt.Errorf("sqlx.Open: %w", err)
 	}
 
+	err = db.Ping()
+	if err != nil {
+		return nil, fmt.Errorf("db.Ping: %w", err)
+	}
+
 	return &DaoImpl{db: db}, nil
 }

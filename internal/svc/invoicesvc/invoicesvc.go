@@ -54,7 +54,30 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 
 		customer, ok := customerMap[shipmeAcctNo]
 		if !ok {
-			return "", fmt.Errorf("account (%s): %w", shipmeAcctNo, errors.New("customer not found"))
+			shipmeAcctNo = "unknown-" + shipmeAcctNo
+			customer = model.Customer{
+				ShipmeAcctNo:    shipmeAcctNo,
+				CompanyName:     "Unknown Company",
+				Manager:         "Unknown Manager",
+				PaymentTerm:     "Unknown Payment Term",
+				PaymentSchedule: "Unknown Payment Schedule",
+				Status:          "Unknown Status",
+				ByAcc:           "Unknown By Acc",
+				CreditLimit:     "Unknown Credit Limit",
+				SpecialRate:     "Unknown Special Rate",
+				Discount:        "Unknown Discount",
+				Email:           "Unknown Email",
+				Email2:          "Unknown Email2",
+				Email3:          "Unknown Email3",
+				ContactNo:       "Unknown Contact No",
+				ContactName:     "Unknown Contact Name",
+				Address:         "Unknown Address",
+				Address1:        "Unknown Address 1",
+				Address2:        "Unknown Address 2",
+				Address3:        "Unknown Address 3",
+				Remark:          "Unknown Remark",
+				RemarkFullName:  "Unknown Remark Full Name",
+			}
 		}
 
 		outputPath := fmt.Sprintf("%s/%s.xlsx", outputFolder, shipmeAcctNo) // TODO : get company name & invoice number??

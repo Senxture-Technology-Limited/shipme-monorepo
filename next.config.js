@@ -15,8 +15,8 @@ module.exports = {
   reactStrictMode: true,
   publicRuntimeConfig: process.env.NODE_ENV == "development" ? {
     env: process.env.NODE_ENV,
-    apiUrl: "https://localhost:1337/api",
-    goApiUrl: "https://localhost:1357/api",
+    apiUrl: "http://localhost:1337/api",
+    goApiUrl: "http://localhost:1357/api",
   } : process.env.NODE_ENV === "test" ? {
     env: process.env.NODE_ENV,
     apiUrl: "https://testapi.shipmehk.com/api",

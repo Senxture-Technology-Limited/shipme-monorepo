@@ -45,6 +45,7 @@ function parseRecordListToInvoiceMap(recordList, invoiceMap) {
       shipperAcctNo: record.shipperAcctNo?.trim(),
       currency: record.currency?.trim(),
       zone: record.zone?.trim(),
+      actualWeight: parseFloat(record.actualWeight?.trim()),
       billableWeight: parseFloat(record.billableWeight?.trim()),
       destinationCountryAlpha2: record.destination?.trim()?.toUpperCase(),
       chargeList: [],
@@ -53,6 +54,7 @@ function parseRecordListToInvoiceMap(recordList, invoiceMap) {
     if (!shipment.shipperAcctNo) shipment.shipperAcctNo = record.shipperAcctNo?.trim()
     if (!shipment.currency) shipment.currency = record.currency?.trim()
     if (!shipment.zone || shipment.zone <= 0) shipment.zone = record.zone?.trim()
+    if (!shipment.actualWeight || shipment.actualWeight <= 0) shipment.actualWeight = parseFloat(record.actualWeight?.trim())
     if (!shipment.billableWeight || shipment.billableWeight <= 0) shipment.billableWeight = parseFloat(record.billableWeight?.trim())
     if (!shipment.destinationCountryAlpha2) shipment.destinationCountryAlpha2 = record.destination?.trim()?.toUpperCase()
     if (!shipment.shipDate && record.shipDate) {
@@ -81,7 +83,7 @@ async function generateExcelInvoice({
   overrideShipmeAcct, peakSeasonDiscountPercentage,
   invoiceMap, customerMap, fuelSurchargeList
 }) {
-  let url = publicRuntimeConfig.goApiUrl + '/v1/invoice/generate'
+  let url = publicRuntimeConfig.goApiUrl + '/user/v1/invoice/generate'
   console.log(url)
   console.log(customerMap)
   const response = await fetch(url, {

@@ -331,6 +331,15 @@ func copyTemplatePage(excel *excelize.File, pageNo int) {
 	if err != nil {
 		panic(err)
 	}
+
+	err = excel.SetDefinedName(&excelize.DefinedName{
+		Name:     "_xlnm.Print_Area",
+		RefersTo: fmt.Sprintf("%s!A:L", sheetName),
+		Scope:    sheetName,
+	})
+	if err != nil {
+		panic(err)
+	}
 }
 
 func moveUPSPage(excel *excelize.File) {

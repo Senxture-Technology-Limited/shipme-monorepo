@@ -68,17 +68,20 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
   let [isPickupAvailable, setIsPickupAvailable] = useState(true);
 
   const validatePickup = async (values) => {
-    if (!isPickupNeeded) return true;
+    if (!isPickupNeeded) {
+      values.pickup.is_needed = false
+      return true;
+    }
 
     let now = moment();
-    if (now.day() != pickupDate?.day() || pickupReadyTime?.isBefore(now)) {
+    if (now.day() != pickupDate.day() || pickupReadyTime.isBefore(now)) {
       alert("Pickup date is outdated, page is refreshed")
       refreshPickupDate()
       return
     }
 
-    if (pickupCloseTime?.isBefore(moment(pickupReadyTime).add(5, 'hours'))) {
-      alert("Pickup close time at least 5 hours after ready time")
+    if (pickupCloseTime.isBefore(moment(pickupReadyTime).add(6, 'hours'))) {
+      alert("Pickup close time at least 6 hours after ready time")
       return false;
     }
 
@@ -173,16 +176,11 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
     const now = moment();
     setPickupDate(now)
 
-    let defaultReadyTime = moment(now).startOf('hour');
-    if (defaultReadyTime.isBefore(now)) {
-      defaultReadyTime = defaultReadyTime.add(1, 'hours');
-    }
-    let defaultCloseTime = moment(defaultReadyTime).add(3, 'hours').startOf('hour');
-    if (now.weekday() % 6 == 0) {
-      defaultCloseTime = moment(defaultReadyTime).add(6, 'hours').startOf('hour');
-    }
+    let defaultReadyTime = moment(now).add(15 - (now.minutes() % 15), "minutes");
+    console.log(defaultReadyTime)
+    let defaultCloseTime = moment(defaultReadyTime).add(6, 'hours');
 
-    if (defaultCloseTime.day() != now.day()) {
+    if (defaultCloseTime.day() != now.day() || now.day() == 0) {
       setIsPickupNeeded(false)
       setIsPickupAvailable(false)
       return
@@ -199,7 +197,7 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
 
   useEffect(() => {
     if (!pickupDate) refreshPickupDate()
-  }, [pickupDate])
+  }, [])
 
   const orderVendorService = order.vendor + ";" + order.service
   const initValues = {

@@ -43,7 +43,7 @@ function Invoice() {
   const [overrideShipmeAcct, setOverrideShipmeAcct] = useState("")
   const [customerMap, setCustomerMap] = useState({})
   const [fuelSurchargeList, setFuelSurchargeList] = useState([]);
-  const upsInvoiceCSVMap = {};
+  const upsInvoiceCSVMap = React.useMemo(() => {return {}}, []);
   const upsInvoiceCSVMapMutex = React.useMemo(() => new Mutex(), []);
 
   const parseUPSCSV = async (file) => {

@@ -1115,7 +1115,7 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
                           setIsPickupNeeded(e.target.checked)
                           setFieldValue("pickup.is_needed", e.target.checked)
                         }}
-                        checked={order.pickup?.is_needed}
+                        checked={isPickupNeeded}
                       >
                         Schedule Pickup
                       </Checkbox>
@@ -1129,14 +1129,13 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
 
                             <TimePicker
                               onChange={(time) => {
-                                console.log(time)
                                 let newReadyTime = moment(time.toDate())
                                 setPickupReadyTime(newReadyTime)
-                                if (moment(newReadyTime).add(6, 'hour').isAfter(pickupCloseTime)) {
-                                  setPickupCloseTime(newReadyTime.clone().add(6, 'hour'))
-                                }
+
+                                let newCloseTime = newReadyTime.clone().add(6, 'hour')
+                                if (newCloseTime.isAfter(pickupCloseTime)) setPickupCloseTime(newCloseTime)
                               }}
-                              minuteStep={60}
+                              minuteStep={15}
                               format="HH:mm"
                               value={dayjs(pickupReadyTime.format("HH:mm"), 'HH:mm')}
                               placeholder="Ready Time"
@@ -1149,17 +1148,19 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
 
                             <TimePicker
                               onChange={(time) => {
-                                setPickupCloseTime(moment(time.toDate()))
+                                let newCloseTime = moment(time.toDate())
+                                let newReadyTime = newCloseTime.clone().subtract(6, 'hour')
+                                if (newReadyTime.isBefore(allowedTime)) {
+                                  newReadyTime = allowedTime.clone()
+                                  newCloseTime = newReadyTime.clone().add(6, 'hour')
+                                }
+                                if (newReadyTime.isBefore(pickupReadyTime)) setPickupReadyTime(newReadyTime)
+                                setPickupCloseTime(newCloseTime)
                               }}
-                              minuteStep={60}
+                              minuteStep={15}
                               format="HH:mm"
                               value={dayjs(pickupCloseTime.format("HH:mm"), 'HH:mm')}
                               placeholder="Close Time"
-                              disabledTime={() => {
-                                return {
-                                  disabledHours: () => Array.from({ length: pickupCloseTime.hour() }, (_, i) => i),
-                                }
-                              }}
                             />
                           </div>
 

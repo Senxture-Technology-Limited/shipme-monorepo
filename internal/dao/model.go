@@ -10,7 +10,3 @@ type UPSFuelSurcharge struct {
 func (surcharge *UPSFuelSurcharge) TableName() string {
 	return "ups_fuel_surcharges"
 }
-
-func (surcharge *UPSFuelSurcharge) FullFieldList() []string {
-	return []string{"id", "date", "percentage", "country_alpha_2"}
-}

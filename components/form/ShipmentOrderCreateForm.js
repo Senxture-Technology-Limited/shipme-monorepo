@@ -106,6 +106,7 @@ const validationSchema = Yup.object().shape({
 
 function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
   const vendorServiceMap = vendorService.getVendorServiceMap();
+  const currencyList = Intl.supportedValuesOf("currency");
 
   userConfig = userConfig || {};
   const userVendorServiceConfig = userConfig.vendor_service || {};
@@ -1188,9 +1189,15 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                         <label className="form-label-light">Currency Code</label>
                         <Field
                           name="invoice.ccy"
-                          type="text"
+                          as="select"
                           className={"form-control"}
-                        />
+                        >
+                            {currencyList.map(code => {
+                              return (<>
+                                <option value={code}>{code}</option>
+                              </>)
+                            })}
+                        </Field>
                       </div>
                     </div>
 

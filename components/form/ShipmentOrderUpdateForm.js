@@ -42,6 +42,7 @@ const validationSchema = Yup.object().shape({
 
 function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
   const vendorServiceMap = vendorService.getVendorServiceMap();
+  const currencyList = Intl.supportedValuesOf("currency");
 
   userConfig = userConfig || {};
   const userVendorServiceConfig = userConfig.vendor_service || {};
@@ -988,7 +989,13 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
                           name="invoice.ccy"
                           type="text"
                           className={"form-control"}
-                        />
+                        >
+                          {currencyList.map(code => {
+                            return (<>
+                              <option value={code}>{code}</option>
+                            </>)
+                          })}
+                        </Field>
                       </div>
                     </div>
 

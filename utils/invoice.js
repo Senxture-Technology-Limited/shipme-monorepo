@@ -32,7 +32,8 @@ function parseRecordListToInvoiceMap(recordList, invoiceMap) {
     if (chargedType == "INF") return
 
     // get shipme account number
-    let [shipmeAcctNo, _] = record.ref?.replaceAll(" ", "")?.split("-") || ["", ""]
+    let [shipmeAcctNo, weight] = record.ref?.replaceAll(" ", "")?.split("-") || ["", ""]
+    weight = isNaN(weight) ? 0 : parseFloat(weight)
     let invoice = invoiceMap[shipmeAcctNo] || {
       shipmeAcctNo: shipmeAcctNo,
       shipmentMap: {},
@@ -47,6 +48,7 @@ function parseRecordListToInvoiceMap(recordList, invoiceMap) {
       zone: record.zone?.trim(),
       actualWeight: parseFloat(record.actualWeight?.trim()),
       billableWeight: parseFloat(record.billableWeight?.trim()),
+      customerReportedWeight: weight,
       destinationCountryAlpha2: record.destination?.trim()?.toUpperCase(),
       chargeList: [],
     }

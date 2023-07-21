@@ -82,6 +82,7 @@ function Invoice() {
                 shipmeAcctNo: customer["ACC NO."]?.trim(),
                 companyName: customer["COMPANY NAME"]?.trim(),
                 manager: customer["Manager"]?.trim(),
+                paymentTerm: customer["Payment term"] || 7,
                 status: customer["Status"]?.trim(),
                 byAcc: customer["by acc"]?.trim(),
                 creditLimit: customer["Credit Limit"]?.trim(),

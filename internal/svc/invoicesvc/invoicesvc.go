@@ -54,7 +54,30 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 
 		customer, ok := customerMap[shipmeAcctNo]
 		if !ok {
-			return "", fmt.Errorf("account (%s): %w", shipmeAcctNo, errors.New("customer not found"))
+			shipmeAcctNo = "unknown-" + shipmeAcctNo
+			customer = model.Customer{
+				ShipmeAcctNo:    shipmeAcctNo,
+				CompanyName:     "Unknown Company",
+				Manager:         "Unknown Manager",
+				PaymentTerm:     7,
+				PaymentSchedule: "Unknown Payment Schedule",
+				Status:          "Unknown Status",
+				ByAcc:           "Unknown By Acc",
+				CreditLimit:     "Unknown Credit Limit",
+				SpecialRate:     "Unknown Special Rate",
+				Discount:        "Unknown Discount",
+				Email:           "Unknown Email",
+				Email2:          "Unknown Email2",
+				Email3:          "Unknown Email3",
+				ContactNo:       "Unknown Contact No",
+				ContactName:     "Unknown Contact Name",
+				Address:         "Unknown Address",
+				Address1:        "Unknown Address 1",
+				Address2:        "Unknown Address 2",
+				Address3:        "Unknown Address 3",
+				Remark:          "Unknown Remark",
+				RemarkFullName:  "Unknown Remark Full Name",
+			}
 		}
 
 		outputPath := fmt.Sprintf("%s/%s.xlsx", outputFolder, shipmeAcctNo) // TODO : get company name & invoice number??
@@ -75,7 +98,12 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine1, customer.Address)
 		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine2, customer.Address1)
 		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine3, customer.Address2)
-		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellInvoiceDueDate, time.Now().Add(7*24*time.Hour).Format("02-Jan-06"))
+
+		term := customer.PaymentTerm
+		if term <= 0 {
+			term = 7
+		}
+		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellInvoiceDueDate, time.Now().Add(time.Duration(term)*24*time.Hour).Format("02-Jan-06"))
 
 		// Set Shipments
 		countOfShipment := len(invoice.ShipmentMap)
@@ -187,10 +215,7 @@ func addShipmentDetailsToExcelInvoice(
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentShipmentNoRow), shipment.ShipmentNumber)
 	zone, _ := strconv.ParseInt(shipment.Zone, 10, 64)
 	excel.SetCellInt(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow), int(zone))
-	billableWeight := shipment.BillableWeight
-	if billableWeight < shipment.ActualWeight {
-		billableWeight = shipment.ActualWeight
-	}
+	billableWeight := math.Max(math.Max(shipment.BillableWeight, shipment.ActualWeight), shipment.CustomerReportedWeight)
 	if isWeightRoundUpRequired(billableWeight) {
 		billableWeight = math.Ceil(billableWeight)
 	}
@@ -305,6 +330,15 @@ func copyTemplatePage(excel *excelize.File, pageNo int) {
 	excel.CopySheet(InvoiceTemplateSheetID, newSheet)
 	excel.SetCellValue(sheetName, ExcelCellPage, fmt.Sprintf("Page %d", pageNo))
 	err := excel.AddPicture(sheetName, ExcelCellLogo, LogoPath, nil)
+	if err != nil {
+		panic(err)
+	}
+
+	err = excel.SetDefinedName(&excelize.DefinedName{
+		Name:     "_xlnm.Print_Area",
+		RefersTo: fmt.Sprintf("%s!A:L", sheetName),
+		Scope:    sheetName,
+	})
 	if err != nil {
 		panic(err)
 	}

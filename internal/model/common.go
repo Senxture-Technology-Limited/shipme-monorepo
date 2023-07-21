@@ -6,7 +6,7 @@ type Customer struct {
 	ShipmeAcctNo    string `json:"shipmeAcctNo"`
 	CompanyName     string `json:"companyName"`
 	Manager         string `json:"manager"`
-	PaymentTerm     string `json:"paymentTerm"`
+	PaymentTerm     int    `json:"paymentTerm"`
 	PaymentSchedule string `json:"paymentSchedule"`
 	Status          string `json:"status"`
 	ByAcc           string `json:"byAcc"`
@@ -45,6 +45,7 @@ type Shipment struct {
 	Zone                     string  `json:"zone"`
 	ActualWeight             float64 `json:"actualWeight"`
 	BillableWeight           float64 `json:"billableWeight"`
+	CustomerReportedWeight   float64 `json:"customerReportedWeight"`
 	DestinationCountryAlpha2 string  `json:"destinationCountryAlpha2"`
 	Remarks                  string  `json:"remarks"`
 

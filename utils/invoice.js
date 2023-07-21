@@ -112,7 +112,7 @@ async function generateExcelInvoice({
   // Create a download link element
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
-  link.download = 'example.zip';
+  link.download = `shipme-invoice-${moment().format("YYYYMMDD")}.zip`;
 
   // Append the link to the document body
   document.body.appendChild(link);

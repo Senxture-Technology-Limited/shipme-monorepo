@@ -1,6 +1,7 @@
 import moment from 'moment-timezone';
 import getConfig from 'next/config';
 const { publicRuntimeConfig } = getConfig();
+import { userService } from '../services/user.service';
 
 export default {
   mergeInvoiceMap,
@@ -85,12 +86,15 @@ async function generateExcelInvoice({
   overrideShipmeAcct, peakSeasonDiscountPercentage,
   invoiceMap, customerMap, fuelSurchargeList
 }) {
+  const jwt = userService.getJwt('admin');
+
   let url = publicRuntimeConfig.goApiUrl + '/user/v1/invoice/generate'
-  console.log(url)
-  console.log(customerMap)
   const response = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${jwt}`,
+    },
     responseType: 'arraybuffer',
     body: JSON.stringify({
       invoiceMap: invoiceMap,

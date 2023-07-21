@@ -13,6 +13,8 @@ help: Makefile
 ## run: Run server.
 .PHONY: run
 run: 
+	go mod tidy
+	go mod vendor
 	go run cmd/main.go
 
 ## docker.image: Build all executable.

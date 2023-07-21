@@ -1,10 +1,12 @@
-module shipme-invoice
+module shipme-go
 
 go 1.19
 
 require (
 	github.com/gin-gonic/gin v1.9.1
+	github.com/go-sql-driver/mysql v1.6.0
 	github.com/google/uuid v1.3.0
+	github.com/jmoiron/sqlx v1.3.5
 	github.com/shopspring/decimal v1.3.1
 	github.com/xuri/excelize/v2 v2.7.1
 )

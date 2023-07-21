@@ -1,15 +1,15 @@
-package invoice
+package api
 
 import (
 	"fmt"
 	"net/http"
-	"shipme-invoice/internal/model"
-	"shipme-invoice/internal/svc/invoicesvc"
+	"shipme-go/internal/model"
+	"shipme-go/internal/svc/invoicesvc"
 
 	"github.com/gin-gonic/gin"
 )
 
-func HandleInvoiceGeneration(c *gin.Context) {
+func (api *API) HandleV1PostInvoiceGenerate(c *gin.Context) {
 	var (
 		req model.HandleInvoiceGenerationReq
 		err error

@@ -98,7 +98,12 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine1, customer.Address)
 		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine2, customer.Address1)
 		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine3, customer.Address2)
-		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellInvoiceDueDate, time.Now().Add(7*24*time.Hour).Format("02-Jan-06"))
+
+		term, _ := strconv.Atoi(customer.PaymentTerm)
+		if term <= 0 {
+			term = 7
+		}
+		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellInvoiceDueDate, time.Now().Add(time.Duration(term)*24*time.Hour).Format("02-Jan-06"))
 
 		// Set Shipments
 		countOfShipment := len(invoice.ShipmentMap)

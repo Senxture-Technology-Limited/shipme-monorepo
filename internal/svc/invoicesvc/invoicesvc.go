@@ -59,7 +59,7 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 				ShipmeAcctNo:    shipmeAcctNo,
 				CompanyName:     "Unknown Company",
 				Manager:         "Unknown Manager",
-				PaymentTerm:     "Unknown Payment Term",
+				PaymentTerm:     7,
 				PaymentSchedule: "Unknown Payment Schedule",
 				Status:          "Unknown Status",
 				ByAcc:           "Unknown By Acc",
@@ -99,7 +99,7 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine2, customer.Address1)
 		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine3, customer.Address2)
 
-		term, _ := strconv.Atoi(customer.PaymentTerm)
+		term := customer.PaymentTerm
 		if term <= 0 {
 			term = 7
 		}
@@ -215,10 +215,7 @@ func addShipmentDetailsToExcelInvoice(
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentShipmentNoRow), shipment.ShipmentNumber)
 	zone, _ := strconv.ParseInt(shipment.Zone, 10, 64)
 	excel.SetCellInt(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow), int(zone))
-	billableWeight := shipment.BillableWeight
-	if billableWeight < shipment.ActualWeight {
-		billableWeight = shipment.ActualWeight
-	}
+	billableWeight := math.Max(math.Max(shipment.BillableWeight, shipment.ActualWeight), shipment.CustomerReportedWeight)
 	if isWeightRoundUpRequired(billableWeight) {
 		billableWeight = math.Ceil(billableWeight)
 	}

@@ -2,19 +2,22 @@ package api
 
 import (
 	"os"
+	"shipme-go/internal/dao"
 
 	"github.com/gin-gonic/gin"
 )
 
 type API struct {
 	AuthURL string
+	dao     dao.Dao
 }
 
-func NewAPI() *API {
+func NewAPI(dao dao.Dao) *API {
 	// TODO: get config from secret manager, and use viper
 
 	return &API{
 		AuthURL: os.Getenv("SHIPME_GO_LOGIN_URL"),
+		dao:     dao,
 	}
 }
 

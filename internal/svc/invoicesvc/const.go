@@ -42,27 +42,27 @@ const (
 const (
 	ExcelCellLogo = "J1"
 
-	ExcelCellInvoiceDate       = "C6"
-	ExcelCellAccountNo         = "C7"
-	ExcelCellInvoiceNo         = "C8"
-	ExcelCellTotalAmount       = "C9"
-	ExcelCellTotalAmountBottom = "C64"
+	ExcelCellInvoiceDate       = "C4"
+	ExcelCellAccountNo         = "C5"
+	ExcelCellInvoiceNo         = "C6"
+	ExcelCellTotalAmount       = "C7"
+	ExcelCellTotalAmountBottom = "C62"
 
-	ExcelCellCompany      = "A12"
-	ExcelCellName         = "A13"
-	ExcelCellAddressLine1 = "A14"
-	ExcelCellAddressLine2 = "A15"
-	ExcelCellAddressLine3 = "A16"
+	ExcelCellCompany      = "A10"
+	ExcelCellName         = "A11"
+	ExcelCellAddressLine1 = "A12"
+	ExcelCellAddressLine2 = "A13"
+	ExcelCellAddressLine3 = "A14"
 
-	ExcelCellInvoiceDueDate = "C67"
+	ExcelCellInvoiceDueDate = "C65"
 
-	ExcelCellPage = "I16"
+	ExcelCellPage = "I14"
 )
 
 // Others
 const (
 	ExcelShipmentNeedsRows  = 8
-	ExcelShipmentStartRowNo = 20
+	ExcelShipmentStartRowNo = 18
 
 	ExcelShipmentDateRow        = 1
 	ExcelShipmentShipmentNoRow  = 2

@@ -1,6 +1,7 @@
 import moment from 'moment-timezone';
 import getConfig from 'next/config';
 const { publicRuntimeConfig } = getConfig();
+import { userService } from '../services/user.service';
 
 export default {
   mergeInvoiceMap,
@@ -32,7 +33,8 @@ function parseRecordListToInvoiceMap(recordList, invoiceMap) {
     if (chargedType == "INF") return
 
     // get shipme account number
-    let [shipmeAcctNo, _] = record.ref?.replaceAll(" ", "")?.split("-") || ["", ""]
+    let [shipmeAcctNo, weight] = record.ref?.replaceAll(" ", "")?.split("-") || ["", ""]
+    weight = isNaN(weight) ? 0 : parseFloat(weight)
     let invoice = invoiceMap[shipmeAcctNo] || {
       shipmeAcctNo: shipmeAcctNo,
       shipmentMap: {},
@@ -47,6 +49,7 @@ function parseRecordListToInvoiceMap(recordList, invoiceMap) {
       zone: record.zone?.trim(),
       actualWeight: parseFloat(record.actualWeight?.trim()),
       billableWeight: parseFloat(record.billableWeight?.trim()),
+      customerReportedWeight: weight,
       destinationCountryAlpha2: record.destination?.trim()?.toUpperCase(),
       chargeList: [],
     }
@@ -83,12 +86,15 @@ async function generateExcelInvoice({
   overrideShipmeAcct, peakSeasonDiscountPercentage,
   invoiceMap, customerMap, fuelSurchargeList
 }) {
+  const jwt = userService.getJwt('admin');
+
   let url = publicRuntimeConfig.goApiUrl + '/user/v1/invoice/generate'
-  console.log(url)
-  console.log(customerMap)
   const response = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${jwt}`,
+    },
     responseType: 'arraybuffer',
     body: JSON.stringify({
       invoiceMap: invoiceMap,
@@ -110,7 +116,7 @@ async function generateExcelInvoice({
   // Create a download link element
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
-  link.download = 'example.zip';
+  link.download = `shipme-invoice-${moment().format("YYYYMMDD")}.zip`;
 
   // Append the link to the document body
   document.body.appendChild(link);

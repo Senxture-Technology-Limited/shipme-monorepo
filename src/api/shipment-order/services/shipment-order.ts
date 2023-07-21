@@ -47,6 +47,11 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
 
     let pkgBillableWeight = dimensionWeight.isGreaterThan(pkgWeight) ? dimensionWeight : pkgWeight
     pkgBillableWeight = pkgBillableWeight.multipliedBy(pkg.quantity)
+    console.log("pkgBillableWeight", pkgBillableWeight)
+    pkgBillableWeight = pkgBillableWeight <= 20
+      ? (Math.ceil(pkgBillableWeight.multipliedBy(2).toNumber()) / 2).toFixed(1)
+      : pkgBillableWeight.integerValue(BigNumber.ROUND_UP).toNumber()
+    console.log("pkgBillableWeight", pkgBillableWeight)
 
     billableWeight = billableWeight.plus(pkgBillableWeight)
   })
@@ -56,9 +61,11 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
   const receiver_country_a2 = req.receiver_country_a2.toUpperCase()
   const [vendor, service] = req.vendor_service.split(";")
 
+  console.log("billableWeight", billableWeight)
   billableWeight = billableWeight <= 20
     ? (Math.ceil(billableWeight.multipliedBy(2).toNumber()) / 2).toFixed(1)
     : billableWeight.integerValue(BigNumber.ROUND_UP).toNumber()
+  console.log("billableWeight", billableWeight)
 
   const isExport = shipper_country_a2 === "HK"
   const countryAlpha2 = isExport ? receiver_country_a2 : shipper_country_a2
@@ -158,7 +165,7 @@ async function update(order, updateParams, userType, userId, userTier) {
   const orderService = await strapi.service('api::shipment-order.shipment-order');
 
   const credentialRating = await quoteOrderFromVendor(order)
-  let params = {...order, ...updateParams, vendor_service: order.vendor + ";" + order.service}
+  let params = { ...order, ...updateParams, vendor_service: order.vendor + ";" + order.service }
   let quotation = await orderService.quoteFromRateCard(params, credentialRating.fuel_charge, userTier);
   updateParams.billing_weight = quotation.billableWeight;
   updateParams.price_amt = quotation.priceAmt;
@@ -294,6 +301,6 @@ async function getLatestFuelCharge(justBefore) {
     sort: { date: 'desc' },
     limit: 1,
   })
-  
+
   return surchargeList[0]
 }

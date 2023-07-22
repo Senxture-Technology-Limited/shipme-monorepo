@@ -215,7 +215,10 @@ func addShipmentDetailsToExcelInvoice(
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentShipmentNoRow), shipment.ShipmentNumber)
 	zone, _ := strconv.ParseInt(shipment.Zone, 10, 64)
 	excel.SetCellInt(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow), int(zone))
-	billableWeight := math.Max(math.Max(shipment.BillableWeight, shipment.ActualWeight), shipment.CustomerReportedWeight)
+	billableWeight := math.Max(shipment.BillableWeight, shipment.ActualWeight)
+	if req.OverrideShipmeAcct == "" {
+		billableWeight = math.Max(billableWeight, shipment.CustomerReportedWeight)
+	}
 	if isWeightRoundUpRequired(billableWeight) {
 		billableWeight = math.Ceil(billableWeight)
 	}

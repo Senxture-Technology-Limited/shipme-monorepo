@@ -42,8 +42,7 @@ function Invoice() {
   const [peakSeasonDiscountPercentage, setPeakSeasonDiscountPercentage] = useState(100)
   const [overrideShipmeAcct, setOverrideShipmeAcct] = useState("")
   const [customerMap, setCustomerMap] = useState({})
-  const [fuelSurchargeList, setFuelSurchargeList] = useState([]);
-  const upsInvoiceCSVMap = React.useMemo(() => {return {}}, []);
+  const upsInvoiceCSVMap = React.useMemo(() => { return {} }, []);
   const upsInvoiceCSVMapMutex = React.useMemo(() => new Mutex(), []);
 
   const parseUPSCSV = async (file) => {
@@ -57,7 +56,7 @@ function Invoice() {
 
         upsInvoiceCSVMap[file.uid] = invoice.parseRecordListToInvoiceMap(recordList, upsInvoiceCSVMap[file.uid] || {})
       } catch (e) {
-        throw(`invalid CSV: ${e}`);
+        throw (`invalid CSV: ${e}`);
       }
     };
 
@@ -116,43 +115,6 @@ function Invoice() {
     })
   }
 
-  const parseFuelXlsx = (file) => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const data = new Uint8Array(e.target.result);
-          const workbook = XLSX.read(data, { type: 'array' });
-          const sheetName = workbook.SheetNames[0];
-          const worksheet = workbook.Sheets[sheetName];
-
-          let list = (XLSX.utils.sheet_to_json(worksheet, { blankrows: false }) || [])
-            .map((fuelSurcharge) => {
-              let result = {
-                effectiveStartDate: moment.tz(moment(new Date((fuelSurcharge["Effective Start Date"] - 25569) * 86400 * 1000)).format("YYYY-MM-DD"), "YYYY-MM-DD", 'Asia/Hong_Kong'),
-                surcharge: fuelSurcharge["Surcharge"],
-              }
-              result["effectiveStartDateUnixDay"] = result.effectiveStartDate.valueOf() / 1000;
-              return result
-            }, {})
-            .sort((a, b) => a.effectiveStartDate - b.effectiveStartDate)
-          setFuelSurchargeList(
-            list
-          )
-
-          console.log(list)
-
-          resolve();
-        } catch (e) {
-          console.log(e)
-          reject(`invalid XLSX: ${e}`);
-        }
-      };
-
-      reader.readAsArrayBuffer(file);
-    })
-  }
-
   return (
     <>
       <LayoutAdmin
@@ -186,32 +148,6 @@ function Invoice() {
                       beforeUpload: async (file) => {
                         let isSuccess = false
                         await parseCustomerXlsx(file).then(() => {
-                          message.success(`${file.name} file uploaded successfully.`);
-                          isSuccess = true
-                        }).catch((msg) => {
-                          message.error(`${file.name} ${msg}`);
-                        })
-
-                        return isSuccess ? false : Upload.LIST_IGNORE;
-                      },
-                    }}>
-                      <Button icon={<UploadOutlined />}>Click to Upload</Button>
-                    </Upload>
-                  </div>
-                  <div className="col-xxl-6 col-xl-6 col-lg-6">
-                    <h4 className="card-title mb-3">Fuel Excel</h4>
-                    <Upload {...{
-                      name: 'fuel_xlsx',
-                      multiple: false,
-                      onChange(info) {
-                        const { status } = info.file;
-                        if (status === 'error') {
-                          message.error(`${info.file.name} file upload failed.`);
-                        }
-                      },
-                      beforeUpload: async (file) => {
-                        let isSuccess = false
-                        await parseFuelXlsx(file).then(() => {
                           message.success(`${file.name} file uploaded successfully.`);
                           isSuccess = true
                         }).catch((msg) => {
@@ -336,7 +272,6 @@ function Invoice() {
                           peakSeasonDiscountPercentage: peakSeasonDiscountPercentage,
                           invoiceMap: merged,
                           customerMap: customerMap,
-                          fuelSurchargeList: fuelSurchargeList,
                         }).catch((e) => {
                           message.error(`Failed to generate excel invoice: ${e}`);
                         }).finally(() => { setIsLoading(false) })

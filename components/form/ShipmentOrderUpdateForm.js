@@ -987,7 +987,7 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
                         <label className="form-label-light">Currency Code</label>
                         <Field
                           name="invoice.ccy"
-                          type="text"
+                          as="select"
                           className={"form-control"}
                         >
                           {currencyList.map(code => {

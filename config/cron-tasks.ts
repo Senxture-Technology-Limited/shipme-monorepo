@@ -42,7 +42,7 @@ export default {
       console.log("[CRON JOB] Fetch UPS Fuel Surcharge -- Completed")
     },
     options: {
-      rule: "0 0 0 * * *", // Every day at 00:00:00
+      rule: "0 0 * * * *", // Every day at 00:00:00
     },
   }
 };

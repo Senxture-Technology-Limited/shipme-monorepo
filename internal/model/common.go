@@ -46,6 +46,7 @@ type Shipment struct {
 	ActualWeight             float64 `json:"actualWeight"`
 	BillableWeight           float64 `json:"billableWeight"`
 	CustomerReportedWeight   float64 `json:"customerReportedWeight"`
+	FromCountryAlpha2        string  `json:"fromCountryAlpha2"`
 	DestinationCountryAlpha2 string  `json:"destinationCountryAlpha2"`
 	Remarks                  string  `json:"remarks"`
 

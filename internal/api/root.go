@@ -9,7 +9,7 @@ import (
 
 type API struct {
 	AuthURL string
-	dao     dao.Dao
+	db      dao.Dao
 }
 
 func NewAPI(dao dao.Dao) *API {
@@ -17,7 +17,7 @@ func NewAPI(dao dao.Dao) *API {
 
 	return &API{
 		AuthURL: os.Getenv("SHIPME_GO_LOGIN_URL"),
-		dao:     dao,
+		db:      dao,
 	}
 }
 

@@ -2,12 +2,15 @@ package invoicesvc
 
 import (
 	"archive/zip"
+	"context"
 	"errors"
 	"fmt"
 	"io"
 	"math"
 	"os"
 	"path/filepath"
+	"shipme-go/internal/constant"
+	"shipme-go/internal/dao"
 	"shipme-go/internal/model"
 	"shipme-go/internal/svc/filesvc"
 	"sort"
@@ -35,6 +38,8 @@ func Setup(path string) {
 }
 
 func GenerateExcelInvoiceZipFromModelInvoiceMap(
+	ctx context.Context,
+	db dao.Dao,
 	req model.HandleInvoiceGenerationReq,
 ) (zipFilePath string, err error) {
 	invoiceMap := req.InvoiceMap
@@ -132,8 +137,23 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 			return shipmentList[i].ShipDateUnixDay < shipmentList[j].ShipDateUnixDay
 		})
 
+		// Get Fuel Surcharge List
+		upsFuelSurchargeList, err := db.GetFuelSurchargeList(ctx)
+		if err != nil {
+			return "", fmt.Errorf("db.GetFuelSurchargeList: %w", err)
+		}
+
+		// Get PSS Map
+		pssList, err := db.GetVendorCountryPSSList(ctx, dao.VendorCountryPSSQuery{
+			Vendor: constant.VendorUPS,
+		})
+		if err != nil {
+			return "", fmt.Errorf("db.GetVendorCountryPSSList: %w", err)
+		}
+		pssMap := parsePssListToMap(pssList)
+
 		for _, shipment := range shipmentList {
-			err = addShipmentDetailsToExcelInvoice(excel, customer, shipment, i, req)
+			err = addShipmentDetailsToExcelInvoice(excel, customer, shipment, i, req, upsFuelSurchargeList, pssMap)
 			if err != nil {
 				return "", fmt.Errorf("add shipment details to excel invoice: %w", err)
 			}
@@ -176,12 +196,29 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 	return zipFilePath, nil
 }
 
+// return: map[country]map[service]map[deliveryType]pss
+func parsePssListToMap(pssList []dao.VendorCountryPSS) (pssMap map[string]map[string]map[string]float64) {
+	pssMap = map[string]map[string]map[string]float64{}
+	for _, pss := range pssList {
+		if _, ok := pssMap[pss.CountryAlpha2]; !ok {
+			pssMap[pss.CountryAlpha2] = map[string]map[string]float64{}
+		}
+		if _, ok := pssMap[pss.CountryAlpha2][pss.Service]; !ok {
+			pssMap[pss.CountryAlpha2][pss.Service] = map[string]float64{}
+		}
+		pssMap[pss.CountryAlpha2][pss.Service][pss.DeliveryType] = pss.PSS
+	}
+	return pssMap
+}
+
 func addShipmentDetailsToExcelInvoice(
 	excel *excelize.File,
 	customer model.Customer,
 	shipment model.Shipment,
 	iOfShipment int,
 	req model.HandleInvoiceGenerationReq,
+	fuelSurchargeList []dao.UPSFuelSurcharge,
+	pssMap map[string]map[string]map[string]float64, // map[country]map[service]map[deliveryType]pss
 ) (err error) {
 	iOfShipmentInPage := iOfShipment % ExcelShipmentPerPage
 	pageNo := (iOfShipment / ExcelShipmentPerPage) + 1
@@ -215,7 +252,10 @@ func addShipmentDetailsToExcelInvoice(
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentShipmentNoRow), shipment.ShipmentNumber)
 	zone, _ := strconv.ParseInt(shipment.Zone, 10, 64)
 	excel.SetCellInt(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow), int(zone))
-	billableWeight := math.Max(math.Max(shipment.BillableWeight, shipment.ActualWeight), shipment.CustomerReportedWeight)
+	billableWeight := math.Max(shipment.BillableWeight, shipment.ActualWeight)
+	if req.OverrideShipmeAcct == "" {
+		billableWeight = math.Max(billableWeight, shipment.CustomerReportedWeight)
+	}
 	if isWeightRoundUpRequired(billableWeight) {
 		billableWeight = math.Ceil(billableWeight)
 	}
@@ -227,24 +267,34 @@ func addShipmentDetailsToExcelInvoice(
 	for _, charge := range shipment.ChargeList {
 		if strings.ToUpper(charge.Type) == CSVChargedTypeFRT {
 			lowerTitle := strings.ToLower(charge.Title)
-			service := ""
+			var service UPSService
 			if strings.Contains(lowerTitle, UPSServiceKeywordSaver) {
-				service = "UPSSaver"
+				service = UPSServiceSaver
 			} else if strings.Contains(lowerTitle, UPSServiceKeywordExpress) {
-				service = "UPSExpress"
+				service = UPSServiceExpress
 			} else if strings.Contains(lowerTitle, UPSServiceKeywordExpedited) {
-				service = "UPSExpedited"
+				service = UPSServiceExpedited
 			} else {
 				return fmt.Errorf("unknown service: %s", charge.Title)
 			}
 
-			excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentServiceRow), service)
-		} else if strings.Contains(strings.ToLower(charge.Title), strings.ToLower(UPSChargeKeywordDemand)) {
-			chargeAmount, _ := decimal.NewFromFloat(charge.Amount).Mul(decimal.NewFromFloat(req.PeakSeasonDiscountPercentage)).Div(decimal.NewFromInt(100)).Float64()
-			if isWeightRoundUpRequired(billableWeight) {
-				chargeAmount = math.Ceil(chargeAmount)
+			// Calculate peak season surcharge
+			isExport := shipment.DestinationCountryAlpha2 != "HK"
+			deliveryType := "export"
+			countryAlpha2 := shipment.DestinationCountryAlpha2
+			if !isExport {
+				deliveryType = "import"
+				countryAlpha2 = shipment.FromCountryAlpha2
 			}
-			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), chargeAmount, 2, 64)
+			pssRate := pssMap[countryAlpha2][service.Code][deliveryType]
+			pss := decimal.NewFromFloat(billableWeight).Mul(decimal.NewFromFloat(pssRate))
+			pssAmount, _ := pss.Mul(decimal.NewFromFloat(req.PeakSeasonDiscountPercentage)).Div(decimal.NewFromInt(100)).Float64()
+			if isWeightRoundUpRequired(billableWeight) {
+				pssAmount = math.Ceil(pssAmount)
+			}
+			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), pssAmount, 2, 64)
+
+			excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentServiceRow), service.ExcelVal)
 		} else if strings.Contains(strings.ToLower(charge.Title), strings.ToLower(UPSChargeKeywordFuel)) {
 			// ignore fuel charge
 		} else if additional == 0 {
@@ -297,7 +347,7 @@ func addShipmentDetailsToExcelInvoice(
 	)
 
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFuelHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), "燃油附加費")
-	fuelPercentage := GetFuelPercentage(shipment.GetShipDate(), req.FuelSurchargeList)
+	fuelPercentage := GetFuelPercentage(shipment.GetShipDate(), fuelSurchargeList)
 	if fuelPercentage <= 0 {
 		return fmt.Errorf("shipment (%s, %s): %w", shipment.ShipmentNumber, shipment.GetShipDate(), errors.New("invalid fuel percentage"))
 	}
@@ -311,13 +361,16 @@ func addShipmentDetailsToExcelInvoice(
 	return nil
 }
 
-func GetFuelPercentage(t time.Time, fuelSurchargeList []model.FuelSurcharge) (surcharge float64) {
+func GetFuelPercentage(t time.Time, fuelSurchargeList []dao.UPSFuelSurcharge) (surcharge float64) {
 	sort.Slice(fuelSurchargeList, func(i, j int) bool {
-		return fuelSurchargeList[i].EffectiveStartDateUnixDay > fuelSurchargeList[j].EffectiveStartDateUnixDay
+		return fuelSurchargeList[i].Date > fuelSurchargeList[j].Date
 	})
+
+	year, month, day := t.Date()
+	date := day + int(month)*100 + year*10000
 	for _, s := range fuelSurchargeList {
-		if t.Unix() >= s.EffectiveStartDateUnixDay {
-			return s.Surcharge
+		if date >= s.Date {
+			return s.Percentage
 		}
 	}
 

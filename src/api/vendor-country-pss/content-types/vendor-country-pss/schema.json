@@ -1,0 +1,31 @@
+{
+  "kind": "collectionType",
+  "collectionName": "vendor_country_psses",
+  "info": {
+    "singularName": "vendor-country-pss",
+    "pluralName": "vendor-country-psses",
+    "displayName": "Vendor Country PSS",
+    "description": ""
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "country_alpha_2": {
+      "type": "string"
+    },
+    "vendor": {
+      "type": "string"
+    },
+    "service": {
+      "type": "string"
+    },
+    "pss": {
+      "type": "decimal"
+    },
+    "delivery_type": {
+      "type": "string"
+    }
+  }
+}

@@ -4,7 +4,8 @@
   "info": {
     "singularName": "vendor-country-zone",
     "pluralName": "vendor-country-zones",
-    "displayName": "Vendor Country Zone"
+    "displayName": "Vendor Country Zone",
+    "description": ""
   },
   "options": {
     "draftAndPublish": true

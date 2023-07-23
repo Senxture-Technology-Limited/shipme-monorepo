@@ -2,12 +2,14 @@ package invoicesvc
 
 import (
 	"archive/zip"
+	"context"
 	"errors"
 	"fmt"
 	"io"
 	"math"
 	"os"
 	"path/filepath"
+	"shipme-go/internal/dao"
 	"shipme-go/internal/model"
 	"shipme-go/internal/svc/filesvc"
 	"sort"
@@ -35,6 +37,8 @@ func Setup(path string) {
 }
 
 func GenerateExcelInvoiceZipFromModelInvoiceMap(
+	ctx context.Context,
+	dao dao.Dao,
 	req model.HandleInvoiceGenerationReq,
 ) (zipFilePath string, err error) {
 	invoiceMap := req.InvoiceMap
@@ -132,8 +136,13 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 			return shipmentList[i].ShipDateUnixDay < shipmentList[j].ShipDateUnixDay
 		})
 
+		upsFuelSurchargeList, err := dao.GetFuelSurchargeList(ctx)
+		if err != nil {
+			return "", fmt.Errorf("get fuel surcharge list: %w", err)
+		}
+
 		for _, shipment := range shipmentList {
-			err = addShipmentDetailsToExcelInvoice(excel, customer, shipment, i, req)
+			err = addShipmentDetailsToExcelInvoice(excel, customer, shipment, i, req, upsFuelSurchargeList)
 			if err != nil {
 				return "", fmt.Errorf("add shipment details to excel invoice: %w", err)
 			}
@@ -182,6 +191,7 @@ func addShipmentDetailsToExcelInvoice(
 	shipment model.Shipment,
 	iOfShipment int,
 	req model.HandleInvoiceGenerationReq,
+	fuelSurchargeList []dao.UPSFuelSurcharge,
 ) (err error) {
 	iOfShipmentInPage := iOfShipment % ExcelShipmentPerPage
 	pageNo := (iOfShipment / ExcelShipmentPerPage) + 1
@@ -300,7 +310,7 @@ func addShipmentDetailsToExcelInvoice(
 	)
 
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFuelHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), "燃油附加費")
-	fuelPercentage := GetFuelPercentage(shipment.GetShipDate(), req.FuelSurchargeList)
+	fuelPercentage := GetFuelPercentage(shipment.GetShipDate(), fuelSurchargeList)
 	if fuelPercentage <= 0 {
 		return fmt.Errorf("shipment (%s, %s): %w", shipment.ShipmentNumber, shipment.GetShipDate(), errors.New("invalid fuel percentage"))
 	}
@@ -314,13 +324,16 @@ func addShipmentDetailsToExcelInvoice(
 	return nil
 }
 
-func GetFuelPercentage(t time.Time, fuelSurchargeList []model.FuelSurcharge) (surcharge float64) {
+func GetFuelPercentage(t time.Time, fuelSurchargeList []dao.UPSFuelSurcharge) (surcharge float64) {
 	sort.Slice(fuelSurchargeList, func(i, j int) bool {
-		return fuelSurchargeList[i].EffectiveStartDateUnixDay > fuelSurchargeList[j].EffectiveStartDateUnixDay
+		return fuelSurchargeList[i].Date > fuelSurchargeList[j].Date
 	})
+
+	year, month, day := t.Date()
+	date := day + int(month)*100 + year*10000
 	for _, s := range fuelSurchargeList {
-		if t.Unix() >= s.EffectiveStartDateUnixDay {
-			return s.Surcharge
+		if date >= s.Date {
+			return s.Percentage
 		}
 	}
 

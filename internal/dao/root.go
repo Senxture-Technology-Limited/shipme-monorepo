@@ -35,6 +35,7 @@ type Config struct {
 type Dao interface {
 	// UPS Fuel Surcharge
 	GetLatestUPSFuelSurcharge(ctx context.Context) (*UPSFuelSurcharge, error)
+	GetFuelSurchargeList(ctx context.Context) ([]UPSFuelSurcharge, error)
 }
 
 type DaoImpl struct {

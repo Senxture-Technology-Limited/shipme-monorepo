@@ -36,6 +36,9 @@ type Dao interface {
 	// UPS Fuel Surcharge
 	GetLatestUPSFuelSurcharge(ctx context.Context) (*UPSFuelSurcharge, error)
 	GetFuelSurchargeList(ctx context.Context) ([]UPSFuelSurcharge, error)
+
+	// Vendor PSS
+	GetVendorCountryPSSList(ctx context.Context, query VendorCountryPSSQuery) ([]VendorCountryPSS, error)
 }
 
 type DaoImpl struct {

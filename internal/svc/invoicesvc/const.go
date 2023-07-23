@@ -114,3 +114,14 @@ const (
 	UPSChargeKeywordFuel   = "fuel"
 	UPSChargeKeywordDemand = "demand"
 )
+
+type UPSService struct {
+	Code     string
+	ExcelVal string
+}
+
+var (
+	UPSServiceSaver     = UPSService{Code: "65", ExcelVal: "UPSSaver"}
+	UPSServiceExpedited = UPSService{Code: "08", ExcelVal: "UPSExpedited"}
+	UPSServiceExpress   = UPSService{Code: "07", ExcelVal: "UPSExpress"}
+)

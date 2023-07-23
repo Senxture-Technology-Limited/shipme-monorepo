@@ -43,7 +43,7 @@ const validationSchema = Yup.object().shape({
 function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
   const vendorServiceMap = vendorService.getVendorServiceMap();
   const currencyList = Intl.supportedValuesOf("currency");
-  console.log(1)
+
   userConfig = userConfig || {};
   const userVendorServiceConfig = userConfig.vendor_service || {};
   const allowedVendorService = Object.entries(vendorServiceMap).filter(([key, value]) => { return userVendorServiceConfig[key] == true });
@@ -51,12 +51,12 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
     alert("No service available");
     return null;
   }
-  console.log(2)
+
   const [pickupDate, setPickupDate] = useState(null);
   const [allowedTime, setAllowedTime] = useState(null);
   const [pickupReadyTime, setPickupReadyTime] = useState(null);
   const [pickupCloseTime, setPickupCloseTime] = useState(null);
-  console.log(3)
+
   const formikRef = useRef(null);
   const [isLoading, setIsLoading] = useState(false)
 
@@ -67,7 +67,7 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
   let [isInvoiceNeeded, setIsInvoiceNeeded] = useState(order.invoice?.is_needed);
   let [isPickupNeeded, setIsPickupNeeded] = useState(order.pickup?.is_needed);
   let [isPickupAvailable, setIsPickupAvailable] = useState(true);
-  console.log(4)
+
   const validatePickup = async (values) => {
     if (!isPickupNeeded) {
       values.pickup.is_needed = false
@@ -174,23 +174,18 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
   }
 
   const refreshPickupDate = (values) => {
-    console.log(100)
     const now = moment();
     setPickupDate(now)
-    console.log(101)
 
     let defaultReadyTime = moment(now).add(15 - (now.minutes() % 15), "minutes");
     console.log(defaultReadyTime)
     let defaultCloseTime = moment(defaultReadyTime).add(6, 'hours');
-
-    console.log(102)
 
     if (defaultCloseTime.day() != now.day() || now.day() == 0) {
       setIsPickupNeeded(false)
       setIsPickupAvailable(false)
       return
     }
-    console.log(103)
 
     setPickupReadyTime(defaultReadyTime)
     setPickupCloseTime(defaultCloseTime)
@@ -202,9 +197,7 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
   }
 
   useEffect(() => {
-    console.log(6)
     if (!pickupDate) refreshPickupDate()
-    console.log(7)
   }, [])
 
   const orderVendorService = order.vendor + ";" + order.service
@@ -212,7 +205,7 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
     ...order,
     vendor_service: userVendorServiceConfig[orderVendorService] ? orderVendorService : allowedVendorService[0][0],
   }
-  console.log(5)
+
   return (
     <>
       <Formik

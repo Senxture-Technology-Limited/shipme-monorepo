@@ -98,7 +98,7 @@ const WEIGHT_UNITS = new Map<string, string>([
 export default () => ({
   quote: quoteUps,
   getFuelCharges,
-  createOrder,
+  submitOrder,
 });
 
 /**
@@ -347,7 +347,7 @@ function getFuelCharges() {
   return axios.get("https://www.ups.com/assets/resources/fuel-surcharge/hk.json").then(resp => resp.data)
 }
 
-async function createOrder(credential, order) {
+async function submitOrder(credential, order) {
   let packageCode = SERVICE_PACKAGE.has(order.service) ? SERVICE_PACKAGE.get(order.service) : "02"; // default 02 package
   let isHk = order.shipper_country_a2 == "HK";
   let dimensionUnit = isHk ? "CM" : "IN";

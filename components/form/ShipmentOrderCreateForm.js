@@ -78,30 +78,34 @@ const defaultInitialValues = {
 };
 
 const validationSchema = Yup.object().shape({
-  shipme_acct_no: Yup.string().required("Shipme account number is required"),
+  shipme_acct_no: Yup.string().required("required").matches(/^00[A-Z]\d{3}$/, { message: 'invalid shipme account number' }),
 
-  shipper_country_a2: Yup.string().required("Shipper country is required"),
-  shipper_street: Yup.string().max(35, 'Street only allows 35 characters').required("Shipper street is required"),
-  shipper_addr: Yup.string().max(35, 'Address Line 1 only allows 35 characters').required("Shipper address is required"),
-  shipper_addr_2: Yup.string().max(35, 'Address Line 2 only allows 35 characters'),
-  shipper_company_name: Yup.string().required("Shipper company name is required"),
-  shipper_name: Yup.string().required("Shipper name is required"),
-  shipper_email: Yup.string().email("Shipper email is invalid"),
-  shipper_phone_country_code: Yup.string().required("Shipper phone country code is required"),
-  shipper_phone_no: Yup.string().matches(/^[0-9]{1,}?$/, 'Shipper phone number is invalid').required("Shipper phone number is required"),
+  shipper_country_a2: Yup.string().required("required"),
+  shipper_street: Yup.string().max(35, 'max: 35 characters, including space').required("required"),
+  shipper_addr: Yup.string().max(35, 'max: 35 characters, including space').required("required"),
+  shipper_addr_2: Yup.string().max(35, 'max: 35 characters, including space'),
+  shipper_city: Yup.string().max(30, 'max: 30 characters, including space').matches(/[a-zA-Z\s]/, { message: 'only allow English and space' }),
+  shipper_postcode: Yup.string().nullable().required("required"),
+  shipper_company_name: Yup.string().required("required").max(35, 'max: 35 characters, including space').matches(/[a-zA-Z\d\s]/, { message: 'only allow alphabets, number, and space' }),
+  shipper_name: Yup.string().required("required").max(35, 'max: 35 characters, including space'),
+  shipper_email: Yup.string().email("invalid email"),
+  shipper_phone_country_code: Yup.string().required("required"),
+  shipper_phone_no: Yup.string().matches(/^[0-9]{1,}?$/, 'invalid phone number').required("required"),
 
-  receiver_country_a2: Yup.string().required("Receiver country is required"),
-  receiver_street: Yup.string().max(35, 'Street only allows 35 characters').required("Receiver street is required"),
-  receiver_addr: Yup.string().max(35, 'Address Line 1 only allows 35 characters').required("Receiver address is required"),
-  receiver_addr_2: Yup.string().max(35, 'Address Line 2 only allows 35 characters'),
-  receiver_company_name: Yup.string().required("Receiver company name is required"),
-  receiver_name: Yup.string().required("Receiver name is required"),
-  receiver_email: Yup.string().email("Receiver email is invalid"),
-  receiver_phone_country_code: Yup.string().required("Receiver phone country code is required"),
-  receiver_phone_no: Yup.string().matches(/^[0-9]{1,}?$/, 'Receiver phone number is invalid').required("Receiver phone number is required"),
+  receiver_country_a2: Yup.string().required("required"),
+  receiver_street: Yup.string().max(35, 'max: 35 characters, including space').required("required"),
+  receiver_addr: Yup.string().max(35, 'max: 35 characters, including space').required("required"),
+  receiver_addr_2: Yup.string().nullable().max(35, 'max: 35 characters, including space'),
+  receiver_city: Yup.string().max(30, 'max: 30 characters, including space').matches(/[a-zA-Z\s]/, { message: 'only allow English and space' }),
+  receiver_postcode: Yup.string().required("required"),
+  receiver_company_name: Yup.string().required("required").max(35, 'max: 35 characters, including space').matches(/[a-zA-Z\d\s]/, { message: 'only allow alphabets, number, and space' }),
+  receiver_name: Yup.string().required("required").max(35, 'max: 35 characters, including space'),
+  receiver_email: Yup.string().email("invalid email"),
+  receiver_phone_country_code: Yup.string().required("required"),
+  receiver_phone_no: Yup.string().matches(/^[0-9]{1,}?$/, 'invalid phone number').required("required"),
 
-  vendor_service: Yup.string().required("Service is required"),
-  spec_good_desc: Yup.string().required("Specific good description is required"),
+  vendor_service: Yup.string().required("required"),
+  spec_good_desc: Yup.string().required("required"),
 });
 
 function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
@@ -484,6 +488,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                                 ? " is-invalid"
                                 : "")
                             }
+                            placeholder="input 'N/A' if not applicable"
                           />
                           <ErrorMessage
                             name="shipper_postcode"
@@ -803,6 +808,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                                 ? " is-invalid"
                                 : "")
                             }
+                            placeholder="input 'N/A' if not applicable"
                           />
                           <ErrorMessage
                             name="receiver_postcode"
@@ -1192,11 +1198,11 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                           as="select"
                           className={"form-control"}
                         >
-                            {currencyList.map(code => {
-                              return (<>
-                                <option value={code}>{code}</option>
-                              </>)
-                            })}
+                          {currencyList.map(code => {
+                            return (<>
+                              <option value={code}>{code}</option>
+                            </>)
+                          })}
                         </Field>
                       </div>
                     </div>
@@ -1294,6 +1300,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                                 let add = {}
                                 if (values.invoice.products.length > 0) {
                                   let lastProduct = values.invoice.products[values.invoice.products.length - 1]
+                                  add.no_of_unit = 1
                                   add.origin_country_a2 = lastProduct?.origin_country_a2
                                   add.unit_measurement = lastProduct?.unit_measurement
                                 }

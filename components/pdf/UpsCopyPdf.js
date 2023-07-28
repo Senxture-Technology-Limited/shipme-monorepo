@@ -376,7 +376,7 @@ function PdfContent({ order }) {
         {fromAddressLine.length >= 1 ? <Text style={styles.from_address_1}>{fromAddressLine[0]}</Text> : null}
         {fromAddressLine.length >= 2 ? <Text style={styles.from_address_2}>{fromAddressLine[1]}</Text> : null}
         {fromAddressLine.length >= 3 ? <Text style={styles.from_address_3}>{fromAddressLine[2]}</Text> : null}
-        <Text style={{ ...styles.from_city, top: `${styles.from_city.top -= fromTop}px` }}>{fromAddress.PostalCode.replaceAll("0", "") ? fromAddress.PostalCode : fromAddress.City}</Text>
+        <Text style={{ ...styles.from_city, top: `${styles.from_city.top -= fromTop}px` }}>{fromAddress.PostalCode?.replaceAll("0", "") ? fromAddress.PostalCode : fromAddress.City}</Text>
         <Text style={{ ...styles.from_country, top: `${styles.from_country.top -= fromTop}px` }}>{fromCountry}</Text>
         <Text style={{ ...styles.from_country_code, top: `${styles.from_country_code.top -= fromTop}px` }}>{fromAddress.CountryCode}</Text>
 
@@ -389,7 +389,7 @@ function PdfContent({ order }) {
         {toAddressLine.length >= 1 ? <Text style={styles.to_address_1}>{toAddressLine[0]}</Text> : null}
         {toAddressLine.length >= 2 ? <Text style={styles.to_address_2}>{toAddressLine[1]}</Text> : null}
         {toAddressLine.length >= 3 ? <Text style={styles.to_address_3}>{toAddressLine[2]}</Text> : null}
-        <Text style={{ ...styles.to_city, top: `${styles.to_city.top -= toTop}px` }}>{toAddress.PostalCode.replaceAll("0", "") ? toAddress.PostalCode : toAddress.City}</Text>
+        <Text style={{ ...styles.to_city, top: `${styles.to_city.top -= toTop}px` }}>{toAddress.PostalCode?.replaceAll("0", "") ? toAddress.PostalCode : toAddress.City}</Text>
         <Text style={{ ...styles.to_country, top: `${styles.to_country.top -= toTop}px` }}>{toCountry}</Text>
         <Text style={{ ...styles.to_country_code, top: `${styles.to_country_code.top -= toTop}px` }}>{toAddress.CountryCode}</Text>
 

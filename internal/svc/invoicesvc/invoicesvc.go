@@ -238,7 +238,7 @@ func addShipmentDetailsToExcelInvoice(
 
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentFreightCostRow), "Freight Cost :")
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), "Fuel Cost :")
-	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), "Peak Season Surcharge :")
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), "Demand Surcharge :")
 	// TODO: Additional Surcharge 1
 	// TODO: Additional Surcharge 2:
 	// TODO: Additional Surcharge 3:
@@ -278,7 +278,7 @@ func addShipmentDetailsToExcelInvoice(
 				return fmt.Errorf("unknown service: %s", charge.Title)
 			}
 
-			// Calculate peak season surcharge
+			// Calculate demand surcharge
 			isExport := shipment.DestinationCountryAlpha2 != "HK"
 			deliveryType := "export"
 			countryAlpha2 := shipment.DestinationCountryAlpha2

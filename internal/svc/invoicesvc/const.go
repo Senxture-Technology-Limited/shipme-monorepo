@@ -42,11 +42,10 @@ const (
 const (
 	ExcelCellLogo = "J1"
 
-	ExcelCellInvoiceDate       = "C4"
-	ExcelCellAccountNo         = "C5"
-	ExcelCellInvoiceNo         = "C6"
-	ExcelCellTotalAmount       = "C7"
-	ExcelCellTotalAmountBottom = "C62"
+	ExcelCellInvoiceDate = "C4"
+	ExcelCellAccountNo   = "C5"
+	ExcelCellInvoiceNo   = "C6"
+	ExcelCellTotalAmount = "C7"
 
 	ExcelCellCompany      = "A10"
 	ExcelCellName         = "A11"
@@ -54,7 +53,9 @@ const (
 	ExcelCellAddressLine2 = "A13"
 	ExcelCellAddressLine3 = "A14"
 
-	ExcelCellInvoiceDueDate = "C65"
+	ExcelCellTotalAmountBottomCol = "C"
+	ExcelCellTotalAmountBottomRow = 62
+	ExcelCellInvoiceDueDate       = "C65"
 
 	ExcelCellPage = "I14"
 )

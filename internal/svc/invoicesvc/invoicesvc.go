@@ -152,17 +152,21 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 		}
 		pssMap := parsePssListToMap(pssList)
 
+		totalAdditional := 0
 		for _, shipment := range shipmentList {
-			err = addShipmentDetailsToExcelInvoice(excel, customer, shipment, i, req, upsFuelSurchargeList, pssMap)
+			additional, err := addShipmentDetailsToExcelInvoice(excel, customer, shipment, i, req, upsFuelSurchargeList, pssMap, totalAdditional)
 			if err != nil {
 				return "", fmt.Errorf("add shipment details to excel invoice: %w", err)
 			}
+			totalAdditional += additional
 
 			if i%ExcelShipmentPerPage == ExcelShipmentPerPage-1 || i == countOfShipment-1 {
+				// Fill Sheet Info for Shipment
 				pageNo := (i / ExcelShipmentPerPage) + 1
 				page := fmt.Sprintf("%s%d", InvoicePageSheet, pageNo)
 				excel.SetCellFormula(page, ExcelCellTotalAmount, totalFormula)
-				excel.SetCellFormula(page, ExcelCellTotalAmountBottom, totalFormula)
+				excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelCellTotalAmountBottomCol, ExcelCellTotalAmountBottomRow+totalAdditional), totalFormula)
+				totalAdditional = 0
 			}
 
 			i++
@@ -173,6 +177,7 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 			return "", fmt.Errorf("no shipment for invoice (%s): %w", outputPath, err)
 		}
 
+		// Delete Template Sheet
 		excel.DeleteSheet(InvoiceTemplateSheet)
 
 		// Save Excel
@@ -219,11 +224,12 @@ func addShipmentDetailsToExcelInvoice(
 	req model.HandleInvoiceGenerationReq,
 	fuelSurchargeList []dao.UPSFuelSurcharge,
 	pssMap map[string]map[string]map[string]float64, // map[country]map[service]map[deliveryType]pss
-) (err error) {
+	prevAdditional int,
+) (additional int, err error) {
 	iOfShipmentInPage := iOfShipment % ExcelShipmentPerPage
 	pageNo := (iOfShipment / ExcelShipmentPerPage) + 1
 	page := fmt.Sprintf("%s%d", InvoicePageSheet, pageNo)
-	startRowNo := ExcelShipmentStartRowNo + iOfShipmentInPage*ExcelShipmentNeedsRows
+	startRowNo := ExcelShipmentStartRowNo + iOfShipmentInPage*ExcelShipmentNeedsRows + prevAdditional
 
 	/*
 	 *	Set Shipment Details Header
@@ -239,10 +245,6 @@ func addShipmentDetailsToExcelInvoice(
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentFreightCostRow), "Freight Cost :")
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), "Fuel Cost :")
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), "Demand Surcharge :")
-	// TODO: Additional Surcharge 1
-	// TODO: Additional Surcharge 2:
-	// TODO: Additional Surcharge 3:
-	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentTotalCostRow), "Total Cost :")
 
 	/*
 	 *	Set Shipment Details Value
@@ -263,7 +265,6 @@ func addShipmentDetailsToExcelInvoice(
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentDestinationRow), shipment.DestinationCountryAlpha2)
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentRemarksRow), customer.Discount)
 
-	additional := 0
 	for _, charge := range shipment.ChargeList {
 		if strings.ToUpper(charge.Type) == CSVChargedTypeFRT {
 			lowerTitle := strings.ToLower(charge.Title)
@@ -275,7 +276,7 @@ func addShipmentDetailsToExcelInvoice(
 			} else if strings.Contains(lowerTitle, UPSServiceKeywordExpedited) {
 				service = UPSServiceExpedited
 			} else {
-				return fmt.Errorf("unknown service: %s", charge.Title)
+				return 0, fmt.Errorf("unknown service: %s", charge.Title)
 			}
 
 			// Calculate demand surcharge
@@ -299,20 +300,16 @@ func addShipmentDetailsToExcelInvoice(
 			// ignore fuel charge
 		} else if strings.Contains(strings.ToLower(charge.Title), strings.ToLower(UPSChargeKeywordDemand)) {
 			// ignore demand surcharge (same as peak season surcharge calculated above)
-		} else if additional == 0 {
-			excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentAdditional1Row), charge.Title)
-			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentAdditional1Row), charge.Amount, 2, 64)
-			additional += 1
-		} else if additional == 1 {
-			excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentAdditional2Row), charge.Title)
-			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentAdditional2Row), charge.Amount, 2, 64)
-			additional += 1
-		} else if additional == 2 {
-			excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentAdditional3Row), charge.Title)
-			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentAdditional3Row), charge.Amount, 2, 64)
-			additional += 1
 		} else {
-			return fmt.Errorf("shipment (%s): %w", shipment.ShipmentNumber, errors.New("too many additional charges"))
+			excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentAdditional1Row+additional), charge.Title)
+			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentAdditional1Row+additional), charge.Amount, 2, 64)
+			additional += 1
+			if additional > 3 {
+				excel.InsertRows(page, startRowNo+ExcelShipmentAdditional1Row+additional, 1)
+				style, _ := excel.GetCellStyle(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentAdditional1Row+additional-1))
+				cell := fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentAdditional1Row+additional)
+				excel.SetCellStyle(page, cell, cell, style)
+			}
 		}
 	}
 
@@ -320,9 +317,11 @@ func addShipmentDetailsToExcelInvoice(
 		excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentAdditional1Row+i), "Additional Charge:")
 		excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentAdditional1Row+i), 0, 2, 64)
 	}
-
-	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), fmt.Sprintf("=%s%d", ExcelShipmentFormulaValueColumn, startRowNo+ExcelShipmentFormulaTotalRow))
-	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentTotalCostRow), fmt.Sprintf("=SUM(%s%d:%s%d)", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow, ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentAdditional3Row))
+	if additional > 3 {
+		additional -= 3
+	} else {
+		additional = 0
+	}
 
 	/*
 	 *	Set Formula
@@ -351,7 +350,7 @@ func addShipmentDetailsToExcelInvoice(
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFuelHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), "燃油附加費")
 	fuelPercentage := GetFuelPercentage(shipment.GetShipDate(), fuelSurchargeList)
 	if fuelPercentage <= 0 {
-		return fmt.Errorf("shipment (%s, %s): %w", shipment.ShipmentNumber, shipment.GetShipDate(), errors.New("invalid fuel percentage"))
+		return 0, fmt.Errorf("shipment (%s, %s): %w", shipment.ShipmentNumber, shipment.GetShipDate(), errors.New("invalid fuel percentage"))
 	}
 	excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow), fuelPercentage, 4, 64)
 	excel.SetCellFormula(
@@ -360,7 +359,14 @@ func addShipmentDetailsToExcelInvoice(
 		fmt.Sprintf("=SUM(%s%d, %s%d:%s%d) * %s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow, ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow, ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentAdditional3Row, ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow),
 	)
 
-	return nil
+	/*
+	 *	Set Total
+	 */
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentTotalCostRow+additional), "Total Cost :")
+	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), fmt.Sprintf("=%s%d", ExcelShipmentFormulaValueColumn, startRowNo+ExcelShipmentFormulaTotalRow))
+	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentTotalCostRow+additional), fmt.Sprintf("=SUM(%s%d:%s%d)", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow, ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentAdditional3Row+additional))
+
+	return additional, nil
 }
 
 func GetFuelPercentage(t time.Time, fuelSurchargeList []dao.UPSFuelSurcharge) (surcharge float64) {

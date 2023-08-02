@@ -403,10 +403,6 @@ async function submitOrder(credential, order) {
             "Code": "TN",
             "Value": (order.shipme_acct_no || "") + " - " + order.billing_weight,
           },
-          {
-            "Code": "PO",
-            "Value": order.shipper_ref_no,
-          },
         ],
         "Description": order.spec_good_desc,
         "Shipper": {
@@ -480,6 +476,13 @@ async function submitOrder(credential, order) {
         },
       }
     }
+  }
+
+  if (order.shipper_ref_no) {
+    req.ShipmentRequest.Shipment.ReferenceNumber.push({
+      "Code": "PO",
+      "Value": order.shipper_ref_no,
+    })
   }
 
   if (order.signature_type != "") {

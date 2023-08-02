@@ -8,11 +8,14 @@ import dayjs from 'dayjs';
 
 import { addressService } from "../../services/address.service";
 import { shipmentOrderService } from "../../services/shipment.order.service";
-import { Button, Checkbox, Col, Collapse, List, Row, TimePicker } from 'antd';
+import { InboxOutlined } from '@ant-design/icons';
+import { Upload, Button, Checkbox, Col, Collapse, List, Row, TimePicker, Select, Radio, message } from 'antd';
 import { vendorService } from "../../services/vendor.service";
+import { fileService } from "../../services/file.service";
 import BigNumber from "bignumber.js";
 const countryCallingCodeList = [...new Set(require('country-codes-list').all().map(a => a.countryCallingCode))].sort((a, b) => a.localeCompare(b));
 const { Panel } = Collapse;
+const { Dragger } = Upload;
 
 const defaultInitialValues = {
   shipme_acct_no: "",
@@ -116,7 +119,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
   const userVendorServiceConfig = userConfig.vendor_service || {};
   const allowedVendorService = Object.entries(vendorServiceMap).filter(([key, value]) => { return userVendorServiceConfig[key] == true });
   if (!allowedVendorService || allowedVendorService.length <= 0) {
-    alert("No service available");
+    message.error("No service available");
     return null;
   }
 
@@ -135,35 +138,37 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
   let [toCountryCode, setToCountryCode] = useState("");
   let [quotation, setQuotation] = useState(null);
   let [isInvoiceNeeded, setIsInvoiceNeeded] = useState(false);
+  let [isInvoiceSelfUpload, setIsInvoiceSelfUpload] = useState(false);
+  let [selfUploadInvoice, setSelfUploadInvoice] = useState(null);
   let [isPickupNeeded, setIsPickupNeeded] = useState(true);
   let [isPickupAvailable, setIsPickupAvailable] = useState(true);
 
   const validatePackages = async (values) => {
     if (values.packages.length <= 0) {
-      alert("Minimum: 1 package")
+      message.error("Minimum: 1 package")
       return false;
     }
 
     for (let i = 0; i < values.packages.length; i++) {
       let pkg = values.packages[i]
       if (!pkg.weight || pkg.weight <= 0) {
-        alert("Weight must be positive")
+        message.error("Weight must be positive")
         return false;
       }
       if (!pkg.length || pkg.length <= 0) {
-        alert("Length must be positive")
+        message.error("Length must be positive")
         return false;
       }
       if (!pkg.width || pkg.width <= 0) {
-        alert("Width must be positive")
+        message.error("Width must be positive")
         return false;
       }
       if (!pkg.height || pkg.height <= 0) {
-        alert("Height must be positive")
+        message.error("Height must be positive")
         return false;
       }
       if (!pkg.quantity || pkg.quantity <= 0) {
-        alert("Quantity must be positive")
+        message.error("Quantity must be positive")
         return false;
       }
     };
@@ -179,13 +184,13 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
 
     let now = moment();
     if (now.day() != pickupDate.day() || pickupReadyTime.isBefore(now)) {
-      alert("Pickup date is outdated, page is refreshed")
+      message.error("Pickup date is outdated, page is refreshed")
       refreshPickupDate()
       return
     }
 
     if (pickupCloseTime.isBefore(moment(pickupReadyTime).add(6, 'hours'))) {
-      alert("Pickup close time at least 6 hours after ready time")
+      message.error("Pickup close time at least 6 hours after ready time")
       return false;
     }
 
@@ -229,6 +234,22 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
     }
 
     values.pickup = pickup
+    return true;
+  }
+
+  const validateInvoice = async (values) => {
+    if (isInvoiceSelfUpload) {
+      if (!selfUploadInvoice) {
+        message.error("Please upload invoice");
+        return false;
+      }
+
+      let resp = await fileService.upload(selfUploadInvoice, 'user')
+      let file = resp.data[0]
+      values.invoice = { ...values.invoice, upload_file_id: file.id }
+      console.log(values)
+    }
+
     return true;
   }
 
@@ -288,19 +309,23 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
         initialValues={initialValues}
         validationSchema={validationSchema}
         onSubmit={async (fields) => {
-          let v = { ...fields }
-
-          let isPackageValid = await validatePackages(v)
-          if (!isPackageValid) return
-
-          v.quotationPriceAmt = quotation?.priceAmt
-
-          let isPickupValid = await validatePickup(v)
-          if (!isPickupValid) return
-
           setIsLoading(true);
-          shipmentOrderService.create(v, 'user').then((resp) => {
-            setIsLoading(false)
+          try {
+            let v = { ...fields }
+
+            let isPackageValid = await validatePackages(v)
+            if (!isPackageValid) return
+
+            v.quotationPriceAmt = quotation?.priceAmt
+
+            let isPickupValid = await validatePickup(v)
+            if (!isPickupValid) return
+
+            let isInvoiceValid = await validateInvoice(v)
+            if (!isInvoiceValid) return
+            console.log(v)
+
+            let resp = await shipmentOrderService.create(v, 'user')
             onSubmit(resp)
 
             let toCreate = []
@@ -358,7 +383,9 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
               addressList: toCreate,
               userType: 'user',
             })
-          })
+          } finally {
+            setIsLoading(false);
+          }
         }}
       >
         {({ errors, status, touched, values, validateForm, setFieldValue, setErrors, setTouched }) => (
@@ -1152,14 +1179,19 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                 <h4 className="card-title mb-3">Commercial Invoice</h4>
 
                 <div className="row mb-3">
-                  <Checkbox
-                    onChange={(e) => {
-                      setIsInvoiceNeeded(e.target.checked)
-                      setFieldValue("invoice.is_needed", e.target.checked)
-                    }}
-                  >
-                    Use Official Commercial Invoice
-                  </Checkbox>
+                  <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                    <Radio.Group onChange={(e) => {
+                      setIsInvoiceNeeded(e.target.value == "2")
+                      setFieldValue("invoice.is_needed", e.target.value == "2")
+
+                      setIsInvoiceSelfUpload(e.target.value == "3")
+                      setFieldValue("invoice.is_self_upload", e.target.value == "3")
+                    }} defaultValue="1">
+                      <Radio.Button value="1">No Need</Radio.Button>
+                      <Radio.Button value="2">Use UPS Official</Radio.Button>
+                      <Radio.Button value="3">Upload One</Radio.Button>
+                    </Radio.Group>
+                  </div>
                 </div>
 
                 {
@@ -1313,6 +1345,39 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                         </div>
                       )}
                     />
+                  </> : isInvoiceSelfUpload ? <>
+                    <div className="row">
+                      <div className="col-xxl-12 col-xl-12 col-lg-12 mb-12">
+                        <Dragger
+                          accept='.pdf'
+                          maxCount={1}
+                          onChange={(info) => {
+                            const { status } = info.file;
+                            if (status === 'error') {
+                              message.error(`${info.file.name} file upload failed.`);
+                            }
+                          }}
+                          beforeUpload={(file) => {
+                            // only allow max 10mb file
+                            const isFileSizeAllowed = file.size / 1024 / 1024 < 10;
+                            if (!isFileSizeAllowed) {
+                              message.error('File must smaller than 10MB');
+                              return Upload.LIST_IGNORE;
+                            }
+
+                            setSelfUploadInvoice(file)
+                          }}
+                        >
+                          <p className="ant-upload-drag-icon">
+                            <InboxOutlined />
+                          </p>
+                          <p className="ant-upload-text">Click or drag file to this area to upload</p>
+                          <p className="ant-upload-hint">
+                            Upload your commercial invoice PDF here
+                          </p>
+                        </Dragger>
+                      </div>
+                    </div>
                   </> : null
                 }
               </div>
@@ -1590,7 +1655,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                             let newTouched = { ...touched }
                             Object.keys(validations).forEach((k) => { newTouched[k] = true })
                             setTouched(newTouched)
-                            alert("Please check the form again")
+                            message.error("Please check the form again");
                           } else if (await validatePackages(formikRef.current.values)) {
                             const resp = await shipmentOrderService.quote(formikRef.current.values, 'user');
                             setQuotation(resp)

@@ -128,8 +128,6 @@ async function quote(credential, data): Promise<Object> {
     "monetaryAmount": monetaryAmount,
   }
 
-  console.log("dhl req: ", JSON.stringify(reqBody));
-
   return axios.post(url, reqBody, config).then(resp => {
     let products = resp.data.products;
     if (!products) {

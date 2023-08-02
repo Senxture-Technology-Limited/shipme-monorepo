@@ -48,7 +48,6 @@ async function list(ctx, next) {
     }
 
     const { status, review_result, from_date, till_date, is_detail_required } = ctx.request.query;
-    console.log(from_date, till_date)
     if (status) filters["status"] = status
     if (review_result) filters["review_result"] = review_result
     if (from_date) filters["createdAt"] = {...(filters["createdAt"] || {}), "$gte": from_date}

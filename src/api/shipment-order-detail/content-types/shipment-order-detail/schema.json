@@ -32,6 +32,15 @@
     },
     "pickup_err": {
       "type": "json"
+    },
+    "invoice_req": {
+      "type": "json"
+    },
+    "invoice_resp": {
+      "type": "json"
+    },
+    "invoice_err": {
+      "type": "json"
     }
   }
 }

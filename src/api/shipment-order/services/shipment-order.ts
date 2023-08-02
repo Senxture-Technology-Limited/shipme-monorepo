@@ -47,11 +47,9 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
 
     let pkgBillableWeight = dimensionWeight.isGreaterThan(pkgWeight) ? dimensionWeight : pkgWeight
     pkgBillableWeight = pkgBillableWeight.multipliedBy(pkg.quantity)
-    console.log("pkgBillableWeight", pkgBillableWeight)
     pkgBillableWeight = pkgBillableWeight <= 20
       ? (Math.ceil(pkgBillableWeight.multipliedBy(2).toNumber()) / 2).toFixed(1)
       : pkgBillableWeight.integerValue(BigNumber.ROUND_UP).toNumber()
-    console.log("pkgBillableWeight", pkgBillableWeight)
 
     billableWeight = billableWeight.plus(pkgBillableWeight)
   })
@@ -61,11 +59,9 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
   const receiver_country_a2 = req.receiver_country_a2.toUpperCase()
   const [vendor, service] = req.vendor_service.split(";")
 
-  console.log("billableWeight", billableWeight)
   billableWeight = billableWeight <= 20
     ? (Math.ceil(billableWeight.multipliedBy(2).toNumber()) / 2).toFixed(1)
     : billableWeight.integerValue(BigNumber.ROUND_UP).toNumber()
-  console.log("billableWeight", billableWeight)
 
   const isExport = shipper_country_a2 === "HK"
   const countryAlpha2 = isExport ? receiver_country_a2 : shipper_country_a2
@@ -86,7 +82,6 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
   demandSurcharge = BigNumber(demandSurcharge).multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
 
   let priceAmt = BigNumber(base).plus(demandSurcharge)
-  console.log(fuelChargeMeta)
   let fuelChargePercentage = new BigNumber(fuelChargeMeta.percentage);
   let fuelCharge = priceAmt.multipliedBy(fuelChargePercentage).decimalPlaces(2, BigNumber.ROUND_UP);
   priceAmt = priceAmt.plus(fuelCharge)

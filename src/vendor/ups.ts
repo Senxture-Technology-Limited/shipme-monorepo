@@ -582,7 +582,11 @@ async function submitOrder(credential, order) {
     })
 
     await schedulePickup(credential, order.pickup, order.id, detail.id)
-    await uploadCommercialInvoice(credential, order.invoice, detail.id, resp?.data?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber)
+    await uploadCommercialInvoice(credential, order.invoice,
+      detail.id, resp?.data?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber,
+      moment().format("YYYY-MM-DD-HH.mm.ss"),
+      order.service == "96" ? "2" : "1",
+    )
   }).catch(async (err) => {
     if (err.response?.status === 400) {
       await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
@@ -701,7 +705,7 @@ function cutString(str, length) {
   return str
 }
 
-async function uploadCommercialInvoice(credential, invoice, orderDetailId, transactionId) {
+async function uploadCommercialInvoice(credential, invoice, orderDetailId, transactionId, shipmentDateTime, shipmentType) {
   if (!invoice || !invoice.is_self_upload || !invoice.upload_file_id) return
 
   let fileB64 = await strapi.service("api::file.file").downloadFileById(invoice.upload_file_id)
@@ -730,7 +734,7 @@ async function uploadCommercialInvoice(credential, invoice, orderDetailId, trans
   }
 
   await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
-    data: { invoice_req: { ...req, UploadRequest: { ...req.UploadRequest, UserCreatedForm: { ...req.UploadRequest.UserCreatedForm, UserCreatedFormFile: `{{sanitized, file id: ${invoice.upload_file_id}}}`} } } },
+    data: { invoice_req: { ...req, UploadRequest: { ...req.UploadRequest, UserCreatedForm: { ...req.UploadRequest.UserCreatedForm, UserCreatedFormFile: `{{sanitized, file id: ${invoice.upload_file_id}}}` } } } },
   })
 
   let url = strapi.config.get('url.ups.base', '') + "/rest/PaperlessDocumentAPI";
@@ -746,7 +750,6 @@ async function uploadCommercialInvoice(credential, invoice, orderDetailId, trans
     }
   }
 
-  console.log(req)
   await axios.post(url, req, config).then(async (resp) => {
     if (resp.data?.Fault) {
       await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
@@ -761,12 +764,91 @@ async function uploadCommercialInvoice(credential, invoice, orderDetailId, trans
       await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
         data: { invoice_resp: resp.data },
       })
+
+      let documentId = resp.data?.UploadResponse?.FormsHistoryDocumentID?.DocumentID
+      linkUploaded(credential, orderDetailId, transactionId, documentId, shipmentDateTime, shipmentType)
     }
   }).catch(async (err) => {
     if (err.response?.status === 400) {
       await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
         data: {
           invoice_err: {
+            headers: err.response.headers,
+            data: err.response.data,
+          }
+        },
+      })
+      throw err.response.headers?.apierrormsg
+    }
+    throw err
+  })
+}
+
+async function linkUploaded(credential, orderDetailId, transactionId, documentId, shipmentDateTime, shipmentType) {
+  let req = {
+    "UPSSecurity": {
+      "UsernameToken": {
+        "Username": credential.username,
+        "Password": credential.password
+      },
+      "ServiceAccessToken": {
+        "AccessLicenseNumber": credential.access_key
+      }
+    },
+    "PushToImageRepositoryRequest": {
+      "Request": {
+        "TransactionReference": {
+          "CustomerContext": transactionId
+        }
+      },
+      "ShipperNumber": credential.account_no,
+      "FormsHistoryDocumentID": {
+        "DocumentID": documentId,
+      },
+      "ShipmentIdentifier": transactionId,
+      "ShipmentDateAndTime": shipmentDateTime, // "2016-01-18-11.01.07"
+      "ShipmentType": shipmentType, // "1",
+      "TrackingNumber": transactionId
+    }
+  }
+
+  await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
+    data: { invoice_linkage_req: req },
+  })
+
+  let url = strapi.config.get('url.ups.base', '') + "/rest/PaperlessDocumentAPI";
+  // set content-type header and data as json in args parameter
+  let config = {
+    headers: {
+      "Content-Type": "application/json",
+      "AccessLicenseNumber": credential.access_key,
+      "Username": credential.username,
+      "Password": credential.password,
+      "transId": `commercial.invoice.${Date.now()}`,
+      "transactionSrc": `commercial.invoice.${Date.now()}`,
+    }
+  }
+
+  await axios.post(url, req, config).then(async (resp) => {
+    if (resp.data?.Fault) {
+      await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
+        data: {
+          invoice_linkage_err: {
+            headers: resp.headers,
+            data: resp.data,
+          }
+        },
+      })
+    } else {
+      await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
+        data: { invoice_linkage_resp: resp.data },
+      })
+    }
+  }).catch(async (err) => {
+    if (err.response?.status === 400) {
+      await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
+        data: {
+          invoice_linkage_err: {
             headers: err.response.headers,
             data: err.response.data,
           }

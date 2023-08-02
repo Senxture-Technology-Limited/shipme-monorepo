@@ -41,6 +41,15 @@
     },
     "invoice_err": {
       "type": "json"
+    },
+    "invoice_linkage_req": {
+      "type": "json"
+    },
+    "invoice_linkage_resp": {
+      "type": "json"
+    },
+    "invoice_linkage_err": {
+      "type": "json"
     }
   }
 }

@@ -730,7 +730,7 @@ async function uploadCommercialInvoice(credential, invoice, orderDetailId, trans
   }
 
   await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
-    data: { invoice_req: { ...req, UploadRequest: { ...req.UploadRequest, UserCreatedForm: { ...req.UploadRequest.UserCreatedForm }, UserCreatedFormFile: `{{sanitized, file id: ${invoice.upload_file_id}}}` } } },
+    data: { invoice_req: { ...req, UploadRequest: { ...req.UploadRequest, UserCreatedForm: { ...req.UploadRequest.UserCreatedForm, UserCreatedFormFile: `{{sanitized, file id: ${invoice.upload_file_id}}}`} } } },
   })
 
   let url = strapi.config.get('url.ups.base', '') + "/rest/PaperlessDocumentAPI";

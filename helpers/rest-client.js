@@ -8,7 +8,9 @@ export const restClient = {
   get,
   post,
   put,
-  delete: _delete
+  delete: _delete,
+
+  authHeader,
 };
 
 function get(url, userType = 'user') {

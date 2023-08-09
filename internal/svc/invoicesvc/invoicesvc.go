@@ -39,8 +39,8 @@ func Setup(path string) {
 
 func GenerateExcelInvoiceZipFromModelInvoiceMap(
 	ctx context.Context,
-	db dao.Dao,
-	req model.HandleInvoiceGenerationReq,
+	db dao.DAO,
+	req model.InvoiceGenerationReq,
 ) (zipFilePath string, err error) {
 	invoiceMap := req.InvoiceMap
 	customerMap := req.CustomerMap
@@ -138,13 +138,13 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 		})
 
 		// Get Fuel Surcharge List
-		upsFuelSurchargeList, err := db.GetFuelSurchargeList(ctx)
+		upsFuelSurchargeList, err := db.UPSFuelSurchargeDAO().GetList(ctx)
 		if err != nil {
 			return "", fmt.Errorf("db.GetFuelSurchargeList: %w", err)
 		}
 
 		// Get PSS Map
-		pssList, err := db.GetVendorCountryPSSList(ctx, dao.VendorCountryPSSQuery{
+		pssList, err := db.VendorCountryPSSDAO().GetList(ctx, dao.VendorCountryPSSQueryForm{
 			Vendor: constant.VendorUPS,
 		})
 		if err != nil {
@@ -202,7 +202,7 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 }
 
 // return: map[country]map[service]map[deliveryType]pss
-func parsePssListToMap(pssList []dao.VendorCountryPSS) (pssMap map[string]map[string]map[string]float64) {
+func parsePssListToMap(pssList []dao.VendorCountryPSSDO) (pssMap map[string]map[string]map[string]float64) {
 	pssMap = map[string]map[string]map[string]float64{}
 	for _, pss := range pssList {
 		if _, ok := pssMap[pss.CountryAlpha2]; !ok {
@@ -221,8 +221,8 @@ func addShipmentDetailsToExcelInvoice(
 	customer model.Customer,
 	shipment model.Shipment,
 	iOfShipment int,
-	req model.HandleInvoiceGenerationReq,
-	fuelSurchargeList []dao.UPSFuelSurcharge,
+	req model.InvoiceGenerationReq,
+	fuelSurchargeList []dao.UPSFuelSurchargeDO,
 	pssMap map[string]map[string]map[string]float64, // map[country]map[service]map[deliveryType]pss
 	prevAdditional int,
 ) (additional int, err error) {
@@ -369,7 +369,7 @@ func addShipmentDetailsToExcelInvoice(
 	return additional, nil
 }
 
-func GetFuelPercentage(t time.Time, fuelSurchargeList []dao.UPSFuelSurcharge) (surcharge float64) {
+func GetFuelPercentage(t time.Time, fuelSurchargeList []dao.UPSFuelSurchargeDO) (surcharge float64) {
 	sort.Slice(fuelSurchargeList, func(i, j int) bool {
 		return fuelSurchargeList[i].Date > fuelSurchargeList[j].Date
 	})

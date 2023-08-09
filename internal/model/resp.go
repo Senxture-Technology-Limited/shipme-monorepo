@@ -1,13 +1,13 @@
 package model
 
-type Resp[T any] struct {
-	Code RespCode `json:"code"`
-	Body T        `json:"data"`
+type Resp struct {
+	Code      string                 `json:"code"`
+	Message   string                 `json:"message"`
+	Data      map[string]interface{} `json:"data"`
+	ErrorList []Translation          `json:"error_list"`
 }
 
-func EmptyResp(RespCode RespCode) Resp[map[string]interface{}] {
-	return Resp[map[string]interface{}]{
-		Code: RespCode,
-		Body: map[string]interface{}{},
-	}
+type Translation struct {
+	Key    string `json:"key"`    // exchange exact content by key
+	Params string `json:"params"` // dynamic variable that applies to content exchanged by key
 }

@@ -1,7 +1,6 @@
 package api
 
 import (
-	"net/http"
 	"shipme-go/internal/model"
 
 	"github.com/gin-gonic/gin"
@@ -22,7 +21,7 @@ func (api *API) RequireJWT(c *gin.Context) {
 	// can use go resty to call with api.AuthURL
 	isAuthed := true
 	if !isAuthed {
-		c.AbortWithStatusJSON(http.StatusUnauthorized, model.EmptyResp(model.RespCodeUnauthed))
+		api.ReturnError(c, model.RespCodeUnauthed)
 		return
 	}
 

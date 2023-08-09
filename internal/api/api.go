@@ -1,0 +1,81 @@
+package api
+
+import (
+	"fmt"
+	"net/http"
+	"os"
+	"shipme-go/internal/dao"
+	"shipme-go/internal/model"
+	"shipme-go/internal/util"
+	"time"
+
+	"github.com/gin-gonic/gin"
+)
+
+type API struct {
+	AuthURL string
+	db      dao.DAO
+}
+
+func NewAPI(dao dao.DAO) *API {
+	// TODO: get config from secret manager, and use viper
+
+	return &API{
+		AuthURL: os.Getenv("SHIPME_GO_LOGIN_URL"),
+		db:      dao,
+	}
+}
+
+func (api *API) GetRouter() (router *gin.Engine) {
+	router = gin.Default()
+	router.Use(api.HandleCors)
+
+	apiUserV1 := router.Group("/api/user/v1")
+	{
+		apiUserV1.Use(api.RequireJWT)
+		apiUserV1.POST("/invoice/generate", api.HandleV1PostInvoiceGenerate)
+
+		apiUserV1.POST("/customer/create", api.HandleCustomerCreate)
+		apiUserV1.POST("/customer/batch-create", api.HandleCustomerBatchCreate)
+	}
+
+	return router
+}
+
+func (api *API) Return(c *gin.Context, result *model.Result) {
+	if result == nil {
+		api.LogError("returning empty result")
+		result = &model.Result{RespCode: model.RespCodeUnexpected}
+	}
+
+	respCode := result.RespCode
+	resp := model.Resp{
+		Code:      respCode.Code,
+		Message:   respCode.Message,
+		Data:      map[string]interface{}{},
+		ErrorList: result.ErrorList,
+	}
+
+	if result.Data != nil {
+		resp.Data = util.StructToJsonMap(result.Data)
+	}
+
+	if respCode.HTTPCode == 0 {
+		api.LogError("unexpected response code, respCode: %s", respCode)
+		respCode.HTTPCode = http.StatusInternalServerError // Unexpected
+	}
+
+	c.JSON(respCode.HTTPCode, resp)
+}
+
+func (api *API) ReturnSuccess(c *gin.Context, data interface{}) {
+	api.Return(c, &model.Result{RespCode: model.RespCodeSuccess, Data: data})
+}
+
+func (api *API) ReturnError(c *gin.Context, respCode model.RespCode, errList ...model.Translation) {
+	api.Return(c, &model.Result{RespCode: respCode, ErrorList: errList})
+}
+
+func (api *API) LogError(message string, args ...interface{}) {
+	fmt.Printf("[ERROR] "+time.Now().Format("2006/01/02 - 15:04:05")+" | "+message+"\n", args...)
+}

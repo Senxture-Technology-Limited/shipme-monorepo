@@ -1,8 +1,6 @@
 package api
 
 import (
-	"fmt"
-	"net/http"
 	"shipme-go/internal/model"
 	"shipme-go/internal/svc/invoicesvc"
 
@@ -11,17 +9,14 @@ import (
 
 func (api *API) HandleV1PostInvoiceGenerate(c *gin.Context) {
 	var (
-		req model.HandleInvoiceGenerationReq
+		req model.InvoiceGenerationReq
 		err error
 	)
-
-	// TODO verify is authed
 
 	// Parse request
 	err = c.BindJSON(&req)
 	if err != nil {
-		fmt.Println(err)
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "Invalid request"}) // 400
+		api.ReturnError(c, model.RespCodeInvalidReq)
 		return
 	}
 

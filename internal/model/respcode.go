@@ -1,15 +1,19 @@
 package model
 
+import "net/http"
+
 type RespCode struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
+	Code     string
+	Message  string
+	HTTPCode int
 }
 
 // Code structure: {project}{module}{error_code}
 // e.g. AA00000 => AA is project, 000 is module, 00 is error_code
 
 const (
-	ProjectCode = "AA"
+	ProjectCommon = "00"
+	ProjectCode   = "AA"
 )
 
 const (
@@ -18,8 +22,8 @@ const (
 
 var (
 	// Common
-	RespCodeSuccess    = RespCode{Code: ProjectCode + ModuleCommon + "00", Message: "Success"}
-	RespCodeUnexpected = RespCode{Code: ProjectCode + ModuleCommon + "01", Message: "Unexpected Error"}
-	RespCodeInvalidReq = RespCode{Code: ProjectCode + ModuleCommon + "02", Message: "Invalid Request"}
-	RespCodeUnauthed   = RespCode{Code: ProjectCode + ModuleCommon + "03", Message: "Unauthenticated"}
+	RespCodeSuccess    = RespCode{Code: ProjectCommon + ModuleCommon + "00", Message: "Success", HTTPCode: http.StatusOK}
+	RespCodeUnexpected = RespCode{Code: ProjectCommon + ModuleCommon + "01", Message: "Unexpected Error", HTTPCode: http.StatusInternalServerError}
+	RespCodeInvalidReq = RespCode{Code: ProjectCommon + ModuleCommon + "02", Message: "Invalid Request", HTTPCode: http.StatusBadRequest}
+	RespCodeUnauthed   = RespCode{Code: ProjectCommon + ModuleCommon + "03", Message: "Unauthenticated", HTTPCode: http.StatusUnauthorized}
 )

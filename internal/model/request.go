@@ -15,7 +15,7 @@ type InvoiceGenerationReq struct {
 type CustomerCreationReq struct {
 	Manager string `json:"manager" validate:"required"`
 
-	CustomerNo        string                  `json:"customer_no" validate:"required"`
+	AcctNo            string                  `json:"acct_no" validate:"required"`
 	Company           string                  `json:"company" validate:"required"`
 	RegisteredAt      *time.Time              `json:"registered_at" validate:"required"`
 	PaymentTermInDays int                     `json:"payment_term_in_days" validate:"required,gt=0"`

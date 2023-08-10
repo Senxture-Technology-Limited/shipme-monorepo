@@ -18,6 +18,14 @@ func New(db dao.DAO) *CustomerSvc {
 func (svc *CustomerSvc) CreateOrUpdateCustomer(ctx context.Context, req model.CustomerCreationReq) (result *model.Result, err error) {
 	// TODO: consider create customer's account, manager's account
 
+	customer, err := svc.db.CustomerDAO().GetByAcctNo(ctx, req.AcctNo)
+	if err != nil {
+		return nil, fmt.Errorf("get customer by acct no: %w", err)
+	}
+	if customer != nil {
+		return &model.Result{RespCode: model.RespCodeCustomerExisted}, nil
+	}
+
 	// create customer
 	contactList := []dao.CustomerContactDO{}
 	for _, contact := range req.ContactList {
@@ -32,9 +40,8 @@ func (svc *CustomerSvc) CreateOrUpdateCustomer(ctx context.Context, req model.Cu
 		Line2: req.Address.Line2,
 		Line3: req.Address.Line3,
 	}
-	customer, err := svc.db.CustomerDAO().Create(ctx, dao.CustomerCreateForm{
-		AccountID:         "",
-		CustomerNo:        req.CustomerNo,
+	customer, err = svc.db.CustomerDAO().Create(ctx, dao.CustomerCreateForm{
+		AcctNo:            req.AcctNo,
 		Company:           req.Company,
 		RegisteredAt:      *req.RegisteredAt,
 		Manager:           req.Manager,

@@ -36,8 +36,7 @@ func (do AccountDO) TableName() string {
 
 type CustomerDO struct {
 	ID                 string                  `gorm:"id"`
-	AccountID          string                  `gorm:"account_id"`
-	CustomerNo         string                  `gorm:"customer_no"`
+	AcctNo             string                  `gorm:"customer_no"`
 	Company            string                  `gorm:"company"`
 	RegisteredAt       time.Time               `gorm:"registered_at"`
 	Manager            string                  `gorm:"manager"`              // TODO: consider link with manager's account id

@@ -1,7 +1,6 @@
 CREATE TABLE customers (
   id VARCHAR(36) NOT NULL,
-  account_id VARCHAR(36) NOT NULL,
-  customer_no VARCHAR(36) NOT NULL,
+  acct_no VARCHAR(36) NOT NULL,
   company VARCHAR(255) NOT NULL,
   registered_at TIMESTAMP NOT NULL,
   manager VARCHAR(255) NOT NULL,

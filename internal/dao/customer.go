@@ -12,6 +12,8 @@ import (
 
 type CustomerDAO interface {
 	Create(ctx context.Context, form CustomerCreateForm) (*CustomerDO, error)
+	GetByID(ctx context.Context, id string) (*CustomerDO, error)
+	GetByAcctNo(ctx context.Context, acctNo string) (*CustomerDO, error)
 }
 
 type CustomerDAOImpl struct {
@@ -23,8 +25,7 @@ func (dao *DAOImpl) CustomerDAO() CustomerDAO {
 }
 
 type CustomerCreateForm struct {
-	AccountID         string
-	CustomerNo        string
+	AcctNo            string
 	Company           string
 	RegisteredAt      time.Time
 	Manager           string
@@ -43,8 +44,7 @@ type CustomerCreateForm struct {
 func (dao *CustomerDAOImpl) Create(ctx context.Context, form CustomerCreateForm) (*CustomerDO, error) {
 	customerDO := CustomerDO{
 		ID:                uuid.New().String(),
-		AccountID:         form.AccountID,
-		CustomerNo:        form.CustomerNo,
+		AcctNo:            form.AcctNo,
 		Company:           form.Company,
 		RegisteredAt:      form.RegisteredAt,
 		Manager:           form.Manager,
@@ -79,6 +79,20 @@ func (dao *CustomerDAOImpl) Create(ctx context.Context, form CustomerCreateForm)
 func (dao *CustomerDAOImpl) GetByID(ctx context.Context, id string) (*CustomerDO, error) {
 	var customer CustomerDO
 	result := dao.db.WithContext(ctx).Model(&CustomerDO{}).Where("id=?", id).First(&customer)
+	err := result.Error
+	if err == gorm.ErrRecordNotFound {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("gorm: %w", err)
+	}
+
+	return &customer, nil
+}
+
+func (dao *CustomerDAOImpl) GetByAcctNo(ctx context.Context, acctNo string) (*CustomerDO, error) {
+	var customer CustomerDO
+	result := dao.db.WithContext(ctx).Model(&CustomerDO{}).Where("acct_no=?", acctNo).First(&customer)
 	err := result.Error
 	if err == gorm.ErrRecordNotFound {
 		return nil, nil

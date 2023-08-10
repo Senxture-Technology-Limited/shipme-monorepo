@@ -17,7 +17,8 @@ const (
 )
 
 const (
-	ModuleCommon = "000"
+	ModuleCommon  = "000"
+	ModuleAccount = "001"
 )
 
 var (
@@ -26,4 +27,8 @@ var (
 	RespCodeUnexpected = RespCode{Code: ProjectCommon + ModuleCommon + "01", Message: "Unexpected Error", HTTPCode: http.StatusInternalServerError}
 	RespCodeInvalidReq = RespCode{Code: ProjectCommon + ModuleCommon + "02", Message: "Invalid Request", HTTPCode: http.StatusBadRequest}
 	RespCodeUnauthed   = RespCode{Code: ProjectCommon + ModuleCommon + "03", Message: "Unauthenticated", HTTPCode: http.StatusUnauthorized}
+
+	// Account
+	RespCodeAccountNotFound = RespCode{Code: ProjectCode + ModuleAccount + "01", Message: "Account Not Found", HTTPCode: http.StatusBadRequest}
+	RespCodeAccountExisted  = RespCode{Code: ProjectCode + ModuleAccount + "02", Message: "Account Existed", HTTPCode: http.StatusBadRequest}
 )

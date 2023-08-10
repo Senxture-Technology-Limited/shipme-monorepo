@@ -11,7 +11,9 @@ import (
 type DAO interface {
 	BeginTx() (DAO, error)
 	CommitTx() error
+	RollbackTx() error
 
+	AccountDAO() AccountDAO
 	CustomerDAO() CustomerDAO
 	UPSFuelSurchargeDAO() UPSFuelSurchargeDAO
 	VendorCountryPSSDAO() VendorCountryPSSDAO
@@ -82,6 +84,19 @@ func (dao *DAOImpl) CommitTx() error {
 	result := dao.db.Commit()
 	if err := result.Error; err != nil {
 		return fmt.Errorf("gorm commit: %w", err)
+	}
+
+	return nil
+}
+
+func (dao *DAOImpl) RollbackTx() error {
+	if !dao.isTx {
+		return fmt.Errorf("rollback non-transaction dao: %w", ErrInvalidDbTx)
+	}
+
+	result := dao.db.Rollback()
+	if err := result.Error; err != nil {
+		return fmt.Errorf("gorm rollback: %w", err)
 	}
 
 	return nil

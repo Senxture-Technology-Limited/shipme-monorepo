@@ -4,7 +4,7 @@ CREATE TABLE customers (
   customer_no VARCHAR(36) NOT NULL,
   company VARCHAR(255) NOT NULL,
   registered_at TIMESTAMP NOT NULL,
-  manager_account_id VARCHAR(36) NOT NULL,
+  manager VARCHAR(255) NOT NULL,
   payment_term_in_days INT NOT NULL,
   contact_json_list_str TEXT NOT NULL,
   address_json_str TEXT NOT NULL,

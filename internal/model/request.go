@@ -13,31 +13,31 @@ type InvoiceGenerationReq struct {
 }
 
 type CustomerCreationReq struct {
-	ManagerNo string `json:"manager_no"`
+	Manager string `json:"manager" validate:"required"`
 
-	CustomerNo        string               `json:"customer_no"`
-	Company           string               `json:"company"`
-	RegisteredAt      time.Time            `json:"registered_at"`
-	PaymentTermInDays int                  `json:"payment_term_in_days"`
-	ContactList       []CustomerContactReq `json:"contact_list"`
-	AddressJsonStr    string
-	Status            constant.CustomerStatus
+	CustomerNo        string                  `json:"customer_no" validate:"required"`
+	Company           string                  `json:"company" validate:"required"`
+	RegisteredAt      *time.Time              `json:"registered_at" validate:"required"`
+	PaymentTermInDays int                     `json:"payment_term_in_days" validate:"required,gt=0"`
+	ContactList       []CustomerContactReq    `json:"contact_list" validate:"required,min=1,dive,required"`
+	Address           CustomerAddressReq      `json:"address" validate:"required"`
+	Status            constant.CustomerStatus `json:"status"`
 
 	// For remarks purpose
-	Remarks         string
-	PaymentSchedule string
-	ByAcc           string
-	CreditLimit     string
+	Remarks         string `json:"remarks"`
+	PaymentSchedule string `json:"payment_schedule"`
+	ByAcc           string `json:"by_acc"`
+	CreditLimit     string `json:"credit_limit"`
 }
 
 type CustomerContactReq struct {
-	ContactName string `json:"contact_name"`
+	ContactName string `json:"contact_name" validate:"required"`
 	PhoneNo     string `json:"phone_no"`
 	Email       string `json:"email"`
 }
 
 type CustomerAddressReq struct {
-	Line1 string `json:"line_1"`
+	Line1 string `json:"line_1" validate:"required"`
 	Line2 string `json:"line_2"`
 	Line3 string `json:"line_3"`
 }

@@ -10,19 +10,22 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
 )
 
 type API struct {
-	AuthURL string
-	db      dao.DAO
+	AuthURL  string
+	db       dao.DAO
+	validate validator.Validate
 }
 
 func NewAPI(dao dao.DAO) *API {
 	// TODO: get config from secret manager, and use viper
 
 	return &API{
-		AuthURL: os.Getenv("SHIPME_GO_LOGIN_URL"),
-		db:      dao,
+		AuthURL:  os.Getenv("SHIPME_GO_LOGIN_URL"),
+		db:       dao,
+		validate: *validator.New(),
 	}
 }
 
@@ -65,7 +68,7 @@ func (api *API) Return(c *gin.Context, result *model.Result) {
 		respCode.HTTPCode = http.StatusInternalServerError // Unexpected
 	}
 
-	c.JSON(respCode.HTTPCode, resp)
+	c.AbortWithStatusJSON(respCode.HTTPCode, resp)
 }
 
 func (api *API) ReturnSuccess(c *gin.Context, data interface{}) {

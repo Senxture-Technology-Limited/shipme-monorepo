@@ -14,8 +14,14 @@ func (api *API) HandleCustomerCreate(c *gin.Context) {
 		api.ReturnError(c, model.RespCodeInvalidReq)
 		return
 	}
+	err = api.validate.Struct(&req)
+	if err != nil {
+		api.ReturnError(c, model.RespCodeInvalidReq)
+		return
+	}
 
-	result, err := customersvc.CreateOrUpdateCustomer(req)
+	svc := customersvc.New(api.db)
+	result, err := svc.CreateOrUpdateCustomer(c, req)
 	if err != nil {
 		api.LogError("customersvc.CreateCustomer error: %w", err)
 		api.ReturnError(c, model.RespCodeUnexpected)

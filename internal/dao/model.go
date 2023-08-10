@@ -6,13 +6,41 @@ import (
 	"time"
 )
 
+type AccountDO struct {
+	ID                  int                     `gorm:"id"`
+	AcctNo              *string                 `gorm:"acct_no"` // shipme account number
+	Username            *string                 `gorm:"username"`
+	Email               *string                 `gorm:"email"`
+	Provider            *string                 `gorm:"provider"`
+	Password            *string                 `gorm:"password"`
+	ResetPasswordToken  *string                 `gorm:"reset_password_token"`
+	ConfirmationToken   *string                 `gorm:"confirmation_token"`
+	Confirmed           *bool                   `gorm:"confirmed"`
+	Blocked             *bool                   `gorm:"blocked"`
+	CreatedAt           *time.Time              `gorm:"created_at"`
+	UpdatedAt           *time.Time              `gorm:"updated_at"`
+	CreatedByID         *int                    `gorm:"created_by_id"`
+	UpdatedByID         *int                    `gorm:"updated_by_id"`
+	UserType            *string                 `gorm:"user_type"`
+	Name                *string                 `gorm:"name"`
+	UserTier            *string                 `gorm:"user_tier"`
+	OrderAutoApprove    *bool                   `gorm:"order_auto_approve"`
+	Config              *map[string]interface{} `gorm:"config"`
+	ExportToAddressID   *string                 `gorm:"export_to_address_id"`
+	ExportFromAddressID *string                 `gorm:"export_from_address_id"`
+}
+
+func (do AccountDO) TableName() string {
+	return "up_users"
+}
+
 type CustomerDO struct {
 	ID                 string                  `gorm:"id"`
 	AccountID          string                  `gorm:"account_id"`
 	CustomerNo         string                  `gorm:"customer_no"`
 	Company            string                  `gorm:"company"`
 	RegisteredAt       time.Time               `gorm:"registered_at"`
-	ManagerAccountID   string                  `gorm:"manager_account_id"`
+	Manager            string                  `gorm:"manager"`              // TODO: consider link with manager's account id
 	PaymentTermInDays  int                     `gorm:"payment_term_in_days"` // x days after invoice issued
 	ContactJsonListStr string                  `gorm:"contact_json_list_str"`
 	AddressJsonStr     string                  `gorm:"address_json_str"`
@@ -24,10 +52,10 @@ type CustomerDO struct {
 	ByAcc           string `gorm:"by_acc"`
 	CreditLimit     string `gorm:"credit_limit"`
 
-	CreatedAt time.Time `gorm:"created_at"`
-	UpdatedAt time.Time `gorm:"updated_at"`
-	DeletedAt time.Time `gorm:"deleted_at"` // soft delete purpose
-	Version   int       `gorm:"version"`    // optimistic lock purpose
+	CreatedAt time.Time  `gorm:"created_at"`
+	UpdatedAt time.Time  `gorm:"updated_at"`
+	DeletedAt *time.Time `gorm:"deleted_at"` // soft delete purpose
+	Version   int        `gorm:"version"`    // optimistic lock purpose
 }
 
 func (do CustomerDO) TableName() string {

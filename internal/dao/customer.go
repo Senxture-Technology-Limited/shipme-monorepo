@@ -23,15 +23,15 @@ func (dao *DAOImpl) CustomerDAO() CustomerDAO {
 }
 
 type CustomerCreateForm struct {
-	AccountID          string
-	CustomerNo         string
-	Company            string
-	RegisteredAt       time.Time
-	ManagerAccountID   string
-	PaymentTermInDays  int
-	ContactJsonListStr string
-	AddressJsonStr     string
-	Status             constant.CustomerStatus
+	AccountID         string
+	CustomerNo        string
+	Company           string
+	RegisteredAt      time.Time
+	Manager           string
+	PaymentTermInDays int
+	ContactList       []CustomerContactDO
+	Address           CustomerAddressDO
+	Status            constant.CustomerStatus
 
 	// For remarks purpose
 	Remarks         string
@@ -41,30 +41,31 @@ type CustomerCreateForm struct {
 }
 
 func (dao *CustomerDAOImpl) Create(ctx context.Context, form CustomerCreateForm) (*CustomerDO, error) {
-	customerID := uuid.New().String()
-	result := dao.db.WithContext(ctx).Model(&CustomerDO{}).Create(CustomerDO{
-		ID:                 customerID,
-		AccountID:          form.AccountID,
-		CustomerNo:         form.CustomerNo,
-		Company:            form.Company,
-		RegisteredAt:       form.RegisteredAt,
-		ManagerAccountID:   form.ManagerAccountID,
-		PaymentTermInDays:  form.PaymentTermInDays,
-		ContactJsonListStr: form.ContactJsonListStr,
-		AddressJsonStr:     form.AddressJsonStr,
-		Status:             form.Status,
-		Remarks:            form.Remarks,
-		PaymentSchedule:    form.PaymentSchedule,
-		ByAcc:              form.ByAcc,
-		CreditLimit:        form.CreditLimit,
-		CreatedAt:          time.Now(),
-		UpdatedAt:          time.Now(),
-	})
+	customerDO := CustomerDO{
+		ID:                uuid.New().String(),
+		AccountID:         form.AccountID,
+		CustomerNo:        form.CustomerNo,
+		Company:           form.Company,
+		RegisteredAt:      form.RegisteredAt,
+		Manager:           form.Manager,
+		PaymentTermInDays: form.PaymentTermInDays,
+		Status:            form.Status,
+		Remarks:           form.Remarks,
+		PaymentSchedule:   form.PaymentSchedule,
+		ByAcc:             form.ByAcc,
+		CreditLimit:       form.CreditLimit,
+		CreatedAt:         time.Now(),
+		UpdatedAt:         time.Now(),
+	}
+	customerDO.SetContactList(form.ContactList)
+	customerDO.SetAddress(form.Address)
+
+	result := dao.db.WithContext(ctx).Model(&CustomerDO{}).Create(customerDO)
 	if err := result.Error; err != nil {
 		return nil, fmt.Errorf("gorm create: %w", err)
 	}
 
-	customer, err := dao.GetByID(ctx, customerID)
+	customer, err := dao.GetByID(ctx, customerDO.ID)
 	if err != nil {
 		return nil, fmt.Errorf("dao.GetByID: %w", err)
 	}
@@ -77,7 +78,7 @@ func (dao *CustomerDAOImpl) Create(ctx context.Context, form CustomerCreateForm)
 
 func (dao *CustomerDAOImpl) GetByID(ctx context.Context, id string) (*CustomerDO, error) {
 	var customer CustomerDO
-	result := dao.db.WithContext(ctx).Model(&CustomerDO{}).First("id=?", id)
+	result := dao.db.WithContext(ctx).Model(&CustomerDO{}).Where("id=?", id).First(&customer)
 	err := result.Error
 	if err == gorm.ErrRecordNotFound {
 		return nil, nil

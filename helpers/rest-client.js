@@ -1,6 +1,7 @@
 import getConfig from 'next/config';
 
 import { userService } from '../services/user.service';
+import { message } from 'antd';
 
 const { publicRuntimeConfig } = getConfig();
 
@@ -74,7 +75,7 @@ function handleResponse(response, userType) {
         userService.logout(userType);
       } else if ([400].includes(response.status)) {
         console.error(data)
-        alert(data.error.message);
+        message.error(data.error.message);
       }
 
       return Promise.reject(response);

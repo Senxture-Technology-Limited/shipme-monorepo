@@ -70,6 +70,12 @@ function AdminHeader({ urlPrefix, name }) {
                         </span>
                         Account
                       </a>
+                      <a href={`${urlPrefix}/customer`} className="dropdown-item">
+                        <span>
+                          <i className="ri-account-circle-line"></i>
+                        </span>
+                        Customer
+                      </a>
                       <a href={`${urlPrefix}/user-tier`} className="dropdown-item">
                         <span>
                           <i className="ri-file-user-line"></i>

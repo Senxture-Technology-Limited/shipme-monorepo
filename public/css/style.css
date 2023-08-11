@@ -15141,6 +15141,14 @@ button:active,
   }
 }
 
+/* Customize Antd */
+
+.ant-table-cell {
+  white-space: pre;  /* Prevents the text from wrapping */
+  overflow: hidden;    /* Ensures content doesn't overflow the cell */
+  text-overflow: ellipsis; /* Adds an ellipsis when the content is too long */
+}
+
 ;
 
 /*# sourceMappingURL=style.css.map */

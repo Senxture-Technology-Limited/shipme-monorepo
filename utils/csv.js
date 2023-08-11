@@ -1,3 +1,4 @@
+import { message } from 'antd';
 import * as CSV from 'csv-string';
 
 export default {
@@ -17,7 +18,7 @@ function csvToJSON({ csv, headers }) {
     var obj = {};
 
     if (row.length < headers.length) {
-      alert('Invalid CSV');
+      message.error('Invalid CSV');
       throw new Error('Invalid CSV');
     }
 

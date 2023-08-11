@@ -1,7 +1,6 @@
 package model
 
 import (
-	"shipme-go/internal/constant"
 	"time"
 )
 
@@ -15,13 +14,13 @@ type InvoiceGenerationReq struct {
 type CustomerCreationReq struct {
 	Manager string `json:"manager" validate:"required"`
 
-	AcctNo            string                  `json:"acct_no" validate:"required"`
-	Company           string                  `json:"company" validate:"required"`
-	RegisteredAt      *time.Time              `json:"registered_at" validate:"required"`
-	PaymentTermInDays int                     `json:"payment_term_in_days" validate:"required,gt=0"`
-	ContactList       []CustomerContactReq    `json:"contact_list" validate:"required,min=1,dive,required"`
-	Address           CustomerAddressReq      `json:"address" validate:"required"`
-	Status            constant.CustomerStatus `json:"status"`
+	AcctNo            string               `json:"acct_no" validate:"required"`
+	Company           string               `json:"company" validate:"required"`
+	RegisteredAt      *time.Time           `json:"registered_at" validate:"required"`
+	PaymentTermInDays int                  `json:"payment_term_in_days" validate:"required,gt=0"`
+	ContactList       []CustomerContactReq `json:"contact_list" validate:"required,min=1,dive,required"`
+	Address           CustomerAddressReq   `json:"address" validate:"required"`
+	Status            string               `json:"status"`
 
 	// For remarks purpose
 	Remarks         string `json:"remarks"`
@@ -43,5 +42,5 @@ type CustomerAddressReq struct {
 }
 
 type CustomerBatchCreationReq struct {
-	Batch []CustomerCreationReq `json:"batch"`
+	Batch []CustomerCreationReq `json:"batch" validate:"required,min=1,dive,required"`
 }

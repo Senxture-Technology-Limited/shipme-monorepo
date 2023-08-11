@@ -3,19 +3,57 @@ package customersvc
 import (
 	"context"
 	"fmt"
+	"shipme-go/internal/constant"
 	"shipme-go/internal/dao"
 	"shipme-go/internal/model"
+	"shipme-go/internal/util/logger"
+	"strings"
 )
 
 type CustomerSvc struct {
-	db dao.DAO
+	db  dao.DAO
+	log logger.Logger
 }
 
-func New(db dao.DAO) *CustomerSvc {
-	return &CustomerSvc{db: db}
+func New(db dao.DAO, log logger.Logger) *CustomerSvc {
+	return &CustomerSvc{db: db, log: log}
 }
 
-func (svc *CustomerSvc) CreateOrUpdateCustomer(ctx context.Context, req model.CustomerCreationReq) (result *model.Result, err error) {
+func (svc *CustomerSvc) BatchCreateCustomer(ctx context.Context, req model.CustomerBatchCreationReq) (result *model.Result, err error) {
+	// begin transaction
+	tx, err := svc.db.BeginTx()
+	if err != nil {
+		return nil, fmt.Errorf("begin tx: %w", err)
+	}
+	defer tx.RollbackTx()
+
+	// batch create customers
+	txSvc := New(tx, svc.log)
+	for _, customerReq := range req.Batch {
+		result, err := txSvc.createCustomer(ctx, customerReq)
+		if err != nil {
+			svc.log.Error("failed to create customer (acct_no: %s): %v", customerReq.AcctNo, err)
+			return nil, fmt.Errorf("create customer: %w", err)
+		}
+		if result.RespCode != model.RespCodeSuccess {
+			return result, nil
+		}
+	}
+
+	// commit transaction
+	err = tx.CommitTx()
+	if err != nil {
+		return nil, fmt.Errorf("commit tx: %w", err)
+	}
+
+	return &model.Result{RespCode: model.RespCodeSuccess}, nil
+}
+
+func (svc *CustomerSvc) CreateCustomer(ctx context.Context, req model.CustomerCreationReq) (result *model.Result, err error) {
+	return svc.createCustomer(ctx, req)
+}
+
+func (svc *CustomerSvc) createCustomer(ctx context.Context, req model.CustomerCreationReq) (result *model.Result, err error) {
 	// TODO: consider create customer's account, manager's account
 
 	customer, err := svc.db.CustomerDAO().GetByAcctNo(ctx, req.AcctNo)
@@ -46,7 +84,7 @@ func (svc *CustomerSvc) CreateOrUpdateCustomer(ctx context.Context, req model.Cu
 		RegisteredAt:      *req.RegisteredAt,
 		Manager:           req.Manager,
 		PaymentTermInDays: req.PaymentTermInDays,
-		Status:            req.Status,
+		Status:            constant.CustomerStatus(strings.ToLower(req.Status)),
 		ContactList:       contactList,
 		Address:           address,
 

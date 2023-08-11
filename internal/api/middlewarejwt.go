@@ -31,7 +31,7 @@ func (api *API) RequireJWT(c *gin.Context) {
 	// Call auth url to validate jwt
 	resp, err := resty.New().R().SetHeader("Authorization", authHeader).Get(api.AuthURL)
 	if err != nil {
-		api.LogError("Unable to call api.AuthURL: %v", err)
+		api.log.Error("Unable to call api.AuthURL: %v", err)
 		api.ReturnError(c, model.RespCodeUnexpected)
 		return
 	}
@@ -47,7 +47,7 @@ func (api *API) RequireJWT(c *gin.Context) {
 	user := User{}
 	err = json.Unmarshal(resp.Body(), &user)
 	if err != nil {
-		api.LogError("Unable to unmarshal resp.Body(): %v", err)
+		api.log.Error("Unable to unmarshal resp.Body(): %v", err)
 		api.ReturnError(c, model.RespCodeUnexpected)
 		return
 	}

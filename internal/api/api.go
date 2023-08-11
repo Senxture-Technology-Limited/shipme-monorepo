@@ -1,13 +1,12 @@
 package api
 
 import (
-	"fmt"
 	"net/http"
 	"os"
 	"shipme-go/internal/dao"
 	"shipme-go/internal/model"
 	"shipme-go/internal/util"
-	"time"
+	"shipme-go/internal/util/logger"
 
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
@@ -17,6 +16,7 @@ type API struct {
 	AuthURL  string
 	db       dao.DAO
 	validate validator.Validate
+	log      logger.Logger
 }
 
 func NewAPI(dao dao.DAO) *API {
@@ -26,6 +26,7 @@ func NewAPI(dao dao.DAO) *API {
 		AuthURL:  os.Getenv("SHIPME_GO_LOGIN_URL"),
 		db:       dao,
 		validate: *validator.New(),
+		log:      logger.New(),
 	}
 }
 
@@ -47,7 +48,7 @@ func (api *API) GetRouter() (router *gin.Engine) {
 
 func (api *API) Return(c *gin.Context, result *model.Result) {
 	if result == nil {
-		api.LogError("returning empty result")
+		api.log.Error("returning empty result")
 		result = &model.Result{RespCode: model.RespCodeUnexpected}
 	}
 
@@ -64,7 +65,7 @@ func (api *API) Return(c *gin.Context, result *model.Result) {
 	}
 
 	if respCode.HTTPCode == 0 {
-		api.LogError("unexpected response code, respCode: %s", respCode)
+		api.log.Error("unexpected response code, respCode: %s", respCode)
 		respCode.HTTPCode = http.StatusInternalServerError // Unexpected
 	}
 
@@ -77,8 +78,4 @@ func (api *API) ReturnSuccess(c *gin.Context, data interface{}) {
 
 func (api *API) ReturnError(c *gin.Context, respCode model.RespCode, errList ...model.Translation) {
 	api.Return(c, &model.Result{RespCode: respCode, ErrorList: errList})
-}
-
-func (api *API) LogError(message string, args ...interface{}) {
-	fmt.Printf("[ERROR] "+time.Now().Format("2006/01/02 - 15:04:05")+" | "+message+"\n", args...)
 }

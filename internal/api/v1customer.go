@@ -20,10 +20,10 @@ func (api *API) HandleCustomerCreate(c *gin.Context) {
 		return
 	}
 
-	svc := customersvc.New(api.db)
-	result, err := svc.CreateOrUpdateCustomer(c, req)
+	svc := customersvc.New(api.db, api.log)
+	result, err := svc.CreateCustomer(c, req)
 	if err != nil {
-		api.LogError("customersvc.CreateCustomer error: %w", err)
+		api.log.Error("customersvc.CreateCustomer error: %w", err)
 		api.ReturnError(c, model.RespCodeUnexpected)
 		return
 	}
@@ -32,5 +32,25 @@ func (api *API) HandleCustomerCreate(c *gin.Context) {
 }
 
 func (api *API) HandleCustomerBatchCreate(c *gin.Context) {
+	var req model.CustomerBatchCreationReq
+	err := c.ShouldBindJSON(&req)
+	if err != nil {
+		api.ReturnError(c, model.RespCodeInvalidReq)
+		return
+	}
+	err = api.validate.Struct(&req)
+	if err != nil {
+		api.ReturnError(c, model.RespCodeInvalidReq)
+		return
+	}
 
+	svc := customersvc.New(api.db, api.log)
+	result, err := svc.BatchCreateCustomer(c, req)
+	if err != nil {
+		api.log.Error("customersvc.CreateCustomer error: %w", err)
+		api.ReturnError(c, model.RespCodeUnexpected)
+		return
+	}
+
+	api.Return(c, result)
 }

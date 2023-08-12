@@ -60,7 +60,8 @@ type Shipment struct {
 }
 
 func (shipment Shipment) GetShipDate() (date time.Time) {
-	return time.Unix(shipment.ShipDateUnixDay, 0)
+	hkt, _ := time.LoadLocation("Asia/Hong_Kong")
+	return time.Unix(shipment.ShipDateUnixDay, 0).In(hkt)
 }
 
 type ShipmentCharge struct {

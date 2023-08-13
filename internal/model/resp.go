@@ -11,7 +11,7 @@ type Resp struct {
 	Code      string                 `json:"code"`
 	Message   string                 `json:"message"`
 	Data      map[string]interface{} `json:"data"`
-	ErrorList []Translation          `json:"error_list"`
+	ErrorList []string               `json:"error_list"`
 }
 
 type Translation struct {

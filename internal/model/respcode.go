@@ -29,6 +29,6 @@ var (
 	RespCodeUnauthed   = RespCode{Code: ProjectCommon + ModuleCommon + "03", Message: "Unauthenticated", HTTPCode: http.StatusUnauthorized}
 
 	// Customer
-	RespCodeCustomerNotFound = RespCode{Code: ProjectCode + ModuleCustomer + "01", Message: "Account Not Found", HTTPCode: http.StatusBadRequest}
-	RespCodeCustomerExisted  = RespCode{Code: ProjectCode + ModuleCustomer + "02", Message: "Account Existed", HTTPCode: http.StatusBadRequest}
+	RespCodeCustomerNotFound = RespCode{Code: ProjectCode + ModuleCustomer + "01", Message: "Customer Not Found", HTTPCode: http.StatusBadRequest}
+	RespCodeCustomerExisted  = RespCode{Code: ProjectCode + ModuleCustomer + "02", Message: "Customer Existed", HTTPCode: http.StatusBadRequest}
 )

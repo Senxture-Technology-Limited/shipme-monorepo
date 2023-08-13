@@ -5,7 +5,7 @@ import "time"
 type Result struct {
 	RespCode  RespCode
 	Data      interface{}
-	ErrorList []Translation
+	ErrorList []string
 }
 
 type Customer struct {

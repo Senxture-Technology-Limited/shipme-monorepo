@@ -2,7 +2,6 @@ package api
 
 import (
 	"encoding/json"
-	"log"
 	"shipme-go/internal/constant"
 	"shipme-go/internal/model"
 	"strings"
@@ -25,7 +24,6 @@ func (api *API) RequireJWT(c *gin.Context) {
 	authHeader := c.GetHeader(constant.HTTPHeaderAuthorization)
 	authHeaderSet := strings.Split(authHeader, " ")
 	if len(authHeaderSet) != 2 || authHeaderSet[0] != constant.HTTPSchemaBearer { // Invalid authorization header
-		log.Println("omg", authHeaderSet)
 		api.ReturnError(c, model.RespCodeUnauthed)
 		return
 	}
@@ -41,7 +39,6 @@ func (api *API) RequireJWT(c *gin.Context) {
 	// If not 200, then not authed
 	isAuthed := resp.StatusCode() == 200
 	if !isAuthed {
-		log.Println("omg", resp, resp.StatusCode())
 		api.ReturnError(c, model.RespCodeUnauthed)
 		return
 	}

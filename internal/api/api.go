@@ -77,6 +77,6 @@ func (api *API) ReturnSuccess(c *gin.Context, data interface{}) {
 	api.Return(c, &model.Result{RespCode: model.RespCodeSuccess, Data: data})
 }
 
-func (api *API) ReturnError(c *gin.Context, respCode model.RespCode, errList ...model.Translation) {
+func (api *API) ReturnError(c *gin.Context, respCode model.RespCode, errList ...string) {
 	api.Return(c, &model.Result{RespCode: respCode, ErrorList: errList})
 }

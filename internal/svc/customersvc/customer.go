@@ -61,7 +61,7 @@ func (svc *CustomerSvc) createCustomer(ctx context.Context, req model.CustomerCr
 		return nil, fmt.Errorf("get customer by acct no: %w", err)
 	}
 	if customer != nil {
-		return &model.Result{RespCode: model.RespCodeCustomerExisted}, nil
+		return &model.Result{RespCode: model.RespCodeCustomerExisted, ErrorList: []string{req.AcctNo}}, nil
 	}
 
 	// create customer
@@ -105,7 +105,7 @@ func (svc *CustomerSvc) ListCustomer(ctx context.Context, req model.CustomerList
 	customerList, total, err := svc.db.CustomerDAO().List(
 		ctx,
 		nil, // TODO: handle query later
-		[]dao.OrderByForm{{Column: "created_at", IsDesc: true}},
+		[]dao.OrderByForm{{Column: "created_at", IsDesc: true}, {Column: "acct_no", IsDesc: true}},
 		req.Pagination.ToDAOForm(),
 	)
 	if err != nil {

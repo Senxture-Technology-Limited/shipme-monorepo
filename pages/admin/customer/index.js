@@ -1,12 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import CustomerTable from "../../../components/elements/CustomerTable"
 import LayoutAdmin from "../../../components/layout/LayoutAdmin"
 import { Drawer } from "antd";
+import customerClient from "../../../helpers/customer-client";
 
 
 function Customer() {
   const [open, setOpen] = useState(false);
   const [customerId, setCustomerId] = useState(null);
+  const [customerList, setCustomerList] = useState([]);
+  const [customerPagination, setCustomerPagination] = useState({});
 
   const showDrawer = () => {
     setOpen(true);
@@ -16,6 +19,12 @@ function Customer() {
     setOpen(false);
     console.log("onClose")
   };
+
+  useEffect(async () => {
+    let resp = await customerClient.getCustomerList({}, 1, 30)
+    setCustomerList(resp.data.list)
+    setCustomerPagination(resp.data.pagination)
+  }, []);
 
   return (
     <>
@@ -30,7 +39,8 @@ function Customer() {
             <div className="card">
               <div className="card-body">
                 <CustomerTable
-                  onAction={(id) => { 
+                  customerList={customerList}
+                  onAction={(id) => {
                     setCustomerId(id)
                     showDrawer()
                   }}

@@ -70,50 +70,15 @@ const CustomerTable = ({ customerList, onAction }) => {
     },
   ];
 
-  const data = [
-    {
-      manager: "godwin",
-      acct_no: "00A175",
-      company: "Testing Company 2",
-      registered_at: "2023-08-12T14:00:00Z",
-      payment_term_in_days: 30,
-      contacts: "Mr. E | testing@gmail.com\nWho Am I | 98765432",
-      address: "address\naddress_2\naddress_3",
-      status: "WIN",
-      remarks: "I am remarks",
-      payment_schedule: "Aug 1, 2",
-      by_acc: "idk",
-      credit_limit: "30萬"
-    },
-    {
-      manager: "godwin",
-      acct_no: "00A175",
-      company: "Testing Company 2",
-      registered_at: "2023-08-12T14:00:00Z",
-      payment_term_in_days: 30,
-      contacts: "Mr. E | testing@gmail.com\nWho Am I | 98765432",
-      address: "address\naddress_2\naddress_3",
-      status: "WIN",
-      remarks: "I am remarks",
-      payment_schedule: "Aug 1, 2",
-      by_acc: "idk",
-      credit_limit: "30萬"
-    },
-    {
-      manager: "godwin",
-      acct_no: "00A175",
-      company: "Testing Company 2",
-      registered_at: "2023-08-12T14:00:00Z",
-      payment_term_in_days: 30,
-      contacts: "Mr. E | testing@gmail.com\nWho Am I | 98765432",
-      address: "address\naddress_2\naddress_3",
-      status: "WIN",
-      remarks: "I am remarks",
-      payment_schedule: "Aug 1, 2",
-      by_acc: "idk",
-      credit_limit: "30萬"
-    },
-  ];
+  const data = customerList.map((customer) => {
+    return {
+      ...customer, 
+      contacts: customer.contact_list?.map((contact) => {
+        return [contact.contact_name, contact.email, contact.phone_no].filter((v) => v).join(" | ")
+      }).join("\n"),
+      address: customer.address ? (`${customer.address.line_1 ? `${customer.address.line_1}\n` : ``}`) + (`${customer.address.line_2 ? `${customer.address.line_2}\n` : ``}`) + (`${customer.address.line_3 ? `${customer.address.line_3}\n` : ``}`) + (`${customer.address.line_4 ? `${customer.address.line_4}\n` : ``}`) : ``
+    }
+  })
 
   return <Table columns={columns} dataSource={data} scroll={{ x: true }} />
 };

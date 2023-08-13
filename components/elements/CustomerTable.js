@@ -1,7 +1,7 @@
 import React from 'react';
-import { Button, Space, Table, Tag } from 'antd';
+import { Button, Pagination, Space, Table, Tag } from 'antd';
 
-const CustomerTable = ({ customerList, onAction }) => {
+const CustomerTable = ({ pagination, customerList, onAction, onPageChange }) => {
   const columns = [
     {
       title: 'No.',
@@ -9,7 +9,7 @@ const CustomerTable = ({ customerList, onAction }) => {
       fixed: 'left',
       render: (_, record) => {
         return <>
-          <a onClick={() => {onAction(record.acct_no)}}>{record.acct_no}</a>
+          <a onClick={() => { onAction(record.acct_no) }}>{record.acct_no}</a>
         </>
       }
     },
@@ -72,7 +72,7 @@ const CustomerTable = ({ customerList, onAction }) => {
 
   const data = customerList.map((customer) => {
     return {
-      ...customer, 
+      ...customer,
       contacts: customer.contact_list?.map((contact) => {
         return [contact.contact_name, contact.email, contact.phone_no].filter((v) => v).join(" | ")
       }).join("\n"),
@@ -80,7 +80,31 @@ const CustomerTable = ({ customerList, onAction }) => {
     }
   })
 
-  return <Table columns={columns} dataSource={data} scroll={{ x: true }} />
+  return <>
+    {
+      pagination && <Pagination
+        current={pagination.page}
+        pageSize={pagination.size}
+        total={pagination.total}
+        onChange={onPageChange}
+      />
+    }
+    <Table
+      columns={columns}
+      dataSource={data}
+      scroll={{ x: true }}
+      pagination={pagination ? false : { position: ['top', 'bottom'] }}
+      style={{ paddingTop: "20px", paddingBottom: "20px" }}
+    />
+    {
+      pagination && <Pagination
+        current={pagination.page}
+        pageSize={pagination.size}
+        total={pagination.total}
+        onChange={onPageChange}
+      />
+    }
+  </>
 };
 
 export default CustomerTable;

@@ -2,7 +2,9 @@
 module.exports = {
   GO_RESP_CODE: {
     SUCCESS: "0000000",
+    INVALID_REQUEST: "0000002",
     UNAUTHED: "0000003",
+    CUSTOMER_EXISTED: "AA00102",
   },
   SP_CODE_MAP: {
     US: {

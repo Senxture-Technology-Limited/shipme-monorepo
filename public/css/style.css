@@ -15149,6 +15149,10 @@ button:active,
   text-overflow: ellipsis; /* Adds an ellipsis when the content is too long */
 }
 
+.ant-drawer-content-wrapper {
+  min-width: 378px;
+}
+
 ;
 
 /*# sourceMappingURL=style.css.map */

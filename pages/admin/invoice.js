@@ -5,7 +5,6 @@ import { UploadOutlined, InboxOutlined } from '@ant-design/icons';
 import * as XLSX from 'xlsx';
 import csv from "../../utils/csv";
 import invoice from "../../utils/invoice";
-import moment from "moment";
 import { useState } from "react";
 import Loader from "../../components/elements/Loader";
 import React from "react";

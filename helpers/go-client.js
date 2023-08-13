@@ -20,7 +20,7 @@ function get(url, userType = 'user') {
     method: 'GET',
     headers: authHeader(url, userType)
   };
-  return fetch(url, requestOptions).then((resp) => { return handleResponse(resp, userType) }).catch(handleError);
+  return fetch(url, requestOptions).then((resp) => { return handleResponse(resp, userType) });
 }
 
 function post(url, body, userType = 'user') {
@@ -29,7 +29,7 @@ function post(url, body, userType = 'user') {
     headers: { 'Content-Type': 'application/json', ...authHeader(url, userType) },
     body: JSON.stringify(body)
   };
-  return fetch(url, requestOptions).then((resp) => { return handleResponse(resp, userType) }).catch(handleError);
+  return fetch(url, requestOptions).then((resp) => { return handleResponse(resp, userType) });
 }
 
 function put(url, body, userType = 'user') {
@@ -38,7 +38,7 @@ function put(url, body, userType = 'user') {
     headers: { 'Content-Type': 'application/json', ...authHeader(url, userType) },
     body: JSON.stringify(body)
   };
-  return fetch(url, requestOptions).then((resp) => { return handleResponse(resp, userType) }).catch(handleError);
+  return fetch(url, requestOptions).then((resp) => { return handleResponse(resp, userType) });
 }
 
 // prefixed with underscored because delete is a reserved word in javascript
@@ -47,7 +47,7 @@ function _delete(url, userType = null) {
     method: 'DELETE',
     headers: authHeader(url, userType)
   };
-  return fetch(url, requestOptions).then((resp) => { return handleResponse(resp, userType) }).catch(handleError);
+  return fetch(url, requestOptions).then((resp) => { return handleResponse(resp, userType) });
 }
 
 // helper functions
@@ -70,27 +70,19 @@ function handleResponse(response, userType) {
     const data = text && JSON.parse(text);
     if ([401].includes(response.status) && userService.getJwt(userType)) {
       userService.logout(userType);
-      return Promise.reject(response);
+      return Promise.reject("Not Authenticated");
     }
 
     if (!data) {
-      return Promise.reject(response)
-    }
-
-    if (data.code === GO_RESP_CODE.UNAUTHED) {
-      userService.logout(userType);
-      return Promise.reject(response);
+      console.log("empty data", response);
+      return Promise.reject("Unexpected Error");
     }
 
     if (data.code != GO_RESP_CODE.SUCCESS) {
-      message.error(data.message);
-      return Promise.reject(response);
+      if (data.code === GO_RESP_CODE.UNAUTHED) userService.logout(userType);
+      return Promise.reject(data);
     }
 
     return data;
   });
-}
-
-function handleError(err) {
-  console.log(err);
 }

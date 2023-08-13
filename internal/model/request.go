@@ -1,6 +1,7 @@
 package model
 
 import (
+	"shipme-go/internal/dao"
 	"time"
 )
 
@@ -39,8 +40,22 @@ type CustomerAddressReq struct {
 	Line1 string `json:"line_1" validate:"required"`
 	Line2 string `json:"line_2"`
 	Line3 string `json:"line_3"`
+	Line4 string `json:"line_4"`
 }
 
 type CustomerBatchCreationReq struct {
 	Batch []CustomerCreationReq `json:"batch" validate:"required,min=1,dive,required"`
+}
+
+type CustomerListReq struct {
+	Pagination PaginationReq `json:"pagination" validate:"required"`
+}
+
+type PaginationReq struct {
+	Page int `json:"page" validate:"required,min=1"`
+	Size int `json:"size" validate:"required,min=1"`
+}
+
+func (req *PaginationReq) ToDAOForm() *dao.PageForm {
+	return &dao.PageForm{Page: req.Page, Size: req.Size}
 }

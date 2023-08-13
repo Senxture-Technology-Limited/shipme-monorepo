@@ -98,5 +98,26 @@ func (svc *CustomerSvc) createCustomer(ctx context.Context, req model.CustomerCr
 		return nil, fmt.Errorf("create customer: %w", err)
 	}
 
-	return &model.Result{RespCode: model.RespCodeSuccess, Data: customer}, nil
+	return &model.Result{RespCode: model.RespCodeSuccess, Data: model.ParseDAOToCustomerResp(customer)}, nil
+}
+
+func (svc *CustomerSvc) ListCustomer(ctx context.Context, req model.CustomerListReq) (result *model.Result, err error) {
+	customerList, total, err := svc.db.CustomerDAO().List(
+		ctx,
+		nil, // TODO: handle query later
+		[]dao.OrderByForm{{Column: "created_at", IsDesc: true}},
+		req.Pagination.ToDAOForm(),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("list customer: %w", err)
+	}
+
+	return &model.Result{
+		RespCode: model.RespCodeSuccess,
+		Data: model.ParseDAOToCustomerListResp(customerList, model.PaginationResp{
+			Total: total,
+			Page:  req.Pagination.Page,
+			Size:  req.Pagination.Size,
+		}),
+	}, nil
 }

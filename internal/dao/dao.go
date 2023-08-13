@@ -101,3 +101,17 @@ func (dao *DAOImpl) RollbackTx() error {
 
 	return nil
 }
+
+type PageForm struct {
+	Page int
+	Size int
+}
+
+func (form *PageForm) GetOffset() int {
+	return (form.Page - 1) * form.Size
+}
+
+type OrderByForm struct {
+	Column string
+	IsDesc bool
+}

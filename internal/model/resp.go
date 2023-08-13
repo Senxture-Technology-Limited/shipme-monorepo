@@ -35,6 +35,7 @@ type CustomerResp struct {
 	ContactList       []CustomerContactResp   `json:"contact_list"`
 	Address           CustomerAddressResp     `json:"address"`
 	Status            constant.CustomerStatus `json:"status"`
+	Discount          string                  `json:"discount"`
 
 	// For remarks purpose
 	Remarks         string `json:"remarks"`
@@ -65,6 +66,7 @@ func ParseDAOToCustomerResp(customer *dao.CustomerDO) (resp *CustomerResp) {
 		ContactList:       contactList,
 		Address:           address,
 		Status:            customer.Status,
+		Discount:          customer.Discount,
 		Remarks:           customer.Remarks,
 		PaymentSchedule:   customer.PaymentSchedule,
 		ByAcc:             customer.ByAcc,

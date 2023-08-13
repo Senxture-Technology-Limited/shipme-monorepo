@@ -6,10 +6,9 @@ import (
 )
 
 type InvoiceGenerationReq struct {
-	InvoiceMap                   map[string]Invoice  `json:"invoiceMap"`
-	CustomerMap                  map[string]Customer `json:"customerMap"`
-	PeakSeasonDiscountPercentage float64             `json:"peakSeasonDiscountPercentage"`
-	OverrideShipmeAcct           string              `json:"overrideShipmeAcct"`
+	InvoiceMap                   map[string]Invoice `json:"invoiceMap"`
+	PeakSeasonDiscountPercentage float64            `json:"peakSeasonDiscountPercentage"`
+	OverrideShipmeAcct           string             `json:"overrideShipmeAcct"`
 }
 
 type CustomerCreationReq struct {
@@ -22,6 +21,7 @@ type CustomerCreationReq struct {
 	ContactList       []CustomerContactReq `json:"contact_list" validate:"required,min=1,dive,required"`
 	Address           CustomerAddressReq   `json:"address" validate:"required"`
 	Status            string               `json:"status"`
+	Discount          string               `json:"discount"`
 
 	// For remarks purpose
 	Remarks         string `json:"remarks"`

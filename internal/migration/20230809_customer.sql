@@ -8,6 +8,7 @@ CREATE TABLE customers (
   contact_json_list_str TEXT NOT NULL,
   address_json_str TEXT NOT NULL,
   status VARCHAR(50) NOT NULL,
+  discount VARCHAR(255) NOT NULL,
   remarks TEXT NOT NULL,
   payment_schedule VARCHAR(100) NOT NULL,
   by_acc VARCHAR(100) NOT NULL,

@@ -43,7 +43,6 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 	req model.InvoiceGenerationReq,
 ) (zipFilePath string, err error) {
 	invoiceMap := req.InvoiceMap
-	customerMap := req.CustomerMap
 
 	outputFolder := InvoiceOutputFolder + "/" + uuid.New().String()
 	err = os.MkdirAll(outputFolder, os.ModePerm)
@@ -57,31 +56,24 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 			shipmeAcctNo = req.OverrideShipmeAcct
 		}
 
-		customer, ok := customerMap[shipmeAcctNo]
-		if !ok {
+		customer, err := db.CustomerDAO().GetByAcctNo(ctx, shipmeAcctNo)
+		if err != nil {
+			return "", fmt.Errorf("get customer by acct no: %w", err)
+		}
+		if customer == nil {
 			shipmeAcctNo = "unknown-" + shipmeAcctNo
-			customer = model.Customer{
-				ShipmeAcctNo:    shipmeAcctNo,
-				CompanyName:     "Unknown Company",
-				Manager:         "Unknown Manager",
-				PaymentTerm:     7,
-				PaymentSchedule: "Unknown Payment Schedule",
-				Status:          "Unknown Status",
-				ByAcc:           "Unknown By Acc",
-				CreditLimit:     "Unknown Credit Limit",
-				SpecialRate:     "Unknown Special Rate",
-				Discount:        "Unknown Discount",
-				Email:           "Unknown Email",
-				Email2:          "Unknown Email2",
-				Email3:          "Unknown Email3",
-				ContactNo:       "Unknown Contact No",
-				ContactName:     "Unknown Contact Name",
-				Address:         "Unknown Address",
-				Address1:        "Unknown Address 1",
-				Address2:        "Unknown Address 2",
-				Address3:        "Unknown Address 3",
-				Remark:          "Unknown Remark",
-				RemarkFullName:  "Unknown Remark Full Name",
+			customer = &dao.CustomerDO{
+				AcctNo:             shipmeAcctNo,
+				Company:            "Unknown Company",
+				Manager:            "Unknown Manager",
+				PaymentTermInDays:  7,
+				PaymentSchedule:    "Unknown Payment Schedule",
+				Status:             "Unknown Status",
+				ByAcc:              "Unknown By Acc",
+				CreditLimit:        "Unknown Credit Limit",
+				ContactJsonListStr: "[]",
+				AddressJsonStr:     "{\"line_1\": \"Unknown Address\",\"line_2\": \"Unknown Address 1\", \"line_2\": \"Unknown Address 2\",\"line_3\": \"Unknown Address 3\", }",
+				Remarks:            "Unknown Remark",
 			}
 		}
 
@@ -98,13 +90,14 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 		// TODO : implement invoice number also
 		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellInvoiceDate, time.Now().Format("02-Jan-06"))
 		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAccountNo, shipmeAcctNo)
-		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellCompany, customer.CompanyName)
-		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellName, customer.ContactName)
-		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine1, customer.Address)
-		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine2, customer.Address1)
-		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine3, customer.Address2)
+		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellCompany, customer.Company)
+		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellName, customer.GetContactName())
+		customerAddress := customer.GetAddress()
+		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine1, customerAddress.Line1)
+		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine2, customerAddress.Line2)
+		excel.SetCellValue(InvoiceTemplateSheet, ExcelCellAddressLine3, customerAddress.Line3)
 
-		term := customer.PaymentTerm
+		term := customer.PaymentTermInDays
 		if term <= 0 {
 			term = 7
 		}
@@ -218,7 +211,7 @@ func parsePssListToMap(pssList []dao.VendorCountryPSSDO) (pssMap map[string]map[
 
 func addShipmentDetailsToExcelInvoice(
 	excel *excelize.File,
-	customer model.Customer,
+	customer *dao.CustomerDO,
 	shipment model.Shipment,
 	iOfShipment int,
 	req model.InvoiceGenerationReq,

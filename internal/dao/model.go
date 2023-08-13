@@ -45,6 +45,9 @@ type CustomerDO struct {
 	AddressJsonStr     string                  `gorm:"address_json_str"`
 	Status             constant.CustomerStatus `gorm:"status"`
 
+	// TBC
+	Discount string `gorm:"discount"`
+
 	// For remarks purpose
 	Remarks         string `gorm:"remarks"`
 	PaymentSchedule string `gorm:"payment_schedule"`
@@ -75,6 +78,16 @@ func (do *CustomerDO) GetContactList() []CustomerContactDO {
 
 	json.Unmarshal([]byte(do.ContactJsonListStr), &contactList)
 	return contactList
+}
+
+func (do *CustomerDO) GetContactName() string {
+	for _, contact := range do.GetContactList() {
+		if contact.ContactName != "" {
+			return contact.ContactName
+		}
+	}
+
+	return ""
 }
 
 func (do *CustomerDO) SetContactList(contactList []CustomerContactDO) {

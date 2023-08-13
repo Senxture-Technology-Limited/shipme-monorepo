@@ -35,6 +35,7 @@ type CustomerCreateForm struct {
 	ContactList       []CustomerContactDO
 	Address           CustomerAddressDO
 	Status            constant.CustomerStatus
+	Discount          string
 
 	// For remarks purpose
 	Remarks         string
@@ -52,6 +53,7 @@ func (dao *CustomerDAOImpl) Create(ctx context.Context, form CustomerCreateForm)
 		Manager:           form.Manager,
 		PaymentTermInDays: form.PaymentTermInDays,
 		Status:            form.Status,
+		Discount:          form.Discount,
 		Remarks:           form.Remarks,
 		PaymentSchedule:   form.PaymentSchedule,
 		ByAcc:             form.ByAcc,

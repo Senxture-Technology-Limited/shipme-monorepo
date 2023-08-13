@@ -85,6 +85,7 @@ func (svc *CustomerSvc) createCustomer(ctx context.Context, req model.CustomerCr
 		Manager:           req.Manager,
 		PaymentTermInDays: req.PaymentTermInDays,
 		Status:            constant.CustomerStatus(strings.ToLower(req.Status)),
+		Discount:          req.Discount,
 		ContactList:       contactList,
 		Address:           address,
 

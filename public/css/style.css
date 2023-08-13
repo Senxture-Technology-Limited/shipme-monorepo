@@ -12711,7 +12711,7 @@ strong {
   top: 0;
   left: 240px;
   right: 0;
-  z-index: 02;
+  z-index: 5;
   background: #fff;
   box-shadow: 0 0 1.25rem rgba(31, 45, 61, 0.05);
 }
@@ -15151,6 +15151,16 @@ button:active,
 
 .ant-drawer-content-wrapper {
   min-width: 378px;
+}
+
+.table-column-100 {
+  min-width: 100px !important;
+}
+.table-column-150 {
+  min-width: 150px !important;
+}
+.table-column-200 {
+  min-width: 200px !important;
 }
 
 ;

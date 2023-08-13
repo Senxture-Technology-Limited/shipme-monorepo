@@ -155,6 +155,7 @@ const parseCustomerXlsx = (file) => {
             payment_term_in_days: parseInt(customer["paymentterm"]),
             status: customer["status"]?.trim()?.toLowerCase(),
             credit_limit: customer["creditlimit"]?.trim(),
+            payment_schedule: customer["paymentsechulde"]?.trim() || customer["paymentscheduled"]?.trim(),
             contact_list: contactList,
             address: address,
             remarks: remarks,

@@ -32,26 +32,31 @@ const CustomerTable = ({ pagination, customerList, onAction, onPageChange }) => 
       title: 'Manager',
       dataIndex: 'manager',
       key: 'manager',
+      className: 'table-column-100',
     },
     {
-      title: 'Payment term',
+      title: 'Payment Term',
       dataIndex: 'payment_term_in_days',
       key: 'address',
+      className: 'table-column-150',
     },
     {
       title: 'Payment Schedule',
       dataIndex: 'payment_schedule',
       key: 'payment_schedule',
+      className: 'table-column-200',
     },
     {
       title: 'Status',
       dataIndex: 'status',
       key: 'status',
+      className: 'table-column-100',
     },
     {
       title: 'Credit Limit',
       dataIndex: 'credit_limit',
       key: 'credit_limit',
+      className: 'table-column-150',
     },
     {
       title: 'Contacts',
@@ -67,10 +72,11 @@ const CustomerTable = ({ pagination, customerList, onAction, onPageChange }) => 
       title: 'Remarks',
       dataIndex: 'remarks',
       key: 'remarks',
+      className: 'table-column-100',
     },
   ];
 
-  const data = customerList.map((customer) => {
+  let data = customerList.map((customer) => {
     return {
       ...customer,
       contacts: customer.contact_list?.map((contact) => {
@@ -92,7 +98,7 @@ const CustomerTable = ({ pagination, customerList, onAction, onPageChange }) => 
     <Table
       columns={columns}
       dataSource={data}
-      scroll={{ x: true }}
+      scroll={{ x: true, y: 500 }}
       pagination={pagination ? false : { position: ['top', 'bottom'] }}
       style={{ paddingTop: "20px", paddingBottom: "20px" }}
     />

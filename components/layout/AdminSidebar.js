@@ -27,7 +27,7 @@ function AdminSidebar({ urlPrefix }) {
             <li className={router.pathname == "/customer" ? "active" : ""}>
               <a href={`${urlPrefix}/customer`}>
                 <span>
-                  <i className="ri-account-circle-line"></i>
+                  <i className="ri-user-5-line"></i>
                 </span>
                 <span className="nav-text">Customer</span>
               </a>

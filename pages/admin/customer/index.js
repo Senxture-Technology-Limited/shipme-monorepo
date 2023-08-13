@@ -23,7 +23,7 @@ function Customer() {
   }, []);
 
   const refreshCustomerList = async (page) => {
-    let resp = await customerClient.getCustomerList({}, page, 50)
+    let resp = await customerClient.getCustomerList({}, page, 20)
     setCustomerList(resp.data.list || [])
     setCustomerPagination(resp.data.pagination)
   }
@@ -40,7 +40,6 @@ function Customer() {
           <div className="col-xxl-12 col-xl-12 col-lg-12">
             <div className="card">
               <div className="card-body">
-                <Button type="primary" onClick={() => { setOpenCreateDrawer(true) }}>Create</Button>
                 <Button type="primary" onClick={() => { setOpenBatchCreateDrawer(true) }}>Batch Create</Button>
                 <br /><br />
                 <CustomerTable
@@ -64,11 +63,9 @@ function Customer() {
           onClose={() => { setOpenBatchCreateDrawer(false) }}
           onSuccess={() => { refreshCustomerList(1) }}
         />
-        <Drawer title="Customer Details" placement="right" onClose={onClose} open={open}>
-          <p>Some contents... {customerId}</p>
-          <p>Some contents...</p>
-          <p>Some contents...</p>
-        </Drawer>
+        {/* <Drawer title="Customer Details" placement="right" onClose={onClose} open={open}>
+          <p>{customerId}</p>
+        </Drawer> */}
       </LayoutAdmin>
     </>
   )

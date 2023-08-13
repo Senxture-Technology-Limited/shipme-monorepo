@@ -19,11 +19,6 @@ const CustomerTable = ({ pagination, customerList, onAction, onPageChange }) => 
       key: 'company',
     },
     {
-      title: 'Address',
-      dataIndex: 'address',
-      key: 'address',
-    },
-    {
       title: 'Open Acc Date',
       dataIndex: 'registered_at',
       key: 'registered_at',
@@ -57,6 +52,11 @@ const CustomerTable = ({ pagination, customerList, onAction, onPageChange }) => 
       dataIndex: 'credit_limit',
       key: 'credit_limit',
       className: 'table-column-150',
+    },
+    {
+      title: 'Discount',
+      dataIndex: 'discount',
+      key: 'discount',
     },
     {
       title: 'Contacts',

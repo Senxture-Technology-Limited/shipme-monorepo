@@ -131,38 +131,6 @@ function Invoice() {
 
                 <hr className="dropdown-divider my-4" />
 
-                <div className="row">
-                  <div className="col-xxl-6 col-xl-6 col-lg-6">
-                    <h4 className="card-title mb-3">Customer Excel</h4>
-                    <Upload {...{
-                      name: 'customer_xlsx',
-                      accept: '.xlsx',
-                      multiple: false,
-                      onChange(info) {
-                        const { status } = info.file;
-                        if (status === 'error') {
-                          message.error(`${info.file.name} file upload failed.`);
-                        }
-                      },
-                      beforeUpload: async (file) => {
-                        let isSuccess = false
-                        await parseCustomerXlsx(file).then(() => {
-                          message.success(`${file.name} file uploaded successfully.`);
-                          isSuccess = true
-                        }).catch((msg) => {
-                          message.error(`${file.name} ${msg}`);
-                        })
-
-                        return isSuccess ? false : Upload.LIST_IGNORE;
-                      },
-                    }}>
-                      <Button icon={<UploadOutlined />}>Click to Upload</Button>
-                    </Upload>
-                  </div>
-                </div>
-
-                <hr className="dropdown-divider my-4" />
-
                 <Row>
                   <Col span={24} offset={0}>
                     <h4 className="card-title mb-3">UPS CSV</h4>

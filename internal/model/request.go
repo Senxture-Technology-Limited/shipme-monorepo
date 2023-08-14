@@ -18,8 +18,8 @@ type CustomerCreationReq struct {
 	Company           string               `json:"company" validate:"required"`
 	RegisteredAt      *time.Time           `json:"registered_at" validate:"required"`
 	PaymentTermInDays int                  `json:"payment_term_in_days" validate:"required,gt=0"`
-	ContactList       []CustomerContactReq `json:"contact_list" validate:"required,min=1,dive,required"`
-	Address           CustomerAddressReq   `json:"address" validate:"required"`
+	ContactList       []CustomerContactReq `json:"contact_list"`
+	Address           CustomerAddressReq   `json:"address"`
 	Status            string               `json:"status"`
 	Discount          string               `json:"discount"`
 
@@ -31,13 +31,13 @@ type CustomerCreationReq struct {
 }
 
 type CustomerContactReq struct {
-	ContactName string `json:"contact_name" validate:"required"`
+	ContactName string `json:"contact_name"`
 	PhoneNo     string `json:"phone_no"`
 	Email       string `json:"email"`
 }
 
 type CustomerAddressReq struct {
-	Line1 string `json:"line_1" validate:"required"`
+	Line1 string `json:"line_1"`
 	Line2 string `json:"line_2"`
 	Line3 string `json:"line_3"`
 	Line4 string `json:"line_4"`

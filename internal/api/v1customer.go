@@ -3,8 +3,10 @@ package api
 import (
 	"shipme-go/internal/model"
 	"shipme-go/internal/svc/customersvc"
+	"strings"
 
 	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
 )
 
 func (api *API) HandleCustomerCreate(c *gin.Context) {
@@ -40,7 +42,26 @@ func (api *API) HandleCustomerBatchCreate(c *gin.Context) {
 	}
 	err = api.validate.Struct(&req)
 	if err != nil {
-		api.ReturnError(c, model.RespCodeInvalidReq)
+		if _, ok := err.(*validator.InvalidValidationError); ok {
+			api.ReturnError(c, model.RespCodeInvalidReq)
+			return
+		}
+
+		errList := []string{}
+		for _, validationErr := range err.(validator.ValidationErrors) {
+			field := strings.ToLower(validationErr.StructField())
+			if strings.Contains(field, "address") {
+				errList = append(errList, "address")
+			} else if strings.Contains(field, "contact") {
+				errList = append(errList, "contact (name, email, phone)")
+			} else if strings.Contains(field, "register") {
+				errList = append(errList, "open acc date")
+			} else {
+				errList = append(errList, validationErr.StructField())
+			}
+		}
+
+		api.ReturnError(c, model.RespCodeInvalidReq, errList...)
 		return
 	}
 

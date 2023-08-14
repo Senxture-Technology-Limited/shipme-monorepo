@@ -173,6 +173,12 @@
     },
     "tnd_pay_by_acct": {
       "type": "string"
+    },
+    "price_ccy": {
+      "type": "string"
+    },
+    "revenue_in_price_ccy": {
+      "type": "decimal"
     }
   }
 }

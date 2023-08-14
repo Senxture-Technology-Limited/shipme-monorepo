@@ -348,7 +348,45 @@ function getFuelCharges() {
 
 async function submitOrder(credential, order) {
   let packageCode = SERVICE_PACKAGE.has(order.service) ? SERVICE_PACKAGE.get(order.service) : "02"; // default 02 package
-  let isHk = order.shipper_country_a2 == "HK";
+
+  const shipFromAddressLine = [order.shipper_addr, order.shipper_addr_2, order.shipper_street].filter(line => line);
+  const shipToAddressLine = [order.receiver_addr, order.receiver_addr_2, order.receiver_street].filter(line => line);
+  let shipper_phone_extension = order.shipper_phone_country_code || ""
+  let receiver_phone_extension = order.receiver_phone_country_code || ""
+  let shipFrom = {
+    "Name": order.shipper_company_name,
+    "AttentionName": order.shipper_name,
+    "Phone": {
+      "Number": shipper_phone_extension + order.shipper_phone_no
+    },
+    "Address": {
+      "AddressLine": shipFromAddressLine,
+      "City": order.shipper_city || order.shipper_country_a2,
+      "StateProvinceCode": order.shipper_spcode,
+      "PostalCode": order.shipper_postcode,
+      "CountryCode": order.shipper_country_a2,
+    },
+    "EMailAddress": order.shipper_email,
+  }
+  let shipTo = {
+    "Name": order.receiver_company_name,
+    "AttentionName": order.receiver_name,
+    "Phone": {
+      "Number": receiver_phone_extension + order.receiver_phone_no
+    },
+    "Address": {
+      "AddressLine": shipToAddressLine,
+      "City": order.receiver_city,
+      "StateProvinceCode": order.receiver_spcode,
+      "PostalCode": order.receiver_postcode,
+      "CountryCode": order.receiver_country_a2,
+    }
+  }
+
+  let isExport = order.shipper_country_a2 == "HK";
+  let shipper = { ...(isExport ? shipFrom : shipTo), "ShipperNumber": credential.account_no }
+
+  let isHk = shipper.Address.CountryCode == "HK";
   let dimensionUnit = isHk ? "CM" : "IN";
   let weightUnit = isHk ? "KGS" : "LBS"
 
@@ -390,11 +428,6 @@ async function submitOrder(credential, order) {
     }
   }
 
-  const shipFromAddressLine = [order.shipper_addr, order.shipper_addr_2, order.shipper_street].filter(line => line);
-  const shipToAddressLine = [order.receiver_addr, order.receiver_addr_2, order.receiver_street].filter(line => line);
-  let shipper_phone_extension = order.shipper_phone_country_code || ""
-  let receiver_phone_extension = order.receiver_phone_country_code || ""
-
   let req = {
     "ShipmentRequest": {
       "Shipment": {
@@ -405,50 +438,9 @@ async function submitOrder(credential, order) {
           },
         ],
         "Description": order.spec_good_desc,
-        "Shipper": {
-          "ShipperNumber": credential.account_no,
-          "Name": order.shipper_company_name,
-          "AttentionName": order.shipper_name,
-          "Phone": {
-            "Number": shipper_phone_extension + order.shipper_phone_no
-          },
-          "Address": {
-            "AddressLine": shipFromAddressLine,
-            "City": order.shipper_city || order.shipper_country_a2,
-            "StateProvinceCode": order.shipper_spcode,
-            "PostalCode": order.shipper_postcode,
-            "CountryCode": order.shipper_country_a2,
-          }
-        },
-        "ShipFrom": {
-          "Name": order.shipper_company_name,
-          "AttentionName": order.shipper_name,
-          "Phone": {
-            "Number": order.shipper_phone_no
-          },
-          "Address": {
-            "AddressLine": shipFromAddressLine,
-            "City": order.shipper_city || order.shipper_country_a2,
-            "StateProvinceCode": order.shipper_spcode,
-            "PostalCode": order.shipper_postcode,
-            "CountryCode": order.shipper_country_a2,
-          },
-          "EMailAddress": order.shipper_email,
-        },
-        "ShipTo": {
-          "Name": order.receiver_company_name,
-          "AttentionName": order.receiver_name,
-          "Phone": {
-            "Number": receiver_phone_extension + order.receiver_phone_no
-          },
-          "Address": {
-            "AddressLine": shipToAddressLine,
-            "City": order.receiver_city,
-            "StateProvinceCode": order.receiver_spcode,
-            "PostalCode": order.receiver_postcode,
-            "CountryCode": order.receiver_country_a2,
-          }
-        },
+        "Shipper": shipper,
+        "ShipFrom": shipFrom,
+        "ShipTo": shipTo,
         "PaymentInformation": {
           "ShipmentCharge": [
             {
@@ -475,6 +467,13 @@ async function submitOrder(credential, order) {
           "Code": "PNG"
         },
       }
+    }
+  }
+
+  if (!isExport) {
+    req.ShipmentRequest.Shipment["ReturnService"] = {
+      "Code": "9",
+      "Description": "UPS Print Return Label (PRL)"
     }
   }
 

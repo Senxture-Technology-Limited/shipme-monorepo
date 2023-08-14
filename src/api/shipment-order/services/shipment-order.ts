@@ -109,11 +109,19 @@ async function create(data, userType, userId, userTier) {
   let quotation = await orderService.quoteFromRateCard(data, data.credential_rating?.fuel_charge, userTier);
   data.billing_weight = quotation.billableWeight;
   data.price_amt = quotation.priceAmt;
+  data.price_ccy = quotation.priceCcy;
   // TODO: verify last & current quotation
 
   const total = data.credential_rating?.rate?.total
   data.quotation_amt = total?.negotiatedAmount || total?.amount
   data.quotation_ccy = total?.negotiatedCurrency || total?.currency
+
+  if (!data.price_ccy) {
+    data.price_ccy = data.quotation_ccy
+  }
+  if (data.quotation_ccy == data.price_ccy) {
+    data.revenue_in_price_ccy = data.price_amt - data.quotation_amt
+  }
 
   // TODO wrap into transaction
   await strapi.entityService.create("api::shipment-order-detail.shipment-order-detail", { data: { order_id: data.order_id } })

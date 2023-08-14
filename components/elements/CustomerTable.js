@@ -93,13 +93,17 @@ const CustomerTable = ({ pagination, customerList, onAction, onPageChange }) => 
         pageSize={pagination.size}
         total={pagination.total}
         onChange={onPageChange}
+        showTotal={(total, range) => `${range[0]}-${range[1]} of ${total} items`}
       />
     }
     <Table
       columns={columns}
       dataSource={data}
       scroll={{ x: true, y: 500 }}
-      pagination={pagination ? false : { position: ['top', 'bottom'] }}
+      pagination={pagination ? false : { 
+        position: ['top', 'bottom'],
+        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} items`,
+      }}
       style={{ paddingTop: "20px", paddingBottom: "20px" }}
     />
     {
@@ -108,6 +112,7 @@ const CustomerTable = ({ pagination, customerList, onAction, onPageChange }) => 
         pageSize={pagination.size}
         total={pagination.total}
         onChange={onPageChange}
+        showTotal={(total, range) => `${range[0]}-${range[1]} of ${total} items`}
       />
     }
   </>

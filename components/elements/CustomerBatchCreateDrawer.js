@@ -76,7 +76,7 @@ export default function CustomerBatchCreateDrawer({ open, onClose, onSuccess }) 
               } else {
                 switch (resp.code) {
                   case GO_RESP_CODE.INVALID_REQUEST:
-                    message.error("Invalid .xlsx");
+                    message.error("Invalid .xlsx: " + resp.error_list?.join(', '));
                     break;
                   case GO_RESP_CODE.CUSTOMER_EXISTED:
                     message.error("Customer Existed: " + resp.error_list?.join(', '));
@@ -147,11 +147,13 @@ const parseCustomerXlsx = (file) => {
 
           // TODO : handle discount
 
+          let openaccdate = customer["openaccdate"]
+          let isOpenacctdateValid = typeof openaccdate === 'number' && openaccdate > 0
           return {
             acct_no: customer["accno."]?.trim(),
             company: customer["companyname"]?.trim(),
             manager: customer["manager"]?.trim(),
-            registered_at: moment('1899-12-31').add(customer["openaccdate"], 'days').utc().format(),
+            registered_at: isOpenacctdateValid ? moment('1899-12-31').add(openaccdate, 'days').utc().format() : null,
             payment_term_in_days: parseInt(customer["paymentterm"]),
             status: customer["status"]?.trim()?.toLowerCase(),
             credit_limit: customer["creditlimit"]?.trim(),

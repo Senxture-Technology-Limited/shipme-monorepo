@@ -63,7 +63,7 @@ export default function CustomerBatchCreateDrawer({ open, onClose, onSuccess }) 
 
             setIsButtonDisable(true)
             try {
-              await customerClient.batchCreateCustomer(customerList);
+              await customerClient.batchCreateCustomer(customerList, 'admin');
               message.success(`customers created successfully.`);
               onSuccess();
               onClose();

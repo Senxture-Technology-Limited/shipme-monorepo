@@ -5,10 +5,10 @@ const { publicRuntimeConfig } = getConfig();
 const baseUrl = `${publicRuntimeConfig.goApiUrl}`;
 
 module.exports = {
-  async getCustomerList(query, page, size) {
-    return goClient.post(`${baseUrl}/user/v1/customer/list`, { query: query, pagination: { page, size } }, 'admin');
+  async getCustomerList(query, page, size, userType) {
+    return goClient.post(`${baseUrl}/user/v1/customer/list`, { query: query, pagination: { page, size } }, userType);
   },
-  async batchCreateCustomer(customerList) {
-    return goClient.post(`${baseUrl}/user/v1/customer/batch-create`, { batch: customerList });
+  async batchCreateCustomer(customerList, userType) {
+    return goClient.post(`${baseUrl}/user/v1/customer/batch-create`, { batch: customerList }, userType);
   }
 }

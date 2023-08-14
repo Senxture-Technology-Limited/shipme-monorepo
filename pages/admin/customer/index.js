@@ -23,7 +23,7 @@ function Customer() {
   }, []);
 
   const refreshCustomerList = async (page) => {
-    let resp = await customerClient.getCustomerList({}, page, 20)
+    let resp = await customerClient.getCustomerList({}, page, 20, 'admin')
     setCustomerList(resp.data.list || [])
     setCustomerPagination(resp.data.pagination)
   }

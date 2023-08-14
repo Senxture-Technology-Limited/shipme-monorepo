@@ -11,17 +11,17 @@ import (
 )
 
 type CustomerSvc struct {
-	db  dao.DAO
+	db  dao.Connection
 	log logger.Logger
 }
 
-func New(db dao.DAO, log logger.Logger) *CustomerSvc {
+func New(db dao.Connection, log logger.Logger) *CustomerSvc {
 	return &CustomerSvc{db: db, log: log}
 }
 
 func (svc *CustomerSvc) BatchCreateCustomer(ctx context.Context, req model.CustomerBatchCreationReq) (result *model.Result, err error) {
 	// begin transaction
-	tx, err := svc.db.BeginTx()
+	tx, err := svc.db.BeginTx(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("begin tx: %w", err)
 	}
@@ -56,7 +56,7 @@ func (svc *CustomerSvc) CreateCustomer(ctx context.Context, req model.CustomerCr
 func (svc *CustomerSvc) createCustomer(ctx context.Context, req model.CustomerCreationReq) (result *model.Result, err error) {
 	// TODO: consider create customer's account, manager's account
 
-	customer, err := svc.db.CustomerDAO().GetByAcctNo(ctx, req.AcctNo)
+	customer, err := dao.NewCustomerDAO(svc.db).GetByAcctNo(ctx, req.AcctNo)
 	if err != nil {
 		return nil, fmt.Errorf("get customer by acct no: %w", err)
 	}
@@ -78,7 +78,7 @@ func (svc *CustomerSvc) createCustomer(ctx context.Context, req model.CustomerCr
 		Line2: req.Address.Line2,
 		Line3: req.Address.Line3,
 	}
-	customer, err = svc.db.CustomerDAO().Create(ctx, dao.CustomerCreateForm{
+	customer, err = dao.NewCustomerDAO(svc.db).Create(ctx, dao.CustomerCreateForm{
 		AcctNo:            req.AcctNo,
 		Company:           req.Company,
 		RegisteredAt:      *req.RegisteredAt,
@@ -103,7 +103,7 @@ func (svc *CustomerSvc) createCustomer(ctx context.Context, req model.CustomerCr
 }
 
 func (svc *CustomerSvc) ListCustomer(ctx context.Context, req model.CustomerListReq) (result *model.Result, err error) {
-	customerList, total, err := svc.db.CustomerDAO().List(
+	customerList, total, err := dao.NewCustomerDAO(svc.db).List(
 		ctx,
 		nil, // TODO: handle query later
 		[]dao.OrderByForm{{Column: "created_at", IsDesc: true}, {Column: "acct_no", IsDesc: true}},

@@ -39,7 +39,7 @@ func Setup(path string) {
 
 func GenerateExcelInvoiceZipFromModelInvoiceMap(
 	ctx context.Context,
-	db dao.DAO,
+	db dao.Connection,
 	req model.InvoiceGenerationReq,
 ) (zipFilePath string, err error) {
 	invoiceMap := req.InvoiceMap
@@ -56,7 +56,7 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 			shipmeAcctNo = req.OverrideShipmeAcct
 		}
 
-		customer, err := db.CustomerDAO().GetByAcctNo(ctx, shipmeAcctNo)
+		customer, err := dao.NewCustomerDAO(db).GetByAcctNo(ctx, shipmeAcctNo)
 		if err != nil {
 			return "", fmt.Errorf("get customer by acct no: %w", err)
 		}
@@ -131,13 +131,13 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 		})
 
 		// Get Fuel Surcharge List
-		upsFuelSurchargeList, err := db.UPSFuelSurchargeDAO().GetList(ctx)
+		upsFuelSurchargeList, err := dao.NewUPSFuelSurchargeDAO(db).GetList(ctx)
 		if err != nil {
 			return "", fmt.Errorf("db.GetFuelSurchargeList: %w", err)
 		}
 
 		// Get PSS Map
-		pssList, err := db.VendorCountryPSSDAO().GetList(ctx, dao.VendorCountryPSSQueryForm{
+		pssList, err := dao.NewVendorCountryPSSDAO(db).GetList(ctx, dao.VendorCountryPSSQueryForm{
 			Vendor: constant.VendorUPS,
 		})
 		if err != nil {

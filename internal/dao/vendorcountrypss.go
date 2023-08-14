@@ -12,11 +12,11 @@ type VendorCountryPSSDAO interface {
 }
 
 type VendorCountryPSSDAOImpl struct {
-	DAOImpl
+	conn Connection
 }
 
-func (dao *DAOImpl) VendorCountryPSSDAO() VendorCountryPSSDAO {
-	return &VendorCountryPSSDAOImpl{DAOImpl: *dao}
+func NewVendorCountryPSSDAO(conn Connection) VendorCountryPSSDAO {
+	return &VendorCountryPSSDAOImpl{conn: conn}
 }
 
 type VendorCountryPSSQueryForm struct {
@@ -28,7 +28,7 @@ type VendorCountryPSSQueryForm struct {
 
 func (dao *VendorCountryPSSDAOImpl) GetList(ctx context.Context, query VendorCountryPSSQueryForm) ([]VendorCountryPSSDO, error) {
 	pssList := []VendorCountryPSSDO{}
-	result := dao.db.WithContext(ctx).Model(&VendorCountryPSSDO{}).Where(util.StructToJsonMap(query)).Find(&pssList)
+	result := dao.conn.getDb(ctx, &VendorCountryPSSDO{}).Where(util.StructToJsonMap(query)).Find(&pssList)
 	if result.Error != nil {
 		return nil, fmt.Errorf("db: %w", result.Error)
 	}

@@ -1,6 +1,7 @@
 package dao
 
 import (
+	"context"
 	"fmt"
 	"shipme-go/internal/constant"
 
@@ -8,15 +9,12 @@ import (
 	"gorm.io/gorm"
 )
 
-type DAO interface {
-	BeginTx() (DAO, error)
+type Connection interface {
+	BeginTx(ctx context.Context) (conn Connection, err error)
 	CommitTx() error
 	RollbackTx() error
 
-	AccountDAO() AccountDAO
-	CustomerDAO() CustomerDAO
-	UPSFuelSurchargeDAO() UPSFuelSurchargeDAO
-	VendorCountryPSSDAO() VendorCountryPSSDAO
+	getDb(ctx context.Context, model interface{}) *gorm.DB
 }
 
 type Config struct {
@@ -24,15 +22,15 @@ type Config struct {
 	DbSource string
 }
 
-type DAOImpl struct {
+type ConnectionImpl struct {
 	db   *gorm.DB
 	isTx bool
 }
 
-func New(config Config) (dao DAO, err error) {
+func New(config Config) (conn Connection, err error) {
 	switch config.DbType {
 	case constant.DbTypeMySQL:
-		dao, err = SetupMySQL(config)
+		conn, err = SetupMySQL(config)
 		if err != nil {
 			return nil, fmt.Errorf("setup mysql: %w", err)
 		}
@@ -40,10 +38,10 @@ func New(config Config) (dao DAO, err error) {
 		return nil, ErrInvalidDbType
 	}
 
-	return dao, nil
+	return conn, nil
 }
 
-func SetupMySQL(config Config) (dao DAO, err error) {
+func SetupMySQL(config Config) (conn Connection, err error) {
 	dataSource := fmt.Sprintf(config.DbSource)
 	db, err := gorm.Open(mysql.Open(dataSource), &gorm.Config{})
 	if err != nil {
@@ -59,47 +57,45 @@ func SetupMySQL(config Config) (dao DAO, err error) {
 		return nil, fmt.Errorf("db.DB.Ping: %w", err)
 	}
 
-	return &DAOImpl{db: db}, nil
+	return &ConnectionImpl{db: db}, nil
 }
 
-func (dao *DAOImpl) Copy() *DAOImpl {
-	return &DAOImpl{db: dao.db}
-}
-
-func (dao *DAOImpl) BeginTx() (DAO, error) {
-	tx := dao.Copy()
-	tx.db = dao.db.Begin()
-	if err := tx.db.Error; err != nil {
+func (dao *ConnectionImpl) BeginTx(ctx context.Context) (Connection, error) {
+	tx := dao.db.WithContext(ctx).Begin()
+	if err := tx.Error; err != nil {
 		return nil, fmt.Errorf("gorm begin: %w", err)
 	}
-	tx.isTx = true
-	return tx, nil
+	return &ConnectionImpl{db: tx, isTx: true}, nil
 }
 
-func (dao *DAOImpl) CommitTx() error {
+func (dao *ConnectionImpl) CommitTx() error {
 	if !dao.isTx {
-		return fmt.Errorf("commit non-transaction dao: %w", ErrInvalidDbTx)
+		return ErrInvalidDbTx
 	}
 
 	result := dao.db.Commit()
 	if err := result.Error; err != nil {
-		return fmt.Errorf("gorm commit: %w", err)
+		return fmt.Errorf("gorm: %w", err)
 	}
 
 	return nil
 }
 
-func (dao *DAOImpl) RollbackTx() error {
+func (dao *ConnectionImpl) RollbackTx() error {
 	if !dao.isTx {
-		return fmt.Errorf("rollback non-transaction dao: %w", ErrInvalidDbTx)
+		return ErrInvalidDbTx
 	}
 
 	result := dao.db.Rollback()
 	if err := result.Error; err != nil {
-		return fmt.Errorf("gorm rollback: %w", err)
+		return fmt.Errorf("gorm: %w", err)
 	}
 
 	return nil
+}
+
+func (dao *ConnectionImpl) getDb(ctx context.Context, model interface{}) *gorm.DB {
+	return dao.db.WithContext(ctx).Model(model)
 }
 
 type PageForm struct {

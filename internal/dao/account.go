@@ -12,16 +12,16 @@ type AccountDAO interface {
 }
 
 type AccountDAOImpl struct {
-	DAOImpl
+	conn Connection
 }
 
-func (dao *DAOImpl) AccountDAO() AccountDAO {
-	return &AccountDAOImpl{DAOImpl: *dao}
+func NewAccountDAO(conn Connection) AccountDAO {
+	return &AccountDAOImpl{conn: conn}
 }
 
 func (dao *AccountDAOImpl) GetByAcctNo(ctx context.Context, acctNo string) (*AccountDO, error) {
 	var account AccountDO
-	result := dao.db.WithContext(ctx).Model(&AccountDO{}).First("acct_no=?", acctNo)
+	result := dao.conn.getDb(ctx, &AccountDO{}).First("acct_no=?", acctNo)
 	err := result.Error
 	if err == gorm.ErrRecordNotFound {
 		return nil, nil

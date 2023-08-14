@@ -11,16 +11,16 @@ type UPSFuelSurchargeDAO interface {
 }
 
 type UPSFuelSurchargeDAOImpl struct {
-	DAOImpl
+	conn Connection
 }
 
-func (dao *DAOImpl) UPSFuelSurchargeDAO() UPSFuelSurchargeDAO {
-	return &UPSFuelSurchargeDAOImpl{DAOImpl: *dao}
+func NewUPSFuelSurchargeDAO(conn Connection) UPSFuelSurchargeDAO {
+	return &UPSFuelSurchargeDAOImpl{conn: conn}
 }
 
 func (dao *UPSFuelSurchargeDAOImpl) GetLatestOne(ctx context.Context) (*UPSFuelSurchargeDO, error) {
 	surcharge := UPSFuelSurchargeDO{}
-	result := dao.db.WithContext(ctx).Model(&surcharge).Order("date DESC").First(&surcharge)
+	result := dao.conn.getDb(ctx, &surcharge).Order("date DESC").First(&surcharge)
 	if result != nil {
 		return nil, fmt.Errorf("gorm: %w", result.Error)
 	}
@@ -29,7 +29,7 @@ func (dao *UPSFuelSurchargeDAOImpl) GetLatestOne(ctx context.Context) (*UPSFuelS
 
 func (dao *UPSFuelSurchargeDAOImpl) GetList(ctx context.Context) ([]UPSFuelSurchargeDO, error) {
 	surchargeList := []UPSFuelSurchargeDO{}
-	result := dao.db.WithContext(ctx).Model(&UPSFuelSurchargeDO{}).Order("date DESC").Find(&surchargeList)
+	result := dao.conn.getDb(ctx, &UPSFuelSurchargeDO{}).Order("date DESC").Find(&surchargeList)
 	if result.Error != nil {
 		return nil, fmt.Errorf("gorm: %w", result.Error)
 	}

@@ -14,12 +14,12 @@ import (
 
 type API struct {
 	AuthURL  string
-	db       dao.DAO
+	db       dao.Connection
 	validate validator.Validate
 	log      logger.Logger
 }
 
-func NewAPI(dao dao.DAO) *API {
+func NewAPI(dao dao.Connection) *API {
 	// TODO: get config from secret manager, and use viper
 
 	return &API{

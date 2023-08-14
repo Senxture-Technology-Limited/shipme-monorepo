@@ -5,28 +5,33 @@ import (
 	"fmt"
 )
 
-func (dao *DaoImpl) GetLatestUPSFuelSurcharge(ctx context.Context) (*UPSFuelSurcharge, error) {
-	surcharge := UPSFuelSurcharge{}
+type UPSFuelSurchargeDAO interface {
+	GetLatestOne(ctx context.Context) (*UPSFuelSurchargeDO, error)
+	GetList(ctx context.Context) ([]UPSFuelSurchargeDO, error)
+}
 
-	err := dao.db.SelectContext(ctx, &surcharge, fmt.Sprintf(
-		"SELECT * FROM %s ORDER BY date DESC LIMIT 1",
-		surcharge.TableName(),
-	))
-	if err != nil {
-		return nil, fmt.Errorf("dao.db.Get: %w", err)
+type UPSFuelSurchargeDAOImpl struct {
+	DAOImpl
+}
+
+func (dao *DAOImpl) UPSFuelSurchargeDAO() UPSFuelSurchargeDAO {
+	return &UPSFuelSurchargeDAOImpl{DAOImpl: *dao}
+}
+
+func (dao *UPSFuelSurchargeDAOImpl) GetLatestOne(ctx context.Context) (*UPSFuelSurchargeDO, error) {
+	surcharge := UPSFuelSurchargeDO{}
+	result := dao.db.WithContext(ctx).Model(&surcharge).Order("date DESC").First(&surcharge)
+	if result != nil {
+		return nil, fmt.Errorf("gorm: %w", result.Error)
 	}
-
 	return &surcharge, nil
 }
 
-func (dao *DaoImpl) GetFuelSurchargeList(ctx context.Context) ([]UPSFuelSurcharge, error) {
-	surchargeList := []UPSFuelSurcharge{}
-
-	query := fmt.Sprintf("SELECT * FROM %s ORDER BY date DESC", UPSFuelSurcharge{}.TableName())
-	err := dao.db.SelectContext(ctx, &surchargeList, query)
-	if err != nil {
-		return nil, fmt.Errorf("dao.db.QueryContext: %w", err)
+func (dao *UPSFuelSurchargeDAOImpl) GetList(ctx context.Context) ([]UPSFuelSurchargeDO, error) {
+	surchargeList := []UPSFuelSurchargeDO{}
+	result := dao.db.WithContext(ctx).Model(&UPSFuelSurchargeDO{}).Order("date DESC").Find(&surchargeList)
+	if result.Error != nil {
+		return nil, fmt.Errorf("gorm: %w", result.Error)
 	}
-
 	return surchargeList, nil
 }

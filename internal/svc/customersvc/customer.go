@@ -1,0 +1,124 @@
+package customersvc
+
+import (
+	"context"
+	"fmt"
+	"shipme-go/internal/constant"
+	"shipme-go/internal/dao"
+	"shipme-go/internal/model"
+	"shipme-go/internal/util/logger"
+	"strings"
+)
+
+type CustomerSvc struct {
+	db  dao.DAO
+	log logger.Logger
+}
+
+func New(db dao.DAO, log logger.Logger) *CustomerSvc {
+	return &CustomerSvc{db: db, log: log}
+}
+
+func (svc *CustomerSvc) BatchCreateCustomer(ctx context.Context, req model.CustomerBatchCreationReq) (result *model.Result, err error) {
+	// begin transaction
+	tx, err := svc.db.BeginTx()
+	if err != nil {
+		return nil, fmt.Errorf("begin tx: %w", err)
+	}
+	defer tx.RollbackTx()
+
+	// batch create customers
+	txSvc := New(tx, svc.log)
+	for _, customerReq := range req.Batch {
+		result, err := txSvc.createCustomer(ctx, customerReq)
+		if err != nil {
+			svc.log.Error("failed to create customer (acct_no: %s): %v", customerReq.AcctNo, err)
+			return nil, fmt.Errorf("create customer: %w", err)
+		}
+		if result.RespCode != model.RespCodeSuccess {
+			return result, nil
+		}
+	}
+
+	// commit transaction
+	err = tx.CommitTx()
+	if err != nil {
+		return nil, fmt.Errorf("commit tx: %w", err)
+	}
+
+	return &model.Result{RespCode: model.RespCodeSuccess}, nil
+}
+
+func (svc *CustomerSvc) CreateCustomer(ctx context.Context, req model.CustomerCreationReq) (result *model.Result, err error) {
+	return svc.createCustomer(ctx, req)
+}
+
+func (svc *CustomerSvc) createCustomer(ctx context.Context, req model.CustomerCreationReq) (result *model.Result, err error) {
+	// TODO: consider create customer's account, manager's account
+
+	customer, err := svc.db.CustomerDAO().GetByAcctNo(ctx, req.AcctNo)
+	if err != nil {
+		return nil, fmt.Errorf("get customer by acct no: %w", err)
+	}
+	if customer != nil {
+		return &model.Result{RespCode: model.RespCodeCustomerExisted, ErrorList: []string{req.AcctNo}}, nil
+	}
+
+	// create customer
+	contactList := []dao.CustomerContactDO{}
+	for _, contact := range req.ContactList {
+		contactList = append(contactList, dao.CustomerContactDO{
+			ContactName: contact.ContactName,
+			PhoneNo:     contact.PhoneNo,
+			Email:       contact.Email,
+		})
+	}
+	address := dao.CustomerAddressDO{
+		Line1: req.Address.Line1,
+		Line2: req.Address.Line2,
+		Line3: req.Address.Line3,
+	}
+	customer, err = svc.db.CustomerDAO().Create(ctx, dao.CustomerCreateForm{
+		AcctNo:            req.AcctNo,
+		Company:           req.Company,
+		RegisteredAt:      *req.RegisteredAt,
+		Manager:           req.Manager,
+		PaymentTermInDays: req.PaymentTermInDays,
+		Status:            constant.CustomerStatus(strings.ToLower(req.Status)),
+		Discount:          req.Discount,
+		ContactList:       contactList,
+		Address:           address,
+
+		// For remarks purpose
+		Remarks:         req.Remarks,
+		PaymentSchedule: req.PaymentSchedule,
+		ByAcc:           req.ByAcc,
+		CreditLimit:     req.CreditLimit,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("create customer: %w", err)
+	}
+
+	return &model.Result{RespCode: model.RespCodeSuccess, Data: model.ParseDAOToCustomerResp(customer)}, nil
+}
+
+func (svc *CustomerSvc) ListCustomer(ctx context.Context, req model.CustomerListReq) (result *model.Result, err error) {
+	customerList, total, err := svc.db.CustomerDAO().List(
+		ctx,
+		nil, // TODO: handle query later
+		[]dao.OrderByForm{{Column: "created_at", IsDesc: true}, {Column: "acct_no", IsDesc: true}},
+		req.Pagination.ToDAOForm(),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("list customer: %w", err)
+	}
+
+	return &model.Result{
+		RespCode: model.RespCodeSuccess,
+		Data: model.ParseDAOToCustomerListResp(customerList, model.PaginationResp{
+			Total: total,
+			Page:  req.Pagination.Page,
+			Size:  req.Pagination.Size,
+		}),
+	}, nil
+}

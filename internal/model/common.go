@@ -2,6 +2,12 @@ package model
 
 import "time"
 
+type Result struct {
+	RespCode  RespCode
+	Data      interface{}
+	ErrorList []string
+}
+
 type Customer struct {
 	ShipmeAcctNo    string `json:"shipmeAcctNo"`
 	CompanyName     string `json:"companyName"`
@@ -62,4 +68,13 @@ type ShipmentCharge struct {
 	Title  string  `json:"title"`
 	Type   string  `json:"type"`
 	Amount float64 `json:"amount"`
+}
+
+type Contact struct {
+	Name        string   `json:"name"`
+	PhoneNoList []string `json:"phone_no_list"`
+	EmailList   []string `json:"email_list"`
+}
+
+type Address struct {
 }

@@ -10,7 +10,7 @@ import BigNumber from "bignumber.js";
 
 import { addressService } from "../../services/address.service";
 import { shipmentOrderService } from "../../services/shipment.order.service";
-import { Checkbox, TimePicker } from 'antd';
+import { Checkbox, TimePicker, message } from 'antd';
 import { vendorService } from "../../services/vendor.service";
 
 const validationSchema = Yup.object().shape({
@@ -19,7 +19,7 @@ const validationSchema = Yup.object().shape({
   shipper_country_a2: Yup.string().required("required"),
   shipper_street: Yup.string().max(35, 'max: 35 characters, including space').required("required"),
   shipper_addr: Yup.string().max(35, 'max: 35 characters, including space').required("required"),
-  shipper_addr_2: Yup.string().max(35, 'max: 35 characters, including space'),
+  shipper_addr_2: Yup.string().max(35, 'max: 35 characters, including space').nullable(),
   shipper_city: Yup.string().max(30, 'max: 30 characters, including space').matches(/^[a-zA-Z\s]+$/, { message: 'only allow English and space' }),
   shipper_postcode: Yup.string().nullable().required("required"),
   shipper_company_name: Yup.string().required("required").max(35, 'max: 35 characters, including space').matches(/^[a-zA-Z\d\s]+$/, { message: 'only allow alphabets, number, and space' }),
@@ -31,7 +31,7 @@ const validationSchema = Yup.object().shape({
   receiver_country_a2: Yup.string().required("required"),
   receiver_street: Yup.string().max(35, 'max: 35 characters, including space').required("required"),
   receiver_addr: Yup.string().max(35, 'max: 35 characters, including space').required("required"),
-  receiver_addr_2: Yup.string().nullable().max(35, 'max: 35 characters, including space'),
+  receiver_addr_2: Yup.string().nullable().max(35, 'max: 35 characters, including space').nullable(),
   receiver_city: Yup.string().max(30, 'max: 30 characters, including space').matches(/^[a-zA-Z\s]+$/, { message: 'only allow English and space' }),
   receiver_postcode: Yup.string().required("required"),
   receiver_company_name: Yup.string().required("required").max(35, 'max: 35 characters, including space').matches(/^[a-zA-Z\d\s]+$/, { message: 'only allow alphabets, number, and space' }),
@@ -52,7 +52,7 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
   const userVendorServiceConfig = userConfig.vendor_service || {};
   const allowedVendorService = Object.entries(vendorServiceMap).filter(([key, value]) => { return userVendorServiceConfig[key] == true });
   if (!allowedVendorService || allowedVendorService.length <= 0) {
-    alert("No service available");
+    message.error("No service available");
     return null;
   }
 
@@ -80,13 +80,13 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
 
     let now = moment();
     if (now.day() != pickupDate.day() || pickupReadyTime.isBefore(now)) {
-      alert("Pickup date is outdated, page is refreshed")
+      message.error("Pickup date is outdated, page is refreshed")
       refreshPickupDate()
       return
     }
 
     if (pickupCloseTime.isBefore(moment(pickupReadyTime).add(6, 'hours'))) {
-      alert("Pickup close time at least 6 hours after ready time")
+      message.error("Pickup close time at least 6 hours after ready time")
       return false;
     }
 
@@ -146,30 +146,30 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
 
   const validatePackages = async (values) => {
     if (values.packages.length <= 0) {
-      alert("Minimum: 1 package")
+      message.error("Minimum: 1 package")
       return false;
     }
 
     for (let i = 0; i < values.packages.length; i++) {
       let pkg = values.packages[i]
       if (!pkg.weight || pkg.weight <= 0) {
-        alert("Weight must be positive")
+        message.error("Weight must be positive")
         return false;
       }
       if (!pkg.length || pkg.length <= 0) {
-        alert("Length must be positive")
+        message.error("Length must be positive")
         return false;
       }
       if (!pkg.width || pkg.width <= 0) {
-        alert("Width must be positive")
+        message.error("Width must be positive")
         return false;
       }
       if (!pkg.height || pkg.height <= 0) {
-        alert("Height must be positive")
+        message.error("Height must be positive")
         return false;
       }
       if (!pkg.quantity || pkg.quantity <= 0) {
-        alert("Quantity must be positive")
+        message.error("Quantity must be positive")
         return false;
       }
     };
@@ -1408,7 +1408,7 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
                             let newTouched = { ...touched }
                             Object.keys(validations).forEach((k) => { newTouched[k] = true })
                             setTouched(newTouched)
-                            alert("Please check the form again")
+                            message.error("Please check the form again")
                           } else if (await validatePackages(formikRef.current.values)) {
                             const resp = await shipmentOrderService.quote(formikRef.current.values, 'user');
                             setQuotation(resp)

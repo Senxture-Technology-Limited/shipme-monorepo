@@ -205,7 +205,7 @@ function DashboardShipmentOrderDetails({ userConfig, order }) {
               </div>
               <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
                 <label className="form-label">Price</label>
-                <p> {order.price_amt ? (order.price_amt + ' ' + order.quotation_ccy || '') : 'N/A'} </p>
+                <p> {order.price_amt ? (order.price_amt + ' ' + (order.price_ccy || order.quotation_ccy || '')) : 'N/A'} </p>
               </div>
               <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
                 <label className="form-label">Billing Weight</label>

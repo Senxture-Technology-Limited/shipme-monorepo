@@ -6,6 +6,7 @@ const BigNumber = require('bignumber.js');
 import { useEffect, useState } from "react";
 import { rateService } from "../../services/rate.service";
 import moment from "moment-timezone";
+import { message } from "antd";
 
 function Rating() {
   const [credentialRatingList, setCredentialRatingList] = useState([])
@@ -59,7 +60,7 @@ function Rating() {
                   }}
                   onError={(msg) => {
                     setIsLoading(false);
-                    alert(msg);
+                    message.error(msg);
                   }}
                 />
               </div>

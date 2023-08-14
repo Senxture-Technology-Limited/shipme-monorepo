@@ -5,7 +5,6 @@ import { UploadOutlined, InboxOutlined } from '@ant-design/icons';
 import * as XLSX from 'xlsx';
 import csv from "../../utils/csv";
 import invoice from "../../utils/invoice";
-import moment from "moment";
 import { useState } from "react";
 import Loader from "../../components/elements/Loader";
 import React from "react";
@@ -129,38 +128,6 @@ function Invoice() {
             <div className="card">
               <div className="card-body">
                 <h3 className="mb-3">Invoice Generation</h3>
-
-                <hr className="dropdown-divider my-4" />
-
-                <div className="row">
-                  <div className="col-xxl-6 col-xl-6 col-lg-6">
-                    <h4 className="card-title mb-3">Customer Excel</h4>
-                    <Upload {...{
-                      name: 'customer_xlsx',
-                      accept: '.xlsx',
-                      multiple: false,
-                      onChange(info) {
-                        const { status } = info.file;
-                        if (status === 'error') {
-                          message.error(`${info.file.name} file upload failed.`);
-                        }
-                      },
-                      beforeUpload: async (file) => {
-                        let isSuccess = false
-                        await parseCustomerXlsx(file).then(() => {
-                          message.success(`${file.name} file uploaded successfully.`);
-                          isSuccess = true
-                        }).catch((msg) => {
-                          message.error(`${file.name} ${msg}`);
-                        })
-
-                        return isSuccess ? false : Upload.LIST_IGNORE;
-                      },
-                    }}>
-                      <Button icon={<UploadOutlined />}>Click to Upload</Button>
-                    </Upload>
-                  </div>
-                </div>
 
                 <hr className="dropdown-divider my-4" />
 

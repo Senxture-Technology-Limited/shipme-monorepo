@@ -32,7 +32,7 @@ const AdminShipmentOrderTable = ({ orderList }) => {
                   <td>{order.user?.acct_no}</td>
                   <td>{order.shipper_country_a2 + ' > ' + order.receiver_country_a2}</td>
                   <td>{order.billing_weight} {shipmentOrderService.getKgOrPounds(order)}</td>
-                  <td>{order.price_amt && order.quotation_amt ? `${new BigNumber(order.price_amt).minus(new BigNumber(order.quotation_amt))} ${order.quotation_ccy}` : 'N/A'}</td>
+                  <td>{order.revenue_in_price_ccy && order.price_ccy ? `${order.revenue_in_price_ccy} ${order.price_ccy}` : 'N/A'}</td>
                   <td>{order.credential_rating?.credential?.displayName}</td>
                   <td>{order.spec_good_desc}</td>
                   <td><a className="btn btn-primary" onClick={() => {

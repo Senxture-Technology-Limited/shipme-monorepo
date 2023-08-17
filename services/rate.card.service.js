@@ -29,7 +29,6 @@ function list() {
 }
 
 function createOrUpdate({ collectionId, name, vendorService, userTier, delivery_type, rateCardList }) {
-  console.log("omg why", collectionId)
   return restClient.post(`${baseUrl}/rate-card/create-or-update`, {
     collection_id: !!collectionId ? collectionId : null,
     name: name,

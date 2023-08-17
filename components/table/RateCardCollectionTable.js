@@ -17,6 +17,7 @@ export default function RateCardCollectionTable({ collectionList, pagination, on
       title: 'Vendor',
       dataIndex: 'vendor_display',
       key: 'vendor_display',
+      className: 'table-column-100',
     },
     {
       title: 'Service',
@@ -27,6 +28,7 @@ export default function RateCardCollectionTable({ collectionList, pagination, on
       title: 'Delivery Type',
       dataIndex: 'delivery_type_display',
       key: 'delivery_type_display',
+      className: 'table-column-150',
     },
   ];
 

@@ -68,7 +68,6 @@ function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit }) 
           rateCardList.push(obj)
         })
 
-        console.log("omg", collection)
         rateCardService.createOrUpdate({
           collectionId: collection?.collection_id,
           name: values.name,

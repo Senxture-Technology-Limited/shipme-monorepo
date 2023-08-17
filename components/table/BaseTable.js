@@ -17,20 +17,20 @@ export default function BaseTable({ columns, data, pagination, onPageChange, onR
       columns={columns}
       dataSource={data}
       scroll={{ x: true, y: 500 }}
-      pagination={pagination ? false : {
+      pagination={pagination == true ? {
         position: ['top', 'bottom'],
         showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} items`,
-      }}
+      } : false}
       style={{ paddingTop: "20px", paddingBottom: "20px" }}
       onRow={(record, rowIndex) => {
         return {
           onClick: event => {
-            onRowClick(record);
+            if(!!onRowClick) onRowClick(record);
           }, // click row
           // You can also add other event handlers here...
         };
       }}
-      rowClassName="cursor-pointer"
+      rowClassName={!!onRowClick ? "cursor-pointer" : ""}
     />
     {
       pagination && <Pagination

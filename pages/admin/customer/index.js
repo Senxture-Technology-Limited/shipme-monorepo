@@ -1,22 +1,18 @@
 import { useEffect, useState } from "react";
-import CustomerTable from "../../../components/elements/CustomerTable"
+import CustomerTable from "../../../components/table/CustomerTable"
 import LayoutAdmin from "../../../components/layout/LayoutAdmin"
 import { Button, Drawer } from "antd";
 import customerClient from "../../../helpers/customer-client";
 
-import CustomerBatchCreateDrawer from "../../../components/elements/CustomerBatchCreateDrawer";
+import CustomerBatchCreateDrawer from "../../../components/drawer/CustomerBatchCreateDrawer";
+import CustomerDrawer from "../../../components/drawer/CustomerDrawer";
 
 function Customer() {
-  const [open, setOpen] = useState(false);
-  const [openCreateDrawer, setOpenCreateDrawer] = useState(false);
   const [openBatchCreateDrawer, setOpenBatchCreateDrawer] = useState(false);
 
-  const [customerId, setCustomerId] = useState(null);
+  const [customer, setCustomer] = useState(null);
   const [customerList, setCustomerList] = useState([]);
   const [customerPagination, setCustomerPagination] = useState({ page: 1, size: 30, total: 0 });
-
-  const showDrawer = () => setOpen(true);
-  const onClose = () => setOpen(false);
 
   useEffect(async () => {
     await refreshCustomerList(1)
@@ -45,27 +41,26 @@ function Customer() {
                 <CustomerTable
                   pagination={customerPagination}
                   customerList={customerList}
-                  onAction={(id) => {
-                    setCustomerId(id)
-                    showDrawer()
-                  }}
                   onPageChange={(page) => { refreshCustomerList(page) }}
+                  onRowClick={(customer) => {
+                    console.log("omg", customer)
+                    setCustomer(customer)
+                  }}
                 />
               </div>
             </div>
           </div>
         </div>
-        <Drawer title="Create Customer" placement="right" onClose={() => { setOpenCreateDrawer(false) }} open={openCreateDrawer}>
-          <p>Some contents...</p>
-        </Drawer>
         <CustomerBatchCreateDrawer
           open={openBatchCreateDrawer}
           onClose={() => { setOpenBatchCreateDrawer(false) }}
           onSuccess={() => { refreshCustomerList(1) }}
         />
-        {/* <Drawer title="Customer Details" placement="right" onClose={onClose} open={open}>
-          <p>{customerId}</p>
-        </Drawer> */}
+        <CustomerDrawer 
+          customer={customer}
+          open={!!customer}
+          onClose={() => { setCustomer(null)}}
+        />
       </LayoutAdmin>
     </>
   )

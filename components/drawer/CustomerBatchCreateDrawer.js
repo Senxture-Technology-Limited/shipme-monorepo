@@ -1,5 +1,5 @@
 import { useState } from "react";
-import CustomerTable from "./CustomerTable";
+import CustomerTable from "../table/CustomerTable";
 import { Button, Drawer, Upload, message } from "antd";
 import { UploadOutlined } from "@ant-design/icons";
 import * as XLSX from 'xlsx';

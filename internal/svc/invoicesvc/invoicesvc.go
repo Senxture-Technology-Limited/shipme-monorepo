@@ -9,7 +9,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"shipme-go/internal/constant"
+	"shipme-go/internal/constant/enum"
 	"shipme-go/internal/dao"
 	"shipme-go/internal/model"
 	"shipme-go/internal/svc/filesvc"
@@ -138,7 +138,7 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 
 		// Get PSS Map
 		pssList, err := dao.NewVendorCountryPSSDAO(db).GetList(ctx, dao.VendorCountryPSSQueryForm{
-			Vendor: constant.VendorUPS,
+			Vendor: enum.VendorUps,
 		})
 		if err != nil {
 			return "", fmt.Errorf("db.GetVendorCountryPSSList: %w", err)

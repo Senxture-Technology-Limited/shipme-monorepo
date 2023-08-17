@@ -3,7 +3,7 @@ package customersvc
 import (
 	"context"
 	"fmt"
-	"shipme-go/internal/constant"
+	"shipme-go/internal/constant/enum"
 	"shipme-go/internal/dao"
 	"shipme-go/internal/model"
 	"shipme-go/internal/util/logger"
@@ -84,7 +84,7 @@ func (svc *CustomerSvc) createCustomer(ctx context.Context, req model.CustomerCr
 		RegisteredAt:      *req.RegisteredAt,
 		Manager:           req.Manager,
 		PaymentTermInDays: req.PaymentTermInDays,
-		Status:            constant.CustomerStatus(strings.ToLower(req.Status)),
+		Status:            enum.CustomerStatus(strings.ToLower(req.Status)),
 		Discount:          req.Discount,
 		ContactList:       contactList,
 		Address:           address,

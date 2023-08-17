@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"shipme-go/internal/constant"
+	"shipme-go/internal/constant/enum"
 	"time"
 
 	"github.com/google/uuid"
@@ -15,15 +15,15 @@ import (
 /* Data Object Model */
 
 type CustomerDO struct {
-	ID                 string                  `gorm:"id"`
-	AcctNo             string                  `gorm:"acct_no"`
-	Company            string                  `gorm:"company"`
-	RegisteredAt       time.Time               `gorm:"registered_at"`
-	Manager            string                  `gorm:"manager"`              // TODO: consider link with manager's account id
-	PaymentTermInDays  int                     `gorm:"payment_term_in_days"` // x days after invoice issued
-	ContactJsonListStr string                  `gorm:"contact_json_list_str"`
-	AddressJsonStr     string                  `gorm:"address_json_str"`
-	Status             constant.CustomerStatus `gorm:"status"`
+	ID                 string              `gorm:"id"`
+	AcctNo             string              `gorm:"acct_no"`
+	Company            string              `gorm:"company"`
+	RegisteredAt       time.Time           `gorm:"registered_at"`
+	Manager            string              `gorm:"manager"`              // TODO: consider link with manager's account id
+	PaymentTermInDays  int                 `gorm:"payment_term_in_days"` // x days after invoice issued
+	ContactJsonListStr string              `gorm:"contact_json_list_str"`
+	AddressJsonStr     string              `gorm:"address_json_str"`
+	Status             enum.CustomerStatus `gorm:"status"`
 
 	// TBC
 	Discount string `gorm:"discount"`
@@ -98,23 +98,6 @@ func (do *CustomerDO) SetAddress(address CustomerAddressDO) {
 
 /* DAO Form Model */
 
-/* Table DAO */
-
-type CustomerDAO interface {
-	Create(ctx context.Context, form CustomerCreateForm) (*CustomerDO, error)
-	GetByID(ctx context.Context, id string) (*CustomerDO, error)
-	GetByAcctNo(ctx context.Context, acctNo string) (*CustomerDO, error)
-	List(ctx context.Context, query *CustomerQueryForm, orderByList []OrderByForm, page *PageForm) (list []CustomerDO, total int64, err error)
-}
-
-type CustomerDAOImpl struct {
-	conn Connection
-}
-
-func NewCustomerDAO(conn Connection) CustomerDAO {
-	return &CustomerDAOImpl{conn: conn}
-}
-
 type CustomerCreateForm struct {
 	AcctNo            string
 	Company           string
@@ -123,7 +106,7 @@ type CustomerCreateForm struct {
 	PaymentTermInDays int
 	ContactList       []CustomerContactDO
 	Address           CustomerAddressDO
-	Status            constant.CustomerStatus
+	Status            enum.CustomerStatus
 	Discount          string
 
 	// For remarks purpose
@@ -131,6 +114,30 @@ type CustomerCreateForm struct {
 	PaymentSchedule string
 	ByAcc           string
 	CreditLimit     string
+}
+
+type CustomerUpdateMap map[enum.CustomerCol]interface{} // TODO: validate value data type matches
+
+/* Table DAO */
+
+type CustomerDAO interface {
+	Create(ctx context.Context, create CustomerCreateForm) (*CustomerDO, error)
+
+	Get(ctx context.Context, queryList []QueryForm[enum.CustomerCol], orderByList []OrderByForm) (*CustomerDO, error)
+	GetByID(ctx context.Context, id string) (*CustomerDO, error)
+	GetByAcctNo(ctx context.Context, acctNo string) (*CustomerDO, error)
+
+	List(ctx context.Context, queryList []QueryForm[enum.CustomerCol], orderByList []OrderByForm, page *PageForm) (list []CustomerDO, total int64, err error)
+
+	Count(ctx context.Context, queryList []QueryForm[enum.CustomerCol]) (total int64, err error)
+}
+
+type CustomerDAOImpl struct {
+	conn Connection
+}
+
+func NewCustomerDAO(conn Connection) CustomerDAO {
+	return &CustomerDAOImpl{conn: conn}
 }
 
 func (dao *CustomerDAOImpl) Create(ctx context.Context, form CustomerCreateForm) (*CustomerDO, error) {
@@ -169,43 +176,45 @@ func (dao *CustomerDAOImpl) Create(ctx context.Context, form CustomerCreateForm)
 	return customer, err
 }
 
-func (dao *CustomerDAOImpl) GetByID(ctx context.Context, id string) (*CustomerDO, error) {
-	var customer CustomerDO
-	result := dao.conn.getDb(ctx, &CustomerDO{}).Where("id=?", id).First(&customer)
-	err := result.Error
+func (dao *CustomerDAOImpl) Get(ctx context.Context, queryList []QueryForm[enum.CustomerCol], orderByList []OrderByForm) (*CustomerDO, error) {
+	var (
+		customer CustomerDO
+		err      error
+	)
+
+	result := dao.conn.getDb(ctx, &CustomerDO{})
+	if len(queryList) > 0 {
+		stmt, args := ParseQueryFormList(queryList)
+		result = result.Where(stmt, args)
+	}
+	for _, orderBy := range orderByList {
+		result = result.Order(clause.OrderByColumn{Column: clause.Column{Name: orderBy.Column}, Desc: orderBy.IsDesc})
+	}
+
+	err = result.First(&customer).Error
 	if err == gorm.ErrRecordNotFound {
 		return nil, nil
-	}
-	if err != nil {
+	} else if err != nil {
 		return nil, fmt.Errorf("gorm: %w", err)
 	}
 
 	return &customer, nil
+}
+
+func (dao *CustomerDAOImpl) GetByID(ctx context.Context, id string) (*CustomerDO, error) {
+	return dao.Get(ctx, []QueryForm[enum.CustomerCol]{{Column: enum.CustomerColId, Value: id}}, nil)
 }
 
 func (dao *CustomerDAOImpl) GetByAcctNo(ctx context.Context, acctNo string) (*CustomerDO, error) {
-	var customer CustomerDO
-	result := dao.conn.getDb(ctx, &CustomerDO{}).Where("acct_no=?", acctNo).First(&customer)
-	err := result.Error
-	if err == gorm.ErrRecordNotFound {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, fmt.Errorf("gorm: %w", err)
-	}
-
-	return &customer, nil
+	return dao.Get(ctx, []QueryForm[enum.CustomerCol]{{Column: enum.CustomerColAcctNo, Value: acctNo}}, nil)
 }
 
-type CustomerQueryForm struct {
-}
-
-func (dao *CustomerDAOImpl) List(ctx context.Context, form *CustomerQueryForm, orderByList []OrderByForm, page *PageForm) ([]CustomerDO, int64, error) {
+func (dao *CustomerDAOImpl) List(ctx context.Context, query []QueryForm[enum.CustomerCol], orderByList []OrderByForm, page *PageForm) ([]CustomerDO, int64, error) {
 	customerList := []CustomerDO{}
 	result := dao.conn.getDb(ctx, &CustomerDO{})
 	// TODO: apply query form
 
-	total, err := dao.Count(ctx, form)
+	total, err := dao.Count(ctx, query)
 	if err != nil {
 		return nil, 0, fmt.Errorf("count: %w", err)
 	}
@@ -230,7 +239,7 @@ func (dao *CustomerDAOImpl) List(ctx context.Context, form *CustomerQueryForm, o
 	return customerList, total, nil
 }
 
-func (dao *CustomerDAOImpl) Count(ctx context.Context, form *CustomerQueryForm) (int64, error) {
+func (dao *CustomerDAOImpl) Count(ctx context.Context, queryList []QueryForm[enum.CustomerCol]) (int64, error) {
 	var total int64
 	result := dao.conn.getDb(ctx, &CustomerDO{}).Count(&total)
 	err := result.Error
@@ -241,4 +250,53 @@ func (dao *CustomerDAOImpl) Count(ctx context.Context, form *CustomerQueryForm) 
 		return 0, fmt.Errorf("gorm: %w", err)
 	}
 	return total, nil
+}
+
+func (dao *CustomerDAOImpl) Update(ctx context.Context, queryList []QueryForm[enum.CustomerCol], update CustomerUpdateMap) (rowsAffected int64, err error) {
+	update[enum.CustomerColVersion] = gorm.Expr("version + ?", 1)
+	result := dao.conn.getDb(ctx, &CustomerDO{})
+	if len(queryList) > 0 {
+		stmt, args := ParseQueryFormList(queryList)
+		result = result.Where(stmt, args)
+	}
+	result = result.Updates(update)
+	err = result.Error
+	if err == gorm.ErrRecordNotFound {
+		return 0, nil
+	} else if err != nil {
+		return 0, fmt.Errorf("gorm: %w", err)
+	}
+
+	return result.RowsAffected, nil
+}
+
+func (dao *CustomerDAOImpl) UpdateOne(ctx context.Context, queryList []QueryForm[enum.CustomerCol], update CustomerUpdateMap) (updated *CustomerDO, err error) {
+	count, err := dao.Count(ctx, queryList)
+	if err != nil {
+		return nil, fmt.Errorf("count: %w", err)
+	} else if count > 1 {
+		return nil, ErrUpdateMultiple
+	} else if count <= 0 {
+		return nil, ErrUpdateNotFound
+	}
+
+	rowsAffected, err := dao.Update(ctx, queryList, update)
+	if err != nil {
+		return nil, fmt.Errorf("update: %w", err)
+	} else if rowsAffected != count {
+		return nil, fmt.Errorf("rows affected (%d) != count (%d): %w", rowsAffected, count, ErrUnexpected)
+	}
+
+	updated, err = dao.Get(ctx, queryList, nil)
+	if err != nil {
+		return nil, fmt.Errorf("get updated: %w", err)
+	} else if updated == nil {
+		return nil, fmt.Errorf("updated not found: %w", ErrUnexpected)
+	}
+
+	return updated, nil
+}
+
+func (dao *CustomerDAOImpl) UpdateOneByIDWithLock(ctx context.Context, id string, version int64, update CustomerUpdateMap) (updated *CustomerDO, err error) {
+	return dao.UpdateOne(ctx, []QueryForm[enum.CustomerCol]{{Column: enum.CustomerColId, Value: version}}, update)
 }

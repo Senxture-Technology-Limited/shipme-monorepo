@@ -3,7 +3,8 @@ package dao
 import (
 	"context"
 	"fmt"
-	"shipme-go/internal/constant"
+	"shipme-go/internal/constant/enum"
+	"strings"
 
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
@@ -18,7 +19,7 @@ type Connection interface {
 }
 
 type Config struct {
-	DbType   constant.DbType
+	DbType   enum.DbType
 	DbSource string
 }
 
@@ -29,7 +30,7 @@ type ConnectionImpl struct {
 
 func New(config Config) (conn Connection, err error) {
 	switch config.DbType {
-	case constant.DbTypeMySQL:
+	case enum.DbTypeMysql:
 		conn, err = SetupMySQL(config)
 		if err != nil {
 			return nil, fmt.Errorf("setup mysql: %w", err)
@@ -110,4 +111,21 @@ func (form *PageForm) GetOffset() int {
 type OrderByForm struct {
 	Column string
 	IsDesc bool
+}
+
+type QueryForm[T any] struct {
+	Column T
+	Value  interface{}
+}
+
+func ParseQueryFormList[T any](queryList []QueryForm[T]) (stmt string, args []interface{}) {
+	queryParts := make([]string, 0, len(queryList))
+	args = make([]interface{}, 0, len(queryList))
+
+	for _, query := range queryList {
+		queryParts = append(queryParts, fmt.Sprintf("%v = ?", query.Column))
+		args = append(args, query.Value)
+	}
+
+	return strings.Join(queryParts, " AND "), args
 }

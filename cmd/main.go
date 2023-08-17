@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 	"shipme-go/internal/api"
-	"shipme-go/internal/constant"
+	"shipme-go/internal/constant/enum"
 	"shipme-go/internal/dao"
 	"shipme-go/internal/svc/invoicesvc"
 )
@@ -11,9 +11,14 @@ import (
 func main() {
 	MustSetup()
 
+	dbType := enum.DbType(os.Getenv("SHIPME_DB_TYPE"))
+	if !dbType.IsValid() {
+		panic("invalid db type: " + dbType)
+	}
+
 	// setup database access object
 	dao, err := dao.New(dao.Config{
-		DbType:   constant.DbType(os.Getenv("SHIPME_DB_TYPE")),
+		DbType:   dbType,
 		DbSource: os.Getenv("SHIPME_DB_SOURCE"),
 	})
 	if err != nil {

@@ -41,3 +41,7 @@ build.mac64:
 build.linux64:
 	GOOS=linux GOARCH=amd64 go build -o $(EXE_OUTPUT_FOLDER)/`date +"%Y%m%d%H%M%S"`/$(PROJECT_NAME)_linux $(MAIN_CODE_FOLDER)
 
+## script.generate.enum: Generate enum per definition.yaml
+.PHONY: script.generate.enum
+script.generate.enum:
+	./scripts/enum/generate-enum.sh

@@ -3,7 +3,7 @@ package dao
 import (
 	"context"
 	"fmt"
-	"shipme-go/internal/constant"
+	"shipme-go/internal/constant/enum"
 	"shipme-go/internal/util"
 )
 
@@ -20,10 +20,10 @@ func NewVendorCountryPSSDAO(conn Connection) VendorCountryPSSDAO {
 }
 
 type VendorCountryPSSQueryForm struct {
-	CountryAlpha2 string          `json:"country_alpha_2,omitempty"`
-	Vendor        constant.Vendor `json:"vendor,omitempty"`
-	Service       string          `json:"service,omitempty"`
-	DeliveryType  string          `json:"delivery_type,omitempty"`
+	CountryAlpha2 string      `json:"country_alpha_2,omitempty"`
+	Vendor        enum.Vendor `json:"vendor,omitempty"`
+	Service       string      `json:"service,omitempty"`
+	DeliveryType  string      `json:"delivery_type,omitempty"`
 }
 
 func (dao *VendorCountryPSSDAOImpl) GetList(ctx context.Context, query VendorCountryPSSQueryForm) ([]VendorCountryPSSDO, error) {

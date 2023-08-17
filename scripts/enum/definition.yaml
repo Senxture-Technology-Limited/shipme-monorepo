@@ -1,0 +1,34 @@
+enum:
+  - name: CustomerStatus
+    type: string
+    values:
+      - win
+  - name: CustomerCol
+    type: string
+    values:
+      - id
+      - acct_no
+      - company
+      - registered_at
+      - manager
+      - payment_term_in_days
+      - contact_json_list_str
+      - address_json_str
+      - status
+      - discount
+      - remarks
+      - payment_schedule
+      - by_acc
+      - credit_limit
+      - created_at
+      - updated_at
+      - deleted_at
+      - version
+  - name: DbType
+    type: string
+    values:
+      - mysql
+  - name: Vendor
+    type: string
+    values:
+      - ups

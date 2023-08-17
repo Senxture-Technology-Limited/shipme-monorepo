@@ -2,7 +2,7 @@ package model
 
 import (
 	"encoding/json"
-	"shipme-go/internal/constant"
+	"shipme-go/internal/constant/enum"
 	"shipme-go/internal/dao"
 	"time"
 )
@@ -26,16 +26,16 @@ type PaginationResp struct {
 }
 
 type CustomerResp struct {
-	ID                string                  `json:"id"`
-	AcctNo            string                  `json:"acct_no"`
-	Company           string                  `json:"company"`
-	RegisteredAt      time.Time               `json:"registered_at"`
-	Manager           string                  `json:"manager"`              // TODO: consider link with manager's account id
-	PaymentTermInDays int                     `json:"payment_term_in_days"` // x days after invoice issued
-	ContactList       []CustomerContactResp   `json:"contact_list"`
-	Address           CustomerAddressResp     `json:"address"`
-	Status            constant.CustomerStatus `json:"status"`
-	Discount          string                  `json:"discount"`
+	ID                string                `json:"id"`
+	AcctNo            string                `json:"acct_no"`
+	Company           string                `json:"company"`
+	RegisteredAt      time.Time             `json:"registered_at"`
+	Manager           string                `json:"manager"`              // TODO: consider link with manager's account id
+	PaymentTermInDays int                   `json:"payment_term_in_days"` // x days after invoice issued
+	ContactList       []CustomerContactResp `json:"contact_list"`
+	Address           CustomerAddressResp   `json:"address"`
+	Status            enum.CustomerStatus   `json:"status"`
+	Discount          string                `json:"discount"`
 
 	// For remarks purpose
 	Remarks         string `json:"remarks"`

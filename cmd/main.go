@@ -17,16 +17,24 @@ func main() {
 	}
 
 	// setup database access object
-	dao, err := dao.New(dao.Config{
+	strapiDAO, err := dao.New(dao.Config{
 		DbType:   dbType,
-		DbSource: os.Getenv("SHIPME_DB_SOURCE"),
+		DbSource: os.Getenv("SHIPME_STRAPI_DB_SOURCE"),
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	goDAO, err := dao.New(dao.Config{
+		DbType:   dbType,
+		DbSource: os.Getenv("SHIPME_GO_DB_SOURCE"),
 	})
 	if err != nil {
 		panic(err)
 	}
 
 	// setup router
-	router := api.NewAPI(dao).GetRouter()
+	router := api.NewAPI(strapiDAO, goDAO).GetRouter()
 	err = router.Run(":1357")
 	if err != nil {
 		panic(err)

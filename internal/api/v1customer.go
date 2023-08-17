@@ -22,7 +22,7 @@ func (api *API) HandleCustomerCreate(c *gin.Context) {
 		return
 	}
 
-	svc := customersvc.New(api.db, api.log)
+	svc := customersvc.New(api.goDB, api.log)
 	result, err := svc.CreateCustomer(c, req)
 	if err != nil {
 		api.log.Error("customersvc.CreateCustomer error: %w", err)
@@ -65,7 +65,7 @@ func (api *API) HandleCustomerBatchCreate(c *gin.Context) {
 		return
 	}
 
-	svc := customersvc.New(api.db, api.log)
+	svc := customersvc.New(api.goDB, api.log)
 	result, err := svc.BatchCreateCustomer(c, req)
 	if err != nil {
 		api.log.Error("customersvc.CreateCustomer error: %w", err)
@@ -89,7 +89,7 @@ func (api *API) HandleCustomerList(c *gin.Context) {
 		return
 	}
 
-	svc := customersvc.New(api.db, api.log)
+	svc := customersvc.New(api.goDB, api.log)
 	result, err := svc.ListCustomer(c, req)
 	if err != nil {
 		api.log.Error("customersvc.ListCustomer error: %w", err)

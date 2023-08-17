@@ -1,9 +1,9 @@
 export default {
   routes: [
     {
-      method: 'GET',
-      path: '/rate-cards/list',
-      handler: 'rate-card.list',
+      method: 'POST',
+      path: '/rate-card/all',
+      handler: 'rate-card.listAll',
       config: {
         policies: [],
         middlewares: [],
@@ -11,7 +11,7 @@ export default {
     },
     {
       method: 'POST',
-      path: '/rate-cards/create-or-update',
+      path: '/rate-card/create-or-update',
       handler: 'rate-card.createOrUpdate',
       config: {
         policies: [],

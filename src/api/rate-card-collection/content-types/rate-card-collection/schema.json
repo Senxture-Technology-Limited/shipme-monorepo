@@ -1,0 +1,31 @@
+{
+  "kind": "collectionType",
+  "collectionName": "rate_card_collections",
+  "info": {
+    "singularName": "rate-card-collection",
+    "pluralName": "rate-card-collections",
+    "displayName": "Rate Card Collection",
+    "description": ""
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "name": {
+      "type": "string"
+    },
+    "vendor": {
+      "type": "string"
+    },
+    "vendor_service": {
+      "type": "string"
+    },
+    "delivery_type": {
+      "type": "string"
+    },
+    "collection_id": {
+      "type": "uid"
+    }
+  }
+}

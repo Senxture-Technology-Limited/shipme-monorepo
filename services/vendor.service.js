@@ -1,6 +1,7 @@
 
 
 export const vendorService = {
+  getVendorMap,
   getVendorServiceMap,
 };
 

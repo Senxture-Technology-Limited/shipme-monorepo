@@ -26,7 +26,7 @@ const RateCardTable = ({ rateCard }) => {
 
   return (
     <>
-      <Table dataSource={dataSource} columns={columns} pagination={false} />
+      <Table dataSource={dataSource} columns={columns} pagination={false} scroll={{ x: true, y: 500 }}/>
     </>
   );
 };

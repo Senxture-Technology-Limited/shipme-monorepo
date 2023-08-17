@@ -15163,6 +15163,10 @@ button:active,
   min-width: 200px !important;
 }
 
+.cursor-pointer:hover {
+  cursor: pointer;
+}
+
 ;
 
 /*# sourceMappingURL=style.css.map */

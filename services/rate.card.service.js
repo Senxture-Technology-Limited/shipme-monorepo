@@ -6,8 +6,8 @@ const { publicRuntimeConfig } = getConfig();
 const baseUrl = `${publicRuntimeConfig.apiUrl}`;
 
 export const rateCardService = {
-    list,
-    createOrUpdate,
+  list,
+  createOrUpdate,
 };
 
 /**
@@ -25,14 +25,17 @@ export const rateCardService = {
  * }[]}
  */
 function list() {
-    return restClient.get(`${baseUrl}/rate-cards/list`, 'admin');
+  return restClient.post(`${baseUrl}/rate-card/all`, 'admin');
 }
 
-function createOrUpdate({ vendorService, userTier, delivery_type, rateCardList }) {
-    return restClient.post(`${baseUrl}/rate-cards/create-or-update`, { 
-      vendor_service: vendorService, 
-      user_tier: userTier, 
-      delivery_type: delivery_type, 
-      rate_card_list: rateCardList,
-    }, 'admin');
+function createOrUpdate({ collectionId, name, vendorService, userTier, delivery_type, rateCardList }) {
+  console.log("omg why", collectionId)
+  return restClient.post(`${baseUrl}/rate-card/create-or-update`, {
+    collection_id: !!collectionId ? collectionId : null,
+    name: name,
+    vendor_service: vendorService,
+    user_tier: userTier,
+    delivery_type: delivery_type,
+    rate_card_list: rateCardList,
+  }, 'admin');
 }

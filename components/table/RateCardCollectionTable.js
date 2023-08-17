@@ -1,0 +1,51 @@
+import React from 'react';
+import BaseTable from './BaseTable';
+import { vendorService } from '../../services/vendor.service';
+
+export default function RateCardCollectionTable({ collectionList, pagination, onRowClick, onPageChange }) {
+  const vendorMap = vendorService.getVendorMap()
+  const vendorServiceMap = vendorService.getVendorServiceMap()
+
+  const columns = [
+    {
+      title: 'Name',
+      dataIndex: 'name',
+      key: 'name',
+      fixed: 'left',
+    },
+    {
+      title: 'Vendor',
+      dataIndex: 'vendor_display',
+      key: 'vendor_display',
+    },
+    {
+      title: 'Service',
+      dataIndex: 'vendor_service_display',
+      key: 'vendor_service_display',
+    },
+    {
+      title: 'Delivery Type',
+      dataIndex: 'delivery_type_display',
+      key: 'delivery_type_display',
+    },
+  ];
+
+  let data = collectionList.map((collection) => {
+    return {
+      ...collection,
+      vendor_display: vendorMap[collection.vendor],
+      vendor_service_display: vendorServiceMap[`${collection.vendor};${collection.vendor_service}`],
+      delivery_type_display: collection.delivery_type.toUpperCase(),
+    }
+  })
+
+  return <>
+    <BaseTable
+      columns={columns}
+      data={data}
+      pagination={pagination}
+      onPageChange={onPageChange}
+      onRowClick={onRowClick}
+    />
+  </>
+};

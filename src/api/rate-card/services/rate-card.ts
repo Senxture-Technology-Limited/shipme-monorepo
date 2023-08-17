@@ -7,6 +7,7 @@ import { factories } from '@strapi/strapi';
 export default {
   ...factories.createCoreService('api::rate-card.rate-card'),
 
+  matchRateCardCollection,
   matchRateCard,
 }
 
@@ -20,23 +21,37 @@ async function get(meta) {
   ))[0];
 }
 
+async function matchRateCardCollection({ vendor, service, isExport, collectionIdList }) {
+  const deliveryType = isExport ? "export" : "import"
+  const collection = await strapi.entityService.findMany("api::rate-card-collection.rate-card-collection", {
+    filters: {
+      vendor: vendor,
+      vendor_service: service,
+      delivery_type: deliveryType,
+      collection_id: { $in: collectionIdList },
+    },
+    limit: 1
+  })[0]
+  return collection
+}
+
 async function matchRateCard({
-  vendor, service, isExport, userTier, countryAlpha2, rateCardWeight,
+  collectionId, vendor, isExport, countryAlpha2, rateCardWeight,
 }) {
   const deliveryType = isExport ? "export" : "import"
 
   const commonMeta = { sort: { weight_from: 'desc' } }
   const commonFilters = {
-    vendor: vendor,
-    vendor_service: service,
-    user_tier: userTier,
-    delivery_type: deliveryType,
+    collection_id: collectionId,
     weight_from: { $lte: rateCardWeight },
   }
 
   let rateCard = await get({
     ...commonMeta,
-    filters: { ...commonFilters, to_code_type: "country_alpha_2", to_code: countryAlpha2 },
+    filters: {
+      to_code_type: "country_alpha_2",
+      to_code: countryAlpha2
+    },
   });
 
   const zone = await strapi

@@ -15,29 +15,29 @@ import (
 /* Data Object Model */
 
 type CustomerDO struct {
-	ID                 string              `gorm:"id"`
-	AcctNo             string              `gorm:"acct_no"`
-	Company            string              `gorm:"company"`
-	RegisteredAt       time.Time           `gorm:"registered_at"`
-	Manager            string              `gorm:"manager"`              // TODO: consider link with manager's account id
-	PaymentTermInDays  int                 `gorm:"payment_term_in_days"` // x days after invoice issued
-	ContactJsonListStr string              `gorm:"contact_json_list_str"`
-	AddressJsonStr     string              `gorm:"address_json_str"`
-	Status             enum.CustomerStatus `gorm:"status"`
+	ID                 string              `gorm:"column:id"`
+	AcctNo             string              `gorm:"column:acct_no"`
+	Company            string              `gorm:"column:company"`
+	RegisteredAt       time.Time           `gorm:"column:registered_at"`
+	Manager            string              `gorm:"column:manager"`              // TODO: consider link with manager's account id
+	PaymentTermInDays  int                 `gorm:"column:payment_term_in_days"` // x days after invoice issued
+	ContactJsonListStr string              `gorm:"column:contact_json_list_str"`
+	AddressJsonStr     string              `gorm:"column:address_json_str"`
+	Status             enum.CustomerStatus `gorm:"column:status"`
 
 	// TBC
-	Discount string `gorm:"discount"`
+	Discount string `gorm:"column:discount"`
 
 	// For remarks purpose
-	Remarks         string `gorm:"remarks"`
-	PaymentSchedule string `gorm:"payment_schedule"`
-	ByAcc           string `gorm:"by_acc"`
-	CreditLimit     string `gorm:"credit_limit"`
+	Remarks         string `gorm:"column:remarks"`
+	PaymentSchedule string `gorm:"column:payment_schedule"`
+	ByAcc           string `gorm:"column:by_acc"`
+	CreditLimit     string `gorm:"column:credit_limit"`
 
-	CreatedAt time.Time  `gorm:"created_at"`
-	UpdatedAt time.Time  `gorm:"updated_at"`
-	DeletedAt *time.Time `gorm:"deleted_at"` // soft delete purpose
-	Version   int        `gorm:"version"`    // optimistic lock purpose
+	CreatedAt time.Time  `gorm:"column:created_at"`
+	UpdatedAt time.Time  `gorm:"column:updated_at"`
+	DeletedAt *time.Time `gorm:"column:deleted_at"` // soft delete purpose
+	Version   int        `gorm:"column:version"`    // optimistic lock purpose
 }
 
 func (do CustomerDO) TableName() string {

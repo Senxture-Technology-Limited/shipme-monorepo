@@ -21,7 +21,7 @@ func (api *API) HandleV1PostInvoiceGenerate(c *gin.Context) {
 	}
 
 	// handle invoice generation
-	zipFilePath, err := invoicesvc.GenerateExcelInvoiceZipFromModelInvoiceMap(c, api.strapiDB, req)
+	zipFilePath, err := invoicesvc.GenerateExcelInvoiceZipFromModelInvoiceMap(c, api.strapiDB, api.goDB, req)
 	if err != nil {
 		panic(err)
 	}

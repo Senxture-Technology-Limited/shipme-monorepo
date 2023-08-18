@@ -40,6 +40,7 @@ func Setup(path string) {
 func GenerateExcelInvoiceZipFromModelInvoiceMap(
 	ctx context.Context,
 	db dao.Connection,
+	goDB dao.Connection,
 	req model.InvoiceGenerationReq,
 ) (zipFilePath string, err error) {
 	invoiceMap := req.InvoiceMap
@@ -56,7 +57,7 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 			shipmeAcctNo = req.OverrideShipmeAcct
 		}
 
-		customer, err := dao.NewCustomerDAO(db).GetByAcctNo(ctx, shipmeAcctNo)
+		customer, err := dao.NewCustomerDAO(goDB).GetByAcctNo(ctx, shipmeAcctNo)
 		if err != nil {
 			return "", fmt.Errorf("get customer by acct no: %w", err)
 		}

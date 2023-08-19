@@ -1,8 +1,7 @@
 import LayoutAdmin from "../../components/layout/LayoutAdmin";
-import { message, Button, Upload, Row, Col, Input, InputNumber } from 'antd';
-import { UploadOutlined, InboxOutlined } from '@ant-design/icons';
+import { message, Button, Upload, Row, Col, Input } from 'antd';
+import { InboxOutlined } from '@ant-design/icons';
 
-import * as XLSX from 'xlsx';
 import csv from "../../utils/csv";
 import invoice from "../../utils/invoice";
 import { useState } from "react";
@@ -38,9 +37,7 @@ const UPSCSVHeaders = {
 function Invoice() {
   const [isLoading, setIsLoading] = useState(false)
 
-  const [peakSeasonDiscountPercentage, setPeakSeasonDiscountPercentage] = useState(100)
   const [overrideShipmeAcct, setOverrideShipmeAcct] = useState("")
-  const [customerMap, setCustomerMap] = useState({})
   const upsInvoiceCSVMap = React.useMemo(() => { return {} }, []);
   const upsInvoiceCSVMapMutex = React.useMemo(() => new Mutex(), []);
 
@@ -60,58 +57,6 @@ function Invoice() {
     };
 
     reader.readAsText(file)
-  }
-
-  const parseCustomerXlsx = (file) => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const data = new Uint8Array(e.target.result);
-          const workbook = XLSX.read(data, { type: 'array' });
-          const sheetName = workbook.SheetNames[0];
-          const worksheet = workbook.Sheets[sheetName];
-          const customerList = XLSX.utils.sheet_to_json(worksheet, { blankrows: false }) || [];
-
-          setCustomerMap(
-            customerList.reduce((m, customer) => {
-              if (!customer["ACC NO."]) throw new Error("Missing ACC NO.");
-              let serialized = {
-                shipmeAcctNo: customer["ACC NO."]?.trim(),
-                companyName: customer["COMPANY NAME"]?.trim(),
-                manager: customer["Manager"]?.trim(),
-                paymentTerm: customer["Payment term"] || 7,
-                status: customer["Status"]?.trim(),
-                byAcc: customer["by acc"]?.trim(),
-                creditLimit: customer["Credit Limit"]?.trim(),
-                specialRate: customer["Special Rate - Number form"]?.trim(),
-                discount: customer["Discount"]?.trim(),
-                email: customer["EMAIL"]?.trim(),
-                email2: customer["EMAIL 2"]?.trim(),
-                email3: customer["EMAIL 3"]?.trim(),
-                contactName: customer["Contact Name"]?.trim(),
-                address: customer["Address"]?.trim(),
-                address1: customer["Address 1"]?.trim(),
-                address2: customer["Address 2"]?.trim(),
-                address3: customer["Address 3"]?.trim(),
-                remark: customer["Remark"]?.trim(),
-                remarkFullName: customer["Remark full name"]?.trim(),
-              }
-
-              m[serialized.shipmeAcctNo] = serialized;
-              return m
-            }, {})
-          )
-
-          resolve();
-        } catch (e) {
-          console.log(e)
-          reject(`invalid XLSX: ${e}`);
-        }
-      };
-
-      reader.readAsArrayBuffer(file);
-    })
   }
 
   return (
@@ -195,16 +140,6 @@ function Invoice() {
                       onChange={(e) => setOverrideShipmeAcct(e.target.value)}
                     />
                   </div>
-                  <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                    <label className="form-label">Discount (Peak Season) %</label>
-                    <InputNumber
-                      style={{ width: "100%" }}
-                      min={1}
-                      max={100}
-                      value={peakSeasonDiscountPercentage}
-                      onChange={setPeakSeasonDiscountPercentage}
-                    />
-                  </div>
                 </div>
 
                 <hr className="dropdown-divider my-4" />
@@ -214,12 +149,6 @@ function Invoice() {
                     {
                       isLoading ? <Loader /> : <Button type="primary" block onClick={() => {
                         setIsLoading(true);
-
-                        if (peakSeasonDiscountPercentage <= 0 || peakSeasonDiscountPercentage > 100) {
-                          message.error(`Invalid peak season discount percentage (1 - 100)`);
-                          setIsLoading(false)
-                          return
-                        }
 
                         let merged = {}
                         Object.values(upsInvoiceCSVMap).forEach((invoiceMap) => {
@@ -236,9 +165,7 @@ function Invoice() {
                         console.log(merged)
                         invoice.generateExcelInvoice({
                           overrideShipmeAcct: overrideShipmeAcct?.trim(),
-                          peakSeasonDiscountPercentage: peakSeasonDiscountPercentage,
                           invoiceMap: merged,
-                          customerMap: customerMap,
                         }).catch((e) => {
                           message.error(`Failed to generate excel invoice: ${e}`);
                         }).finally(() => { setIsLoading(false) })

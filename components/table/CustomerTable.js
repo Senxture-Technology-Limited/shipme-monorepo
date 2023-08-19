@@ -6,6 +6,7 @@ const CustomerTable = ({ pagination, customerList, onPageChange, onRowClick }) =
     {
       title: 'No.',
       key: 'acct_no',
+      dataIndex: 'acct_no',
       fixed: 'left',
     },
     {
@@ -71,6 +72,7 @@ const CustomerTable = ({ pagination, customerList, onPageChange, onRowClick }) =
     },
   ];
 
+  console.log(customerList)
   let data = customerList.map((customer) => {
     return {
       ...customer,

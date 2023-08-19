@@ -16,7 +16,7 @@ export default function CustomerDrawer({ customer, open, onClose, onUpdate }) {
     })
 
     if (!customer) return
-    rateCardClient.listAssignedRateCardCollectionByCustomer(customer.id, 'admin').then(resp => {
+    rateCardClient.listAssignedRateCardCollectionByCustomer(customer.acct_no, 'admin').then(resp => {
       setRateCardCollectionList(resp?.data || [])
     })
   }
@@ -120,7 +120,7 @@ export default function CustomerDrawer({ customer, open, onClose, onUpdate }) {
                 onClick={() => {
                   rateCardAssignmentForm.validateFields().then(values => {
                     rateCardClient.assignRateCardToCustomer({
-                      customerId: customer.id,
+                      customerAcctNo: customer.acct_no,
                       collectionId: values.rate_card_collection_id,
                       priority: values.priority,
                       userType: 'admin',

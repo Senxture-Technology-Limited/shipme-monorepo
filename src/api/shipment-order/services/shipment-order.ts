@@ -66,8 +66,31 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
   const isExport = shipper_country_a2 === "HK"
   const countryAlpha2 = isExport ? receiver_country_a2 : shipper_country_a2
 
+  // find rate card
+  const collectionList = await strapi.entityService.findMany("api::rate-card-assignment.rate-card-assignment", {
+    filters: {
+      source_type: 'customer',
+      source_id: req.shipme_acct_no,
+    },
+  })
+  if (!collectionList || collectionList.length <= 0) throw new Error("Unsupported Order")
+
+  const collectionIdList = collectionList.map((collection) => collection.rate_card_collection_id)
+  const rateCardService = strapi.service("api::rate-card.rate-card")
+  const collection = await rateCardService.matchRateCardCollection({
+    vendor: vendor,
+    service: service,
+    isExport: isExport,
+    collectionIdList: collectionIdList,
+  })
+  if (!collection) throw new Error("Unsupported Order")
+
   const rateCard = await strapi.service("api::rate-card.rate-card").matchRateCard({
-    vendor, service, isExport, userTier, countryAlpha2, rateCardWeight: billableWeight
+    collectionId: collection.collection_id,
+    vendor: vendor,
+    isExport: isExport,
+    countryAlpha2: countryAlpha2,
+    rateCardWeight: billableWeight,
   });
   if (!rateCard) throw new Error("Unsupported Order")
 
@@ -309,7 +332,7 @@ async function getLatestFuelCharge(justBefore) {
 }
 
 async function submitOrder(credential, order) {
-  let o = {...order}
+  let o = { ...order }
   if (o.shipper_postcode.toUpperCase().includes('N/A')) o.shipper_postcode = null
   if (o.receiver_postcode.toUpperCase().includes('N/A')) o.receiver_postcode = null
 

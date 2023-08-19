@@ -64,7 +64,20 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
     : billableWeight.integerValue(BigNumber.ROUND_UP).toNumber()
 
   const isExport = shipper_country_a2 === "HK"
+  const deliveryType = isExport ? 'export' : 'import';
   const countryAlpha2 = isExport ? receiver_country_a2 : shipper_country_a2
+
+  // get zone of country
+  const zone = await strapi
+    .service('api::vendor-country-zone.vendor-country-zone')
+    .get({
+      filters: {
+        vendor: vendor,
+        delivery_type: deliveryType,
+        country_alpha_2: countryAlpha2,
+      }
+    });
+  if (!zone) throw new Error("Unsupported Country Code: " + countryAlpha2)
 
   // find rate card
   const collectionList = await strapi.entityService.findMany("api::rate-card-assignment.rate-card-assignment", {
@@ -87,9 +100,9 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
 
   const rateCard = await strapi.service("api::rate-card.rate-card").matchRateCard({
     collectionId: collection.collection_id,
-    vendor: vendor,
-    isExport: isExport,
+    deliveryType: deliveryType,
     countryAlpha2: countryAlpha2,
+    zone: zone,
     rateCardWeight: billableWeight,
   });
   if (!rateCard) throw new Error("Unsupported Order")
@@ -100,10 +113,35 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
     base = base.multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
   }
 
-  let demandSurcharge = UPS_DEMAND_SURCHARGE[`${rateCard.zone_code}`]
-  if (!demandSurcharge) throw new Error("Unsupported Zone Code (Without Demand Surcharge)")
-  demandSurcharge = BigNumber(demandSurcharge).multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
+  // get pss and calculate demand surcharge (may contain discount)
+  const pssList = await strapi.entityService.findMany("api::vendor-country-pss.vendor-country-pss", {
+    filters: {
+      country_alpha_2: countryAlpha2,
+      vendor: vendor,
+      service: service,
+      delivery_type: deliveryType,
+    },
+    limit: 1
+  })
+  if (!pssList || pssList.length <= 0) throw new Error("Unsupported Zone Code (Without Demand Surcharge)")
+  let demandSurcharge = BigNumber(pssList[0].pss).multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
 
+  // get pss discount
+  const pssDiscountList = await strapi.db.query("api::discount.discount-assignment").findMany({
+    where: {
+      source_type: 'customer',
+      source_id: req.shipme_acct_no,
+      vendor: vendor,
+      target_type: 'pss',
+      target_id: { $in: [`zone;${zone.zone_code}`, `country;${countryAlpha2}`] }
+    },
+    orderBy: { target_id: 'asc' },
+  })
+  if (!!pssDiscountList && pssDiscountList.length > 0) {
+    demandSurcharge = demandSurcharge.multipliedBy(pssDiscountList[0].discount).decimalPlaces(2, BigNumber.ROUND_UP)
+  }
+
+  // calculate prices
   let priceAmt = BigNumber(base).plus(demandSurcharge)
   let fuelChargePercentage = new BigNumber(fuelChargeMeta.percentage);
   let fuelCharge = priceAmt.multipliedBy(fuelChargePercentage).decimalPlaces(2, BigNumber.ROUND_UP);

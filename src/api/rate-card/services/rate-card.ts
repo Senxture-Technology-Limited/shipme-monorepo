@@ -32,15 +32,12 @@ async function matchRateCardCollection({ vendor, service, isExport, collectionId
     },
     limit: 1
   }) || []
-  console.log("omg", vendor, service, deliveryType, collectionIdList, collectionList)
   return collectionList[0]
 }
 
 async function matchRateCard({
-  collectionId, vendor, isExport, countryAlpha2, rateCardWeight,
+  collectionId, countryAlpha2, rateCardWeight, zone,
 }) {
-  const deliveryType = isExport ? "export" : "import"
-
   const commonMeta = { sort: { weight_from: 'desc' } }
   const commonFilters = {
     collection_id: collectionId,
@@ -55,16 +52,6 @@ async function matchRateCard({
     },
   });
 
-  const zone = await strapi
-    .service('api::vendor-country-zone.vendor-country-zone')
-    .get({
-      filters: {
-        vendor: vendor,
-        delivery_type: deliveryType,
-        country_alpha_2: countryAlpha2,
-      }
-    });
-  if (!zone) throw new Error("Unsupported Country Code: " + countryAlpha2)
   rateCard = rateCard || await get({
     ...commonMeta,
     filters: { ...commonFilters, to_code_type: "zone", to_code: zone.zone_code },

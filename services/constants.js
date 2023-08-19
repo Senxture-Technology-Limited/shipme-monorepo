@@ -659,5 +659,21 @@ module.exports = {
       'PG': 'Taejon',
       'PH': 'Ulsan',
     },
-  }
+  },
+  VENDOR_MAP: {
+    ups: 'UPS'
+  },
+  VENDOR_ZONE_MAP: {
+    ups: {
+      '1': 'Zone 1',
+      '2': 'Zone 2',
+      '3': 'Zone 3',
+      '4': 'Zone 4',
+      '5': 'Zone 5',
+      '6': 'Zone 6',
+      '7': 'Zone 7',
+      '8': 'Zone 8',
+      '9': 'Zone 9',
+    }
+  },
 }

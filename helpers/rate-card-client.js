@@ -14,12 +14,11 @@ module.exports = {
   async listAllRateCardByCollectionId(collectionId, userType) {
     return strapiClient.post(`/rate-card/all`, { query: { collection_id: collectionId } }, userType)
   },
-  async assignRateCardToCustomer({customerAcctNo, collectionId, priority, userType}) {
+  async assignRateCardToCustomer({customerAcctNo, collectionId, userType}) {
     return strapiClient.post(`/rate-card-collection/assign`, {
       source_type: 'customer',
       source_id: customerAcctNo,
       collection_id: collectionId,
-      priority: priority,
     }, userType);
   }
 }

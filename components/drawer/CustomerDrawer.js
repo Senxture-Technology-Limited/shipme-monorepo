@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
-import { Button, Descriptions, Drawer, Form, Input, InputNumber, Select, theme } from "antd";
+import { Descriptions, Drawer } from "antd";
 import RateCardCollectionTable from "../table/RateCardCollectionTable";
+import CustomerRateCardAssignForm from "../form/CustomerRateCardAssignForm";
+import PssDiscountAssignmentTable from "../table/PssDiscountAssignmentTable";
+import discountClient from "../../helpers/discount-client";
+import CustomerPssDiscountAssignForm from "../form/CustomerPssDiscountAssignForm";
 let rateCardClient = require('../../helpers/rate-card-client')
 
 export default function CustomerDrawer({ customer, open, onClose, onUpdate }) {
-  const { token } = theme.useToken();
-
   const [allRateCardCollectionList, setAllRateCardCollectionList] = useState([]);
   const [rateCardCollectionList, setRateCardCollectionList] = useState([]);
-  const [rateCardAssignmentForm] = Form.useForm();
+  const [discountAssignmentList, setDiscountAssignmentList] = useState([]);
 
   async function refresh(customer) {
     rateCardClient.listAllRateCardCollection('admin').then(resp => {
@@ -18,6 +20,11 @@ export default function CustomerDrawer({ customer, open, onClose, onUpdate }) {
     if (!customer) return
     rateCardClient.listAssignedRateCardCollectionByCustomer(customer.acct_no, 'admin').then(resp => {
       setRateCardCollectionList(resp?.data || [])
+    })
+
+    discountClient.listCustomerAssignedPssDiscount(customer.acct_no, 'admin').then(resp => {
+      console.log(resp)
+      setDiscountAssignmentList(resp?.data || [])
     })
   }
 
@@ -63,87 +70,45 @@ export default function CustomerDrawer({ customer, open, onClose, onUpdate }) {
 
         <h3>Assigned Rate Cards</h3>
 
-        <Form
-          form={rateCardAssignmentForm}
-          name="advanced_search"
-          style={{
-            maxWidth: 'none',
-            background: token.colorFillAlter,
-            borderRadius: token.borderRadiusLG,
-            padding: 24,
-          }}
-          // onFinish={onFinish}
-          initialValues={{
-            // name: collection?.name,
-            // vendor_service: collection?.vendor && collection?.vendor_service ? `${collection.vendor};${collection?.vendor_service}` : null,
-            // delivery_type: collection?.delivery_type,
-          }}
-        >
-          <div className="row">
-            <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
-              <Form.Item
-                name={`priority`}
-                label={`Priority`}
-                rules={[
-                  {
-                    required: true,
-                    message: 'Input Priority!',
-                  },
-                ]}
-              >
-                <InputNumber min={1} precision={0}/>
-              </Form.Item>
-            </div>
-            <div className="col-xxl-8 col-xl-8 col-lg-8 mb-3">
-              <Form.Item
-                name={`rate_card_collection_id`}
-                label={`Assign Rate Card`}
-                rules={[
-                  {
-                    required: true,
-                    message: 'Select Rate Card!',
-                  },
-                ]}
-              >
-                <Select>
-                  {
-                    allRateCardCollectionList.map((collection) => (
-                      <Option value={collection.collection_id}>{collection.name}</Option>
-                    ))
-                  }
-                </Select>
-              </Form.Item>
-            </div>
-            <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
-              <Button
-                type="primary"
-                onClick={() => {
-                  rateCardAssignmentForm.validateFields().then(values => {
-                    rateCardClient.assignRateCardToCustomer({
-                      customerAcctNo: customer.acct_no,
-                      collectionId: values.rate_card_collection_id,
-                      priority: values.priority,
-                      userType: 'admin',
-                    }
-                    ).then(resp => {
-                      refresh(customer)
-                      rateCardAssignmentForm.resetFields()
-                    })
-                  })
-                }}
-              >Assign</Button>
-            </div>
-          </div>
-        </Form>
+        <CustomerRateCardAssignForm
+          customer={customer}
+          rateCardCollectionList={filterAssignedRateCard(allRateCardCollectionList, rateCardCollectionList)}
+          onAssigned={() => { refresh(customer) }}
+        />
 
         <RateCardCollectionTable
           collectionList={rateCardCollectionList}
           pagination={false}
         />
 
-        {/* TODO: rate card assignment */}
+        <br />
+        <hr />
+        <br />
+
+        <h3>Assigned PSS Discount</h3>
+
+        <CustomerPssDiscountAssignForm
+          customer={customer}
+          onAssigned={() => { refresh(customer) }}
+        />
+
+        <PssDiscountAssignmentTable
+          discountAssignmentList={discountAssignmentList}
+          pagination={false}
+        />
+
+        <br />
+        <br />
+
         {/* TODO: update customer */}
       </Drawer >
     </>
   )
+}
+
+function filterAssignedRateCard(allList, assignedList) {
+  const assignedIdList = assignedList.map((assigned) => assigned.collection_id) 
+  const allowed = allList.filter(collection => !assignedIdList.includes(collection.collection_id));
+  console.log(allList, assignedList, allowed)
+  return allowed
 }

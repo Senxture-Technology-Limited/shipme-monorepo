@@ -133,7 +133,7 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
       source_id: req.shipme_acct_no,
       vendor: vendor,
       target_type: 'pss',
-      target_id: { $in: [`zone;${zone.zone_code}`, `country;${countryAlpha2}`] }
+      target_id: { $in: [`zone;${zone.zone_code};${deliveryType}`, `country;${countryAlpha2};${deliveryType}`] }
     },
     orderBy: { target_id: 'asc' },
   })

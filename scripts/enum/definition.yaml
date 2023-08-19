@@ -28,6 +28,100 @@ enum:
     type: string
     values:
       - mysql
+  - name: DiscountAssignmentCol
+    type: string
+    values:
+      - id
+      - vendor
+      - source_id
+      - source_type
+      - target_type
+      - target_id
+      - discount_type
+      - discount
+      - created_at
+      - updated_at
+      - published_at
+      - created_by_id
+      - updated_by_id
+  - name: DiscountType
+    type: string
+    values:
+      - percentage
+      - fixed
+  - name: DiscountSourceType
+    type: string
+    values:
+      - customer
+  - name: DiscountTargetType
+    type: string
+    values:
+      - pss
+  - name: QueryOperatorType
+    type: string
+    values:
+      - equal
+      - in
+      - lt
+      - lte
+      - gt
+      - gte
+  - name: RateCardAssignmentCol
+    type: string
+    values:
+      - id
+      - source_type
+      - source_id
+      - rate_card_collection_id
+      - created_at
+      - updated_at
+      - published_at
+      - created_by_id
+      - updated_by_id
+  - name: RateCardCol
+    type: string
+    values:
+      - id
+      - user_tier
+      - vendor_service
+      - weight_from
+      - price_amt
+      - weight_unit
+      - price_ccy
+      - to_code
+      - to_code_type
+      - vendor
+      - delivery_type
+      - weight_till
+      - collection_id
+      - created_at
+      - updated_at
+      - published_at
+      - created_by_id
+      - updated_by_id
+  - name: RateCardCollectionCol
+    type: string
+    values:
+      - id
+      - collection_id
+      - name
+      - vendor
+      - vendor_service
+      - delivery_type
+      - created_at
+      - updated_at
+      - published_at
+      - created_by_id
+      - updated_by_id
+  - name: RateSourceType
+    type: string
+    values:
+      - customer
+  - name: RateToCodeType
+    type: string
+    values:
+      - country_alpha_2
+      - zone
   - name: Vendor
     type: string
     values:

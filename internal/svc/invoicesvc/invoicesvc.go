@@ -13,6 +13,8 @@ import (
 	"shipme-go/internal/dao"
 	"shipme-go/internal/model"
 	"shipme-go/internal/svc/filesvc"
+	"shipme-go/internal/svc/ratesvc"
+	"shipme-go/internal/util/logger"
 	"sort"
 	"strconv"
 	"strings"
@@ -51,6 +53,14 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 		return "", fmt.Errorf("create output folder: %w", err)
 	}
 
+	pssList, err := dao.NewVendorCountryPSSDAO(db).GetList(ctx, dao.VendorCountryPSSQueryForm{
+		Vendor: enum.VendorUps,
+	})
+	if err != nil {
+		return "", fmt.Errorf("db.GetVendorCountryPSSList: %w", err)
+	}
+	pssMap := parsePssListToMap(pssList)
+
 	for _, invoice := range invoiceMap {
 		shipmeAcctNo := invoice.ShipmeAcctNo
 		if req.OverrideShipmeAcct != "" {
@@ -76,6 +86,49 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 				AddressJsonStr:     "{\"line_1\": \"Unknown Address\",\"line_2\": \"Unknown Address 1\", \"line_2\": \"Unknown Address 2\",\"line_3\": \"Unknown Address 3\", }",
 				Remarks:            "Unknown Remark",
 			}
+		}
+
+		// Get assigned rates, and parse to map
+		assignmentList, _, err := dao.NewRateCardAssignmentDAO(db).List(ctx, []dao.QueryForm[enum.RateCardAssignmentCol]{
+			{Column: enum.RateCardAssignmentColSourceType, Operator: enum.QueryOperatorTypeEqual, Value: enum.DiscountSourceTypeCustomer},
+			{Column: enum.RateCardAssignmentColSourceId, Operator: enum.QueryOperatorTypeEqual, Value: customer.AcctNo},
+		}, []dao.OrderByForm{}, nil)
+		if err != nil {
+			return "", fmt.Errorf("list rate card assignment: %w", err)
+		}
+		assignedCollectionIDList := []string{}
+		for _, assignment := range assignmentList {
+			assignedCollectionIDList = append(assignedCollectionIDList, assignment.RateCardCollectionID)
+		}
+		collectionList, _, err := dao.NewRateCardCollectionDAO(db).List(ctx, []dao.QueryForm[enum.RateCardCollectionCol]{
+			{
+				Column:   enum.RateCardCollectionColCollectionId,
+				Operator: enum.QueryOperatorTypeIn,
+				Value:    assignedCollectionIDList,
+			},
+		}, []dao.OrderByForm{}, nil)
+		if err != nil {
+			return "", fmt.Errorf("list rate card collection: %w", err)
+		}
+		rateCollectionMap := map[string]dao.RateCardCollectionDO{}
+		for _, collection := range collectionList {
+			key := strings.Join([]string{collection.Vendor, collection.VendorService, collection.DeliveryType}, ";")
+			rateCollectionMap[key] = collection
+		}
+
+		// Get pss discount, and parse to map
+		discountList, _, err := dao.NewDiscountAssignmentDAO(db).List(ctx, []dao.QueryForm[enum.DiscountAssignmentCol]{
+			{Column: enum.DiscountAssignmentColSourceType, Operator: enum.QueryOperatorTypeEqual, Value: enum.DiscountSourceTypeCustomer},
+			{Column: enum.DiscountAssignmentColSourceId, Operator: enum.QueryOperatorTypeEqual, Value: customer.AcctNo},
+			{Column: enum.DiscountAssignmentColTargetType, Operator: enum.QueryOperatorTypeEqual, Value: enum.DiscountTargetTypePss},
+			{Column: enum.DiscountAssignmentColVendor, Operator: enum.QueryOperatorTypeEqual, Value: enum.VendorUps},
+		}, []dao.OrderByForm{}, nil)
+		if err != nil {
+			return "", fmt.Errorf("list discount assignment: %w", err)
+		}
+		discountMap := map[string]dao.DiscountAssignmentDO{}
+		for _, discount := range discountList {
+			discountMap[discount.TargetID] = discount
 		}
 
 		outputPath := fmt.Sprintf("%s/%s.xlsx", outputFolder, shipmeAcctNo) // TODO : get company name & invoice number??
@@ -137,18 +190,9 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 			return "", fmt.Errorf("db.GetFuelSurchargeList: %w", err)
 		}
 
-		// Get PSS Map
-		pssList, err := dao.NewVendorCountryPSSDAO(db).GetList(ctx, dao.VendorCountryPSSQueryForm{
-			Vendor: enum.VendorUps,
-		})
-		if err != nil {
-			return "", fmt.Errorf("db.GetVendorCountryPSSList: %w", err)
-		}
-		pssMap := parsePssListToMap(pssList)
-
 		totalAdditional := 0
 		for _, shipment := range shipmentList {
-			additional, err := addShipmentDetailsToExcelInvoice(excel, customer, shipment, i, req, upsFuelSurchargeList, pssMap, totalAdditional)
+			additional, err := addShipmentDetailsToExcelInvoice(db, excel, customer, shipment, i, req, upsFuelSurchargeList, rateCollectionMap, discountMap, pssMap, totalAdditional)
 			if err != nil {
 				return "", fmt.Errorf("add shipment details to excel invoice: %w", err)
 			}
@@ -211,12 +255,15 @@ func parsePssListToMap(pssList []dao.VendorCountryPSSDO) (pssMap map[string]map[
 }
 
 func addShipmentDetailsToExcelInvoice(
+	db dao.Connection,
 	excel *excelize.File,
 	customer *dao.CustomerDO,
 	shipment model.Shipment,
 	iOfShipment int,
 	req model.InvoiceGenerationReq,
 	fuelSurchargeList []dao.UPSFuelSurchargeDO,
+	rateCollectionMap map[string]dao.RateCardCollectionDO,
+	discountMap map[string]dao.DiscountAssignmentDO,
 	pssMap map[string]map[string]map[string]float64, // map[country]map[service]map[deliveryType]pss
 	prevAdditional int,
 ) (additional int, err error) {
@@ -245,8 +292,8 @@ func addShipmentDetailsToExcelInvoice(
 	 */
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentDateRow), shipment.GetShipDate().Format("02-Jan-06"))
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentShipmentNoRow), shipment.ShipmentNumber)
-	zone, _ := strconv.ParseInt(shipment.Zone, 10, 64)
-	excel.SetCellInt(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow), int(zone))
+	zone, _ := strconv.Atoi(shipment.Zone)
+	excel.SetCellInt(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow), zone)
 	billableWeight := math.Max(shipment.BillableWeight, shipment.ActualWeight)
 	if req.OverrideShipmeAcct == "" {
 		billableWeight = math.Max(billableWeight, shipment.CustomerReportedWeight)
@@ -258,10 +305,11 @@ func addShipmentDetailsToExcelInvoice(
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentDestinationRow), shipment.DestinationCountryAlpha2)
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentRemarksRow), customer.Discount)
 
+	var service UPSService
+	deliveryType := "export"
 	for _, charge := range shipment.ChargeList {
 		if strings.ToUpper(charge.Type) == CSVChargedTypeFRT {
 			lowerTitle := strings.ToLower(charge.Title)
-			var service UPSService
 			if strings.Contains(lowerTitle, UPSServiceKeywordSaver) {
 				service = UPSServiceSaver
 			} else if strings.Contains(lowerTitle, UPSServiceKeywordExpress) {
@@ -274,7 +322,6 @@ func addShipmentDetailsToExcelInvoice(
 
 			// Calculate demand surcharge
 			isExport := shipment.DestinationCountryAlpha2 != "HK"
-			deliveryType := "export"
 			countryAlpha2 := shipment.DestinationCountryAlpha2
 			if !isExport {
 				deliveryType = "import"
@@ -282,7 +329,11 @@ func addShipmentDetailsToExcelInvoice(
 			}
 			pssRate := pssMap[countryAlpha2][service.Code][deliveryType]
 			pss := decimal.NewFromFloat(billableWeight).Mul(decimal.NewFromFloat(pssRate))
-			pssAmount, _ := pss.Mul(decimal.NewFromFloat(req.PeakSeasonDiscountPercentage)).Div(decimal.NewFromInt(100)).Float64()
+			discount, ok := discountMap[strings.Join([]string{"zone", strconv.Itoa(zone), deliveryType}, ";")]
+			if !ok {
+				discount = dao.DiscountAssignmentDO{DiscountType: enum.DiscountTypePercentage, Discount: 1}
+			}
+			pssAmount, _ := pss.Mul(decimal.NewFromFloat(discount.Discount)).Float64()
 			if isWeightRoundUpRequired(billableWeight) {
 				pssAmount = math.Ceil(pssAmount)
 			}
@@ -322,23 +373,21 @@ func addShipmentDetailsToExcelInvoice(
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentTotalHiddenHeaderColumn, startRowNo+ExcelShipmentTotalHiddenRow), "Total")
 	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalHiddenRow), fmt.Sprintf("=%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentTotalCostRow))
 
-	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFormulaHeaderColumn, startRowNo+ExcelShipmentFormulaWeightRow), "重")
-	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFormulaHeaderColumn, startRowNo+ExcelShipmentFormulaZoneRow), "區")
-	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFormulaHeaderColumn, startRowNo+ExcelShipmentFormulaServiceRow), "Service")
-	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFormulaHeaderColumn, startRowNo+ExcelShipmentFormulaTotalRow), "Total")
-
-	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentFormulaValueColumn, startRowNo+ExcelShipmentFormulaWeightRow),
-		fmt.Sprintf("=MATCH($%s%d,%s!$A$4:$A$3130,0)", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentWeightRow, InvoiceUPSSheet),
-	)
-	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentFormulaValueColumn, startRowNo+ExcelShipmentFormulaZoneRow),
-		fmt.Sprintf("=MATCH($%s%d,%s!$B$3:$AL$3,0)", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow, InvoiceUPSSheet),
-	)
-	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentFormulaValueColumn, startRowNo+ExcelShipmentFormulaServiceRow),
-		fmt.Sprintf("=MATCH($%s$%d&$%s$%d,%s!$B$1:$AL$1,0)", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentServiceRow, ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow, InvoiceUPSSheet),
-	)
-	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentFormulaValueColumn, startRowNo+ExcelShipmentFormulaTotalRow),
-		fmt.Sprintf("=@INDEX(%s!B4:AL3130,%s%d,%s%d)", InvoiceUPSSheet, ExcelShipmentFormulaValueColumn, startRowNo+ExcelShipmentFormulaWeightRow, ExcelShipmentFormulaValueColumn, startRowNo+ExcelShipmentFormulaServiceRow),
-	)
+	// TODO find freight cost by rate
+	collectionKey := strings.Join([]string{string(enum.VendorUps), service.Code, deliveryType}, ";")
+	collection := rateCollectionMap[collectionKey]
+	// TODO find rate by collection id,
+	rateSvc := ratesvc.New(db, logger.New())
+	rateCard, err := rateSvc.MatchRateCard(context.Background(), collection.CollectionID, shipment.DestinationCountryAlpha2, billableWeight, strconv.Itoa(zone))
+	if err != nil {
+		return 0, fmt.Errorf("shipment (%s, %s): %w", shipment.ShipmentNumber, shipment.GetShipDate(), err)
+	}
+	if rateCard != nil {
+		freightCost := rateSvc.CalculateCost(rateCard, billableWeight)
+		excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), freightCost, 10, 64)
+	} else {
+		excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), "=1/0")
+	}
 
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFuelHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), "燃油附加費")
 	fuelPercentage := GetFuelPercentage(shipment.GetShipDate(), fuelSurchargeList)
@@ -355,8 +404,8 @@ func addShipmentDetailsToExcelInvoice(
 	/*
 	 *	Set Total
 	 */
+
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentTotalCostRow+additional), "Total Cost :")
-	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), fmt.Sprintf("=%s%d", ExcelShipmentFormulaValueColumn, startRowNo+ExcelShipmentFormulaTotalRow))
 	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentTotalCostRow+additional), fmt.Sprintf("=SUM(%s%d:%s%d)", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow, ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentAdditional3Row+additional))
 
 	return additional, nil

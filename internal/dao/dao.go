@@ -114,8 +114,9 @@ type OrderByForm struct {
 }
 
 type QueryForm[T any] struct {
-	Column T
-	Value  interface{}
+	Column   T
+	Operator enum.QueryOperatorType
+	Value    interface{}
 }
 
 func ParseQueryFormList[T any](queryList []QueryForm[T]) (stmt string, args []interface{}) {
@@ -123,7 +124,23 @@ func ParseQueryFormList[T any](queryList []QueryForm[T]) (stmt string, args []in
 	args = make([]interface{}, 0, len(queryList))
 
 	for _, query := range queryList {
-		queryParts = append(queryParts, fmt.Sprintf("%v = ?", query.Column))
+		switch query.Operator {
+		case enum.QueryOperatorTypeEqual:
+			queryParts = append(queryParts, fmt.Sprintf("%v = ?", query.Column))
+		case enum.QueryOperatorTypeIn:
+			queryParts = append(queryParts, fmt.Sprintf("%v IN (?)", query.Column))
+		case enum.QueryOperatorTypeLt:
+			queryParts = append(queryParts, fmt.Sprintf("%v < ?", query.Column))
+		case enum.QueryOperatorTypeLte:
+			queryParts = append(queryParts, fmt.Sprintf("%v <= ?", query.Column))
+		case enum.QueryOperatorTypeGt:
+			queryParts = append(queryParts, fmt.Sprintf("%v > ?", query.Column))
+		case enum.QueryOperatorTypeGte:
+			queryParts = append(queryParts, fmt.Sprintf("%v >= ?", query.Column))
+		default:
+			panic("unknown query operator type: " + string(query.Operator))
+		}
+
 		args = append(args, query.Value)
 	}
 

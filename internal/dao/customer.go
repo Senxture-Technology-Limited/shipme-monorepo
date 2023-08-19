@@ -202,11 +202,11 @@ func (dao *CustomerDAOImpl) Get(ctx context.Context, queryList []QueryForm[enum.
 }
 
 func (dao *CustomerDAOImpl) GetByID(ctx context.Context, id string) (*CustomerDO, error) {
-	return dao.Get(ctx, []QueryForm[enum.CustomerCol]{{Column: enum.CustomerColId, Value: id}}, nil)
+	return dao.Get(ctx, []QueryForm[enum.CustomerCol]{{Column: enum.CustomerColId, Operator: enum.QueryOperatorTypeEqual, Value: id}}, nil)
 }
 
 func (dao *CustomerDAOImpl) GetByAcctNo(ctx context.Context, acctNo string) (*CustomerDO, error) {
-	return dao.Get(ctx, []QueryForm[enum.CustomerCol]{{Column: enum.CustomerColAcctNo, Value: acctNo}}, nil)
+	return dao.Get(ctx, []QueryForm[enum.CustomerCol]{{Column: enum.CustomerColAcctNo, Operator: enum.QueryOperatorTypeEqual, Value: acctNo}}, nil)
 }
 
 func (dao *CustomerDAOImpl) List(ctx context.Context, query []QueryForm[enum.CustomerCol], orderByList []OrderByForm, page *PageForm) ([]CustomerDO, int64, error) {

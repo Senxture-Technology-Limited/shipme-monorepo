@@ -6,9 +6,8 @@ import (
 )
 
 type InvoiceGenerationReq struct {
-	InvoiceMap                   map[string]Invoice `json:"invoiceMap"`
-	PeakSeasonDiscountPercentage float64            `json:"peakSeasonDiscountPercentage"`
-	OverrideShipmeAcct           string             `json:"overrideShipmeAcct"`
+	InvoiceMap         map[string]Invoice `json:"invoiceMap"`
+	OverrideShipmeAcct string             `json:"overrideShipmeAcct"`
 }
 
 type CustomerCreationReq struct {

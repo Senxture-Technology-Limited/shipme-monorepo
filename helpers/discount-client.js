@@ -10,13 +10,13 @@ module.exports = {
       }
     }, userType);
   },
-  async assignPssDiscountToCustomer({ customerAcctNo, toCodeType, toCode, vendor, discount }, userType) {
+  async assignPssDiscountToCustomer({ customerAcctNo, toCodeType, toCode, vendor, discount, deliveryType }, userType) {
     // toCodeType = zone / country, toCode = zone code / country code
     return strapiClient.post(`/discount/assign`, {
       source_type: 'customer',
       source_id: customerAcctNo,
       target_type: 'pss',
-      target_id: `${toCodeType};${toCode}`,
+      target_id: `${toCodeType};${toCode};${deliveryType}`,
       vendor: vendor,
       discount: new BigNumber(discount).dividedBy(100).toNumber(),
       discount_type: 'percentage',

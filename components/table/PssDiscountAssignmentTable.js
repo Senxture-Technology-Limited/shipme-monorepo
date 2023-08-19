@@ -23,6 +23,11 @@ export default function PssDiscountAssignmentTable({ discountAssignmentList, pag
       key: 'to_code',
     },
     {
+      title: 'Delivery Type',
+      dataIndex: 'delivery_type_display',
+      key: 'delivery_type_display',
+    },
+    {
       title: 'Percentage',
       dataIndex: 'discount_display',
       key: 'discount_display',
@@ -33,12 +38,14 @@ export default function PssDiscountAssignmentTable({ discountAssignmentList, pag
     const segments = assignment.target_id?.split(';')
     const to_code_type = segments?.length > 0 ? segments[0] : 'N/A'
     const to_code = segments?.length > 1 ? segments[1] : 'N/A'
+    const delivery_type = segments?.length > 2 ? segments[2] : 'N/A'
 
     return {
       ...assignment,
       vendor_display: vendorMap[assignment.vendor],
       to_code_type_display: to_code_type.toUpperCase(),
       to_code: to_code,
+      delivery_type_display: delivery_type.toUpperCase(), 
       discount_display: `${new BigNumber(assignment.discount).times(100).toNumber()}%`,
     }
   })

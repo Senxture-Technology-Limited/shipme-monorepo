@@ -26,6 +26,7 @@ export default function CustomerPssDiscountAssignForm({ customer, onAssigned }) 
         initialValues={{
           vendor: 'ups',
           to_code_type: 'zone',
+          delivery_type: 'export',
         }}
       >
         <div className="row">
@@ -93,6 +94,23 @@ export default function CustomerPssDiscountAssignForm({ customer, onAssigned }) 
           </div>
           <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
             <Form.Item
+              name={`delivery_type`}
+              label={`Delivery Type`}
+              rules={[
+                {
+                  required: true,
+                  message: 'Select Delivery Type!',
+                },
+              ]}
+            >
+              <Select >
+                <Option value="export">Export</Option>
+                <Option value="import">Import</Option>
+              </Select>
+            </Form.Item>
+          </div>
+          <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+            <Form.Item
               name={`discount`}
               label={`Discount (%)`}
               rules={[
@@ -115,6 +133,7 @@ export default function CustomerPssDiscountAssignForm({ customer, onAssigned }) 
                     toCodeType: values.to_code_type,
                     toCode: values.to_code,
                     vendor: values.vendor,
+                    deliveryType: values.delivery_type,
                     discount: values.discount,
                   }, 'admin').then(resp => {
                     form.resetFields()

@@ -1,6 +1,5 @@
 import { Button, Form, Input, InputNumber, Select, theme } from "antd";
 import discountClient from "../../helpers/discount-client";
-import countries from "countries-list";
 import { VENDOR_MAP, VENDOR_ZONE_MAP } from "../../services/constants";
 import { useState } from "react";
 
@@ -9,7 +8,6 @@ export default function CustomerPssDiscountAssignForm({ customer, onAssigned }) 
   const [form] = Form.useForm();
 
   const [vendor, setVendor] = useState('ups')
-  const [toCodeType, setToCodeType] = useState('zone')
 
   return (
     <>
@@ -25,12 +23,11 @@ export default function CustomerPssDiscountAssignForm({ customer, onAssigned }) 
         // onFinish={onFinish}
         initialValues={{
           vendor: 'ups',
-          to_code_type: 'zone',
           delivery_type: 'export',
         }}
       >
         <div className="row">
-          <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+          <div className="col-xxl-3 col-xl-3 col-md-6 mb-3">
             <Form.Item
               name={`vendor`}
               label={`Vendor`}
@@ -48,29 +45,7 @@ export default function CustomerPssDiscountAssignForm({ customer, onAssigned }) 
               </Select>
             </Form.Item>
           </div>
-          <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-            <Form.Item
-              name={`to_code_type`}
-              label={`Zone / Country`}
-              rules={[
-                {
-                  required: true,
-                  message: 'Select Zone / Country!',
-                },
-              ]}
-            >
-              <Select
-                onChange={(value) => {
-                  setToCodeType(value)
-                  form.resetFields(['to_code']);
-                }}
-              >
-                <Option value="zone">Zone</Option>
-                <Option value="country">Country</Option>
-              </Select>
-            </Form.Item>
-          </div>
-          <div className="col-xxl-5 col-xl-5 col-lg-5 mb-3">
+          <div className="col-xxl-3 col-xl-3 col-md-6 mb-3">
             <Form.Item
               name={`to_code`}
               label={`Code`}
@@ -83,16 +58,14 @@ export default function CustomerPssDiscountAssignForm({ customer, onAssigned }) 
             >
               <Select showSearch>
                 {
-                  toCodeType == 'zone' ? Object.entries(VENDOR_ZONE_MAP[vendor] || {}).map(([key, display]) => {
+                  Object.entries(VENDOR_ZONE_MAP[vendor] || {}).map(([key, display]) => {
                     return <Option value={key}>{display}</Option>
-                  }) : Object.entries(countries.countries).map(([alpha2, country]) => {
-                    return <Option value={alpha2}>{alpha2 + " - " + country.name}</Option>
                   })
                 }
               </Select>
             </Form.Item>
           </div>
-          <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+          <div className="col-xxl-3 col-xl-3 col-md-6 mb-3">
             <Form.Item
               name={`delivery_type`}
               label={`Delivery Type`}
@@ -109,7 +82,7 @@ export default function CustomerPssDiscountAssignForm({ customer, onAssigned }) 
               </Select>
             </Form.Item>
           </div>
-          <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+          <div className="col-xxl-3 col-xl-3 col-md-6 mb-3">
             <Form.Item
               name={`discount`}
               label={`Discount (%)`}
@@ -130,7 +103,7 @@ export default function CustomerPssDiscountAssignForm({ customer, onAssigned }) 
                 form.validateFields().then(values => {
                   discountClient.assignPssDiscountToCustomer({
                     customerAcctNo: customer.acct_no,
-                    toCodeType: values.to_code_type,
+                    toCodeType: 'zone',
                     toCode: values.to_code,
                     vendor: values.vendor,
                     deliveryType: values.delivery_type,

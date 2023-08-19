@@ -20,9 +20,6 @@
     },
     "rate_card_collection_id": {
       "type": "string"
-    },
-    "priority": {
-      "type": "integer"
     }
   }
 }

@@ -16,7 +16,7 @@ async function listAssigned(ctx, next) {
     const { query } = ctx.request.body
     const assignmentList = await strapi.entityService.findMany("api::rate-card-assignment.rate-card-assignment", {
       filters: query,
-      sort: { priority: 'desc' },
+      sort: { createdAt: 'desc' },
     })
 
     const collectionIdList = assignmentList.map(assignment => assignment.rate_card_collection_id)
@@ -63,13 +63,7 @@ async function listAll(ctx, next) {
 
 async function assign(ctx, next) {
   try {
-    let { source_type: sourceType, source_id: sourceId, collection_id: collectionId, priority } = ctx.request.body
-
-    // validate priority
-    if (isNaN(priority) || priority <= 0) {
-      ctx.badRequest("invalid priority");
-      return
-    }
+    let { source_type: sourceType, source_id: sourceId, collection_id: collectionId } = ctx.request.body
 
     // validate source type exists
     sourceType = sourceType?.toLowerCase()
@@ -97,7 +91,6 @@ async function assign(ctx, next) {
         source_type: sourceType,
         source_id: sourceId,
         rate_card_collection_id: collectionId,
-        priority: priority,
       }
     })
 

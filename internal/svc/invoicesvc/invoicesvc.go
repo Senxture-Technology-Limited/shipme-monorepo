@@ -103,6 +103,9 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 		publicCollectionList, _, err := dao.NewRateCardCollectionDAO(db).List(ctx, []dao.QueryForm{{
 			Column: enum.ColRateCardCollection_public, Operator: enum.QueryOperatorTypeEqual, Value: true,
 		}}, []dao.OrderByForm{}, nil)
+		if err != nil {
+			return "", fmt.Errorf("list public rate card collection: %w", err)
+		}
 		collectionList, _, err := dao.NewRateCardCollectionDAO(db).List(ctx, []dao.QueryForm{
 			{
 				Column:   enum.ColRateCardCollection_collectionId,

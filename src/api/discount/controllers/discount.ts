@@ -5,6 +5,7 @@
 export default {
   listAssigned,
   assign,
+  unassign,
 };
 
 async function listAssigned(ctx, next) {
@@ -84,6 +85,29 @@ async function assign(ctx, next) {
     })
 
     ctx.body = { data: true, };
+  } catch (err) {
+    console.log(err)
+    ctx.badRequest(err);
+  }
+}
+
+async function unassign(ctx, next) {
+  try {
+    const { id } = ctx.request.body
+
+    // TODO: validate params
+   
+    // check if assignment exists
+    const assignment = await strapi.entityService.findOne("api::discount.discount-assignment", id)
+    if (!assignment) {
+      ctx.badRequest("assignment not exists");
+      return
+    }
+
+    // delete discount assignment
+    await strapi.entityService.delete("api::discount.discount-assignment", assignment.id)
+
+    ctx.body = { data: true };
   } catch (err) {
     console.log(err)
     ctx.badRequest(err);

@@ -22,5 +22,14 @@ export default {
         middlewares: [],
       },
     },
+    {
+      method: 'POST',
+      path: '/discount/unassign',
+      handler: 'discount.unassign',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
   ],
 };

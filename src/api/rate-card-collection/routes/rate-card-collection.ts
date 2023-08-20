@@ -29,6 +29,15 @@ export default {
     },
     {
       method: 'POST',
+      path: '/rate-card-collection/unassign',
+      handler: 'rate-card-collection.unassign',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
       path: '/rate-card-collection/list',
       handler: 'rate-card-collection.list',
       config: {

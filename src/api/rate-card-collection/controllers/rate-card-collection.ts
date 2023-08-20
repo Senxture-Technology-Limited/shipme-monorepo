@@ -9,6 +9,7 @@ export default {
   listAll,
   list,
   assign,
+  unassign,
 }
 
 async function listAssigned(ctx, next) {
@@ -93,6 +94,34 @@ async function assign(ctx, next) {
         rate_card_collection_id: collectionId,
       }
     })
+
+    ctx.body = { data: true, };
+  } catch (err) {
+    console.log(err)
+    ctx.badRequest(err);
+  }
+}
+
+async function unassign(ctx, next) {
+  try {
+    let { source_type: sourceType, source_id: sourceId, collection_id: collectionId } = ctx.request.body
+
+    // TODO validate params
+
+    let assignmentList = await strapi.entityService.findMany("api::rate-card-assignment.rate-card-assignment", {
+      filters: {
+        source_type: sourceType,
+        source_id: sourceId,
+        rate_card_collection_id: collectionId,
+      },
+      limit: 1
+    })
+    if (!assignmentList || assignmentList.length <= 0) {
+      ctx.badRequest("assignment not exists");
+      return
+    }
+
+    await strapi.entityService.delete("api::rate-card-assignment.rate-card-assignment", assignmentList[0].id)
 
     ctx.body = { data: true, };
   } catch (err) {

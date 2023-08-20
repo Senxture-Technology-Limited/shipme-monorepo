@@ -1,5 +1,5 @@
 import { UploadOutlined } from '@ant-design/icons';
-import { Upload, Form, theme, Row, Col, Select, Input, Button, DownOutlined } from "antd";
+import { Upload, Form, theme, Row, Col, Select, Input, Button, DownOutlined, Switch } from "antd";
 import csv from "../../utils/csv";
 import { countries } from 'countries-list';
 const { Option } = Select;
@@ -74,10 +74,11 @@ function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit }) 
           vendorService: values.vendor_service,
           userTier: values.user_tier,
           delivery_type: values.delivery_type,
-          rateCardList
-        }).then(resp => { 
+          isPublic: values.public,
+          rateCardList: rateCardList
+        }).then(resp => {
           form.resetFields()
-          onSubmit(resp) 
+          onSubmit(resp)
         })
       } catch (e) {
         form.setFields([
@@ -108,6 +109,7 @@ function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit }) 
           name: collection?.name,
           vendor_service: collection?.vendor && collection?.vendor_service ? `${collection.vendor};${collection?.vendor_service}` : null,
           delivery_type: collection?.delivery_type,
+          public: collection?.public,
         }}
       >
         <Form.Item
@@ -122,6 +124,7 @@ function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit }) 
         >
           <Input />
         </Form.Item>
+        <br />
         <Form.Item
           name={`vendor_service`}
           label={`Vendor Service`}
@@ -140,6 +143,7 @@ function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit }) 
             }
           </Select>
         </Form.Item>
+        <br />
         <Form.Item
           name={`delivery_type`}
           label={`Delivery Type (Import/Export)`}
@@ -155,6 +159,7 @@ function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit }) 
             <Option value="export">EXPORT</Option>
           </Select>
         </Form.Item>
+        <br />
         <Form.Item
           name={`csv`}
           label={`CSV`}
@@ -171,6 +176,15 @@ function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit }) 
           >
             <Button icon={<UploadOutlined />}>Click to upload</Button>
           </Upload>
+        </Form.Item>
+        <br />
+        <Form.Item
+          name={`public`}
+          label={`Public`}
+          rules={[]}
+          valuePropName="checked"
+        >
+          <Switch/>
         </Form.Item>
 
         <Form.Item>

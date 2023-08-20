@@ -5,6 +5,7 @@ import { message } from 'antd';
 import { GO_RESP_CODE } from '../services/constants';
 
 const { publicRuntimeConfig } = getConfig();
+const baseUrl = `${publicRuntimeConfig.goApiUrl}`;
 
 export const goClient = {
   get,
@@ -15,7 +16,8 @@ export const goClient = {
   authHeader,
 };
 
-function get(url, userType = 'user') {
+function get(path, userType = 'user') {
+  const url = `${baseUrl}${path}`
   const requestOptions = {
     method: 'GET',
     headers: authHeader(url, userType)
@@ -23,7 +25,8 @@ function get(url, userType = 'user') {
   return fetch(url, requestOptions).then((resp) => { return handleResponse(resp, userType) });
 }
 
-function post(url, body, userType = 'user') {
+function post(path, body, userType = 'user') {
+  const url = `${baseUrl}${path}`
   const requestOptions = {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...authHeader(url, userType) },
@@ -32,7 +35,8 @@ function post(url, body, userType = 'user') {
   return fetch(url, requestOptions).then((resp) => { return handleResponse(resp, userType) });
 }
 
-function put(url, body, userType = 'user') {
+function put(path, body, userType = 'user') {
+  const url = `${baseUrl}${path}`
   const requestOptions = {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...authHeader(url, userType) },
@@ -42,7 +46,8 @@ function put(url, body, userType = 'user') {
 }
 
 // prefixed with underscored because delete is a reserved word in javascript
-function _delete(url, userType = null) {
+function _delete(path, userType = null) {
+  const url = `${baseUrl}${path}`
   const requestOptions = {
     method: 'DELETE',
     headers: authHeader(url, userType)

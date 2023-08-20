@@ -48,11 +48,11 @@ export default function CustomerPssDiscountAssignForm({ customer, onAssigned }) 
           <div className="col-xxl-3 col-xl-3 col-md-6 mb-3">
             <Form.Item
               name={`to_code`}
-              label={`Code`}
+              label={`Zone`}
               rules={[
                 {
                   required: true,
-                  message: 'Input Code!',
+                  message: 'Input Zone!',
                 },
               ]}
             >

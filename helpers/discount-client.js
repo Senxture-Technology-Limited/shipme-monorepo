@@ -21,5 +21,9 @@ module.exports = {
       discount: new BigNumber(discount).dividedBy(100).toNumber(),
       discount_type: 'percentage',
     }, userType);
-  }
+  },
+  async unassignDiscount({ id }, userType) {
+    // toCodeType = zone / country, toCode = zone code / country code
+    return strapiClient.post(`/discount/unassign`, { id: id }, userType);
+  },
 }

@@ -15167,6 +15167,10 @@ button:active,
   cursor: pointer;
 }
 
+.ant-form-item {
+  margin-bottom: 0px;
+}
+
 ;
 
 /*# sourceMappingURL=style.css.map */

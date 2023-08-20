@@ -2,11 +2,12 @@ import React from 'react';
 import BaseTable from './BaseTable';
 import { vendorService } from '../../services/vendor.service';
 
-export default function RateCardCollectionTable({ collectionList, pagination, onRowClick, onPageChange }) {
+export default function RateCardCollectionTable({ collectionList, pagination, actionColumnList, onRowClick, onPageChange }) {
   const vendorMap = vendorService.getVendorMap()
   const vendorServiceMap = vendorService.getVendorServiceMap()
 
   const columns = [
+    ...(actionColumnList || []),
     {
       title: 'Name',
       dataIndex: 'name',

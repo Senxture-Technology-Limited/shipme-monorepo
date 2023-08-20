@@ -20,5 +20,12 @@ module.exports = {
       source_id: customerAcctNo,
       collection_id: collectionId,
     }, userType);
-  }
+  },
+  async unassignRateCardCollection({customerAcctNo, collectionId}, userType) {
+    return strapiClient.post(`/rate-card-collection/unassign`, {
+      source_type: 'customer',
+      source_id: customerAcctNo,
+      collection_id: collectionId,
+    }, userType);
+  },
 }

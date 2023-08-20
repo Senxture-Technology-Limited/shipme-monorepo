@@ -1,14 +1,20 @@
-import getConfig from 'next/config';
+
 const { goClient } = require("./go-client")
 
-const { publicRuntimeConfig } = getConfig();
-const baseUrl = `${publicRuntimeConfig.goApiUrl}`;
-
 module.exports = {
-  async getCustomerList(query, page, size, userType) {
-    return goClient.post(`${baseUrl}/user/v1/customer/list`, { query: query, pagination: { page, size } }, userType);
+  async create(customer, userType) {
+    return goClient.post(`/user/v1/customer/create`, customer, userType)
   },
   async batchCreateCustomer(customerList, userType) {
-    return goClient.post(`${baseUrl}/user/v1/customer/batch-create`, { batch: customerList }, userType);
-  }
+    return goClient.post(`/user/v1/customer/batch-create`, { batch: customerList }, userType);
+  },
+  async getCustomerList(query, page, size, userType) {
+    return goClient.post(`/user/v1/customer/list`, { query: query, pagination: { page, size } }, userType);
+  },
+  async getById(id, userType) {
+    return goClient.get(`/user/v1/customer/get/${id}`, userType)
+  },
+  async update(customer, userType) {
+    return goClient.post(`/user/v1/customer/update`, customer, userType)
+  },
 }

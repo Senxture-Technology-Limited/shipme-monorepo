@@ -16,8 +16,8 @@ const CustomerTable = ({ pagination, customerList, onPageChange, onRowClick }) =
     },
     {
       title: 'Open Acc Date',
-      dataIndex: 'registered_at',
-      key: 'registered_at',
+      dataIndex: 'open_acct_date',
+      key: 'open_acct_date',
     },
     {
       title: 'Manager',
@@ -72,15 +72,8 @@ const CustomerTable = ({ pagination, customerList, onPageChange, onRowClick }) =
     },
   ];
 
-  console.log(customerList)
   let data = customerList.map((customer) => {
-    return {
-      ...customer,
-      contacts_str: customer.contact_list?.map((contact) => {
-        return [contact.contact_name, contact.email, contact.phone_no].filter((v) => v).join(" | ")
-      }).join("\n"),
-      address_str: customer.address ? (`${customer.address.line_1 ? `${customer.address.line_1}\n` : ``}`) + (`${customer.address.line_2 ? `${customer.address.line_2}\n` : ``}`) + (`${customer.address.line_3 ? `${customer.address.line_3}\n` : ``}`) + (`${customer.address.line_4 ? `${customer.address.line_4}\n` : ``}`) : ``
-    }
+    return customer
   })
 
   return <>

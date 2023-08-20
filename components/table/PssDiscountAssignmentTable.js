@@ -3,22 +3,18 @@ import BaseTable from './BaseTable';
 import { vendorService } from '../../services/vendor.service';
 import BigNumber from 'bignumber.js';
 
-export default function PssDiscountAssignmentTable({ discountAssignmentList, pagination, onRowClick, onPageChange }) {
+export default function PssDiscountAssignmentTable({ discountAssignmentList, pagination, actionColumnList, onRowClick, onPageChange }) {
   const vendorMap = vendorService.getVendorMap()
 
   const columns = [
+    ...(actionColumnList || []),
     {
       title: 'Vendor',
       dataIndex: 'vendor_display',
       key: 'vendor_display',
     },
     {
-      title: 'Zone/Country',
-      dataIndex: 'to_code_type_display',
-      key: 'to_code_type_display',
-    },
-    {
-      title: 'Code',
+      title: 'Zone',
       dataIndex: 'to_code',
       key: 'to_code',
     },

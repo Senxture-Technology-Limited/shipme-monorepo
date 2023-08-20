@@ -25,7 +25,7 @@ export default function CustomerRateCardAssignForm({ customer, rateCardCollectio
         }}
       >
         <div className="row">
-          <div className="col-xxl-8 col-xl-8 col-lg-8 mb-3">
+          <div className="col-xxl-8 col-xl-8 col-lg-8">
             <Form.Item
               name={`rate_card_collection_id`}
               label={`Assign Rate Card`}
@@ -45,7 +45,7 @@ export default function CustomerRateCardAssignForm({ customer, rateCardCollectio
               </Select>
             </Form.Item>
           </div>
-          <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+          <div className="col-xxl-2 col-xl-2 col-lg-2">
             <Button
               type="primary"
               onClick={() => {

@@ -71,6 +71,7 @@ var (
 	ColRateCardCollection_vendor Col = "vendor"
 	ColRateCardCollection_vendorService Col = "vendor_service"
 	ColRateCardCollection_deliveryType Col = "delivery_type"
+	ColRateCardCollection_public Col = "public"
 	ColRateCardCollection_createdAt Col = "created_at"
 	ColRateCardCollection_updatedAt Col = "updated_at"
 	ColRateCardCollection_publishedAt Col = "published_at"
@@ -148,6 +149,7 @@ var (
 		ColRateCardCollection_vendor: true,
 		ColRateCardCollection_vendorService: true,
 		ColRateCardCollection_deliveryType: true,
+		ColRateCardCollection_public: true,
 		ColRateCardCollection_createdAt: true,
 		ColRateCardCollection_updatedAt: true,
 		ColRateCardCollection_publishedAt: true,

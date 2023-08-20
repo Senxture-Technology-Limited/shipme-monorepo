@@ -100,6 +100,9 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 		for _, assignment := range assignmentList {
 			assignedCollectionIDList = append(assignedCollectionIDList, assignment.RateCardCollectionID)
 		}
+		publicCollectionList, _, err := dao.NewRateCardCollectionDAO(db).List(ctx, []dao.QueryForm{{
+			Column: enum.ColRateCardCollection_public, Operator: enum.QueryOperatorTypeEqual, Value: true,
+		}}, []dao.OrderByForm{}, nil)
 		collectionList, _, err := dao.NewRateCardCollectionDAO(db).List(ctx, []dao.QueryForm{
 			{
 				Column:   enum.ColRateCardCollection_collectionId,
@@ -111,7 +114,7 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 			return "", fmt.Errorf("list rate card collection: %w", err)
 		}
 		rateCollectionMap := map[string]dao.RateCardCollectionDO{}
-		for _, collection := range collectionList {
+		for _, collection := range append(publicCollectionList, collectionList...) {
 			key := strings.Join([]string{collection.Vendor, collection.VendorService, collection.DeliveryType}, ";")
 			rateCollectionMap[key] = collection
 		}

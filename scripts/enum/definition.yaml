@@ -74,6 +74,7 @@ enum:
       - rate_card_collection.vendor
       - rate_card_collection.vendor_service
       - rate_card_collection.delivery_type
+      - rate_card_collection.public
       - rate_card_collection.created_at
       - rate_card_collection.updated_at
       - rate_card_collection.published_at

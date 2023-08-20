@@ -26,6 +26,9 @@
     },
     "collection_id": {
       "type": "uid"
+    },
+    "public": {
+      "type": "boolean"
     }
   }
 }

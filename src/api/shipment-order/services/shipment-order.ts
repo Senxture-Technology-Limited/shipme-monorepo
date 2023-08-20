@@ -80,15 +80,25 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
   if (!zone) throw new Error("Unsupported Country Code: " + countryAlpha2)
 
   // find rate card
-  const collectionList = await strapi.entityService.findMany("api::rate-card-assignment.rate-card-assignment", {
+  let collectionIdList = []
+  const assignmentList = await strapi.entityService.findMany("api::rate-card-assignment.rate-card-assignment", {
     filters: {
       source_type: 'customer',
       source_id: req.shipme_acct_no,
     },
   })
-  if (!collectionList || collectionList.length <= 0) throw new Error("Unsupported Order")
+  if (!assignmentList || assignmentList.length <= 0) {
+    let collectionList = await strapi.entityService.findMany("api::rate-card-collection.rate-card-collection", {
+      filters: { public: true },
+    })
+    if (!!collectionList && collectionList.length > 0) {
+      collectionIdList = collectionList.map((collection) => collection.collection_id)
+    }
+  } else {
+    collectionIdList = assignmentList.map((collection) => collection.rate_card_collection_id)
+  }
+  if (!collectionIdList || collectionIdList.length <= 0) throw new Error("Unsupported Order")
 
-  const collectionIdList = collectionList.map((collection) => collection.rate_card_collection_id)
   const rateCardService = strapi.service("api::rate-card.rate-card")
   const collection = await rateCardService.matchRateCardCollection({
     vendor: vendor,
@@ -140,6 +150,7 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
   if (!!pssDiscountList && pssDiscountList.length > 0) {
     demandSurcharge = demandSurcharge.multipliedBy(pssDiscountList[0].discount).decimalPlaces(2, BigNumber.ROUND_UP)
   }
+  console.log("omg", pssDiscountList)
 
   // calculate prices
   let priceAmt = BigNumber(base).plus(demandSurcharge)

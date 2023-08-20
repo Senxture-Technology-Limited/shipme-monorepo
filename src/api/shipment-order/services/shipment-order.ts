@@ -150,7 +150,6 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
   if (!!pssDiscountList && pssDiscountList.length > 0) {
     demandSurcharge = demandSurcharge.multipliedBy(pssDiscountList[0].discount).decimalPlaces(2, BigNumber.ROUND_UP)
   }
-  console.log("omg", pssDiscountList)
 
   // calculate prices
   let priceAmt = BigNumber(base).plus(demandSurcharge)

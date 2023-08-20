@@ -58,3 +58,21 @@ type PaginationReq struct {
 func (req *PaginationReq) ToDAOForm() *dao.PageForm {
 	return &dao.PageForm{Page: req.Page, Size: req.Size}
 }
+
+type CustomerUpdateReq struct {
+	ID string `json:"id" validate:"required"`
+
+	AcctNo            *string               `json:"acct_no"`
+	Company           *string               `json:"company"`
+	RegisteredAt      *time.Time            `json:"registered_at"`
+	PaymentTermInDays *int                  `json:"payment_term_in_days"`
+	Manager           *string               `json:"manager"`
+	ContactList       *[]CustomerContactReq `json:"contact_list"`
+	Address           *CustomerAddressReq   `json:"address"`
+	Status            *string               `json:"status"`
+	Discount          *string               `json:"discount"`
+	Remarks           *string               `json:"remarks"`
+	PaymentSchedule   *string               `json:"payment_schedule"`
+	ByAcc             *string               `json:"by_acc"`
+	CreditLimit       *string               `json:"credit_limit"`
+}

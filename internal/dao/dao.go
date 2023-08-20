@@ -113,13 +113,13 @@ type OrderByForm struct {
 	IsDesc bool
 }
 
-type QueryForm[T any] struct {
-	Column   T
+type QueryForm struct {
+	Column   enum.Col
 	Operator enum.QueryOperatorType
 	Value    interface{}
 }
 
-func ParseQueryFormList[T any](queryList []QueryForm[T]) (stmt string, args []interface{}) {
+func ParseQueryFormList(queryList []QueryForm) (stmt string, args []interface{}) {
 	queryParts := make([]string, 0, len(queryList))
 	args = make([]interface{}, 0, len(queryList))
 
@@ -145,4 +145,18 @@ func ParseQueryFormList[T any](queryList []QueryForm[T]) (stmt string, args []in
 	}
 
 	return strings.Join(queryParts, " AND "), args
+}
+
+type UpdateForm struct {
+	Column enum.Col
+	Value  interface{}
+}
+
+func ParseUpdateFormList(updateList []UpdateForm) (argsMap map[string]interface{}) {
+	argsMap = make(map[string]interface{}, len(updateList))
+	for _, update := range updateList {
+		argsMap[string(update.Column)] = update.Value
+	}
+
+	return argsMap
 }

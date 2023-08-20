@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Convert snake_case to camelCase
+# Convert snake_case to camelCase, replace "." with "_" 
 to_camel_case() {
     value=$1
     IFS='_'
@@ -10,6 +10,7 @@ to_camel_case() {
         # capitalize every word including the first one
         output+="$(tr '[:lower:]' '[:upper:]' <<< ${part:0:1})${part:1}"
     done
+    output=${output//./_} # replace periods with underscores
     echo "$output"
 }
 
@@ -37,8 +38,9 @@ echo $json | jq -c '.enum[]' | while read -r enum; do
     i=1
     for value in $values; do
         camel_case_value=$(to_camel_case $value)
+        actual_value=${value##*.}
         if [[ $type == "string" ]]; then
-            echo -e "\t${name}${camel_case_value} ${name} = \"$value\"" >> $file_name
+            echo -e "\t${name}${camel_case_value} ${name} = \"$actual_value\"" >> $file_name
         else
             echo -e "\t${name}${camel_case_value} ${name} = $i" >> $file_name
             ((i++))

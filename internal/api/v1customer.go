@@ -99,3 +99,44 @@ func (api *API) HandleCustomerList(c *gin.Context) {
 
 	api.Return(c, result)
 }
+
+func (api *API) HandleCustomerGetByID(c *gin.Context) {
+	customerID := c.Param("id")
+	if customerID == "" {
+		api.ReturnError(c, model.RespCodeInvalidReq)
+		return
+	}
+
+	result, err := customersvc.New(api.goDB, api.log).GetCustomerByID(c, customerID)
+	if err != nil {
+		api.log.Error("customersvc.GetCustomerByID error: %w", err)
+		api.ReturnError(c, model.RespCodeUnexpected)
+		return
+	}
+
+	api.Return(c, result)
+}
+
+func (api *API) HandleCustomerUpdate(c *gin.Context) {
+	var req model.CustomerUpdateReq
+	err := c.ShouldBindJSON(&req)
+	if err != nil {
+		api.ReturnError(c, model.RespCodeInvalidReq)
+		return
+	}
+	err = api.validate.Struct(&req)
+	if err != nil {
+		api.ReturnError(c, model.RespCodeInvalidReq)
+		return
+	}
+
+	svc := customersvc.New(api.goDB, api.log)
+	result, err := svc.UpdateCustomer(c, req)
+	if err != nil {
+		api.log.Error("customersvc.UpdateCustomer error: %w", err)
+		api.ReturnError(c, model.RespCodeUnexpected)
+		return
+	}
+
+	api.Return(c, result)
+}

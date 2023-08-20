@@ -2,7 +2,6 @@ package dao
 
 import (
 	"context"
-	"shipme-go/internal/constant/enum"
 	"time"
 )
 
@@ -39,8 +38,8 @@ func (do RateCardDO) TableName() string {
 /* Table DAO */
 
 type RateCardDAO interface {
-	Get(ctx context.Context, queryList []QueryForm[enum.RateCardCol], orderByList []OrderByForm) (*RateCardDO, error)
-	List(ctx context.Context, queryList []QueryForm[enum.RateCardCol], orderByList []OrderByForm, page *PageForm) ([]RateCardDO, int64, error)
+	Get(ctx context.Context, queryList []QueryForm, orderByList []OrderByForm) (*RateCardDO, error)
+	List(ctx context.Context, queryList []QueryForm, orderByList []OrderByForm, page *PageForm) ([]RateCardDO, int64, error)
 }
 
 type RateCardDAOImpl struct {
@@ -53,17 +52,17 @@ func NewRateCardDAO(conn Connection) RateCardDAO {
 
 func (dao *RateCardDAOImpl) Get(
 	ctx context.Context,
-	queryList []QueryForm[enum.RateCardCol],
+	queryList []QueryForm,
 	orderByList []OrderByForm,
 ) (*RateCardDO, error) {
-	return get[enum.RateCardCol, RateCardDO](dao.conn, &RateCardDO{}, ctx, queryList, orderByList)
+	return get[RateCardDO](dao.conn, &RateCardDO{}, ctx, queryList, orderByList)
 }
 
 func (dao *RateCardDAOImpl) List(
 	ctx context.Context,
-	queryList []QueryForm[enum.RateCardCol],
+	queryList []QueryForm,
 	orderByList []OrderByForm,
 	page *PageForm,
 ) ([]RateCardDO, int64, error) {
-	return list[enum.RateCardCol, RateCardDO](dao.conn, &RateCardDO{}, ctx, queryList, orderByList, page)
+	return list[RateCardDO](dao.conn, &RateCardDO{}, ctx, queryList, orderByList, page)
 }

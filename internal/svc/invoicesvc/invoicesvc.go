@@ -89,9 +89,9 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 		}
 
 		// Get assigned rates, and parse to map
-		assignmentList, _, err := dao.NewRateCardAssignmentDAO(db).List(ctx, []dao.QueryForm[enum.RateCardAssignmentCol]{
-			{Column: enum.RateCardAssignmentColSourceType, Operator: enum.QueryOperatorTypeEqual, Value: enum.DiscountSourceTypeCustomer},
-			{Column: enum.RateCardAssignmentColSourceId, Operator: enum.QueryOperatorTypeEqual, Value: customer.AcctNo},
+		assignmentList, _, err := dao.NewRateCardAssignmentDAO(db).List(ctx, []dao.QueryForm{
+			{Column: enum.ColDiscountAssignment_sourceType, Operator: enum.QueryOperatorTypeEqual, Value: enum.DiscountSourceTypeCustomer},
+			{Column: enum.ColDiscountAssignment_sourceId, Operator: enum.QueryOperatorTypeEqual, Value: customer.AcctNo},
 		}, []dao.OrderByForm{}, nil)
 		if err != nil {
 			return "", fmt.Errorf("list rate card assignment: %w", err)
@@ -100,9 +100,9 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 		for _, assignment := range assignmentList {
 			assignedCollectionIDList = append(assignedCollectionIDList, assignment.RateCardCollectionID)
 		}
-		collectionList, _, err := dao.NewRateCardCollectionDAO(db).List(ctx, []dao.QueryForm[enum.RateCardCollectionCol]{
+		collectionList, _, err := dao.NewRateCardCollectionDAO(db).List(ctx, []dao.QueryForm{
 			{
-				Column:   enum.RateCardCollectionColCollectionId,
+				Column:   enum.ColRateCardCollection_collectionId,
 				Operator: enum.QueryOperatorTypeIn,
 				Value:    assignedCollectionIDList,
 			},
@@ -117,11 +117,11 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 		}
 
 		// Get pss discount, and parse to map
-		discountList, _, err := dao.NewDiscountAssignmentDAO(db).List(ctx, []dao.QueryForm[enum.DiscountAssignmentCol]{
-			{Column: enum.DiscountAssignmentColSourceType, Operator: enum.QueryOperatorTypeEqual, Value: enum.DiscountSourceTypeCustomer},
-			{Column: enum.DiscountAssignmentColSourceId, Operator: enum.QueryOperatorTypeEqual, Value: customer.AcctNo},
-			{Column: enum.DiscountAssignmentColTargetType, Operator: enum.QueryOperatorTypeEqual, Value: enum.DiscountTargetTypePss},
-			{Column: enum.DiscountAssignmentColVendor, Operator: enum.QueryOperatorTypeEqual, Value: enum.VendorUps},
+		discountList, _, err := dao.NewDiscountAssignmentDAO(db).List(ctx, []dao.QueryForm{
+			{Column: enum.ColDiscountAssignment_sourceType, Operator: enum.QueryOperatorTypeEqual, Value: enum.DiscountSourceTypeCustomer},
+			{Column: enum.ColDiscountAssignment_sourceId, Operator: enum.QueryOperatorTypeEqual, Value: customer.AcctNo},
+			{Column: enum.ColDiscountAssignment_targetType, Operator: enum.QueryOperatorTypeEqual, Value: enum.DiscountTargetTypePss},
+			{Column: enum.ColDiscountAssignment_vendor, Operator: enum.QueryOperatorTypeEqual, Value: enum.VendorUps},
 		}, []dao.OrderByForm{}, nil)
 		if err != nil {
 			return "", fmt.Errorf("list discount assignment: %w", err)

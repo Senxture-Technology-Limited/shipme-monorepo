@@ -2,6 +2,7 @@ package customersvc
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"shipme-go/internal/constant/enum"
 	"shipme-go/internal/dao"
@@ -121,4 +122,91 @@ func (svc *CustomerSvc) ListCustomer(ctx context.Context, req model.CustomerList
 			Size:  req.Pagination.Size,
 		}),
 	}, nil
+}
+
+func (svc *CustomerSvc) GetCustomerByID(ctx context.Context, customerID string) (result *model.Result, err error) {
+	customer, err := dao.NewCustomerDAO(svc.db).GetByID(ctx, customerID)
+	if err != nil {
+		return nil, fmt.Errorf("get customer by id: %w", err)
+	}
+	if customer == nil {
+		return &model.Result{RespCode: model.RespCodeCustomerNotFound}, nil
+	}
+
+	return &model.Result{RespCode: model.RespCodeSuccess, Data: model.ParseDAOToCustomerResp(customer)}, nil
+}
+
+func (svc *CustomerSvc) UpdateCustomer(ctx context.Context, req model.CustomerUpdateReq) (result *model.Result, err error) {
+	customerDAO := dao.NewCustomerDAO(svc.db)
+
+	// get current customer
+	customer, err := customerDAO.GetByID(ctx, req.ID)
+	if err != nil {
+		return nil, fmt.Errorf("get customer: %w", err)
+	}
+	if customer == nil {
+		return &model.Result{RespCode: model.RespCodeCustomerNotFound}, nil
+	}
+
+	// TODO check customer can be update
+
+	// prepare update list
+	updateList := []dao.UpdateForm{}
+	if req.AcctNo != nil {
+		updateList = append(updateList, dao.UpdateForm{Column: enum.ColCustomer_acctNo, Value: *req.AcctNo})
+	}
+	if req.Company != nil {
+		updateList = append(updateList, dao.UpdateForm{Column: enum.ColCustomer_company, Value: *req.Company})
+	}
+	if req.RegisteredAt != nil {
+		updateList = append(updateList, dao.UpdateForm{Column: enum.ColCustomer_registeredAt, Value: *req.RegisteredAt})
+	}
+	if req.Manager != nil {
+		updateList = append(updateList, dao.UpdateForm{Column: enum.ColCustomer_manager, Value: *req.Manager})
+	}
+	if req.PaymentTermInDays != nil {
+		updateList = append(updateList, dao.UpdateForm{Column: enum.ColCustomer_paymentTermInDays, Value: *req.PaymentTermInDays})
+	}
+	if req.Status != nil {
+		updateList = append(updateList, dao.UpdateForm{Column: enum.ColCustomer_status, Value: *req.Status})
+	}
+	if req.Discount != nil {
+		updateList = append(updateList, dao.UpdateForm{Column: enum.ColCustomer_discount, Value: *req.Discount})
+	}
+	if req.Remarks != nil {
+		updateList = append(updateList, dao.UpdateForm{Column: enum.ColCustomer_remarks, Value: *req.Remarks})
+	}
+	if req.PaymentSchedule != nil {
+		updateList = append(updateList, dao.UpdateForm{Column: enum.ColCustomer_paymentSchedule, Value: *req.PaymentSchedule})
+	}
+	if req.ByAcc != nil {
+		updateList = append(updateList, dao.UpdateForm{Column: enum.ColCustomer_byAcc, Value: *req.ByAcc})
+	}
+	if req.CreditLimit != nil {
+		updateList = append(updateList, dao.UpdateForm{Column: enum.ColCustomer_creditLimit, Value: *req.CreditLimit})
+	}
+	if req.ContactList != nil {
+		b, _ := json.Marshal(req.ContactList)
+		updateList = append(updateList, dao.UpdateForm{Column: enum.ColCustomer_contactJsonListStr, Value: string(b)})
+	}
+	if req.Address != nil {
+		b, _ := json.Marshal(req.Address)
+		updateList = append(updateList, dao.UpdateForm{Column: enum.ColCustomer_addressJsonStr, Value: string(b)})
+	}
+
+	if len(updateList) <= 0 {
+		return &model.Result{RespCode: model.RespCodeInvalidReq}, nil
+	}
+
+	_, err = customerDAO.UpdateOneByIDWithLock(ctx, customer.ID, customer.Version, updateList)
+	if err != nil {
+		return nil, fmt.Errorf("update customer by id with lock: %w", err)
+	}
+
+	customer, err = customerDAO.GetByID(ctx, req.ID)
+	if err != nil {
+		return nil, fmt.Errorf("get updated customer: %w", err)
+	}
+
+	return &model.Result{RespCode: model.RespCodeSuccess, Data: model.ParseDAOToCustomerResp(customer)}, nil
 }

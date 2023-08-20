@@ -35,9 +35,9 @@ func (do DiscountAssignmentDO) TableName() string {
 /* Table DAO */
 
 type DiscountAssignmentDAO interface {
-	Get(ctx context.Context, queryList []QueryForm[enum.DiscountAssignmentCol], orderByList []OrderByForm) (found *DiscountAssignmentDO, err error)
+	Get(ctx context.Context, queryList []QueryForm, orderByList []OrderByForm) (found *DiscountAssignmentDO, err error)
 
-	List(ctx context.Context, queryList []QueryForm[enum.DiscountAssignmentCol], orderByList []OrderByForm, page *PageForm) (foundList []DiscountAssignmentDO, total int64, err error)
+	List(ctx context.Context, queryList []QueryForm, orderByList []OrderByForm, page *PageForm) (foundList []DiscountAssignmentDO, total int64, err error)
 }
 
 type DiscountAssignmentDAOImpl struct {
@@ -50,17 +50,17 @@ func NewDiscountAssignmentDAO(conn Connection) DiscountAssignmentDAO {
 
 func (dao *DiscountAssignmentDAOImpl) Get(
 	ctx context.Context,
-	queryList []QueryForm[enum.DiscountAssignmentCol],
+	queryList []QueryForm,
 	orderByList []OrderByForm,
 ) (*DiscountAssignmentDO, error) {
-	return get[enum.DiscountAssignmentCol, DiscountAssignmentDO](dao.conn, &DiscountAssignmentDO{}, ctx, queryList, orderByList)
+	return get[DiscountAssignmentDO](dao.conn, &DiscountAssignmentDO{}, ctx, queryList, orderByList)
 }
 
 func (dao *DiscountAssignmentDAOImpl) List(
 	ctx context.Context,
-	queryList []QueryForm[enum.DiscountAssignmentCol],
+	queryList []QueryForm,
 	orderByList []OrderByForm,
 	page *PageForm,
 ) ([]DiscountAssignmentDO, int64, error) {
-	return list[enum.DiscountAssignmentCol, DiscountAssignmentDO](dao.conn, &DiscountAssignmentDO{}, ctx, queryList, orderByList, page)
+	return list[DiscountAssignmentDO](dao.conn, &DiscountAssignmentDO{}, ctx, queryList, orderByList, page)
 }

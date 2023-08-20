@@ -9,7 +9,6 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
 /* Data Object Model */
@@ -37,7 +36,7 @@ type CustomerDO struct {
 	CreatedAt time.Time  `gorm:"column:created_at"`
 	UpdatedAt time.Time  `gorm:"column:updated_at"`
 	DeletedAt *time.Time `gorm:"column:deleted_at"` // soft delete purpose
-	Version   int        `gorm:"column:version"`    // optimistic lock purpose
+	Version   int64      `gorm:"column:version"`    // optimistic lock purpose
 }
 
 func (do CustomerDO) TableName() string {
@@ -116,20 +115,22 @@ type CustomerCreateForm struct {
 	CreditLimit     string
 }
 
-type CustomerUpdateMap map[enum.CustomerCol]interface{} // TODO: validate value data type matches
-
 /* Table DAO */
 
 type CustomerDAO interface {
 	Create(ctx context.Context, create CustomerCreateForm) (*CustomerDO, error)
 
-	Get(ctx context.Context, queryList []QueryForm[enum.CustomerCol], orderByList []OrderByForm) (*CustomerDO, error)
+	Get(ctx context.Context, queryList []QueryForm, orderByList []OrderByForm) (*CustomerDO, error)
 	GetByID(ctx context.Context, id string) (*CustomerDO, error)
 	GetByAcctNo(ctx context.Context, acctNo string) (*CustomerDO, error)
 
-	List(ctx context.Context, queryList []QueryForm[enum.CustomerCol], orderByList []OrderByForm, page *PageForm) (list []CustomerDO, total int64, err error)
+	List(ctx context.Context, queryList []QueryForm, orderByList []OrderByForm, page *PageForm) (list []CustomerDO, total int64, err error)
 
-	Count(ctx context.Context, queryList []QueryForm[enum.CustomerCol]) (total int64, err error)
+	Count(ctx context.Context, queryList []QueryForm) (total int64, err error)
+
+	Update(ctx context.Context, queryList []QueryForm, updateList []UpdateForm) (rowsAffected int64, err error)
+	UpdateOne(ctx context.Context, queryList []QueryForm, updateList []UpdateForm) (rowsAffected int64, err error)
+	UpdateOneByIDWithLock(ctx context.Context, id string, version int64, updateList []UpdateForm) (rowsAffected int64, err error)
 }
 
 type CustomerDAOImpl struct {
@@ -176,127 +177,39 @@ func (dao *CustomerDAOImpl) Create(ctx context.Context, form CustomerCreateForm)
 	return customer, err
 }
 
-func (dao *CustomerDAOImpl) Get(ctx context.Context, queryList []QueryForm[enum.CustomerCol], orderByList []OrderByForm) (*CustomerDO, error) {
-	var (
-		customer CustomerDO
-		err      error
-	)
-
-	result := dao.conn.getDb(ctx, &CustomerDO{})
-	if len(queryList) > 0 {
-		stmt, args := ParseQueryFormList(queryList)
-		result = result.Where(stmt, args)
-	}
-	for _, orderBy := range orderByList {
-		result = result.Order(clause.OrderByColumn{Column: clause.Column{Name: orderBy.Column}, Desc: orderBy.IsDesc})
-	}
-
-	err = result.First(&customer).Error
-	if err == gorm.ErrRecordNotFound {
-		return nil, nil
-	} else if err != nil {
-		return nil, fmt.Errorf("gorm: %w", err)
-	}
-
-	return &customer, nil
+func (dao *CustomerDAOImpl) Get(ctx context.Context, queryList []QueryForm, orderByList []OrderByForm) (*CustomerDO, error) {
+	return get[CustomerDO](dao.conn, &CustomerDO{}, ctx, queryList, orderByList)
 }
 
 func (dao *CustomerDAOImpl) GetByID(ctx context.Context, id string) (*CustomerDO, error) {
-	return dao.Get(ctx, []QueryForm[enum.CustomerCol]{{Column: enum.CustomerColId, Operator: enum.QueryOperatorTypeEqual, Value: id}}, nil)
+	return dao.Get(ctx, []QueryForm{{Column: enum.ColCustomer_id, Operator: enum.QueryOperatorTypeEqual, Value: id}}, nil)
 }
 
 func (dao *CustomerDAOImpl) GetByAcctNo(ctx context.Context, acctNo string) (*CustomerDO, error) {
-	return dao.Get(ctx, []QueryForm[enum.CustomerCol]{{Column: enum.CustomerColAcctNo, Operator: enum.QueryOperatorTypeEqual, Value: acctNo}}, nil)
+	return dao.Get(ctx, []QueryForm{{Column: enum.ColCustomer_acctNo, Operator: enum.QueryOperatorTypeEqual, Value: acctNo}}, nil)
 }
 
-func (dao *CustomerDAOImpl) List(ctx context.Context, query []QueryForm[enum.CustomerCol], orderByList []OrderByForm, page *PageForm) ([]CustomerDO, int64, error) {
-	customerList := []CustomerDO{}
-	result := dao.conn.getDb(ctx, &CustomerDO{})
-	// TODO: apply query form
-
-	total, err := dao.Count(ctx, query)
-	if err != nil {
-		return nil, 0, fmt.Errorf("count: %w", err)
-	}
-
-	for _, orderBy := range orderByList {
-		result = result.Order(clause.OrderByColumn{Column: clause.Column{Name: orderBy.Column}, Desc: orderBy.IsDesc})
-	}
-
-	if page != nil {
-		result = result.Limit(page.Size).Offset(page.GetOffset())
-	}
-
-	result = result.Find(&customerList)
-	err = result.Error
-	if err == gorm.ErrRecordNotFound {
-		return nil, total, nil
-	}
-	if err != nil {
-		return nil, total, fmt.Errorf("gorm: %w", err)
-	}
-
-	return customerList, total, nil
+func (dao *CustomerDAOImpl) List(ctx context.Context, queryList []QueryForm, orderByList []OrderByForm, page *PageForm) ([]CustomerDO, int64, error) {
+	return list[CustomerDO](dao.conn, &CustomerDO{}, ctx, queryList, orderByList, page)
 }
 
-func (dao *CustomerDAOImpl) Count(ctx context.Context, queryList []QueryForm[enum.CustomerCol]) (int64, error) {
-	var total int64
-	result := dao.conn.getDb(ctx, &CustomerDO{}).Count(&total)
-	err := result.Error
-	if err == gorm.ErrRecordNotFound {
-		return 0, nil
-	}
-	if err != nil {
-		return 0, fmt.Errorf("gorm: %w", err)
-	}
-	return total, nil
+func (dao *CustomerDAOImpl) Count(ctx context.Context, queryList []QueryForm) (int64, error) {
+	return count(dao.conn, &CustomerDO{}, ctx, queryList)
 }
 
-func (dao *CustomerDAOImpl) Update(ctx context.Context, queryList []QueryForm[enum.CustomerCol], update CustomerUpdateMap) (rowsAffected int64, err error) {
-	update[enum.CustomerColVersion] = gorm.Expr("version + ?", 1)
-	result := dao.conn.getDb(ctx, &CustomerDO{})
-	if len(queryList) > 0 {
-		stmt, args := ParseQueryFormList(queryList)
-		result = result.Where(stmt, args)
-	}
-	result = result.Updates(update)
-	err = result.Error
-	if err == gorm.ErrRecordNotFound {
-		return 0, nil
-	} else if err != nil {
-		return 0, fmt.Errorf("gorm: %w", err)
-	}
-
-	return result.RowsAffected, nil
+func (dao *CustomerDAOImpl) Update(ctx context.Context, queryList []QueryForm, updateList []UpdateForm) (rowsAffected int64, err error) {
+	updateList = append(updateList, UpdateForm{Column: enum.ColCustomer_version, Value: gorm.Expr("version + ?", 1)})
+	return update(dao.conn, &CustomerDO{}, ctx, queryList, updateList)
 }
 
-func (dao *CustomerDAOImpl) UpdateOne(ctx context.Context, queryList []QueryForm[enum.CustomerCol], update CustomerUpdateMap) (updated *CustomerDO, err error) {
-	count, err := dao.Count(ctx, queryList)
-	if err != nil {
-		return nil, fmt.Errorf("count: %w", err)
-	} else if count > 1 {
-		return nil, ErrUpdateMultiple
-	} else if count <= 0 {
-		return nil, ErrUpdateNotFound
-	}
-
-	rowsAffected, err := dao.Update(ctx, queryList, update)
-	if err != nil {
-		return nil, fmt.Errorf("update: %w", err)
-	} else if rowsAffected != count {
-		return nil, fmt.Errorf("rows affected (%d) != count (%d): %w", rowsAffected, count, ErrUnexpected)
-	}
-
-	updated, err = dao.Get(ctx, queryList, nil)
-	if err != nil {
-		return nil, fmt.Errorf("get updated: %w", err)
-	} else if updated == nil {
-		return nil, fmt.Errorf("updated not found: %w", ErrUnexpected)
-	}
-
-	return updated, nil
+func (dao *CustomerDAOImpl) UpdateOne(ctx context.Context, queryList []QueryForm, updateList []UpdateForm) (rowsAffected int64, err error) {
+	updateList = append(updateList, UpdateForm{Column: enum.ColCustomer_version, Value: gorm.Expr("version + ?", 1)})
+	return updateOne[CustomerDO](dao.conn, &CustomerDO{}, ctx, queryList, updateList)
 }
 
-func (dao *CustomerDAOImpl) UpdateOneByIDWithLock(ctx context.Context, id string, version int64, update CustomerUpdateMap) (updated *CustomerDO, err error) {
-	return dao.UpdateOne(ctx, []QueryForm[enum.CustomerCol]{{Column: enum.CustomerColId, Value: version}}, update)
+func (dao *CustomerDAOImpl) UpdateOneByIDWithLock(ctx context.Context, id string, version int64, updateList []UpdateForm) (rowsAffected int64, err error) {
+	return dao.UpdateOne(ctx, []QueryForm{
+		{Column: enum.ColCustomer_id, Operator: enum.QueryOperatorTypeEqual, Value: id},
+		{Column: enum.ColCustomer_version, Operator: enum.QueryOperatorTypeEqual, Value: version},
+	}, updateList)
 }

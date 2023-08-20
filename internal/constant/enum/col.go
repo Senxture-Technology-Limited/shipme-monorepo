@@ -1,0 +1,161 @@
+package enum
+
+type Col string
+
+var (
+	ColCustomer_id Col = "id"
+	ColCustomer_acctNo Col = "acct_no"
+	ColCustomer_company Col = "company"
+	ColCustomer_registeredAt Col = "registered_at"
+	ColCustomer_manager Col = "manager"
+	ColCustomer_paymentTermInDays Col = "payment_term_in_days"
+	ColCustomer_contactJsonListStr Col = "contact_json_list_str"
+	ColCustomer_addressJsonStr Col = "address_json_str"
+	ColCustomer_status Col = "status"
+	ColCustomer_discount Col = "discount"
+	ColCustomer_remarks Col = "remarks"
+	ColCustomer_paymentSchedule Col = "payment_schedule"
+	ColCustomer_byAcc Col = "by_acc"
+	ColCustomer_creditLimit Col = "credit_limit"
+	ColCustomer_createdAt Col = "created_at"
+	ColCustomer_updatedAt Col = "updated_at"
+	ColCustomer_deletedAt Col = "deleted_at"
+	ColCustomer_version Col = "version"
+	ColCommon_version Col = "version"
+	ColCommon_createdAt Col = "created_at"
+	ColCommon_updatedAt Col = "updated_at"
+	ColCommon_deletedAt Col = "deleted_at"
+	ColDiscountAssignment_id Col = "id"
+	ColDiscountAssignment_vendor Col = "vendor"
+	ColDiscountAssignment_sourceId Col = "source_id"
+	ColDiscountAssignment_sourceType Col = "source_type"
+	ColDiscountAssignment_targetType Col = "target_type"
+	ColDiscountAssignment_targetId Col = "target_id"
+	ColDiscountAssignment_discountType Col = "discount_type"
+	ColDiscountAssignment_discount Col = "discount"
+	ColDiscountAssignment_createdAt Col = "created_at"
+	ColDiscountAssignment_updatedAt Col = "updated_at"
+	ColDiscountAssignment_publishedAt Col = "published_at"
+	ColDiscountAssignment_createdById Col = "created_by_id"
+	ColDiscountAssignment_updatedById Col = "updated_by_id"
+	ColRateCardAssignment_id Col = "id"
+	ColRateCardAssignment_sourceType Col = "source_type"
+	ColRateCardAssignment_sourceId Col = "source_id"
+	ColRateCardAssignment_rateCardCollectionId Col = "rate_card_collection_id"
+	ColRateCardAssignment_createdAt Col = "created_at"
+	ColRateCardAssignment_updatedAt Col = "updated_at"
+	ColRateCardAssignment_publishedAt Col = "published_at"
+	ColRateCardAssignment_createdById Col = "created_by_id"
+	ColRateCardAssignment_updatedById Col = "updated_by_id"
+	ColRateCard_id Col = "id"
+	ColRateCard_userTier Col = "user_tier"
+	ColRateCard_vendorService Col = "vendor_service"
+	ColRateCard_weightFrom Col = "weight_from"
+	ColRateCard_priceAmt Col = "price_amt"
+	ColRateCard_weightUnit Col = "weight_unit"
+	ColRateCard_priceCcy Col = "price_ccy"
+	ColRateCard_toCode Col = "to_code"
+	ColRateCard_toCodeType Col = "to_code_type"
+	ColRateCard_vendor Col = "vendor"
+	ColRateCard_deliveryType Col = "delivery_type"
+	ColRateCard_weightTill Col = "weight_till"
+	ColRateCard_collectionId Col = "collection_id"
+	ColRateCard_createdAt Col = "created_at"
+	ColRateCard_updatedAt Col = "updated_at"
+	ColRateCard_publishedAt Col = "published_at"
+	ColRateCard_createdById Col = "created_by_id"
+	ColRateCard_updatedById Col = "updated_by_id"
+	ColRateCardCollection_id Col = "id"
+	ColRateCardCollection_collectionId Col = "collection_id"
+	ColRateCardCollection_name Col = "name"
+	ColRateCardCollection_vendor Col = "vendor"
+	ColRateCardCollection_vendorService Col = "vendor_service"
+	ColRateCardCollection_deliveryType Col = "delivery_type"
+	ColRateCardCollection_createdAt Col = "created_at"
+	ColRateCardCollection_updatedAt Col = "updated_at"
+	ColRateCardCollection_publishedAt Col = "published_at"
+	ColRateCardCollection_createdById Col = "created_by_id"
+	ColRateCardCollection_updatedById Col = "updated_by_id"
+)
+
+var (
+	_ColMap = map[Col]bool{
+		ColCustomer_id: true,
+		ColCustomer_acctNo: true,
+		ColCustomer_company: true,
+		ColCustomer_registeredAt: true,
+		ColCustomer_manager: true,
+		ColCustomer_paymentTermInDays: true,
+		ColCustomer_contactJsonListStr: true,
+		ColCustomer_addressJsonStr: true,
+		ColCustomer_status: true,
+		ColCustomer_discount: true,
+		ColCustomer_remarks: true,
+		ColCustomer_paymentSchedule: true,
+		ColCustomer_byAcc: true,
+		ColCustomer_creditLimit: true,
+		ColCustomer_createdAt: true,
+		ColCustomer_updatedAt: true,
+		ColCustomer_deletedAt: true,
+		ColCustomer_version: true,
+		ColCommon_version: true,
+		ColCommon_createdAt: true,
+		ColCommon_updatedAt: true,
+		ColCommon_deletedAt: true,
+		ColDiscountAssignment_id: true,
+		ColDiscountAssignment_vendor: true,
+		ColDiscountAssignment_sourceId: true,
+		ColDiscountAssignment_sourceType: true,
+		ColDiscountAssignment_targetType: true,
+		ColDiscountAssignment_targetId: true,
+		ColDiscountAssignment_discountType: true,
+		ColDiscountAssignment_discount: true,
+		ColDiscountAssignment_createdAt: true,
+		ColDiscountAssignment_updatedAt: true,
+		ColDiscountAssignment_publishedAt: true,
+		ColDiscountAssignment_createdById: true,
+		ColDiscountAssignment_updatedById: true,
+		ColRateCardAssignment_id: true,
+		ColRateCardAssignment_sourceType: true,
+		ColRateCardAssignment_sourceId: true,
+		ColRateCardAssignment_rateCardCollectionId: true,
+		ColRateCardAssignment_createdAt: true,
+		ColRateCardAssignment_updatedAt: true,
+		ColRateCardAssignment_publishedAt: true,
+		ColRateCardAssignment_createdById: true,
+		ColRateCardAssignment_updatedById: true,
+		ColRateCard_id: true,
+		ColRateCard_userTier: true,
+		ColRateCard_vendorService: true,
+		ColRateCard_weightFrom: true,
+		ColRateCard_priceAmt: true,
+		ColRateCard_weightUnit: true,
+		ColRateCard_priceCcy: true,
+		ColRateCard_toCode: true,
+		ColRateCard_toCodeType: true,
+		ColRateCard_vendor: true,
+		ColRateCard_deliveryType: true,
+		ColRateCard_weightTill: true,
+		ColRateCard_collectionId: true,
+		ColRateCard_createdAt: true,
+		ColRateCard_updatedAt: true,
+		ColRateCard_publishedAt: true,
+		ColRateCard_createdById: true,
+		ColRateCard_updatedById: true,
+		ColRateCardCollection_id: true,
+		ColRateCardCollection_collectionId: true,
+		ColRateCardCollection_name: true,
+		ColRateCardCollection_vendor: true,
+		ColRateCardCollection_vendorService: true,
+		ColRateCardCollection_deliveryType: true,
+		ColRateCardCollection_createdAt: true,
+		ColRateCardCollection_updatedAt: true,
+		ColRateCardCollection_publishedAt: true,
+		ColRateCardCollection_createdById: true,
+		ColRateCardCollection_updatedById: true,
+	}
+)
+
+func (enum Col) IsValid() bool {
+	return _ColMap[enum]
+}

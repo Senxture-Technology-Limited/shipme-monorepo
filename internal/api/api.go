@@ -44,6 +44,8 @@ func (api *API) GetRouter() (router *gin.Engine) {
 		apiUserV1.POST("/customer/create", api.HandleCustomerCreate)
 		apiUserV1.POST("/customer/batch-create", api.HandleCustomerBatchCreate)
 		apiUserV1.POST("/customer/list", api.HandleCustomerList)
+		apiUserV1.POST("/customer/update", api.HandleCustomerUpdate)
+		apiUserV1.GET("/customer/get/:id", api.HandleCustomerGetByID)
 	}
 
 	return router

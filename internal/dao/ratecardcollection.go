@@ -2,7 +2,6 @@ package dao
 
 import (
 	"context"
-	"shipme-go/internal/constant/enum"
 	"time"
 )
 
@@ -32,8 +31,8 @@ func (do RateCardCollectionDO) TableName() string {
 /* Table DAO */
 
 type RateCardCollectionDAO interface {
-	Get(ctx context.Context, queryList []QueryForm[enum.RateCardCollectionCol], orderByList []OrderByForm) (found *RateCardCollectionDO, err error)
-	List(ctx context.Context, queryList []QueryForm[enum.RateCardCollectionCol], orderByList []OrderByForm, page *PageForm) (foundList []RateCardCollectionDO, total int64, err error)
+	Get(ctx context.Context, queryList []QueryForm, orderByList []OrderByForm) (found *RateCardCollectionDO, err error)
+	List(ctx context.Context, queryList []QueryForm, orderByList []OrderByForm, page *PageForm) (foundList []RateCardCollectionDO, total int64, err error)
 }
 
 type RateCardCollectionDAOImpl struct {
@@ -46,17 +45,17 @@ func NewRateCardCollectionDAO(conn Connection) RateCardCollectionDAO {
 
 func (dao *RateCardCollectionDAOImpl) Get(
 	ctx context.Context,
-	queryList []QueryForm[enum.RateCardCollectionCol],
+	queryList []QueryForm,
 	orderByList []OrderByForm,
 ) (found *RateCardCollectionDO, err error) {
-	return get[enum.RateCardCollectionCol, RateCardCollectionDO](dao.conn, &RateCardCollectionDO{}, ctx, queryList, orderByList)
+	return get[RateCardCollectionDO](dao.conn, &RateCardCollectionDO{}, ctx, queryList, orderByList)
 }
 
 func (dao *RateCardCollectionDAOImpl) List(
 	ctx context.Context,
-	queryList []QueryForm[enum.RateCardCollectionCol],
+	queryList []QueryForm,
 	orderByList []OrderByForm,
 	page *PageForm,
 ) (foundList []RateCardCollectionDO, total int64, err error) {
-	return list[enum.RateCardCollectionCol, RateCardCollectionDO](dao.conn, &RateCardCollectionDO{}, ctx, queryList, orderByList, page)
+	return list[RateCardCollectionDO](dao.conn, &RateCardCollectionDO{}, ctx, queryList, orderByList, page)
 }

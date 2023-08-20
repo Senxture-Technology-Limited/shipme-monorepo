@@ -20,11 +20,11 @@ func New(db dao.Connection, log logger.Logger) *RateSvc {
 }
 
 func (svc *RateSvc) MatchRateCard(ctx context.Context, collectionId, countryAlpha2 string, weight float64, zone string) (rate *dao.RateCardDO, err error) {
-	rate, err = dao.NewRateCardDAO(svc.db).Get(ctx, []dao.QueryForm[enum.RateCardCol]{
-		{Column: enum.RateCardColCollectionId, Operator: enum.QueryOperatorTypeEqual, Value: collectionId},
-		{Column: enum.RateCardColToCodeType, Operator: enum.QueryOperatorTypeEqual, Value: enum.RateToCodeTypeCountryAlpha2},
-		{Column: enum.RateCardColToCode, Operator: enum.QueryOperatorTypeEqual, Value: countryAlpha2},
-		{Column: enum.RateCardColWeightFrom, Operator: enum.QueryOperatorTypeLte, Value: weight},
+	rate, err = dao.NewRateCardDAO(svc.db).Get(ctx, []dao.QueryForm{
+		{Column: enum.ColRateCard_collectionId, Operator: enum.QueryOperatorTypeEqual, Value: collectionId},
+		{Column: enum.ColRateCard_toCodeType, Operator: enum.QueryOperatorTypeEqual, Value: enum.RateToCodeTypeCountryAlpha2},
+		{Column: enum.ColRateCard_toCode, Operator: enum.QueryOperatorTypeEqual, Value: countryAlpha2},
+		{Column: enum.ColRateCard_weightFrom, Operator: enum.QueryOperatorTypeLte, Value: weight},
 	}, []dao.OrderByForm{
 		{Column: string(enum.RateCardColWeightFrom), IsDesc: true},
 	})
@@ -33,11 +33,11 @@ func (svc *RateSvc) MatchRateCard(ctx context.Context, collectionId, countryAlph
 	}
 
 	if rate == nil {
-		rate, err = dao.NewRateCardDAO(svc.db).Get(ctx, []dao.QueryForm[enum.RateCardCol]{
-			{Column: enum.RateCardColCollectionId, Operator: enum.QueryOperatorTypeEqual, Value: collectionId},
-			{Column: enum.RateCardColToCodeType, Operator: enum.QueryOperatorTypeEqual, Value: enum.RateToCodeTypeZone},
-			{Column: enum.RateCardColToCode, Operator: enum.QueryOperatorTypeEqual, Value: zone},
-			{Column: enum.RateCardColWeightFrom, Operator: enum.QueryOperatorTypeLte, Value: weight},
+		rate, err = dao.NewRateCardDAO(svc.db).Get(ctx, []dao.QueryForm{
+			{Column: enum.ColRateCard_collectionId, Operator: enum.QueryOperatorTypeEqual, Value: collectionId},
+			{Column: enum.ColRateCard_toCodeType, Operator: enum.QueryOperatorTypeEqual, Value: enum.RateToCodeTypeZone},
+			{Column: enum.ColRateCard_toCode, Operator: enum.QueryOperatorTypeEqual, Value: zone},
+			{Column: enum.ColRateCard_weightFrom, Operator: enum.QueryOperatorTypeLte, Value: weight},
 		}, []dao.OrderByForm{
 			{Column: string(enum.RateCardColWeightFrom), IsDesc: true},
 		})

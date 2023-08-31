@@ -15,6 +15,11 @@ const CustomerTable = ({ pagination, customerList, onPageChange, onRowClick }) =
       key: 'company',
     },
     {
+      title: 'Contacts',
+      dataIndex: 'contacts_str',
+      key: 'contacts_str',
+    },
+    {
       title: 'Open Acc Date',
       dataIndex: 'open_acct_date',
       key: 'open_acct_date',
@@ -53,11 +58,6 @@ const CustomerTable = ({ pagination, customerList, onPageChange, onRowClick }) =
       title: 'Discount',
       dataIndex: 'discount',
       key: 'discount',
-    },
-    {
-      title: 'Contacts',
-      dataIndex: 'contacts_str',
-      key: 'contacts_str',
     },
     {
       title: 'Address',

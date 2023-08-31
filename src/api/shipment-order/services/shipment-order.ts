@@ -148,7 +148,7 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
     orderBy: { target_id: 'asc' },
   })
   if (!!pssDiscountList && pssDiscountList.length > 0) {
-    demandSurcharge = demandSurcharge.multipliedBy(pssDiscountList[0].discount).decimalPlaces(2, BigNumber.ROUND_UP)
+    demandSurcharge = demandSurcharge.multipliedBy(BigNumber(1).minus(pssDiscountList[0].discount)).decimalPlaces(2, BigNumber.ROUND_UP)
   }
 
   // calculate prices

@@ -337,9 +337,9 @@ func addShipmentDetailsToExcelInvoice(
 			pss := decimal.NewFromFloat(billableWeight).Mul(decimal.NewFromFloat(pssRate))
 			discount, ok := discountMap[strings.Join([]string{"zone", strconv.Itoa(zone), deliveryType}, ";")]
 			if !ok {
-				discount = dao.DiscountAssignmentDO{DiscountType: enum.DiscountTypePercentage, Discount: 1}
+				discount = dao.DiscountAssignmentDO{DiscountType: enum.DiscountTypePercentage, Discount: 0}
 			}
-			pssAmount, _ := pss.Mul(decimal.NewFromFloat(discount.Discount)).Float64()
+			pssAmount, _ := pss.Mul(decimal.NewFromInt(1).Sub(decimal.NewFromFloat(discount.Discount))).Float64()
 			if isWeightRoundUpRequired(billableWeight) {
 				pssAmount = math.Ceil(pssAmount)
 			}

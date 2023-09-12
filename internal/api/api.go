@@ -36,6 +36,8 @@ func (api *API) GetRouter() (router *gin.Engine) {
 	router = gin.Default()
 	router.Use(api.HandleCors)
 
+	router.GET("/", api.HandleHealthCheck)
+
 	apiUserV1 := router.Group("/api/user/v1")
 	{
 		apiUserV1.Use(api.RequireJWT)

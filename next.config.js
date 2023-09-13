@@ -25,5 +25,9 @@ module.exports = {
     env: process.env.NODE_ENV,
     apiUrl: "https://api.shipmehk.com/api",
     goApiUrl: "https://core.shipmehk.com/api",
+  } : process.env.NODE_ENV === "prod/kld" ? {
+    env: process.env.NODE_ENV,
+    apiUrl: "https://api.kldhk.com/api",
+    goApiUrl: "https://core.kldhk.com/api",
   } : undefined,
 }

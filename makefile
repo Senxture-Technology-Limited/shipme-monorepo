@@ -2,7 +2,7 @@ MAIN_CODE_FOLDER := ./cmd
 EXE_OUTPUT_FOLDER := ./bin
 
 PROJECT_NAME := shipme-go
-DOCKER_IMAGE_TAG ?= $(shell bash -c 'read -p "Docker Image Tag (e.g. 0.1): " tag; echo $$tag')
+DOCKER_IMAGE_TAG ?= $(shell bash -c 'read -p "Docker Image Tag (e.g. kld-20230913): " tag; echo $$tag')
 
 ## help: Show this help info.
 .PHONY: help

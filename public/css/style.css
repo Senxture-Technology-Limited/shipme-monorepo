@@ -15141,6 +15141,32 @@ button:active,
   }
 }
 
+/* Dark */
+
+.dark label {
+  color: rgb(165, 165, 186);
+}
+
+.dark input, .dark input:focus, .dark input:active, .dark input:hover {
+  border-color: rgb(165, 165, 186);
+  background: rgba(255,255,255,0);
+  color: white;
+}
+
+
+.dark .card {
+  border: 0px;
+  background: rgb(33, 33, 52);
+}
+
+.dark .card-body {
+  background: rgb(33, 33, 52);
+}
+
+.dark .card-title {
+  color: white;
+}
+
 /* Customize Antd */
 
 .ant-table-cell {

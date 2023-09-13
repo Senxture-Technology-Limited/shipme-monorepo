@@ -16,7 +16,7 @@ function DashboardHeader({ urlPrefix, name }) {
                 <nav className="navbar navbar-expand-lg navbar-light">
                   <div className="brand-logo">
                     <a href="/">
-                      <img src={`/images/${env}/logo.png`} alt="" className="logo-primary" />
+                      <img src={`/images/${env}/logo-full.png`} alt="" className="logo-primary" />
                     </a>
                   </div>
                   <div className="collapse navbar-collapse" />

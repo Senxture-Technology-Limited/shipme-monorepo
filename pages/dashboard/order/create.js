@@ -1,5 +1,5 @@
 import LayoutDashboard from "../../../components/layout/LayoutDashboard";
-import ShipmentOrderCreateForm from "../../../components/form/ShipmentOrderCreateForm";
+import ShipmentOrderForm from "../../../components/form/ShipmentOrderForm";
 import { useRouter } from 'next/router';
 import { useState } from "react";
 
@@ -27,7 +27,7 @@ function Dashboard() {
             </div>
             {
               me ?
-                <ShipmentOrderCreateForm
+                <ShipmentOrderForm
                   user={me}
                   userConfig={me.config}
                   onSubmit={(resp) => {

@@ -1,0 +1,1299 @@
+import { AutoComplete, Button, Card, Cascader, Checkbox, Col, Collapse, DatePicker, Descriptions, Form, Input, InputNumber, List, message, Radio, Row, Select, Space, Table, TimePicker, Upload } from 'antd';
+
+import countries from "countries-list";
+import moment from "moment";
+import dayjs from 'dayjs';
+
+import { vendorService } from "../../services/vendor.service";
+import { addressService } from "../../services/address.service";
+import { shipmentOrderService } from "../../services/shipment.order.service";
+
+import { useState, useEffect } from 'react';
+import { InboxOutlined, MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
+
+const ruleRequired = { required: true, message: "required" }
+const ruleMax30 = { max: 30, message: "max: 30 characters, including space" }
+const ruleMax35 = { max: 35, message: "max: 35 characters, including space" }
+const ruleOnlyAlphabetSpace = { pattern: /^[a-zA-Z\s]+$/, message: "only allow English and space" }
+const ruleOnlyAlphanumericSpace = { pattern: /^[a-zA-Z\d\s]+$/, message: "only allow alphabets, number, and space" }
+const rulePhoneNo = { pattern: /^[0-9]{1,}?$/, message: "invalid" }
+const ruleEmail = { type: 'email', message: "invalid" }
+const ruleShipmeAcctNo = { pattern: /^00[A-Z]\d{3}$/, message: 'invalid' }
+const rulePositiveNum = {
+  validator: (_, value) => value > 0 ? Promise.resolve() : Promise.reject(new Error('must greater than 0')),
+}
+const rulePositiveInt = {
+  validator: (_, value) => Number.isInteger(value) && value > 0 ? Promise.resolve() : Promise.reject(new Error('must greater than 0')),
+}
+
+const autoCompleteOptionFilter = (inputValue, option) => option.label.toUpperCase().indexOf(inputValue.toUpperCase()) !== -1
+
+const defaultInitialValues = {
+  shipme_acct_no: "",
+
+  shipper_country_a2: "",
+  shipper_postcode: "",
+  shipper_spcode: "",
+  shipper_city: "",
+  shipper_street: "",
+  shipper_addr: "",
+  shipper_is_residential: false,
+  shipper_name: "",
+  shipper_company_name: "",
+  shipper_phone_country_code: "",
+  shipper_phone_no: "",
+  shipper_email: "",
+  shipper_ref_no: "",
+
+  receiver_country_a2: "",
+  receiver_postcode: "",
+  receiver_spcode: "",
+  receiver_city: "",
+  receiver_street: "",
+  receiver_addr: "",
+  receiver_is_residential: false,
+  receiver_name: "",
+  receiver_company_name: "",
+  receiver_phone_country_code: "",
+  receiver_phone_no: "",
+  receiver_email: "",
+
+  packages: [{ quantity: 1 }],
+
+  pickup: {
+    is_needed: true,
+    pickup_point: "",
+    total_weight: 0,
+    instructions: "",
+    date: null,
+    ready_time: null,
+    close_time: null,
+  },
+
+  invoice: {
+    is_needed: false,
+    export_reason: "SALE",
+    ccy: "HKD",
+    products: [
+      {
+        no_of_unit: 1,
+        unit_measurement: "PC",
+        origin_country_a2: "HK",
+      }
+    ],
+  },
+
+  vendor_service: "ups;65",
+  spec_good_desc: "",
+  declared_val_amt: 0,
+  declared_val_ccy: "HKD",
+  ioss_no: "",
+  tnd_pay_by: "consignee",
+  tnd_pay_by_acct: "",
+  signature_type: "",
+}
+
+export default function ShipmentOrderForm({ user, userConfig, initialValues, onSubmit, lang = 'en' }) {
+  /* Form */
+  const [form] = Form.useForm();
+  const [isQuoting, setIsQuoting] = useState(false)
+  const [isCreatingOrder, setIsCreatingOrder] = useState(false)
+
+  const [tnd_pay_by, setTndPayBy] = useState(initialValues?.tnd_pay_by || defaultInitialValues.tnd_pay_by)
+  const [quotation, setQuotation] = useState(null);
+  const [isInvoiceNeeded, setIsInvoiceNeeded] = useState(false);
+  const [isInvoiceSelfUpload, setIsInvoiceSelfUpload] = useState(false);
+  const [selfUploadInvoice, setSelfUploadInvoice] = useState(null);
+  const [isPickupNeeded, setIsPickupNeeded] = useState(true);
+  const [isPickupAvailable, setIsPickupAvailable] = useState(true);
+
+  const [pickupDate, setPickupDate] = useState(null);
+  const [allowedTime, setAllowedTime] = useState(null);
+  const [pickupReadyTime, setPickupReadyTime] = useState(null);
+  const [pickupCloseTime, setPickupCloseTime] = useState(null);
+
+  const [userAddressList, setUserAddressList] = useState([]);
+
+  const [weightUnit, setWeightUnit] = useState("");
+  const [lengthUnit, setLengthUnit] = useState("");
+
+  const isMetric = () => !["MM", "US", "LR"].includes(form.getFieldValue("shipper_country_a2")?.toUpperCase())
+
+  const getTotalWeightFromPkg = (pkgs) => {
+    let total = pkgs.reduce((sum, pkg) => {
+      return pkg.weight ? BigNumber.sum(sum, new BigNumber(pkg.weight)) : sum
+    }, new BigNumber(0))
+
+    if (total.isNaN()) total = new BigNumber(0)
+
+    total = isMetric() ? total : total.multipliedBy(new BigNumber(0.453592).toFixed(1))
+    return total.toNumber();
+  }
+
+  /* Options */
+  const currencyOptionList = Intl.supportedValuesOf("currency").map(code => { return { value: code, label: code } });
+
+  const countryOptionList = Object.entries(countries.countries).map(([alpha2, country], i) => {
+    return { value: alpha2, label: alpha2 + " - " + country.name }
+  })
+
+  const phoneCountryCodeList = [...new Set(require('country-codes-list').all().map(a => a.countryCallingCode))].sort((a, b) => a.localeCompare(b));
+  const phoneCountryCodeOptionList = phoneCountryCodeList.map(code => { return { value: code, label: "+" + code } })
+
+  userConfig = userConfig || {};
+  const userVendorServiceConfig = userConfig.vendor_service || {};
+  const vendorServiceMap = vendorService.getVendorServiceMap();
+  const allowedVendorServiceList = Object.entries(vendorServiceMap).filter(([key, value]) => { return userVendorServiceConfig[key] == true });
+  if (!allowedVendorServiceList || allowedVendorServiceList.length <= 0) {
+    message.error("No service available");
+    return null;
+  }
+  const allowedVendorServiceOptionList = allowedVendorServiceList.map(([key, value]) => { return { value: key, label: value } })
+
+  const spCodeMap = addressService.getSpCodeMap()
+  const [shipperSpCodeOptionList, setShipperSpCodeOptionList] = useState([])
+  const [receiverSpCodeOptionList, setReceiverSpCodeOptionList] = useState([])
+
+  /* Validator */
+
+  const validateForm = async () => {
+    try {
+      await form.validateFields();
+
+      let isValid = await validatePackages()
+      isValid = isValid && await validateInvoice()
+      isValid = isValid && await validatePickup()
+      return isValid
+    } catch (e) {
+      message.error("Please check the form again")
+      console.log(e)
+      return false
+    }
+  }
+
+  const validatePackages = async () => {
+    const packages = form.getFieldValue("packages") || []
+    if (packages?.length <= 0) {
+      message.error("Minimum: 1 package")
+      return false;
+    }
+
+    return true;
+  }
+
+  const validateInvoice = async () => {
+    if (isInvoiceSelfUpload) {
+      if (!selfUploadInvoice) {
+        message.error("Please upload invoice");
+        return false;
+      }
+
+      let resp = await fileService.upload(selfUploadInvoice, 'user')
+      let file = resp.data[0]
+      const invoice = form.getFieldValue("invoice") || {}
+      form.setFieldValue("invoice", { ...invoice, upload_file_id: file.id })
+    }
+
+    return true;
+  }
+
+  const validatePickup = async () => {
+    if (!isPickupNeeded) {
+      const pickup = form.getFieldValue("pickup") || {}
+      form.setFieldValue("pickup", pickup)
+      return true;
+    }
+
+    let now = moment();
+    if (now.day() != pickupDate.day() || pickupReadyTime.isBefore(now)) {
+      message.error("Pickup date is outdated, page is refreshed")
+      refreshPickupDate()
+      return
+    }
+
+    if (pickupCloseTime.isBefore(moment(pickupReadyTime).add(6, 'hours'))) {
+      message.error("Pickup close time at least 6 hours after ready time")
+      return false;
+    }
+
+    let pickup = values.pickup
+    pickup.pickup_date = pickupDate.format("YYYYMMDD")
+    pickup.ready_time = pickupReadyTime.format("HHmm")
+    pickup.close_time = pickupCloseTime.subtract(1, 'minutes').format("HHmm")
+
+    pickup.company_name = values.shipper_company_name
+    pickup.address_line = [values.shipper_addr, values.shipper_addr_2, values.shipper_street].join(", ")
+    pickup.shipper_city = values.shipper_city
+    pickup.shipper_country_a2 = values.shipper_country_a2
+    pickup.shipper_spcode = values.shipper_spcode
+    pickup.shipper_postcode = values.shipper_postcode
+    pickup.is_residential = values.shipper_is_residential
+    pickup.phone_no = values.shipper_phone_no
+    pickup.phone_country_code = values.shipper_phone_country_code
+
+    const [_, service] = values.vendor_service?.split(";")
+    pickup.pieces = [
+      {
+        vendor_service: service,
+        quantity: values.packages.length,
+        receiver_country_a2: values.receiver_country_a2,
+      }
+    ]
+
+    pickup.weight_unit = "KGS"
+    pickup.total_weight = getTotalWeightFromPkg(values.packages)
+
+    pickup.is_overweight = false
+    for (let i in values.packages) {
+      let pkg = values.packages[i]
+      if (isMetric()) {
+        if (pkg.weight > 32) values.is_overweight = true
+      } else {
+        if (pkg.weight > 70) pickup.is_overweight = true
+      }
+
+      if (pickup.is_overweight) break
+    }
+
+    values.pickup = pickup
+    return true;
+  }
+
+  /* Refresh */
+
+  const refreshUnitMeasurement = () => {
+    setWeightUnit(isMetric() ? "KG" : "LB")
+    setLengthUnit(isMetric() ? "CM" : "IN")
+  }
+
+  const refreshPickupDate = (values) => {
+    const now = moment();
+    setPickupDate(now)
+
+    let defaultReadyTime = moment(now).add(15 - (now.minutes() % 15), "minutes");
+    let defaultCloseTime = moment(defaultReadyTime).add(6, 'hours');
+
+    if (defaultCloseTime.day() != now.day() || now.day() == 0) {
+      setIsPickupNeeded(false)
+      setIsPickupAvailable(false)
+      return
+    }
+
+    setPickupReadyTime(defaultReadyTime)
+    setPickupCloseTime(defaultCloseTime)
+    setAllowedTime(defaultReadyTime)
+  }
+
+  const refreshAddressList = (tag) => {
+    addressService
+      .getUserAddressList({ userId: user.id, userType: 'user', tag: tag == user.acct_no ? null : tag })
+      .then((resp) => {
+        console.log("omg address,", resp.data)
+        const addressList = resp.data || []
+        setUserAddressList(addressList.map(address => address.attributes))
+      })
+  }
+
+  const refreshShipperSpCodeOptionList = () => {
+    form.setFieldValue("shipper_spcode", "")
+    const countryA2 = form.getFieldValue("shipper_country_a2")
+    const optionList = spCodeMap[countryA2] && Object.entries(spCodeMap[countryA2]).map(([code, name]) => {
+      return { value: code, label: `${code} (${name})` }
+    })
+    setShipperSpCodeOptionList(optionList || [])
+  }
+
+  const refreshReceiverSpCodeOptionList = () => {
+    form.setFieldValue("receiver_spcode", "")
+    const countryA2 = form.getFieldValue("receiver_country_a2")
+    const optionList = spCodeMap[countryA2] && Object.entries(spCodeMap[countryA2]).map(([code, name]) => {
+      return { value: code, label: `${code} (${name})` }
+    })
+    setReceiverSpCodeOptionList(optionList || [])
+  }
+
+  /* Initial Values */
+  initialValues = initialValues || { ...defaultInitialValues }
+  initialValues.vendor_service = allowedVendorServiceList[0][0]
+  initialValues.shipme_acct_no = user.acct_no
+
+  /* Render */
+
+  useEffect(() => {
+    if (!pickupDate) refreshPickupDate()
+    if (userAddressList.length <= 0) refreshAddressList(user.acct_no)
+  }, [])
+
+  return (
+    <>
+      <Form
+        form={form}
+        initialValues={initialValues}
+        onValuesChange={() => { setQuotation(null) }}
+        rules={[{
+          validator: async (_, values) => {
+            console.log("omg values", values)
+            if (!values.packages || values.packages.length < 1) {
+              return Promise.reject(new Error('At least one package is required'));
+            }
+          },
+        }]}
+      >
+        <Card
+          title="Address Book (地址)"
+          className='mb-3'
+        >
+          <Table
+            scroll={{ x: true, y: 240 }}
+            pagination={false}
+            dataSource={userAddressList}
+            columns={[
+              {
+                title: 'Action',
+                key: 'action',
+                fixed: 'left',
+                render: (_, address) => {
+                  return <>
+                    <Button
+                      onClick={() => {
+                        form.setFieldValue('shipper_name', address.name)
+                        form.setFieldValue('shipper_company_name', address.company)
+                        form.setFieldValue('shipper_addr', address.line_1)
+                        form.setFieldValue('shipper_addr_2', address.line_2)
+                        form.setFieldValue('shipper_street', address.street)
+                        form.setFieldValue('shipper_city', address.city)
+                        form.setFieldValue('shipper_country_a2', address.country_a2)
+                        form.setFieldValue('shipper_spcode', address.spcode)
+                        form.setFieldValue('shipper_postcode', address.postcode)
+                        form.setFieldValue('shipper_is_residential', address.is_residential)
+                        form.setFieldValue('shipper_phone_no', address.phone)
+                        form.setFieldValue('shipper_phone_country_code', address.phone_country)
+                        form.setFieldValue('shipper_email', address.email)
+                      }}
+                    >Fill Shipper</Button>
+                    < Button
+                      onClick={() => {
+                        form.setFieldValue('receiver_name', address.name)
+                        form.setFieldValue('receiver_company_name', address.company)
+                        form.setFieldValue('receiver_addr', address.line_1)
+                        form.setFieldValue('receiver_addr_2', address.line_2)
+                        form.setFieldValue('receiver_street', address.street)
+                        form.setFieldValue('receiver_city', address.city)
+                        form.setFieldValue('receiver_country_a2', address.country_a2)
+                        form.setFieldValue('receiver_spcode', address.spcode)
+                        form.setFieldValue('receiver_postcode', address.postcode)
+                        form.setFieldValue('receiver_is_residential', address.is_residential)
+                        form.setFieldValue('receiver_phone_no', address.phone)
+                        form.setFieldValue('receiver_phone_country_code', address.phone_country)
+                        form.setFieldValue('receiver_email', address.email)
+                      }}
+                    >Fill Receiver</Button>
+                  </>
+                }
+              },
+              {
+                title: 'Contact Name (聯絡人)',
+                key: 'name',
+                dataIndex: 'name',
+                className: 'table-column-200',
+              },
+              {
+                title: 'Company (公司)',
+                key: 'company',
+                dataIndex: 'company',
+              },
+              {
+                title: 'Country (國家)',
+                key: 'country_a2',
+                dataIndex: 'country_a2',
+                className: 'table-column-150',
+              },
+              {
+                title: 'City (城市)',
+                key: 'city',
+                dataIndex: 'city',
+              },
+              {
+                title: 'Line 1 (地址 1)',
+                key: 'line_1',
+                dataIndex: 'line_1',
+              },
+              {
+                title: 'Line 2 (地址 2)',
+                key: 'line_2',
+                dataIndex: 'line_2',
+              },
+              {
+                title: 'Street (街道)',
+                key: 'street',
+                dataIndex: 'street',
+              },
+            ]}
+          />
+        </Card>
+
+        <Row gutter={16}>
+          <Col xs={24} xl={16}>
+            <Row gutter={16}>
+              <Col xs={24} xl={12}>
+                <Card title="Shipper Information (寄件信息)" bordered={false} className='mb-3 card-shadow'>
+                  <Form.Item
+                    label="Country (國家)"
+                    name="shipper_country_a2"
+                    rules={[ruleRequired]}
+                    className='mb-2'
+                  >
+                    <Select showSearch size='small' options={countryOptionList} onChange={() => {
+                      refreshShipperSpCodeOptionList()
+                      refreshUnitMeasurement()
+                    }} />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="Postal Code (郵區)"
+                    name="shipper_postcode"
+                    rules={[ruleRequired]}
+                    className='mb-2'
+                  >
+                    <Input size='small' placeholder="input 'N/A' if not applicable" />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="State/Province Code (州/省代碼)"
+                    name="shipper_spcode"
+                    rules={[]}
+                    className='mb-2'
+                  >
+                    <AutoComplete
+                      placeholder="e.g. AL, CA, NY, etc."
+                      options={shipperSpCodeOptionList}
+                      filterOption={autoCompleteOptionFilter}
+                    />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="City (城市)"
+                    name="shipper_city"
+                    rules={[ruleMax30, ruleOnlyAlphabetSpace]}
+                    className='mb-2'
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="Line 1 (地址 1)"
+                    name="shipper_addr"
+                    rules={[ruleRequired, ruleMax35]}
+                    className='mb-2'
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="Line 2 (地址 2)"
+                    name="shipper_addr_2"
+                    rules={[ruleMax35]}
+                    className='mb-2'
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="Street (街道)"
+                    name="shipper_street"
+                    rules={[ruleRequired, ruleMax35]}
+                    className='mb-2'
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="Residential Address (住宅地址)"
+                    name="shipper_is_residential"
+                    rules={[]}
+                    className='mb-2'
+                  >
+                    <Checkbox />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="Contact Name (聯絡人)"
+                    name="shipper_name"
+                    rules={[ruleRequired, ruleMax35]}
+                    className='mb-2'
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+
+                  <Form.Item
+                    className='mb-2'
+                  >
+                    <Form.Item
+                      label="Phone No. (電話)"
+                      name="shipper_phone_country_code"
+                      rules={[ruleRequired]}
+                      style={{ display: 'inline-block', width: '70%' }}
+                    >
+                      <Select showSearch size='small' options={phoneCountryCodeOptionList} />
+                    </Form.Item>
+                    <Form.Item
+                      name="shipper_phone_no"
+                      rules={[ruleRequired, rulePhoneNo]}
+                      style={{ display: 'inline-block', width: '30%' }}
+                    >
+                      <Input size='small' />
+                    </Form.Item>
+                  </Form.Item>
+
+                  <Form.Item
+                    label="Email (電郵)"
+                    name="shipper_email"
+                    rules={[ruleEmail]}
+                    className='mb-2'
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="Reference (提貨參考)"
+                    name="shipper_ref_no"
+                    rules={[]}
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+                </Card>
+              </Col>
+
+              <Col xs={24} xl={12}>
+                <Card title="Receiver Information (收件信息)" bordered={false} className='mb-3 card-shadow'>
+                  <Form.Item
+                    label="Country (國家)"
+                    name="receiver_country_a2"
+                    rules={[ruleRequired]}
+                    className='mb-2'
+                  >
+                    <Select showSearch size='small' options={countryOptionList} onChange={refreshReceiverSpCodeOptionList} />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="Postal Code (郵區)"
+                    name="receiver_postcode"
+                    rules={[ruleRequired]}
+                    className='mb-2'
+                  >
+                    <Input size='small' placeholder="input 'N/A' if not applicable" />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="State/Province Code (州/省代碼)"
+                    name="receiver_spcode"
+                    rules={[]}
+                    className='mb-2'
+                  >
+                    <AutoComplete
+                      placeholder="e.g. AL, CA, NY, etc."
+                      options={receiverSpCodeOptionList}
+                      filterOption={autoCompleteOptionFilter}
+                    />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="City (城市)"
+                    name="receiver_city"
+                    rules={[ruleMax30, ruleOnlyAlphabetSpace]}
+                    className='mb-2'
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="Line 1 (地址 1)"
+                    name="receiver_addr"
+                    rules={[ruleRequired, ruleMax35]}
+                    className='mb-2'
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="Line 2 (地址 2)"
+                    name="receiver_addr_2"
+                    rules={[ruleMax35]}
+                    className='mb-2'
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="Street (街道)"
+                    name="receiver_street"
+                    rules={[ruleRequired, ruleMax35]}
+                    className='mb-2'
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="Residential Address (住宅地址)"
+                    name="receiver_is_residential"
+                    rules={[]}
+                    className='mb-2'
+                  >
+                    <Checkbox size='small' />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="Company (公司)"
+                    name="receiver_company_name"
+                    rules={[ruleRequired, ruleMax35, ruleOnlyAlphanumericSpace]}
+                    className='mb-2'
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="Contact Name (聯絡人)"
+                    name="receiver_name"
+                    rules={[ruleRequired, ruleMax35]}
+                    className='mb-2'
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+
+                  <Form.Item
+                    className='mb-2'
+                  >
+                    <Form.Item
+                      label="Phone No. (電話)"
+                      name="receiver_phone_country_code"
+                      rules={[ruleRequired]}
+                      style={{ display: 'inline-block', width: '70%' }}
+                    >
+                      <Select showSearch size='small' options={phoneCountryCodeOptionList} />
+                    </Form.Item>
+                    <Form.Item
+                      name="receiver_phone_no"
+                      rules={[ruleRequired, rulePhoneNo]}
+                      style={{ display: 'inline-block', width: '30%' }}
+                    >
+                      <Input size='small' />
+                    </Form.Item>
+                  </Form.Item>
+
+                  <Form.Item
+                    label="Email (電郵)"
+                    name="receiver_email"
+                    rules={[ruleEmail]}
+                  >
+                    <Input />
+                  </Form.Item>
+
+                </Card>
+              </Col>
+            </Row>
+            <Row gutter={16}>
+              <Col xs={24}>
+                <Card
+                  title={`Packages (${weightUnit} / ${lengthUnit})`}
+                  bordered={false}
+                  className='mb-3 card-shadow'
+                >
+                  <Form.List
+                    name="packages"
+                    rules={[]}
+                  >
+                    {(fields, { add, remove }) => (<>
+                      <Table
+                        className='mb-3'
+                        scroll={{ x: true }}
+                        pagination={false}
+                        dataSource={fields}
+                        columns={[
+                          {
+                            title: '',
+                            key: 'delete',
+                            render: (_, field) => <MinusCircleOutlined onClick={() => remove(field.name)} />,
+                          },
+                          {
+                            title: 'No.',
+                            key: 'no.',
+                            render: (_, field) => (<>{field.name + 1}</>),
+                          },
+                          {
+                            title: 'Weight (重)',
+                            key: 'weight',
+                            render: (_, field) => (
+                              <Form.Item
+                                {...field}
+                                name={[field.name, 'weight']}
+                                rules={[rulePositiveNum]}
+                                className='mb-2'
+                              >
+                                <InputNumber size='small' />
+                              </Form.Item>
+                            )
+                          },
+                          {
+                            title: 'Length (長)',
+                            key: 'length',
+                            render: (_, field) => (
+                              <Form.Item
+                                {...field}
+                                name={[field.name, 'length']}
+                                rules={[rulePositiveNum]}
+                                className='mb-2'
+                              >
+                                <InputNumber size='small' />
+                              </Form.Item>
+                            )
+                          },
+                          {
+                            title: 'Width (闊)',
+                            key: 'width',
+                            render: (_, field) => (
+                              <Form.Item
+                                {...field}
+                                name={[field.name, 'width']}
+                                rules={[rulePositiveNum]}
+                                className='mb-2'
+                              >
+                                <InputNumber size='small' />
+                              </Form.Item>
+                            )
+                          },
+                          {
+                            title: 'Height (高)',
+                            key: 'height',
+                            render: (_, field) => (
+                              <Form.Item
+                                {...field}
+                                name={[field.name, 'height']}
+                                rules={[rulePositiveNum]}
+                                className='mb-2'
+                              >
+                                <InputNumber size='small' />
+                              </Form.Item>
+                            )
+                          },
+                          {
+                            title: 'Quantity (數量)',
+                            key: 'quantity',
+                            render: (_, field) => (
+                              <Form.Item
+                                {...field}
+                                name={[field.name, 'quantity']}
+                                rules={[rulePositiveInt]}
+                                className='mb-2'
+                              >
+                                <InputNumber size='small' />
+                              </Form.Item>
+                            )
+                          },
+                        ]}
+                      />
+                      <Form.Item>
+                        <Button type="dashed" onClick={() => {
+                          add({ quantity: 1 })
+                        }} block icon={<PlusOutlined />}>
+                          Add Product
+                        </Button>
+                      </Form.Item>
+                    </>)}
+                  </Form.List>
+                </Card>
+              </Col>
+              <Col xs={24}>
+                <Card title="Commercial Invoice" bordered={false} className='mb-3 card-shadow'>
+                  <div className="row mb-2">
+                    <div className="col-xxl-12 col-xl-12 col-lg-12">
+                      <Radio.Group onChange={(e) => {
+                        setIsInvoiceNeeded(e.target.value == "2")
+                        form.setFieldValue("invoice.is_needed", e.target.value == "2")
+
+                        setIsInvoiceSelfUpload(e.target.value == "3")
+                        form.setFieldValue("invoice.is_self_upload", e.target.value == "3")
+                      }} defaultValue="1">
+                        <Radio.Button value="1">No Need</Radio.Button>
+                        <Radio.Button value="2">UPS Official</Radio.Button>
+                        <Radio.Button value="3">Upload</Radio.Button>
+                      </Radio.Group>
+                    </div>
+                  </div>
+
+                  {isInvoiceNeeded ? <>
+                    <Form.Item
+                      label="Inovice No. (發票號)"
+                      name="invoice.invoice_number"
+                      rules={[]}
+                      className='mb-2'
+                    >
+                      <Input size='small' />
+                    </Form.Item>
+                    <Form.Item
+                      label="Export Reason (原因)"
+                      name="invoice.export_reason"
+                      rules={[]}
+                      className='mb-2'
+                    >
+                      <Select
+                        showSearch
+                        size='small'
+                        options={[
+                          { value: "SALE", label: "SALE" },
+                          { value: "GIFT", label: "GIFT" },
+                          { value: "SAMPLE", label: "SAMPLE" },
+                          { value: "RETURN", label: "RETURN" },
+                          { value: "REPAIR", label: "REPAIR" },
+                          { value: "INTERCOMPANYDATA", label: "INTER COMPANY DATA" },
+                          { value: "OTHER", label: "OTHER" },
+                        ]}
+                      />
+                    </Form.Item>
+                    <Form.Item
+                      label="Currency (貨幣)"
+                      name="invoice.ccy"
+                      rules={[]}
+                      className='mb-2'
+                    >
+                      <Select
+                        showSearch
+                        size='small'
+                        options={currencyOptionList}
+                      />
+                    </Form.Item>
+                    <Form.List
+                      name={["invoice", "products"]}
+                      rules={[]}
+                    >
+                      {(fields, { add, remove }) => (<>
+                        <Table
+                          className='mb-3'
+                          scroll={{ x: true }}
+                          pagination={false}
+                          dataSource={fields}
+                          columns={[
+                            {
+                              title: '',
+                              key: 'delete',
+                              render: (_, field) => <MinusCircleOutlined onClick={() => remove(field.name)} />,
+                            },
+                            {
+                              title: 'No.',
+                              key: 'no.',
+                              render: (_, field) => (<>{field.name + 1}</>),
+                            },
+                            {
+                              title: 'Unit (數量)',
+                              key: 'unit',
+                              render: (_, field) => (
+                                <Form.Item
+                                  {...field}
+                                  name={[field.name, 'no_of_unit']}
+                                  rules={[]}
+                                >
+                                  <InputNumber size='small' />
+                                </Form.Item>
+                              )
+                            },
+                            {
+                              title: 'U/M (單位)',
+                              key: 'unit_measurement',
+                              render: (_, field) => (
+                                <Form.Item
+                                  {...field}
+                                  name={[field.name, 'unit_measurement']}
+                                  rules={[]}
+                                >
+                                  <Input size='small' />
+                                </Form.Item>
+                              )
+                            },
+                            {
+                              title: 'Description (產品描述)',
+                              key: 'desc',
+                              render: (_, field) => (
+                                <Form.Item
+                                  {...field}
+                                  name={[field.name, 'desc']}
+                                  rules={[]}
+                                >
+                                  <Input size='small' />
+                                </Form.Item>
+                              )
+                            },
+                            {
+                              title: 'HS Code (海關編碼)',
+                              key: 'hs_code',
+                              render: (_, field) => (
+                                <Form.Item
+                                  {...field}
+                                  name={[field.name, 'hs_code']}
+                                  rules={[]}
+                                >
+                                  <Input size='small' />
+                                </Form.Item>
+                              )
+                            },
+                            {
+                              title: 'C/T/O (原產地)',
+                              key: 'origin_country_a2',
+                              render: (_, field) => (
+                                <Form.Item
+                                  {...field}
+                                  name={[field.name, 'origin_country_a2']}
+                                  rules={[]}
+                                >
+                                  <Select showSearch size='small' options={countryOptionList} />
+                                </Form.Item>
+                              )
+                            },
+                            {
+                              title: 'Unit Value (單價)',
+                              key: 'origin_country_a2',
+                              render: (_, field) => (
+                                <Form.Item
+                                  {...field}
+                                  name={[name, 'unit_value']}
+                                  rules={[]}
+                                >
+                                  <Select showSearch size='small' options={countryOptionList} />
+                                </Form.Item>
+                              )
+                            },
+                          ]}
+                        />
+                        <Form.Item>
+                          <Button type="dashed" onClick={() => {
+                            add()
+                          }} block icon={<PlusOutlined />}>
+                            Add Product
+                          </Button>
+                        </Form.Item>
+                      </>)}
+                    </Form.List>
+                  </> : isInvoiceSelfUpload ? <>
+                    <Form.Item>
+                      <Upload.Dragger
+                        accept='.pdf'
+                        maxCount={1}
+                        onChange={(info) => {
+                          const { status } = info.file;
+                          if (status === 'error') message.error(`${info.file.name} file upload failed.`);
+                        }}
+                        beforeUpload={(file) => {
+                          // only allow max 10mb file
+                          const isFileSizeAllowed = file.size / 1024 / 1024 < 10;
+                          if (!isFileSizeAllowed) {
+                            message.error('File must smaller than 10MB');
+                            return Upload.LIST_IGNORE;
+                          }
+
+                          setSelfUploadInvoice(file)
+                        }}
+                      >
+                        <p className="ant-upload-drag-icon">
+                          <InboxOutlined />
+                        </p>
+                        <p className="ant-upload-text">Click or drag file to this area to upload</p>
+                        <p className="ant-upload-hint">
+                          Upload your commercial invoice PDF here
+                        </p>
+                      </Upload.Dragger>
+                    </Form.Item>
+                  </> : null}
+                </Card>
+              </Col>
+            </Row>
+          </Col>
+          <Col xs={24} xl={8}>
+            <Card bordered={false} className='mb-3 card-shadow'>
+              <Form.Item
+                label="Shipme Account No."
+                name="shipme_acct_no"
+                rules={[ruleRequired, ruleShipmeAcctNo]}
+              >
+                <Input disabled={userConfig?.allow_other_shipme_acct != true} />
+              </Form.Item>
+            </Card>
+            <Card title="Service 服務" bordered={false} className='mb-3 card-shadow'>
+              <Form.Item
+                label="Shipment (運輸)"
+                name="vendor_service"
+                rules={[ruleRequired]}
+                className='mb-2'
+              >
+                <Select showSearch size='small' options={allowedVendorServiceOptionList} />
+              </Form.Item>
+
+              <Form.Item
+                label="Signature (簽收)"
+                name="signature_type"
+                rules={[]}
+                className='mb-2'
+              >
+                <Select showSearch size='small' options={[
+                  { value: "", label: "Not Required" },
+                  { value: "1", label: "Signature Required" },
+                  { value: "2", label: "Adult Signature Required" },
+                ]} />
+              </Form.Item>
+
+              <Form.Item
+                label="Tax Paid By (稅金支付)"
+                name="tnd_pay_by"
+                rules={[]}
+                className='mb-2'
+              >
+                <Select
+                  showSearch
+                  size='small'
+                  options={[
+                    { value: "shipper", label: "Shipper" },
+                    { value: "consignee", label: "Consignee" },
+                  ]}
+                  onChange={(value) => setTndPayBy(value)}
+                />
+              </Form.Item>
+
+              {
+                tnd_pay_by === 'consignee' ?
+                  <Form.Item
+                    label="Tax UPS Account (稅金支付賬號)"
+                    name="tnd_pay_by_acct"
+                    rules={[]}
+                    className='mb-2'
+                  >
+                    <Input size='small' />
+                  </Form.Item> : null
+              }
+
+              <Form.Item
+                label="IOSS No."
+                name="ioss_no"
+                rules={[]}
+                className='mb-2'
+              >
+                <Input size='small' />
+              </Form.Item>
+
+              <Form.Item
+                label="Goods Description (商品名稱/說明)"
+                name="spec_good_desc"
+                rules={[ruleRequired]}
+                labelCol={{ span: 24 }}
+              >
+                <Input.TextArea size='small' />
+              </Form.Item>
+            </Card>
+
+            {isPickupAvailable ?
+              <Card title="Pickup" bordered={false} className='mb-3 card-shadow'>
+                <div className="row mb-2">
+                  <Checkbox
+                    onChange={(e) => {
+                      setIsPickupNeeded(e.target.checked)
+                      form.setFieldValue("pickup.is_needed", e.target.checked)
+                    }}
+                    checked={isPickupNeeded}
+                  >
+                    Schedule Pickup
+                  </Checkbox>
+                </div>
+
+                {isPickupNeeded && pickupDate && pickupReadyTime && pickupCloseTime ? <>
+                  <Form.Item
+                    label="Date (日期)"
+                    name="pickup.pickup_date"
+                    rules={[]}
+                    className='mb-2'
+                  >
+                    <DatePicker size='small' />
+                  </Form.Item>
+                  <Form.Item
+                    label="Ready Time (時間)"
+                    name="pickup.ready_time"
+                    rules={[]}
+                    className='mb-2'
+                  >
+                    <TimePicker
+                      size='small'
+                      onChange={(time) => {
+                        let newReadyTime = moment(time.toDate())
+                        setPickupReadyTime(newReadyTime)
+
+                        let newCloseTime = newReadyTime.clone().add(6, 'hour')
+                        if (newCloseTime.isAfter(pickupCloseTime)) setPickupCloseTime(newCloseTime)
+                      }}
+                      minuteStep={15}
+                      format="HH:mm"
+                      value={dayjs(pickupReadyTime.format("HH:mm"), 'HH:mm')}
+                      placeholder="Ready Time"
+                      disabledTime={() => {
+                        return {
+                          disabledHours: () => Array.from({ length: allowedTime.hour() }, (_, i) => i),
+                        }
+                      }}
+                    />
+                  </Form.Item>
+                  <Form.Item
+                    label="Pickup Point (取貨地點)"
+                    name="pickup.pickup_point"
+                    rules={[]}
+                    className='mb-2'
+                  >
+                    <Select
+                      showSearch
+                      size='small'
+                      options={[
+                        { value: "reception", label: "Reception" },
+                        { value: "lobby", label: "Lobby" },
+                      ]}
+                    />
+                  </Form.Item>
+                  <Form.Item
+                    label="Courtier Instruction (取貨指引)"
+                    name="pickup.instructions"
+                    rules={[]}
+                    className='mb-2'
+                    labelCol={{ span: 24 }}
+                  >
+                    <Input.TextArea size='small' />
+                  </Form.Item>
+                </> : null}
+              </Card> : null
+            }
+
+            <Button
+              type="primary"
+              block
+              disabled={isQuoting}
+              onClick={async () => {
+                setQuotation(null);
+                setIsQuoting(true);
+
+                try {
+                  const isValid = await validateForm()
+                  if (isValid) {
+                    const resp = await shipmentOrderService.quote(form.getFieldsValue(), 'user');
+                    console.log(JSON.stringify(resp))
+                    setQuotation(resp)
+                  }
+                } finally {
+                  setIsQuoting(false)
+                }
+              }}
+              className='mb-3'
+            >
+              Quote
+            </Button>
+
+
+            {
+              quotation ? <>
+                <Card title="Quotation (報價)" bordered={false} className='mb-3 card-shadow'>
+                  <Descriptions
+                    bordered
+                    column={1}
+                    size='small'
+                  >
+                    <Descriptions.Item label="Ship on">{moment(new Date()).format('DD MMM YYYY')}</Descriptions.Item>
+                    <Descriptions.Item label="Chargeable Weight">{quotation.billableWeight} {quotation.billableWeightUnit}</Descriptions.Item>
+                    <Descriptions.Item label="Estimated Price (Total)"><strong>{quotation.priceAmt} {quotation.priceCcy}</strong></Descriptions.Item>
+                    <Descriptions.Item label="> (Base)">{quotation.breakdown?.base}</Descriptions.Item>
+                    <Descriptions.Item label="> (Fuel Surcharge)">{quotation.breakdown?.fuelCharge}</Descriptions.Item>
+                    <Descriptions.Item label="> (Demand Surcharge)">{quotation.breakdown?.demandSurcharge}</Descriptions.Item>
+                  </Descriptions>
+                </Card>
+
+                <Button
+                  type="primary"
+                  block
+                  disabled={isCreatingOrder}
+                  onClick={async () => {
+                    setIsCreatingOrder(true);
+
+                    try {
+                      const isValid = await validateForm()
+                      if (isValid) {
+
+                        let v = { ...form.getFieldsValue() }
+                        v.quotationPriceAmt = quotation?.priceAmt
+
+                        let resp = await shipmentOrderService.create(v, 'user')
+                        onSubmit(resp)
+
+                        let toCreate = []
+                        let shipperAddress = `${v.shipper_country_a2},${v.shipper_postcode},${v.shipper_spcode},${v.shipper_city},${v.shipper_street},${v.shipper_addr},${v.shipper_addr_2},${v.shipper_is_residential},${v.shipper_company_name},${v.shipper_name},${v.shipper_email},${v.shipper_phone_country_code},${v.shipper_phone_no}`
+                        let isShipperAddressExsisted = false
+                        let receiverAddress = `${v.receiver_country_a2},${v.receiver_postcode},${v.receiver_spcode},${v.receiver_city},${v.receiver_street},${v.receiver_addr},${v.receiver_addr_2},${v.receiver_is_residential},${v.receiver_company_name},${v.receiver_name},${v.receiver_email},${v.receiver_phone_country_code},${v.receiver_phone_no}`
+                        let isReceiverAddressExsisted = false
+
+                        for (let i in userAddressList) {
+                          let data = userAddressList[i]
+                          let address = data.attributes
+                          let flattenAddress = `${address.country_a2},${address.postcode},${address.spcode},${address.city},${address.street},${address.line_1},${address.line_2},${address.is_residential},${address.company},${address.name},${address.email},${address.phone_country},${address.phone}`
+                          isShipperAddressExsisted = isShipperAddressExsisted || (shipperAddress == flattenAddress)
+                          isReceiverAddressExsisted = isReceiverAddressExsisted || (receiverAddress == flattenAddress)
+
+                          if (isShipperAddressExsisted && isReceiverAddressExsisted) break;
+                        }
+
+                        if (!isShipperAddressExsisted) toCreate.push({
+                          country_a2: v.shipper_country_a2,
+                          postcode: v.shipper_postcode,
+                          spcode: v.shipper_spcode,
+                          city: v.shipper_city,
+                          street: v.shipper_street,
+                          line_1: v.shipper_addr,
+                          line_2: v.shipper_addr_2,
+                          is_residential: v.shipper_is_residential,
+                          company: v.shipper_company_name,
+                          name: v.shipper_name,
+                          email: v.shipper_email,
+                          phone_country: v.shipper_phone_country_code,
+                          phone: v.shipper_phone_no,
+                          tag: v.shipme_acct_no,
+                        })
+
+                        if (!isReceiverAddressExsisted) toCreate.push({
+                          country_a2: v.receiver_country_a2,
+                          postcode: v.receiver_postcode,
+                          spcode: v.receiver_spcode,
+                          city: v.receiver_city,
+                          street: v.receiver_street,
+                          line_1: v.receiver_addr,
+                          line_2: v.receiver_addr_2,
+                          is_residential: v.receiver_is_residential,
+                          company: v.receiver_company_name,
+                          name: v.receiver_name,
+                          email: v.receiver_email,
+                          phone_country: v.receiver_phone_country_code,
+                          phone: v.receiver_phone_no,
+                          tag: v.shipme_acct_no,
+                        })
+
+                        addressService.batchCreate({
+                          userId: user.id,
+                          addressList: toCreate,
+                          userType: 'user',
+                        })
+                      }
+                    } finally {
+                      setIsCreatingOrder(false)
+                    }
+
+                  }}
+                  className='mb-3'
+                >
+                  Place Order
+                </Button>
+              </> : null
+            }
+
+          </Col>
+        </Row >
+      </Form >
+    </>
+  );
+}
+

@@ -390,10 +390,10 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
       >
         {({ errors, status, touched, values, validateForm, setFieldValue, setErrors, setTouched }) => (
           <Form>
-            <Collapse className="mb-3">
+            <Collapse className="mb-1">
               <Panel header="Addresses" key="address">
                 <Row>
-                  <Col span={24} offset={0} className="mb-3">
+                  <Col span={24} offset={0} className="mb-1">
                     <List
                       bordered
                       dataSource={userAddressList}
@@ -444,7 +444,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
             </Collapse>
             <div className="row">
               <div className="row">
-                <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                   <label className="form-label-light">Shipme Account Number</label>
                   <Field
                     name="shipme_acct_no"
@@ -467,13 +467,13 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                 </div>
               </div>
 
-              <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
+              <div className="col-xxl-6 col-xl-6 col-lg-6 mb-1">
                 <div className="card">
                   <div className="card-body">
-                    <h4 className="card-title mb-3">Shipper Information</h4>
+                    <h4 className="card-title mb-1">Shipper Information</h4>
                     <div className="row" key="address-from">
                       <div className="row" key="address-from-country">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <label className="form-label-light">Collection Country (寄件國家)</label>
                           <Field
                             name="shipper_country_a2"
@@ -504,7 +504,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       </div>
 
                       <div className="row" key="address-from-postalcode">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <label className="form-label-light">Postal Code (郵區)</label>
                           <Field
                             name="shipper_postcode"
@@ -526,7 +526,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       </div>
 
                       <div className="row" key="address-from-spcode">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <label className="form-label-light">State/Province Code (州/省代碼)</label>
                           <Field
                             name="shipper_spcode"
@@ -561,7 +561,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       </div>
 
                       <div className="row" key="address-from-city">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <label className="form-label-light">City (城市)</label>
                           <Field
                             name="shipper_city"
@@ -582,7 +582,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       </div>
 
                       <div className="row" key="address-from-line1">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <label className="form-label-light">Address - Line 1 (寄件提貨地址)</label>
                           <Field
                             name="shipper_addr"
@@ -603,7 +603,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       </div>
 
                       <div className="row" key="address-from-line2">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <label className="form-label-light">Address - Line 2 (寄件提貨地址 2)</label>
                           <Field
                             name="shipper_addr_2"
@@ -624,7 +624,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       </div>
 
                       <div className="row" key="address-from-street">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <label className="form-label-light">Collection Street (寄件提貨街道)</label>
                           <Field
                             name="shipper_street"
@@ -645,7 +645,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       </div>
 
                       <div className="row" key="address-from-is-residential">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <Checkbox
                             onChange={(e) => {
                               setFieldValue("shipper_is_residential", e.target.checked)
@@ -658,7 +658,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       </div>
 
                       <div className="row" key="address-from-companyname">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <label className="form-label-light">Collection Company Name (寄件人公司名稱)</label>
                           <Field
                             name="shipper_company_name"
@@ -679,7 +679,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       </div>
 
                       <div className="row" key="address-from-contact">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <label className="form-label-light">Contact Name (寄件人名稱)</label>
                           <Field
                             name="shipper_name"
@@ -700,7 +700,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       </div>
 
                       <div className="row" key="address-from-phone">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <label className="form-label-light">Phone No. (寄件人聯絡電話號)</label>
                           <div className="row">
                             <div className="col-xxl-3 col-xl-3 col-lg-3">
@@ -742,7 +742,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       </div>
 
                       <div className="row" key="address-from-email">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <label className="form-label-light">Email Address (電子郵件地址, 如沒有可不填)</label>
                           <Field
                             name="shipper_email"
@@ -763,7 +763,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       </div>
 
                       <div className="row" key="address-from-ref">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <label className="form-label-light">Shipper's Pick Up Reference No. (寄件提貨參考編號，如有)</label>
                           <Field
                             name="shipper_ref_no"
@@ -787,13 +787,13 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                 </div>
               </div>
 
-              <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
+              <div className="col-xxl-6 col-xl-6 col-lg-6 mb-1">
                 <div className="card">
                   <div className="card-body">
-                    <h4 className="card-title mb-3">Receiver Information</h4>
+                    <h4 className="card-title mb-1">Receiver Information</h4>
                     <div className="row" key="address-to">
                       <div className="row" key="address-to-country">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <label className="form-label-light">Destination Country (收件國家)</label>
                           <Field
                             name="receiver_country_a2"
@@ -824,7 +824,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       </div>
 
                       <div className="row" key="address-to-postalcode">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <label className="form-label-light">Postal Code (郵區)</label>
                           <Field
                             name="receiver_postcode"
@@ -846,7 +846,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       </div>
 
                       <div className="row" key="address-to-spcode">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <label className="form-label-light">State/Province Code (州/省代碼)</label>
                           <Field
                             name="receiver_spcode"
@@ -881,7 +881,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       </div>
 
                       <div className="row" key="address-to-city">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <label className="form-label-light">City (城市)</label>
                           <Field
                             name="receiver_city"
@@ -902,7 +902,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       </div>
 
                       <div className="row" key="address-to-address-1">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <label className="form-label-light">Address - Line 1 (收件派貨地址)</label>
                           <Field
                             name="receiver_addr"
@@ -923,7 +923,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       </div>
 
                       <div className="row" key="address-to-address-2">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <label className="form-label-light">Address - Line 2 (收件派貨地址 2)</label>
                           <Field
                             name="receiver_addr_2"
@@ -944,7 +944,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       </div>
 
                       <div className="row" key="address-to-street">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <label className="form-label-light">Delivery Street (收件派貨街道)</label>
                           <Field
                             name="receiver_street"
@@ -965,7 +965,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       </div>
 
                       <div className="row" key="address-to-is-residential">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <Checkbox
                             onChange={(e) => {
                               setFieldValue("receiver_is_residential", e.target.checked)
@@ -977,7 +977,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       </div>
 
                       <div className="row" key="address-to-company">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <label className="form-label-light">Receiver Company Name (收件人公司名稱)</label>
                           <Field
                             name="receiver_company_name"
@@ -998,7 +998,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       </div>
 
                       <div className="row" key="address-to-contact">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <label className="form-label-light">Contact Name (收件人名稱)</label>
                           <Field
                             name="receiver_name"
@@ -1019,7 +1019,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       </div>
 
                       <div className="row" key="address-to-phone">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <label className="form-label-light">Phone No. (收件人聯絡電話號)</label>
                           <div className="row">
                             <div className="col-xxl-3 col-xl-3 col-lg-3">
@@ -1061,7 +1061,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       </div>
 
                       <div className="row" key="address-to-email">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <label className="form-label-light">Email Address (電子郵件地址, 如沒有可不填)</label>
                           <Field
                             name="receiver_email"
@@ -1088,7 +1088,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
 
             <div className="card">
               <div className="card-body">
-                <h4 className="card-title mb-3">Packages ({isMetric() ? "KG" : "Pounds"} / {isMetric() ? "CM" : "IN"})</h4>
+                <h4 className="card-title mb-1">Packages ({isMetric() ? "KG" : "Pounds"} / {isMetric() ? "CM" : "IN"})</h4>
                 <FieldArray
                   name="packages"
                   render={(arrayHelpers) => (
@@ -1107,7 +1107,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                                 <strong> Package {index + 1} </strong>
                               </div>
 
-                              <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+                              <div className="col-xxl-2 col-xl-2 col-lg-2 mb-1">
                                 <label className="form-label-light">Weight</label>
                                 <Field
                                   name={`packages[${index}].weight`}
@@ -1117,7 +1117,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                                 />
                               </div>
 
-                              <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+                              <div className="col-xxl-2 col-xl-2 col-lg-2 mb-1">
                                 <label className="form-label-light">Length</label>
                                 <Field
                                   name={`packages[${index}].length`}
@@ -1127,7 +1127,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                                 />
                               </div>
 
-                              <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+                              <div className="col-xxl-2 col-xl-2 col-lg-2 mb-1">
                                 <label className="form-label-light">Width</label>
                                 <Field
                                   name={`packages[${index}].width`}
@@ -1137,7 +1137,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                                 />
                               </div>
 
-                              <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+                              <div className="col-xxl-2 col-xl-2 col-lg-2 mb-1">
                                 <label className="form-label-light">Height</label>
                                 <Field
                                   name={`packages[${index}].height`}
@@ -1147,7 +1147,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                                 />
                               </div>
 
-                              <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+                              <div className="col-xxl-2 col-xl-2 col-lg-2 mb-1">
                                 <label className="form-label-light">Quantity</label>
                                 <Field
                                   name={`packages[${index}].quantity`}
@@ -1176,10 +1176,10 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
 
             <div className="card">
               <div className="card-body">
-                <h4 className="card-title mb-3">Commercial Invoice</h4>
+                <h4 className="card-title mb-1">Commercial Invoice</h4>
 
-                <div className="row mb-3">
-                  <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                <div className="row mb-1">
+                  <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                     <Radio.Group onChange={(e) => {
                       setIsInvoiceNeeded(e.target.value == "2")
                       setFieldValue("invoice.is_needed", e.target.value == "2")
@@ -1197,7 +1197,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                 {
                   isInvoiceNeeded ? <>
                     <div className="row">
-                      <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                      <div className="col-xxl-3 col-xl-3 col-lg-3 mb-1">
                         <label className="form-label-light">Invoice Number</label>
                         <Field
                           name="invoice.invoice_number"
@@ -1206,7 +1206,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                         />
                       </div>
 
-                      <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                      <div className="col-xxl-3 col-xl-3 col-lg-3 mb-1">
                         <label className="form-label-light">Reason For Export</label>
                         <Field
                           name="invoice.export_reason"
@@ -1223,7 +1223,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                         </Field>
                       </div>
 
-                      <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+                      <div className="col-xxl-2 col-xl-2 col-lg-2 mb-1">
                         <label className="form-label-light">Currency Code</label>
                         <Field
                           name="invoice.ccy"
@@ -1257,7 +1257,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                                     <strong> Product {index + 1} </strong>
                                   </div>
 
-                                  <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+                                  <div className="col-xxl-2 col-xl-2 col-lg-2 mb-1">
                                     <label className="form-label-light">Unit</label>
                                     <Field
                                       name={`invoice.products[${index}].no_of_unit`}
@@ -1267,7 +1267,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                                     />
                                   </div>
 
-                                  <div className="col-xxl-1 col-xl-1 col-lg-1 mb-3">
+                                  <div className="col-xxl-1 col-xl-1 col-lg-1 mb-1">
                                     <label className="form-label-light">U/M</label>
                                     <Field
                                       name={`invoice.products[${index}].unit_measurement`}
@@ -1277,7 +1277,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                                     />
                                   </div>
 
-                                  <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                                  <div className="col-xxl-3 col-xl-3 col-lg-3 mb-1">
                                     <label className="form-label-light">Description of Goods/Part No.</label>
                                     <Field
                                       name={`invoice.products[${index}].desc`}
@@ -1287,7 +1287,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                                     />
                                   </div>
 
-                                  <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+                                  <div className="col-xxl-2 col-xl-2 col-lg-2 mb-1">
                                     <label className="form-label-light">HS Code</label>
                                     <Field
                                       name={`invoice.products[${index}].hs_code`}
@@ -1297,7 +1297,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                                     />
                                   </div>
 
-                                  <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+                                  <div className="col-xxl-2 col-xl-2 col-lg-2 mb-1">
                                     <label className="form-label-light">C/T/O</label>
                                     <Field
                                       name={`invoice.products[${index}].origin_country_a2`}
@@ -1312,7 +1312,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                                     </Field>
                                   </div>
 
-                                  <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+                                  <div className="col-xxl-2 col-xl-2 col-lg-2 mb-1">
                                     <label className="form-label-light">Unit Value</label>
                                     <Field
                                       name={`invoice.products[${index}].unit_value`}
@@ -1387,9 +1387,9 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
               isPickupAvailable ? <>
                 <div className="card">
                   <div className="card-body">
-                    <h4 className="card-title mb-3">Pickup</h4>
+                    <h4 className="card-title mb-1">Pickup</h4>
 
-                    <div className="row mb-3">
+                    <div className="row mb-1">
                       <Checkbox
                         onChange={(e) => {
                           setIsPickupNeeded(e.target.checked)
@@ -1404,7 +1404,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                     {
                       isPickupNeeded && pickupDate && pickupReadyTime && pickupCloseTime ? <>
                         <div className="row">
-                          <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                          <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                             I am sending my shipment on <strong>{pickupDate.format("DD MMM")} (Today)</strong> ready from &nbsp;
 
                             <TimePicker
@@ -1444,8 +1444,8 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                             />
                           </div>
 
-                          <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-                            <div className="mb-3">
+                          <div className="col-xxl-4 col-xl-4 col-lg-4 mb-1">
+                            <div className="mb-1">
                               <label className="form-label-light">Where should the courier pick up the shipment?</label>
                               <Field
                                 name={`pickup.pickup_point`}
@@ -1458,7 +1458,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                               </Field>
                             </div>
 
-                            <div className="mb-3">
+                            <div className="mb-1">
                               <label className="form-label-light">Instructions for the courier</label>
                               <Field
                                 name={`pickup.instructions`}
@@ -1468,12 +1468,12 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                             </div>
                           </div>
 
-                          <div className="col-xxl-2 col-xl-2 col-lg-2 mb-3">
+                          <div className="col-xxl-2 col-xl-2 col-lg-2 mb-1">
                           </div>
 
-                          <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
+                          <div className="col-xxl-6 col-xl-6 col-lg-6 mb-1">
 
-                            <div className="row mb-3">
+                            <div className="row mb-1">
                               <label className="form-label">Total Pickup Weight (KG)</label>
                               <a>{getTotalWeightFromPkg(values.packages)} KG</a>
                             </div>
@@ -1503,9 +1503,9 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
 
             <div className="card">
               <div className="card-body">
-                <h4 className="card-title mb-3">Services</h4>
+                <h4 className="card-title mb-1">Services</h4>
                 <div className="row" key="vendor_service">
-                  <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                  <div className="col-xxl-3 col-xl-3 col-lg-3 mb-1">
                     <label className="form-label-light">Service</label>
                     <Field
                       name="vendor_service"
@@ -1530,7 +1530,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                     />
                   </div>
 
-                  <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                  <div className="col-xxl-3 col-xl-3 col-lg-3 mb-1">
                     <label className="form-label-light">Signature</label>
                     <Field
                       name="signature_type"
@@ -1553,7 +1553,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                     />
                   </div>
 
-                  <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                  <div className="col-xxl-3 col-xl-3 col-lg-3 mb-1">
                     <label className="form-label-light">Duty & Tax (Pay By)</label>
                     <Field
                       name="tnd_pay_by"
@@ -1578,7 +1578,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                   {
                     values.tnd_pay_by === 'consignee' ?
                       <>
-                        <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                        <div className="col-xxl-3 col-xl-3 col-lg-3 mb-1">
                           <label className="form-label-light">Tax & Duty UPS Account (Pay By)</label>
                           <Field
                             name="tnd_pay_by_acct"
@@ -1600,7 +1600,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                       <></>
                   }
 
-                  <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                  <div className="col-xxl-3 col-xl-3 col-lg-3 mb-1">
                     <label className="form-label-light">IOSS Number (如有)</label>
                     <Field
                       name="ioss_no"
@@ -1619,7 +1619,7 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
                     />
                   </div>
 
-                  <div className="col-xxl-9 col-xl-9 col-lg-9 mb-3">
+                  <div className="col-xxl-9 col-xl-9 col-lg-9 mb-1">
                     <label className="form-label-light">Specific Goods Description (商品名稱/說明)</label>
                     <Field
                       name="spec_good_desc"
@@ -1677,44 +1677,44 @@ function ShipmentOrderCreateForm({ user, userConfig, onSubmit, lang = 'en' }) {
             {
               quotation ? <div className="card">
                 <div className="card-body card-body-dark">
-                  <h4 className="card-title mb-3">Quotation</h4>
+                  <h4 className="card-title mb-1">Quotation</h4>
 
                   <div className="row">
-                    <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                    <div className="col-xxl-3 col-xl-3 col-lg-3 mb-1">
                       <label className="form-label">Sending shipment on</label>
                       <div className="row">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <strong>{moment(new Date()).format('DD MMM YYYY')}</strong>
                         </div>
                       </div>
                     </div>
 
-                    <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                    <div className="col-xxl-3 col-xl-3 col-lg-3 mb-1">
                       <label className="form-label">Total Chargeable Weight</label>
                       <div className="row">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <strong>{quotation.billableWeight} {quotation.billableWeightUnit}</strong>
                         </div>
                       </div>
                     </div>
 
-                    <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                    <div className="col-xxl-3 col-xl-3 col-lg-3 mb-1">
                       <label className="form-label">Delivery Service</label>
                       <div className="row">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <strong>{vendorServiceMap[formikRef.current.values["vendor_service"]]}</strong>
                         </div>
                       </div>
                     </div>
 
-                    <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+                    <div className="col-xxl-3 col-xl-3 col-lg-3 mb-1">
                       <label className="form-label">Estimated Price</label>
                       <div className="row">
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           <strong>{quotation.priceAmt} {quotation.priceCcy}</strong> (Total)
                         </div>
 
-                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
+                        <div className="col-xxl-12 col-xl-12 col-lg-12 mb-1">
                           {quotation.breakdown?.base} (Base)<br />
                           {quotation.breakdown?.fuelCharge} (Fuel Surcharge)<br />
                           {quotation.breakdown?.demandSurcharge} (Demand Surcharge)<br />

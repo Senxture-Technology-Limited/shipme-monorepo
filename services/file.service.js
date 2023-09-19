@@ -30,4 +30,7 @@ function upload(file, userType) {
   })
 }
 
+function download() {
+  
+}
 

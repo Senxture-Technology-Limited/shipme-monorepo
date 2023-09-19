@@ -3,10 +3,12 @@ import { AutoComplete, Button, Card, Cascader, Checkbox, Col, Collapse, DatePick
 import countries from "countries-list";
 import moment from "moment";
 import dayjs from 'dayjs';
+import BigNumber from "bignumber.js";
 
 import { vendorService } from "../../services/vendor.service";
 import { addressService } from "../../services/address.service";
 import { shipmentOrderService } from "../../services/shipment.order.service";
+import { fileService } from "../../services/file.service";
 
 import { useState, useEffect } from 'react';
 import { InboxOutlined, MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
@@ -25,14 +27,13 @@ const rulePositiveNum = {
 const rulePositiveInt = {
   validator: (_, value) => Number.isInteger(value) && value > 0 ? Promise.resolve() : Promise.reject(new Error('must greater than 0')),
 }
+const ruleHsCode = { min: 6, max: 15, message: "invalid" }
 
 const autoCompleteOptionFilter = (inputValue, option) => option.label.toUpperCase().indexOf(inputValue.toUpperCase()) !== -1
 
 const defaultInitialValues = {
-  shipme_acct_no: "",
-
-  shipper_country_a2: "",
-  shipper_postcode: "",
+  shipper_country_a2: "HK",
+  shipper_postcode: "N/A",
   shipper_spcode: "",
   shipper_city: "",
   shipper_street: "",
@@ -68,6 +69,7 @@ const defaultInitialValues = {
     date: null,
     ready_time: null,
     close_time: null,
+    pickup_date: dayjs(),
   },
 
   invoice: {
@@ -93,13 +95,24 @@ const defaultInitialValues = {
   signature_type: "",
 }
 
-export default function ShipmentOrderForm({ user, userConfig, initialValues, onSubmit, lang = 'en' }) {
+export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, lang = 'en' }) {
+  let initialValues = { ...(values || {}) }
+  initialValues = {
+    ...defaultInitialValues,
+    ...initialValues,
+    pickup: { ...defaultInitialValues.pickup, ...(initialValues.pickup || {}) },
+    invoice: { ...defaultInitialValues.invoice, ...(initialValues.invoice || {}) },
+  }
+
+  console.log("omg init", initialValues)
+
   /* Form */
   const [form] = Form.useForm();
   const [isQuoting, setIsQuoting] = useState(false)
   const [isCreatingOrder, setIsCreatingOrder] = useState(false)
 
-  const [tnd_pay_by, setTndPayBy] = useState(initialValues?.tnd_pay_by || defaultInitialValues.tnd_pay_by)
+  const [isExport, setIsExport] = useState(initialValues.shipper_country_a2 ? initialValues.shipper_country_a2 == 'HK' : null)
+  const [tnd_pay_by, setTndPayBy] = useState(initialValues.tnd_pay_by)
   const [quotation, setQuotation] = useState(null);
   const [isInvoiceNeeded, setIsInvoiceNeeded] = useState(false);
   const [isInvoiceSelfUpload, setIsInvoiceSelfUpload] = useState(false);
@@ -107,10 +120,7 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
   const [isPickupNeeded, setIsPickupNeeded] = useState(true);
   const [isPickupAvailable, setIsPickupAvailable] = useState(true);
 
-  const [pickupDate, setPickupDate] = useState(null);
   const [allowedTime, setAllowedTime] = useState(null);
-  const [pickupReadyTime, setPickupReadyTime] = useState(null);
-  const [pickupCloseTime, setPickupCloseTime] = useState(null);
 
   const [userAddressList, setUserAddressList] = useState([]);
 
@@ -161,8 +171,8 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
       await form.validateFields();
 
       let isValid = await validatePackages()
-      isValid = isValid && await validateInvoice()
       isValid = isValid && await validatePickup()
+      isValid = isValid && await validateInvoice()
       return isValid
     } catch (e) {
       message.error("Please check the form again")
@@ -182,18 +192,6 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
   }
 
   const validateInvoice = async () => {
-    if (isInvoiceSelfUpload) {
-      if (!selfUploadInvoice) {
-        message.error("Please upload invoice");
-        return false;
-      }
-
-      let resp = await fileService.upload(selfUploadInvoice, 'user')
-      let file = resp.data[0]
-      const invoice = form.getFieldValue("invoice") || {}
-      form.setFieldValue("invoice", { ...invoice, upload_file_id: file.id })
-    }
-
     return true;
   }
 
@@ -204,23 +202,33 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
       return true;
     }
 
-    let now = moment();
-    if (now.day() != pickupDate.day() || pickupReadyTime.isBefore(now)) {
+    let now = dayjs();
+    let pickup = Object.assign({}, form.getFieldValue("pickup"));
+    const pickupDate = dayjs(pickup.pickup_date)
+    const pickupReadyTime = dayjs(pickup.ready_time)
+    const pickupCloseTime = dayjs(pickup.close_time)
+
+    if (!pickupDate.isValid() || !pickupReadyTime.isValid() || !pickupCloseTime.isValid()) {
+      message.error('pickupDate is not valid:', pickup.pickup_date);
+      return;
+    }
+
+    if (now.date() != pickupDate?.date() || pickupReadyTime.isBefore(now)) {
       message.error("Pickup date is outdated, page is refreshed")
       refreshPickupDate()
       return
     }
 
-    if (pickupCloseTime.isBefore(moment(pickupReadyTime).add(6, 'hours'))) {
+    if (pickupCloseTime.isBefore(pickupReadyTime.add(6, 'hours'))) {
       message.error("Pickup close time at least 6 hours after ready time")
       return false;
     }
 
-    let pickup = values.pickup
     pickup.pickup_date = pickupDate.format("YYYYMMDD")
     pickup.ready_time = pickupReadyTime.format("HHmm")
     pickup.close_time = pickupCloseTime.subtract(1, 'minutes').format("HHmm")
 
+    const values = form.getFieldsValue()
     pickup.company_name = values.shipper_company_name
     pickup.address_line = [values.shipper_addr, values.shipper_addr_2, values.shipper_street].join(", ")
     pickup.shipper_city = values.shipper_city
@@ -259,7 +267,27 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
     return true;
   }
 
+  /* Upload */
+
+  const safeUploadInvoice = async () => {
+    if (!isInvoiceSelfUpload) return
+
+    if (!selfUploadInvoice) {
+      message.error("Please upload invoice");
+      return false;
+    }
+
+    let resp = await fileService.upload(selfUploadInvoice, 'user')
+    let file = resp.data[0]
+    const invoice = form.getFieldValue("invoice") || {}
+    form.setFieldValue("invoice", { ...invoice, upload_file_id: file.id })
+  }
+
   /* Refresh */
+
+  const refreshIsExport = () => {
+    setIsExport(form.getFieldValue("shipper_country_a2") == 'HK')
+  }
 
   const refreshUnitMeasurement = () => {
     setWeightUnit(isMetric() ? "KG" : "LB")
@@ -267,11 +295,11 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
   }
 
   const refreshPickupDate = (values) => {
-    const now = moment();
-    setPickupDate(now)
+    const now = dayjs();
+    form.setFieldValue("pickup_date", now)
 
-    let defaultReadyTime = moment(now).add(15 - (now.minutes() % 15), "minutes");
-    let defaultCloseTime = moment(defaultReadyTime).add(6, 'hours');
+    let defaultReadyTime = now.add(15 - (now.minute() % 15), "minutes");
+    let defaultCloseTime = defaultReadyTime.add(6, 'hours');
 
     if (defaultCloseTime.day() != now.day() || now.day() == 0) {
       setIsPickupNeeded(false)
@@ -279,8 +307,11 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
       return
     }
 
-    setPickupReadyTime(defaultReadyTime)
-    setPickupCloseTime(defaultCloseTime)
+    let pickup = form.getFieldValue("pickup") || {}
+    pickup.ready_time = defaultReadyTime
+    pickup.close_time = defaultCloseTime
+
+    form.setFieldValue("pickup", pickup)
     setAllowedTime(defaultReadyTime)
   }
 
@@ -288,7 +319,6 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
     addressService
       .getUserAddressList({ userId: user.id, userType: 'user', tag: tag == user.acct_no ? null : tag })
       .then((resp) => {
-        console.log("omg address,", resp.data)
         const addressList = resp.data || []
         setUserAddressList(addressList.map(address => address.attributes))
       })
@@ -315,12 +345,12 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
   /* Initial Values */
   initialValues = initialValues || { ...defaultInitialValues }
   initialValues.vendor_service = allowedVendorServiceList[0][0]
-  initialValues.shipme_acct_no = user.acct_no
+  initialValues.shipme_acct_no = initialValues.shipme_acct_no || user.acct_no
 
   /* Render */
 
   useEffect(() => {
-    if (!pickupDate) refreshPickupDate()
+    refreshPickupDate()
     if (userAddressList.length <= 0) refreshAddressList(user.acct_no)
   }, [])
 
@@ -332,7 +362,6 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
         onValuesChange={() => { setQuotation(null) }}
         rules={[{
           validator: async (_, values) => {
-            console.log("omg values", values)
             if (!values.packages || values.packages.length < 1) {
               return Promise.reject(new Error('At least one package is required'));
             }
@@ -369,6 +398,7 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                         form.setFieldValue('shipper_phone_no', address.phone)
                         form.setFieldValue('shipper_phone_country_code', address.phone_country)
                         form.setFieldValue('shipper_email', address.email)
+                        refreshIsExport()
                       }}
                     >Fill Shipper</Button>
                     < Button
@@ -386,6 +416,7 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                         form.setFieldValue('receiver_phone_no', address.phone)
                         form.setFieldValue('receiver_phone_country_code', address.phone_country)
                         form.setFieldValue('receiver_email', address.email)
+                        refreshIsExport()
                       }}
                     >Fill Receiver</Button>
                   </>
@@ -446,6 +477,7 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                     <Select showSearch size='small' options={countryOptionList} onChange={() => {
                       refreshShipperSpCodeOptionList()
                       refreshUnitMeasurement()
+                      refreshIsExport()
                     }} />
                   </Form.Item>
 
@@ -516,6 +548,17 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                     <Checkbox />
                   </Form.Item>
 
+                  {
+                    isExport == false ? <Form.Item
+                      label="Company (公司)"
+                      name="shipper_company_name"
+                      rules={[ruleRequired, ruleMax35, ruleOnlyAlphanumericSpace]}
+                      className='mb-2'
+                    >
+                      <Input size='small' />
+                    </Form.Item> : null
+                  }
+
                   <Form.Item
                     label="Contact Name (聯絡人)"
                     name="shipper_name"
@@ -572,7 +615,9 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                     rules={[ruleRequired]}
                     className='mb-2'
                   >
-                    <Select showSearch size='small' options={countryOptionList} onChange={refreshReceiverSpCodeOptionList} />
+                    <Select showSearch size='small' options={countryOptionList} onChange={() => {
+                      refreshReceiverSpCodeOptionList()
+                    }} />
                   </Form.Item>
 
                   <Form.Item
@@ -642,14 +687,16 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                     <Checkbox size='small' />
                   </Form.Item>
 
-                  <Form.Item
-                    label="Company (公司)"
-                    name="receiver_company_name"
-                    rules={[ruleRequired, ruleMax35, ruleOnlyAlphanumericSpace]}
-                    className='mb-2'
-                  >
-                    <Input size='small' />
-                  </Form.Item>
+                  {
+                    isExport == true ? <Form.Item
+                      label="Company (公司)"
+                      name="receiver_company_name"
+                      rules={[ruleRequired, ruleMax35, ruleOnlyAlphanumericSpace]}
+                      className='mb-2'
+                    >
+                      <Input size='small' />
+                    </Form.Item> : null
+                  }
 
                   <Form.Item
                     label="Contact Name (聯絡人)"
@@ -807,11 +854,15 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                   <div className="row mb-2">
                     <div className="col-xxl-12 col-xl-12 col-lg-12">
                       <Radio.Group onChange={(e) => {
+                        let invoice = form.getFieldValue("invoice") || {}
+
                         setIsInvoiceNeeded(e.target.value == "2")
-                        form.setFieldValue("invoice.is_needed", e.target.value == "2")
+                        invoice.is_needed = e.target.value == "2"
 
                         setIsInvoiceSelfUpload(e.target.value == "3")
-                        form.setFieldValue("invoice.is_self_upload", e.target.value == "3")
+                        invoice.is_self_upload = e.target.value == "3"
+
+                        form.setFieldValue("invoice", invoice)
                       }} defaultValue="1">
                         <Radio.Button value="1">No Need</Radio.Button>
                         <Radio.Button value="2">UPS Official</Radio.Button>
@@ -823,7 +874,7 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                   {isInvoiceNeeded ? <>
                     <Form.Item
                       label="Inovice No. (發票號)"
-                      name="invoice.invoice_number"
+                      name={["invoice", "invoice_number"]}
                       rules={[]}
                       className='mb-2'
                     >
@@ -831,7 +882,7 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                     </Form.Item>
                     <Form.Item
                       label="Export Reason (原因)"
-                      name="invoice.export_reason"
+                      name={["invoice", "export_reason"]}
                       rules={[]}
                       className='mb-2'
                     >
@@ -851,7 +902,7 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                     </Form.Item>
                     <Form.Item
                       label="Currency (貨幣)"
-                      name="invoice.ccy"
+                      name={["invoice", "ccy"]}
                       rules={[]}
                       className='mb-2'
                     >
@@ -889,7 +940,7 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                                 <Form.Item
                                   {...field}
                                   name={[field.name, 'no_of_unit']}
-                                  rules={[]}
+                                  rules={[rulePositiveNum]}
                                 >
                                   <InputNumber size='small' />
                                 </Form.Item>
@@ -902,7 +953,7 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                                 <Form.Item
                                   {...field}
                                   name={[field.name, 'unit_measurement']}
-                                  rules={[]}
+                                  rules={[ruleRequired]}
                                 >
                                   <Input size='small' />
                                 </Form.Item>
@@ -915,7 +966,7 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                                 <Form.Item
                                   {...field}
                                   name={[field.name, 'desc']}
-                                  rules={[]}
+                                  rules={[ruleRequired]}
                                 >
                                   <Input size='small' />
                                 </Form.Item>
@@ -928,7 +979,7 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                                 <Form.Item
                                   {...field}
                                   name={[field.name, 'hs_code']}
-                                  rules={[]}
+                                  rules={[ruleRequired, ruleHsCode]}
                                 >
                                   <Input size='small' />
                                 </Form.Item>
@@ -941,7 +992,7 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                                 <Form.Item
                                   {...field}
                                   name={[field.name, 'origin_country_a2']}
-                                  rules={[]}
+                                  rules={[ruleRequired]}
                                 >
                                   <Select showSearch size='small' options={countryOptionList} />
                                 </Form.Item>
@@ -953,10 +1004,10 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                               render: (_, field) => (
                                 <Form.Item
                                   {...field}
-                                  name={[name, 'unit_value']}
-                                  rules={[]}
+                                  name={[field.name, 'unit_value']}
+                                  rules={[rulePositiveNum]}
                                 >
-                                  <Select showSearch size='small' options={countryOptionList} />
+                                  <InputNumber />
                                 </Form.Item>
                               )
                             },
@@ -1012,7 +1063,7 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                 name="shipme_acct_no"
                 rules={[ruleRequired, ruleShipmeAcctNo]}
               >
-                <Input disabled={userConfig?.allow_other_shipme_acct != true} />
+                <Input disabled={userConfig?.allow_other_shipme_acct != true} onBlur={() => { refreshAddressList(form.getFieldValue("shipme_acct_no")) }} />
               </Form.Item>
             </Card>
             <Card title="Service 服務" bordered={false} className='mb-3 card-shadow'>
@@ -1092,7 +1143,9 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                   <Checkbox
                     onChange={(e) => {
                       setIsPickupNeeded(e.target.checked)
-                      form.setFieldValue("pickup.is_needed", e.target.checked)
+                      let pickup = form.getFieldValue("pickup")
+                      pickup.is_needed = e.target.checked
+                      form.setFieldValue("pickup", pickup)
                     }}
                     checked={isPickupNeeded}
                   >
@@ -1100,34 +1153,27 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                   </Checkbox>
                 </div>
 
-                {isPickupNeeded && pickupDate && pickupReadyTime && pickupCloseTime ? <>
+                {isPickupNeeded ? <>
                   <Form.Item
                     label="Date (日期)"
-                    name="pickup.pickup_date"
-                    rules={[]}
+                    name={["pickup", "pickup_date"]}
+                    rules={[ruleRequired]}
                     className='mb-2'
                   >
-                    <DatePicker size='small' />
+                    <DatePicker size='small' disabled={userConfig?.allow_other_pickup_date != true} />
                   </Form.Item>
                   <Form.Item
-                    label="Ready Time (時間)"
-                    name="pickup.ready_time"
-                    rules={[]}
+                    label="From"
+                    name={["pickup", "ready_time"]}
+                    rules={[ruleRequired]}
                     className='mb-2'
+                    style={{ display: 'inline-block', width: '45%' }}
                   >
                     <TimePicker
                       size='small'
-                      onChange={(time) => {
-                        let newReadyTime = moment(time.toDate())
-                        setPickupReadyTime(newReadyTime)
-
-                        let newCloseTime = newReadyTime.clone().add(6, 'hour')
-                        if (newCloseTime.isAfter(pickupCloseTime)) setPickupCloseTime(newCloseTime)
-                      }}
+                      onChange={(time) => { form.setFieldValue("close_time", time.add(6, 'hour')) }}
                       minuteStep={15}
                       format="HH:mm"
-                      value={dayjs(pickupReadyTime.format("HH:mm"), 'HH:mm')}
-                      placeholder="Ready Time"
                       disabledTime={() => {
                         return {
                           disabledHours: () => Array.from({ length: allowedTime.hour() }, (_, i) => i),
@@ -1136,8 +1182,25 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                     />
                   </Form.Item>
                   <Form.Item
+                    style={{ display: 'inline-block', width: '5%' }}
+                  />
+                  <Form.Item
+                    label="Till (至)"
+                    name={["pickup", "close_time"]}
+                    rules={[ruleRequired]}
+                    className='mb-2'
+                    style={{ display: 'inline-block', width: '50%' }}
+                  >
+                    <TimePicker
+                      size='small'
+                      minuteStep={15}
+                      format="HH:mm"
+                      disabled={true}
+                    />
+                  </Form.Item>
+                  <Form.Item
                     label="Pickup Point (取貨地點)"
-                    name="pickup.pickup_point"
+                    name={["pickup", "pickup_point"]}
                     rules={[]}
                     className='mb-2'
                   >
@@ -1152,7 +1215,7 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                   </Form.Item>
                   <Form.Item
                     label="Courtier Instruction (取貨指引)"
-                    name="pickup.instructions"
+                    name={["pickup", "instructions"]}
                     rules={[]}
                     className='mb-2'
                     labelCol={{ span: 24 }}
@@ -1175,7 +1238,6 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                   const isValid = await validateForm()
                   if (isValid) {
                     const resp = await shipmentOrderService.quote(form.getFieldsValue(), 'user');
-                    console.log(JSON.stringify(resp))
                     setQuotation(resp)
                   }
                 } finally {
@@ -1215,12 +1277,11 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                     try {
                       const isValid = await validateForm()
                       if (isValid) {
-
                         let v = { ...form.getFieldsValue() }
                         v.quotationPriceAmt = quotation?.priceAmt
-
-                        let resp = await shipmentOrderService.create(v, 'user')
-                        onSubmit(resp)
+                        
+                        await safeUploadInvoice()
+                        let resp = !values ? await shipmentOrderService.create(v, 'user') : await shipmentOrderService.update(values.id, v, 'user')
 
                         let toCreate = []
                         let shipperAddress = `${v.shipper_country_a2},${v.shipper_postcode},${v.shipper_spcode},${v.shipper_city},${v.shipper_street},${v.shipper_addr},${v.shipper_addr_2},${v.shipper_is_residential},${v.shipper_company_name},${v.shipper_name},${v.shipper_email},${v.shipper_phone_country_code},${v.shipper_phone_no}`
@@ -1229,8 +1290,7 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                         let isReceiverAddressExsisted = false
 
                         for (let i in userAddressList) {
-                          let data = userAddressList[i]
-                          let address = data.attributes
+                          let address = userAddressList[i]
                           let flattenAddress = `${address.country_a2},${address.postcode},${address.spcode},${address.city},${address.street},${address.line_1},${address.line_2},${address.is_residential},${address.company},${address.name},${address.email},${address.phone_country},${address.phone}`
                           isShipperAddressExsisted = isShipperAddressExsisted || (shipperAddress == flattenAddress)
                           isReceiverAddressExsisted = isReceiverAddressExsisted || (receiverAddress == flattenAddress)
@@ -1277,6 +1337,8 @@ export default function ShipmentOrderForm({ user, userConfig, initialValues, onS
                           addressList: toCreate,
                           userType: 'user',
                         })
+
+                        onSubmit(resp)
                       }
                     } finally {
                       setIsCreatingOrder(false)

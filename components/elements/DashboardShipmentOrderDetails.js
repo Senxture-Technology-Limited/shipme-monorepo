@@ -1,10 +1,19 @@
 import { vendorService } from "../../services/vendor.service";
 import DashboardShipmentVendorDetails from "./DashboardShipmentVendorDetails";
 import { shipmentOrderService } from "../../services/shipment.order.service";
-import ShipmentOrderUpdateForm from "../form/ShipmentOrderUpdateForm";
+import ShipmentOrderForm from "../form/ShipmentOrderForm";
 
-function DashboardShipmentOrderDetails({ userConfig, order }) {
+import dayjs from 'dayjs';
+
+function DashboardShipmentOrderDetails({ user, userConfig, order }) {
   userConfig = userConfig || {}
+
+  let orderInitValues = { ...(order || {}) }
+  let pickup = orderInitValues.pickup || {}
+  pickup.pickup_date = dayjs(pickup.pickup_date)
+  pickup.ready_time = dayjs(pickup.ready_time)
+  pickup.close_time = dayjs(pickup.close_time)
+  orderInitValues.pickup = pickup
 
   const isHk = () => {
     return !["MM", "US", "LR"].includes(order.shipper_country_a2.toUpperCase())
@@ -27,9 +36,10 @@ function DashboardShipmentOrderDetails({ userConfig, order }) {
             {order.vendor_err ? <a className="text-danger">ERROR (Order): {order.vendor_err.apierrormsg}</a> : null}
             {order.pickup_err?.headers ? <a className="text-danger">ERROR (Pickup): {order.pickup_err.headers.apierrormsg}</a> : null}
             < hr className="dropdown-divider my-4" />
-            <ShipmentOrderUpdateForm
+            <ShipmentOrderForm
+              user={user}
               userConfig={userConfig}
-              order={order}
+              values={orderInitValues}
               onSubmit={(resp) => {
                 if (resp) window.location.reload();
               }}

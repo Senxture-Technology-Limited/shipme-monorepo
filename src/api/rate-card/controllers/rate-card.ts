@@ -2,15 +2,19 @@
  * rate-card controller
  */
 
+const { v4: uuid } = require('uuid')
+
 export default {
-  list,
+  listAll,
   createOrUpdate,
 };
 
-async function list(ctx, next) {
+async function listAll(ctx, next) {
   try {
+    const { query } = ctx.request.body
     const data = await strapi.entityService.findMany("api::rate-card.rate-card", {
-      filters: {},
+      filters: query || {},
+      sort: { createdAt: 'desc' },
     })
     ctx.body = data;
   } catch (err) {
@@ -25,21 +29,52 @@ async function createOrUpdate(ctx, next) {
     let records = []
 
     let [vendor, vendor_service] = req.vendor_service.split(";")
+    const isReqHasCollectionId = !!req.collection_id
+    let collection_id = req.collection_id || uuid()
     let common = {
-      vendor: vendor,
-      vendor_service: vendor_service,
-      user_tier: req.user_tier,
-      delivery_type: req.delivery_type,
-      
+      collection_id: collection_id,
       weight_unit: "KGS",
       price_ccy: "HKD",
     }
 
+    // create or update collection
+    if (!isReqHasCollectionId) {
+      await strapi.entityService.create('api::rate-card-collection.rate-card-collection', {
+        data: {
+          collection_id: collection_id,
+          name: req.name,
+          vendor: vendor,
+          vendor_service: vendor_service,
+          delivery_type: req.delivery_type,
+          public: req.public == true,
+        }
+      })
+    }
+
+    let collection = await strapi.service("api::rate-card-collection.rate-card-collection").getByCollectionId(collection_id)
+    if (!collection) {
+      ctx.badRequest("Collection not found")
+      return
+    }
+
+    if (isReqHasCollectionId) {
+      await strapi.entityService.update("api::rate-card-collection.rate-card-collection", collection.id, {
+        data: {
+          name: req.name,
+          vendor: vendor,
+          vendor_service: vendor_service,
+          delivery_type: req.delivery_type,
+          public: req.public == true,
+        },
+      })
+    }
+
+    // create or update rate cards
     req.rate_card_list?.forEach((rateCard) => {
       Object.entries(rateCard.zoneMap).forEach(([zone_code, price_amt]) => {
         records.push({
           ...common,
-         
+
           weight_from: rateCard.weight_from,
           weight_till: rateCard.weight_till,
           price_amt: price_amt,
@@ -62,12 +97,7 @@ async function createOrUpdate(ctx, next) {
     })
 
     await strapi.db.query('api::rate-card.rate-card').deleteMany({
-      where: {
-        delivery_type: req.delivery_type,
-        vendor: vendor,
-        vendor_service: vendor_service,
-        user_tier: req.user_tier,
-      }
+      where: { collection_id: collection_id }
     })
 
     await strapi.db.query('api::rate-card.rate-card').createMany({

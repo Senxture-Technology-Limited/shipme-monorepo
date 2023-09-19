@@ -1,0 +1,37 @@
+{
+  "kind": "collectionType",
+  "collectionName": "discount_assignments",
+  "info": {
+    "singularName": "discount-assignment",
+    "pluralName": "discount-assignments",
+    "displayName": "Discount Assignment",
+    "description": ""
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "discount_type": {
+      "type": "string"
+    },
+    "source_id": {
+      "type": "string"
+    },
+    "source_type": {
+      "type": "string"
+    },
+    "discount": {
+      "type": "decimal"
+    },
+    "target_type": {
+      "type": "string"
+    },
+    "target_id": {
+      "type": "string"
+    },
+    "vendor": {
+      "type": "string"
+    }
+  }
+}

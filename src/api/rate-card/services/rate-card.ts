@@ -7,6 +7,7 @@ import { factories } from '@strapi/strapi';
 export default {
   ...factories.createCoreService('api::rate-card.rate-card'),
 
+  matchRateCardCollection,
   matchRateCard,
 }
 
@@ -20,40 +21,42 @@ async function get(meta) {
   ))[0];
 }
 
-async function matchRateCard({
-  vendor, service, isExport, userTier, countryAlpha2, rateCardWeight,
-}) {
+async function matchRateCardCollection({ vendor, service, isExport, collectionIdList }) {
   const deliveryType = isExport ? "export" : "import"
+  const collectionList = await strapi.db.query("api::rate-card-collection.rate-card-collection").findMany({
+    where: {
+      vendor: vendor,
+      vendor_service: service,
+      delivery_type: deliveryType,
+      collection_id: { $in: collectionIdList },
+    },
+    limit: 1
+  }) || []
+  return collectionList[0]
+}
 
+async function matchRateCard({
+  collectionId, countryAlpha2, rateCardWeight, zone,
+}) {
   const commonMeta = { sort: { weight_from: 'desc' } }
   const commonFilters = {
-    vendor: vendor,
-    vendor_service: service,
-    user_tier: userTier,
-    delivery_type: deliveryType,
+    collection_id: collectionId,
     weight_from: { $lte: rateCardWeight },
   }
 
   let rateCard = await get({
     ...commonMeta,
-    filters: { ...commonFilters, to_code_type: "country_alpha_2", to_code: countryAlpha2 },
+    filters: {
+      to_code_type: "country_alpha_2",
+      to_code: countryAlpha2
+    },
   });
 
-  const zone = await strapi
-    .service('api::vendor-country-zone.vendor-country-zone')
-    .get({
-      filters: {
-        vendor: vendor,
-        delivery_type: deliveryType,
-        country_alpha_2: countryAlpha2,
-      }
-    });
-  if (!zone) throw new Error("Unsupported Country Code: " + countryAlpha2)
   rateCard = rateCard || await get({
     ...commonMeta,
     filters: { ...commonFilters, to_code_type: "zone", to_code: zone.zone_code },
   })
   if (!rateCard) return null
-  
+
   return { ...rateCard, zone_code: zone?.zone_code }
 }

@@ -348,13 +348,16 @@ function getFuelCharges() {
 
 async function submitOrder(credential, order) {
   let packageCode = SERVICE_PACKAGE.has(order.service) ? SERVICE_PACKAGE.get(order.service) : "02"; // default 02 package
+  let isExport = order.shipper_country_a2 == "HK";
 
   const shipFromAddressLine = [order.shipper_addr, order.shipper_addr_2, order.shipper_street].filter(line => line);
   const shipToAddressLine = [order.receiver_addr, order.receiver_addr_2, order.receiver_street].filter(line => line);
   let shipper_phone_extension = order.shipper_phone_country_code || ""
   let receiver_phone_extension = order.receiver_phone_country_code || ""
+  const credentialCompanyName = credential.display_name?.length > 35 ? credential.display_name.substring(0, 35) : credential.display_name
+
   let shipFrom = {
-    "Name": order.shipper_company_name,
+    "Name": isExport ? credentialCompanyName : order.shipper_company_name,
     "AttentionName": order.shipper_name,
     "Phone": {
       "Number": shipper_phone_extension + order.shipper_phone_no
@@ -369,7 +372,7 @@ async function submitOrder(credential, order) {
     "EMailAddress": order.shipper_email,
   }
   let shipTo = {
-    "Name": order.receiver_company_name,
+    "Name": !isExport ? credentialCompanyName : order.receiver_company_name,
     "AttentionName": order.receiver_name,
     "Phone": {
       "Number": receiver_phone_extension + order.receiver_phone_no
@@ -383,7 +386,6 @@ async function submitOrder(credential, order) {
     }
   }
 
-  let isExport = order.shipper_country_a2 == "HK";
   let shipper = { ...(isExport ? shipFrom : shipTo), "ShipperNumber": credential.account_no }
 
   let isHk = shipper.Address.CountryCode == "HK";

@@ -3,6 +3,7 @@ FROM --platform=linux/amd64 node:14.18.1
 ENV PORT 3000
 
 ARG NODE_ENV
+ARG SHIPME_NEXTJS_ENV
 ENV SHIPME_NEXTJS_ENV=$SHIPME_NEXTJS_ENV
 
 # Create app directory

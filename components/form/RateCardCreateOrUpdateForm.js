@@ -1,12 +1,12 @@
 import { UploadOutlined } from '@ant-design/icons';
-import { Upload, Form, theme, Row, Col, Select, Input, Button, DownOutlined } from "antd";
+import { Upload, Form, theme, Row, Col, Select, Input, Button, DownOutlined, Switch } from "antd";
 import csv from "../../utils/csv";
 import { countries } from 'countries-list';
 const { Option } = Select;
 import { rateCardService } from "../../services/rate.card.service";
 import { zoneService } from "../../services/zone.service";
 
-function RateCardCreateOrUpdateForm({ vendorServiceMap, userTierMap, onSubmit }) {
+function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit }) {
   const { token } = theme.useToken();
   const [form] = Form.useForm();
 
@@ -18,7 +18,7 @@ function RateCardCreateOrUpdateForm({ vendorServiceMap, userTierMap, onSubmit })
       let delivery_type = form.getFieldValue("delivery_type")
       let zoneMap = zoneService.getZoneMap(vendor, delivery_type);
 
-      const rows = csv.csvToJSON({csv: e.target.result});
+      const rows = csv.csvToJSON({ csv: e.target.result });
       try {
         rows.forEach((row) => {
           let obj = {
@@ -43,7 +43,7 @@ function RateCardCreateOrUpdateForm({ vendorServiceMap, userTierMap, onSubmit })
               } else {
                 obj["weight_from"] = parseFloat(obj["weight_from"])
               }
- 
+
               if (obj["weight_till"] && (isNaN(obj["weight_till"]) || obj["weight_till"] <= 0)) {
                 throw new Error("Invalid weight: " + obj["weight_till"])
               } else {
@@ -68,12 +68,18 @@ function RateCardCreateOrUpdateForm({ vendorServiceMap, userTierMap, onSubmit })
           rateCardList.push(obj)
         })
 
-        rateCardService.createOrUpdate({ 
-          vendorService: values.vendor_service, 
-          userTier: values.user_tier, 
+        rateCardService.createOrUpdate({
+          collectionId: collection?.collection_id,
+          name: values.name,
+          vendorService: values.vendor_service,
+          userTier: values.user_tier,
           delivery_type: values.delivery_type,
-          rateCardList 
-        }).then(resp => { onSubmit(resp) })
+          isPublic: values.public,
+          rateCardList: rateCardList
+        }).then(resp => {
+          form.resetFields()
+          onSubmit(resp)
+        })
       } catch (e) {
         form.setFields([
           {
@@ -99,25 +105,26 @@ function RateCardCreateOrUpdateForm({ vendorServiceMap, userTierMap, onSubmit })
           padding: 24,
         }}
         onFinish={onFinish}
+        initialValues={{
+          name: collection?.name,
+          vendor_service: collection?.vendor && collection?.vendor_service ? `${collection.vendor};${collection?.vendor_service}` : null,
+          delivery_type: collection?.delivery_type,
+          public: collection?.public,
+        }}
       >
         <Form.Item
-          name={`user_tier`}
-          label={`User Tier`}
+          name={`name`}
+          label={`Name`}
           rules={[
             {
               required: true,
-              message: 'Missing User Tier!',
+              message: 'Missing Name!',
             },
           ]}
         >
-          <Select>
-            {
-              Object.entries(userTierMap).map(([key, name]) => (
-                <Option value={key}>{name}</Option>
-              ))
-            }
-          </Select>
+          <Input />
         </Form.Item>
+        <br />
         <Form.Item
           name={`vendor_service`}
           label={`Vendor Service`}
@@ -136,6 +143,7 @@ function RateCardCreateOrUpdateForm({ vendorServiceMap, userTierMap, onSubmit })
             }
           </Select>
         </Form.Item>
+        <br />
         <Form.Item
           name={`delivery_type`}
           label={`Delivery Type (Import/Export)`}
@@ -151,6 +159,7 @@ function RateCardCreateOrUpdateForm({ vendorServiceMap, userTierMap, onSubmit })
             <Option value="export">EXPORT</Option>
           </Select>
         </Form.Item>
+        <br />
         <Form.Item
           name={`csv`}
           label={`CSV`}
@@ -167,6 +176,15 @@ function RateCardCreateOrUpdateForm({ vendorServiceMap, userTierMap, onSubmit })
           >
             <Button icon={<UploadOutlined />}>Click to upload</Button>
           </Upload>
+        </Form.Item>
+        <br />
+        <Form.Item
+          name={`public`}
+          label={`Public`}
+          rules={[]}
+          valuePropName="checked"
+        >
+          <Switch/>
         </Form.Item>
 
         <Form.Item>

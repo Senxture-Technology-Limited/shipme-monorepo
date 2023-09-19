@@ -84,8 +84,7 @@ function parseRecordListToInvoiceMap(recordList, invoiceMap) {
 }
 
 async function generateExcelInvoice({
-  overrideShipmeAcct, peakSeasonDiscountPercentage,
-  invoiceMap, customerMap,
+  overrideShipmeAcct, invoiceMap,
 }) {
   const jwt = userService.getJwt('admin');
 
@@ -99,8 +98,6 @@ async function generateExcelInvoice({
     responseType: 'arraybuffer',
     body: JSON.stringify({
       invoiceMap: invoiceMap,
-      customerMap: customerMap,
-      peakSeasonDiscountPercentage: peakSeasonDiscountPercentage,
       overrideShipmeAcct: overrideShipmeAcct,
     })
   });

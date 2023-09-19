@@ -15163,6 +15163,14 @@ button:active,
   min-width: 200px !important;
 }
 
+.cursor-pointer:hover {
+  cursor: pointer;
+}
+
+.ant-form-item {
+  margin-bottom: 0px;
+}
+
 ;
 
 /*# sourceMappingURL=style.css.map */

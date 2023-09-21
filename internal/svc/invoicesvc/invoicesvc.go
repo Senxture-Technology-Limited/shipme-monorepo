@@ -340,9 +340,6 @@ func addShipmentDetailsToExcelInvoice(
 				discount = dao.DiscountAssignmentDO{DiscountType: enum.DiscountTypePercentage, Discount: 0}
 			}
 			pssAmount, _ := pss.Mul(decimal.NewFromInt(1).Sub(decimal.NewFromFloat(discount.Discount))).Float64()
-			if isWeightRoundUpRequired(billableWeight) {
-				pssAmount = math.Ceil(pssAmount)
-			}
 			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), pssAmount, 2, 64)
 
 			excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentServiceRow), service.ExcelVal)

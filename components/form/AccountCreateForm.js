@@ -1,3 +1,4 @@
+import { Table } from "antd";
 import { vendorService } from "../../services/vendor.service";
 
 import { ErrorMessage, Field, Form, Formik } from "formik";
@@ -189,22 +190,49 @@ function AccountCreateForm({ userTierList, onSubmit }) {
 
               <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
                 <label className="form-label">Vendor Service</label>
-                {
-                  vendorServiceList.map(([key, value]) => {
-                    return <>
-                      <div className="col-xxl-12 col-xl-12 col-lg-12">
-                        <div className="form-check form-switch">
-                          <Field
-                            name={`config.vendor_service.${key}`}
-                            type="checkbox"
-                            className="form-check-input"
-                          />
-                          {value}
-                        </div>
-                      </div>
-                    </>
-                  })
-                }
+                <Table
+                  dataSource={vendorServiceList}
+                  columns={[
+                    {
+                      title: 'Enable',
+                      key: 'enable',
+                      render: (_, [key, value]) => {
+                        return <>
+                          <div className="form-check form-switch">
+                            <Field
+                              name={`config.vendor_service.${key}`}
+                              type="checkbox"
+                              className="form-check-input"
+                            />
+                          </div>
+                        </>
+                      }
+                    },
+                    {
+                      title: 'Service',
+                      key: 'service',
+                      render: (_, [key, value]) => {
+                        return value
+                      }
+                    },
+                    {
+                      title: 'Default',
+                      key: 'default',
+                      render: (_, [key, value]) => {
+                        return <>
+                          <div className="form-check form-switch">
+                            <Field
+                              name={`config.vendor_service.default`}
+                              type="radio"
+                              className="form-check-input"
+                              value={key}
+                            />
+                          </div>
+                        </>
+                      }
+                    }
+                  ]}
+                />
               </div>
             </div>
 

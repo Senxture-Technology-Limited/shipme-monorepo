@@ -104,9 +104,11 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     ...initialValues,
     pickup: { ...defaultInitialValues.pickup, ...(initialValues.pickup || {}) },
     invoice: { ...defaultInitialValues.invoice, ...(initialValues.invoice || {}) },
+    vendor_service: userConfig?.vendor_service?.default || 'ups;65',
   }
-
-  console.log("omg init", initialValues)
+  console.log("omg config", userConfig)
+  console.log("omg config", userConfig?.vendor_service?.default)
+  console.log("omg config", userConfig?.vendor_service?.default || 'ups;65')
 
   /* Form */
   const [form] = Form.useForm();
@@ -162,6 +164,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     return null;
   }
   const allowedVendorServiceOptionList = allowedVendorServiceList.map(([key, value]) => { return { value: key, label: value } })
+  if (!userVendorServiceConfig[initialValues.vendor_service]) initialValues.vendor_service = allowedVendorServiceList[0][0]
 
   const spCodeMap = addressService.getSpCodeMap()
   const [shipperSpCodeOptionList, setShipperSpCodeOptionList] = useState([])
@@ -382,7 +385,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
   /* Initial Values */
   initialValues = initialValues || { ...defaultInitialValues }
-  initialValues.vendor_service = allowedVendorServiceList[0][0]
   initialValues.shipme_acct_no = initialValues.shipme_acct_no || user.acct_no
 
   /* Render */

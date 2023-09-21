@@ -30,8 +30,8 @@ function Account() {
       setIsLoading(false)
     });
     userTierService.list(1, 99999).then(resp => {
-      setUserTierList(resp.data.map(result => ({ id: result.id, userTier: result.attributes })))
-      setUserTierMap(resp.data.reduce((obj, result) => { obj[result.id] = result.attributes; return obj }, {}))
+      setUserTierList(resp?.data.map(result => ({ id: result.id, userTier: result.attributes })))
+      setUserTierMap(resp?.data.reduce((obj, result) => { obj[result.id] = result.attributes; return obj }, {}))
     });
     setIsLoading(true)
     setFormType("")

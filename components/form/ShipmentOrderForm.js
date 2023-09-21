@@ -9,9 +9,11 @@ import { vendorService } from "../../services/vendor.service";
 import { addressService } from "../../services/address.service";
 import { shipmentOrderService } from "../../services/shipment.order.service";
 import { fileService } from "../../services/file.service";
+import customerClient from "../../helpers/customer-client";
 
 import { useState, useEffect } from 'react';
 import { InboxOutlined, MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
+import { GO_RESP_CODE } from '../../services/constants';
 
 const ruleRequired = { required: true, message: "required" }
 const ruleMax30 = { max: 30, message: "max: 30 characters, including space" }
@@ -102,9 +104,8 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     ...initialValues,
     pickup: { ...defaultInitialValues.pickup, ...(initialValues.pickup || {}) },
     invoice: { ...defaultInitialValues.invoice, ...(initialValues.invoice || {}) },
+    vendor_service: userConfig?.vendor_service?.default || 'ups;65',
   }
-
-  console.log("omg init", initialValues)
 
   /* Form */
   const [form] = Form.useForm();
@@ -123,6 +124,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const [allowedTime, setAllowedTime] = useState(null);
 
   const [userAddressList, setUserAddressList] = useState([]);
+  const [userCustomer, setUserCustomer] = useState(null);
 
   const [weightUnit, setWeightUnit] = useState("");
   const [lengthUnit, setLengthUnit] = useState("");
@@ -159,6 +161,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     return null;
   }
   const allowedVendorServiceOptionList = allowedVendorServiceList.map(([key, value]) => { return { value: key, label: value } })
+  if (!userVendorServiceConfig[initialValues.vendor_service]) initialValues.vendor_service = allowedVendorServiceList[0][0]
 
   const spCodeMap = addressService.getSpCodeMap()
   const [shipperSpCodeOptionList, setShipperSpCodeOptionList] = useState([])
@@ -315,6 +318,41 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     setAllowedTime(defaultReadyTime)
   }
 
+  const refreshCustomer = async (acctNo) => {
+    if (acctNo == userCustomer?.acct_no) return
+
+    const resp = await customerClient.getByAcctNo(acctNo)
+    if (resp?.code != GO_RESP_CODE.SUCCESS) return
+
+    const customer = resp?.data
+    setUserCustomer(customer)
+
+    const address = customer.address
+    const contact = customer.contact_list?.length >= 1 ? customer.contact_list[0] : {}
+
+    if (isExport) {
+      form.setFieldValue('shipper_addr', address?.line_1)
+      form.setFieldValue('shipper_addr_2', address?.line_2)
+      form.setFieldValue('shipper_street', address?.line_3)
+      form.setFieldValue('shipper_city', address?.line_4)
+
+      contact?.contact_name && form.setFieldValue('shipper_name', contact?.contact_name)
+      contact?.email && form.setFieldValue('shipper_email', contact?.email)
+      contact?.phone_no && form.setFieldValue('shipper_phone_country_code', "852")
+      contact?.phone_no && form.setFieldValue('shipper_phone_no', contact?.phone_no)
+    } else {
+      form.setFieldValue('receiver_addr', address?.line_1)
+      form.setFieldValue('receiver_addr_2', address?.line_2)
+      form.setFieldValue('receiver_street', address?.line_3)
+      form.setFieldValue('receiver_city', address?.line_4)
+
+      contact?.contact_name && form.setFieldValue('receiver_name', contact?.contact_name)
+      contact?.email && form.setFieldValue('receiver_email', contact?.email)
+      contact?.phone_no && form.setFieldValue('receiver_phone_country_code', 852)
+      contact?.phone_no && form.setFieldValue('receiver_phone_no', contact?.phone_no)
+    }
+  }
+
   const refreshAddressList = (tag) => {
     addressService
       .getUserAddressList({ userId: user.id, userType: 'user', tag: tag == user.acct_no ? null : tag })
@@ -344,7 +382,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
   /* Initial Values */
   initialValues = initialValues || { ...defaultInitialValues }
-  initialValues.vendor_service = allowedVendorServiceList[0][0]
   initialValues.shipme_acct_no = initialValues.shipme_acct_no || user.acct_no
 
   /* Render */
@@ -352,6 +389,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   useEffect(() => {
     refreshPickupDate()
     if (userAddressList.length <= 0) refreshAddressList(user.acct_no)
+    if (!userCustomer) refreshCustomer(user.acct_no)
   }, [])
 
   return (
@@ -432,32 +470,49 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                 title: 'Company (公司)',
                 key: 'company',
                 dataIndex: 'company',
+                className: 'table-column-140',
               },
               {
                 title: 'Country (國家)',
                 key: 'country_a2',
                 dataIndex: 'country_a2',
-                className: 'table-column-150',
+                className: 'table-column-140',
+              },
+              {
+                title: 'Postal Code (郵區)',
+                key: 'postcode',
+                dataIndex: 'postcode',
+                className: 'table-column-175',
+              },
+              {
+                title: 'State/Province Code (州/省代碼)',
+                key: 'spcode',
+                dataIndex: 'spcode',
+                className: 'table-column-250',
               },
               {
                 title: 'City (城市)',
                 key: 'city',
                 dataIndex: 'city',
+                className: 'table-column-125',
               },
               {
                 title: 'Line 1 (地址 1)',
                 key: 'line_1',
                 dataIndex: 'line_1',
+                className: 'table-column-125',
               },
               {
                 title: 'Line 2 (地址 2)',
                 key: 'line_2',
                 dataIndex: 'line_2',
+                className: 'table-column-135',
               },
               {
                 title: 'Street (街道)',
                 key: 'street',
                 dataIndex: 'street',
+                className: 'table-column-125',
               },
             ]}
           />
@@ -518,7 +573,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     rules={[ruleRequired, ruleMax35]}
                     className='mb-2'
                   >
-                    <Input size='small' />
+                    <Input size='small' placeholder='Unit/Flat, Floor'/>
                   </Form.Item>
 
                   <Form.Item
@@ -527,7 +582,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     rules={[ruleMax35]}
                     className='mb-2'
                   >
-                    <Input size='small' />
+                    <Input size='small' placeholder='Building/Block Number, Street'/>
                   </Form.Item>
 
                   <Form.Item
@@ -657,7 +712,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     rules={[ruleRequired, ruleMax35]}
                     className='mb-2'
                   >
-                    <Input size='small' />
+                    <Input size='small' placeholder='Unit/Flat, Floor'/>
                   </Form.Item>
 
                   <Form.Item
@@ -666,7 +721,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     rules={[ruleMax35]}
                     className='mb-2'
                   >
-                    <Input size='small' />
+                    <Input size='small' placeholder='Building/Block Number, Street'/>
                   </Form.Item>
 
                   <Form.Item
@@ -1063,7 +1118,11 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                 name="shipme_acct_no"
                 rules={[ruleRequired, ruleShipmeAcctNo]}
               >
-                <Input disabled={userConfig?.allow_other_shipme_acct != true} onBlur={() => { refreshAddressList(form.getFieldValue("shipme_acct_no")) }} />
+                <Input disabled={userConfig?.allow_other_shipme_acct != true} onBlur={() => {
+                  const acctNo = form.getFieldValue("shipme_acct_no")
+                  refreshAddressList(acctNo)
+                  refreshCustomer(acctNo)
+                }} />
               </Form.Item>
             </Card>
             <Card title="Service 服務" bordered={false} className='mb-3 card-shadow'>
@@ -1124,7 +1183,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                 rules={[]}
                 className='mb-2'
               >
-                <Input size='small' />
+                <Input size='small' placeholder='e.g. IMDE123456789'/>
               </Form.Item>
 
               <Form.Item
@@ -1279,19 +1338,19 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       if (isValid) {
                         let v = { ...form.getFieldsValue() }
                         v.quotationPriceAmt = quotation?.priceAmt
-                        
+
                         await safeUploadInvoice()
                         let resp = !values ? await shipmentOrderService.create(v, 'user') : await shipmentOrderService.update(values.id, v, 'user')
 
                         let toCreate = []
-                        let shipperAddress = `${v.shipper_country_a2},${v.shipper_postcode},${v.shipper_spcode},${v.shipper_city},${v.shipper_street},${v.shipper_addr},${v.shipper_addr_2},${v.shipper_is_residential},${v.shipper_company_name},${v.shipper_name},${v.shipper_email},${v.shipper_phone_country_code},${v.shipper_phone_no}`
+                        let shipperAddress = `${v.shipper_country_a2},${v.shipper_postcode},${v.shipper_spcode},${v.shipper_city},${v.shipper_street},${v.shipper_addr},${v.shipper_addr_2},${v.shipper_is_residential},${v.shipper_name},${v.shipper_email},${v.shipper_phone_country_code},${v.shipper_phone_no}`
                         let isShipperAddressExsisted = false
-                        let receiverAddress = `${v.receiver_country_a2},${v.receiver_postcode},${v.receiver_spcode},${v.receiver_city},${v.receiver_street},${v.receiver_addr},${v.receiver_addr_2},${v.receiver_is_residential},${v.receiver_company_name},${v.receiver_name},${v.receiver_email},${v.receiver_phone_country_code},${v.receiver_phone_no}`
+                        let receiverAddress = `${v.receiver_country_a2},${v.receiver_postcode},${v.receiver_spcode},${v.receiver_city},${v.receiver_street},${v.receiver_addr},${v.receiver_addr_2},${v.receiver_is_residential},${v.receiver_name},${v.receiver_email},${v.receiver_phone_country_code},${v.receiver_phone_no}`
                         let isReceiverAddressExsisted = false
 
                         for (let i in userAddressList) {
                           let address = userAddressList[i]
-                          let flattenAddress = `${address.country_a2},${address.postcode},${address.spcode},${address.city},${address.street},${address.line_1},${address.line_2},${address.is_residential},${address.company},${address.name},${address.email},${address.phone_country},${address.phone}`
+                          let flattenAddress = `${address.country_a2},${address.postcode},${address.spcode},${address.city},${address.street},${address.line_1},${address.line_2},${address.is_residential},${address.name},${address.email},${address.phone_country},${address.phone}`
                           isShipperAddressExsisted = isShipperAddressExsisted || (shipperAddress == flattenAddress)
                           isReceiverAddressExsisted = isReceiverAddressExsisted || (receiverAddress == flattenAddress)
 

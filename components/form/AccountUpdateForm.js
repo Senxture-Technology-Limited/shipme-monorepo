@@ -3,7 +3,7 @@ import * as Yup from "yup";
 import { vendorService } from "../../services/vendor.service";
 import { addressService } from "../../services/address.service";
 import { useEffect, useState } from "react";
-import { Collapse, Row, Col, Divider, List, Typography, Button } from "antd";
+import { Collapse, Row, Col, Divider, List, Typography, Button, Table } from "antd";
 
 const { Panel } = Collapse;
 
@@ -24,7 +24,7 @@ export default function AccountUpdateForm({ account, userTierList, onUpdate, onD
   const [userAddressList, setUserAddressList] = useState([]);
 
   useEffect(() => {
-    addressService.getUserAddressList({userId: account.id, userType: "admin"}).then((resp) => {
+    addressService.getUserAddressList({ userId: account.id, userType: "admin" }).then((resp) => {
       setUserAddressList(resp.data)
     })
   }, []);
@@ -234,22 +234,49 @@ export default function AccountUpdateForm({ account, userTierList, onUpdate, onD
                     <Panel header="User Configuration" key="user_config">
                       <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
                         <label className="form-label">Vendor Service</label>
-                        {
-                          Object.entries(vendorServiceMap).map(([key, value]) => {
-                            return <>
-                              <div className="col-xxl-12 col-xl-12 col-lg-12">
-                                <div className="form-check form-switch">
-                                  <Field
-                                    name={`config.vendor_service.${key}`}
-                                    type="checkbox"
-                                    className="form-check-input"
-                                  />
-                                  {value}
-                                </div>
-                              </div>
-                            </>
-                          })
-                        }
+                        <Table
+                          dataSource={Object.entries(vendorServiceMap)}
+                          columns={[
+                            {
+                              title: 'Enable',
+                              key: 'enable',
+                              render: (_, [key, value]) => {
+                                return <>
+                                  <div className="form-check form-switch">
+                                    <Field
+                                      name={`config.vendor_service.${key}`}
+                                      type="checkbox"
+                                      className="form-check-input"
+                                    />
+                                  </div>
+                                </>
+                              }
+                            },
+                            {
+                              title: 'Service',
+                              key: 'service',
+                              render: (_, [key, value]) => {
+                                return value
+                              }
+                            },
+                            {
+                              title: 'Default',
+                              key: 'default',
+                              render: (_, [key, value]) => {
+                                return <>
+                                  <div className="form-check form-switch">
+                                    <Field
+                                      name={`config.vendor_service.default`}
+                                      type="radio"
+                                      className="form-check-input"
+                                      value={key}
+                                    />
+                                  </div>
+                                </>
+                              }
+                            }
+                          ]}
+                        />
                       </div>
                     </Panel>
                   </Collapse>

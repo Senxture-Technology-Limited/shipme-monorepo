@@ -14,6 +14,9 @@ module.exports = {
   async getById(id, userType) {
     return goClient.get(`/user/v1/customer/get/${id}`, userType)
   },
+  async getByAcctNo(acctNo, userType) {
+    return goClient.get(`/user/v1/customer/get?acct_no=${acctNo}`, userType)
+  },
   async update(customer, userType) {
     return goClient.post(`/user/v1/customer/update`, customer, userType)
   },

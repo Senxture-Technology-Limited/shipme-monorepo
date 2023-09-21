@@ -106,9 +106,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     invoice: { ...defaultInitialValues.invoice, ...(initialValues.invoice || {}) },
     vendor_service: userConfig?.vendor_service?.default || 'ups;65',
   }
-  console.log("omg config", userConfig)
-  console.log("omg config", userConfig?.vendor_service?.default)
-  console.log("omg config", userConfig?.vendor_service?.default || 'ups;65')
 
   /* Form */
   const [form] = Form.useForm();
@@ -576,7 +573,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     rules={[ruleRequired, ruleMax35]}
                     className='mb-2'
                   >
-                    <Input size='small' />
+                    <Input size='small' placeholder='Unit/Flat, Floor'/>
                   </Form.Item>
 
                   <Form.Item
@@ -585,7 +582,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     rules={[ruleMax35]}
                     className='mb-2'
                   >
-                    <Input size='small' />
+                    <Input size='small' placeholder='Building/Block Number, Street'/>
                   </Form.Item>
 
                   <Form.Item
@@ -715,7 +712,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     rules={[ruleRequired, ruleMax35]}
                     className='mb-2'
                   >
-                    <Input size='small' />
+                    <Input size='small' placeholder='Unit/Flat, Floor'/>
                   </Form.Item>
 
                   <Form.Item
@@ -724,7 +721,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     rules={[ruleMax35]}
                     className='mb-2'
                   >
-                    <Input size='small' />
+                    <Input size='small' placeholder='Building/Block Number, Street'/>
                   </Form.Item>
 
                   <Form.Item
@@ -1186,7 +1183,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                 rules={[]}
                 className='mb-2'
               >
-                <Input size='small' />
+                <Input size='small' placeholder='e.g. IMDE123456789'/>
               </Form.Item>
 
               <Form.Item

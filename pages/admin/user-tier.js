@@ -18,8 +18,8 @@ function UserTier() {
     setFormType("")
     setIsLoading(true)
     userTierService.list(page).then(resp => {
-      setUserTierList(resp.data.map(result => ({ id: result.id, userTier: result.attributes })))
-      setPagination(resp.meta.pagination)
+      setUserTierList(resp?.data.map(result => ({ id: result.id, userTier: result.attributes })))
+      setPagination(resp?.meta.pagination)
       setIsLoading(false)
     });
   }

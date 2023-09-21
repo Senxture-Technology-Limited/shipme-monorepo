@@ -15192,12 +15192,32 @@ button:active,
   min-width: 100px !important;
 }
 
+.table-column-125 {
+  min-width: 125px !important;
+}
+
+.table-column-135 {
+  min-width: 135px !important;
+}
+
+.table-column-140 {
+  min-width: 140px !important;
+}
+
 .table-column-150 {
   min-width: 150px !important;
 }
 
+.table-column-175 {
+  min-width: 175px !important;
+}
+
 .table-column-200 {
   min-width: 200px !important;
+}
+
+.table-column-250 {
+  min-width: 250px !important;
 }
 
 .cursor-pointer:hover {

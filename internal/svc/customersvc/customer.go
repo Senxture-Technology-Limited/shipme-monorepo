@@ -136,6 +136,30 @@ func (svc *CustomerSvc) GetCustomerByID(ctx context.Context, customerID string) 
 	return &model.Result{RespCode: model.RespCodeSuccess, Data: model.ParseDAOToCustomerResp(customer)}, nil
 }
 
+func (svc *CustomerSvc) GetCustomer(ctx context.Context, req model.CustomerQueryReq) (result *model.Result, err error) {
+	queryFormList := []dao.QueryForm{}
+	if req.AcctNo != nil {
+		queryFormList = append(
+			queryFormList,
+			dao.QueryForm{Column: enum.ColCustomer_acctNo, Operator: enum.QueryOperatorTypeEqual, Value: *req.AcctNo},
+		)
+	}
+
+	if len(queryFormList) <= 0 {
+		return &model.Result{RespCode: model.RespCodeCustomerNotFound}, nil
+	}
+
+	customer, err := dao.NewCustomerDAO(svc.db).Get(ctx, queryFormList, []dao.OrderByForm{})
+	if err != nil {
+		return nil, fmt.Errorf("get customer: %w", err)
+	}
+	if customer == nil {
+		return &model.Result{RespCode: model.RespCodeCustomerNotFound}, nil
+	}
+
+	return &model.Result{RespCode: model.RespCodeSuccess, Data: model.ParseDAOToCustomerResp(customer)}, nil
+}
+
 func (svc *CustomerSvc) UpdateCustomer(ctx context.Context, req model.CustomerUpdateReq) (result *model.Result, err error) {
 	customerDAO := dao.NewCustomerDAO(svc.db)
 

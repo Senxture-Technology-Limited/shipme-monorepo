@@ -50,6 +50,10 @@ type CustomerListReq struct {
 	Pagination PaginationReq `json:"pagination" validate:"required"`
 }
 
+type CustomerQueryReq struct {
+	AcctNo *string `json:"acct_no" form:"acct_no"`
+}
+
 type PaginationReq struct {
 	Page int `json:"page" validate:"required,min=1"`
 	Size int `json:"size" validate:"required,min=1"`

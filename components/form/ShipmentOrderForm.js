@@ -329,6 +329,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
     const address = customer.address
     const contact = customer.contact_list?.length >= 1 ? customer.contact_list[0] : {}
+    const phone_no = contact?.phone_no?.replaceAll(" ", "")
 
     if (isExport) {
       form.setFieldValue('shipper_addr', address?.line_1)
@@ -348,7 +349,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
       contact?.contact_name && form.setFieldValue('receiver_name', contact?.contact_name)
       contact?.email && form.setFieldValue('receiver_email', contact?.email)
-      contact?.phone_no && form.setFieldValue('receiver_phone_country_code', 852)
+      contact?.phone_no && form.setFieldValue('receiver_phone_country_code', "852")
       contact?.phone_no && form.setFieldValue('receiver_phone_no', contact?.phone_no)
     }
   }
@@ -573,7 +574,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     rules={[ruleRequired, ruleMax35]}
                     className='mb-2'
                   >
-                    <Input size='small' placeholder='Unit/Flat, Floor'/>
+                    <Input size='small' placeholder='Unit/Flat, Floor' />
                   </Form.Item>
 
                   <Form.Item
@@ -582,7 +583,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     rules={[ruleMax35]}
                     className='mb-2'
                   >
-                    <Input size='small' placeholder='Building/Block Number, Street'/>
+                    <Input size='small' placeholder='Building/Block Number, Street' />
                   </Form.Item>
 
                   <Form.Item
@@ -632,7 +633,15 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       rules={[ruleRequired]}
                       style={{ display: 'inline-block', width: '70%' }}
                     >
-                      <Select showSearch size='small' options={phoneCountryCodeOptionList} />
+                      <Select
+                        showSearch
+                        size='small'
+                        options={phoneCountryCodeOptionList}
+                        filterOption={(input, option) =>
+                          option.value.toLowerCase().includes(input.toLowerCase()) ||
+                          option.label.toLowerCase().includes(input.toLowerCase())
+                        }
+                      />
                     </Form.Item>
                     <Form.Item
                       name="shipper_phone_no"
@@ -712,7 +721,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     rules={[ruleRequired, ruleMax35]}
                     className='mb-2'
                   >
-                    <Input size='small' placeholder='Unit/Flat, Floor'/>
+                    <Input size='small' placeholder='Unit/Flat, Floor' />
                   </Form.Item>
 
                   <Form.Item
@@ -721,7 +730,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     rules={[ruleMax35]}
                     className='mb-2'
                   >
-                    <Input size='small' placeholder='Building/Block Number, Street'/>
+                    <Input size='small' placeholder='Building/Block Number, Street' />
                   </Form.Item>
 
                   <Form.Item
@@ -771,7 +780,15 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       rules={[ruleRequired]}
                       style={{ display: 'inline-block', width: '70%' }}
                     >
-                      <Select showSearch size='small' options={phoneCountryCodeOptionList} />
+                      <Select
+                        showSearch
+                        size='small'
+                        options={phoneCountryCodeOptionList}
+                        filterOption={(input, option) =>
+                          option.value.toLowerCase().includes(input.toLowerCase()) ||
+                          option.label.toLowerCase().includes(input.toLowerCase())
+                        }
+                      />
                     </Form.Item>
                     <Form.Item
                       name="receiver_phone_no"
@@ -1183,7 +1200,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                 rules={[]}
                 className='mb-2'
               >
-                <Input size='small' placeholder='e.g. IMDE123456789'/>
+                <Input size='small' placeholder='e.g. IMDE123456789' />
               </Form.Item>
 
               <Form.Item

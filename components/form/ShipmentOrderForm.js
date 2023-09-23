@@ -289,7 +289,13 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   /* Refresh */
 
   const refreshIsExport = () => {
-    setIsExport(form.getFieldValue("shipper_country_a2") == 'HK')
+    const is = form.getFieldValue("shipper_country_a2") == 'HK'
+    setIsExport(is)
+    if (is) {
+      form.setFieldValue("shipper_company_name", "")
+    } else {
+      form.setFieldValue("receiver_company_name", "")
+    }
   }
 
   const refreshUnitMeasurement = () => {
@@ -604,16 +610,14 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     <Checkbox />
                   </Form.Item>
 
-                  {
-                    isExport == false ? <Form.Item
-                      label="Company (公司)"
-                      name="shipper_company_name"
-                      rules={[ruleRequired, ruleMax35, ruleOnlyAlphanumericSpace]}
-                      className='mb-2'
-                    >
-                      <Input size='small' />
-                    </Form.Item> : null
-                  }
+                  <Form.Item
+                    label="Company (公司)"
+                    name="shipper_company_name"
+                    rules={[ruleRequired, ruleMax35, ruleOnlyAlphanumericSpace]}
+                    className='mb-2'
+                  >
+                    <Input size='small' disabled={isExport == true}  placeholder={isExport == true ? 'Will be auto filled' : ''}/>
+                  </Form.Item>
 
                   <Form.Item
                     label="Contact Name (聯絡人)"
@@ -751,16 +755,15 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     <Checkbox size='small' />
                   </Form.Item>
 
-                  {
-                    isExport == true ? <Form.Item
-                      label="Company (公司)"
-                      name="receiver_company_name"
-                      rules={[ruleRequired, ruleMax35, ruleOnlyAlphanumericSpace]}
-                      className='mb-2'
-                    >
-                      <Input size='small' />
-                    </Form.Item> : null
-                  }
+
+                  <Form.Item
+                    label="Company (公司)"
+                    name="receiver_company_name"
+                    rules={[ruleRequired, ruleMax35, ruleOnlyAlphanumericSpace]}
+                    className='mb-2'
+                  >
+                    <Input size='small' disabled={isExport == false} placeholder={isExport == false ? 'Will be auto filled' : ''} />
+                  </Form.Item>
 
                   <Form.Item
                     label="Contact Name (聯絡人)"

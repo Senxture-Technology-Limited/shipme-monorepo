@@ -531,6 +531,61 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
               <Col xs={24} xl={12}>
                 <Card title="Shipper Information (寄件信息)" bordered={false} className='mb-3 card-shadow'>
                   <Form.Item
+                    label="Company (公司)"
+                    name="shipper_company_name"
+                    rules={[ruleRequired, ruleMax35, ruleOnlyAlphanumericSpace]}
+                    className='mb-2'
+                  >
+                    <Input size='small' disabled={isExport == true} placeholder={isExport == true ? 'Will be auto filled' : ''} />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="Contact Name (聯絡人)"
+                    name="shipper_name"
+                    rules={[ruleRequired, ruleMax35]}
+                    className='mb-2'
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+
+                  <Form.Item
+                    className='mb-2'
+                  >
+                    <Form.Item
+                      label="Phone No. (電話)"
+                      name="shipper_phone_country_code"
+                      rules={[ruleRequired]}
+                      style={{ display: 'inline-block', width: '70%' }}
+                    >
+                      <Select
+                        showSearch
+                        size='small'
+                        options={phoneCountryCodeOptionList}
+                        filterOption={(input, option) =>
+                          option.value.toLowerCase().includes(input.toLowerCase()) ||
+                          option.label.toLowerCase().includes(input.toLowerCase())
+                        }
+                      />
+                    </Form.Item>
+                    <Form.Item
+                      name="shipper_phone_no"
+                      rules={[ruleRequired, rulePhoneNo]}
+                      style={{ display: 'inline-block', width: '30%' }}
+                    >
+                      <Input size='small' />
+                    </Form.Item>
+                  </Form.Item>
+
+                  <Form.Item
+                    label="Email (電郵)"
+                    name="shipper_email"
+                    rules={[ruleEmail]}
+                    className='mb-2'
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+
+                  <Form.Item
                     label="Country (國家)"
                     name="shipper_country_a2"
                     rules={[ruleRequired]}
@@ -611,17 +666,29 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   </Form.Item>
 
                   <Form.Item
+                    label="Reference (提貨參考)"
+                    name="shipper_ref_no"
+                    rules={[]}
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+                </Card>
+              </Col>
+
+              <Col xs={24} xl={12}>
+                <Card title="Receiver Information (收件信息)" bordered={false} className='mb-3 card-shadow'>
+                  <Form.Item
                     label="Company (公司)"
-                    name="shipper_company_name"
+                    name="receiver_company_name"
                     rules={[ruleRequired, ruleMax35, ruleOnlyAlphanumericSpace]}
                     className='mb-2'
                   >
-                    <Input size='small' disabled={isExport == true}  placeholder={isExport == true ? 'Will be auto filled' : ''}/>
+                    <Input size='small' disabled={isExport == false} placeholder={isExport == false ? 'Will be auto filled' : ''} />
                   </Form.Item>
 
                   <Form.Item
                     label="Contact Name (聯絡人)"
-                    name="shipper_name"
+                    name="receiver_name"
                     rules={[ruleRequired, ruleMax35]}
                     className='mb-2'
                   >
@@ -633,7 +700,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   >
                     <Form.Item
                       label="Phone No. (電話)"
-                      name="shipper_phone_country_code"
+                      name="receiver_phone_country_code"
                       rules={[ruleRequired]}
                       style={{ display: 'inline-block', width: '70%' }}
                     >
@@ -648,7 +715,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       />
                     </Form.Item>
                     <Form.Item
-                      name="shipper_phone_no"
+                      name="receiver_phone_no"
                       rules={[ruleRequired, rulePhoneNo]}
                       style={{ display: 'inline-block', width: '30%' }}
                     >
@@ -658,25 +725,13 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
                   <Form.Item
                     label="Email (電郵)"
-                    name="shipper_email"
+                    name="receiver_email"
                     rules={[ruleEmail]}
                     className='mb-2'
                   >
-                    <Input size='small' />
+                    <Input />
                   </Form.Item>
 
-                  <Form.Item
-                    label="Reference (提貨參考)"
-                    name="shipper_ref_no"
-                    rules={[]}
-                  >
-                    <Input size='small' />
-                  </Form.Item>
-                </Card>
-              </Col>
-
-              <Col xs={24} xl={12}>
-                <Card title="Receiver Information (收件信息)" bordered={false} className='mb-3 card-shadow'>
                   <Form.Item
                     label="Country (國家)"
                     name="receiver_country_a2"
@@ -754,62 +809,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   >
                     <Checkbox size='small' />
                   </Form.Item>
-
-
-                  <Form.Item
-                    label="Company (公司)"
-                    name="receiver_company_name"
-                    rules={[ruleRequired, ruleMax35, ruleOnlyAlphanumericSpace]}
-                    className='mb-2'
-                  >
-                    <Input size='small' disabled={isExport == false} placeholder={isExport == false ? 'Will be auto filled' : ''} />
-                  </Form.Item>
-
-                  <Form.Item
-                    label="Contact Name (聯絡人)"
-                    name="receiver_name"
-                    rules={[ruleRequired, ruleMax35]}
-                    className='mb-2'
-                  >
-                    <Input size='small' />
-                  </Form.Item>
-
-                  <Form.Item
-                    className='mb-2'
-                  >
-                    <Form.Item
-                      label="Phone No. (電話)"
-                      name="receiver_phone_country_code"
-                      rules={[ruleRequired]}
-                      style={{ display: 'inline-block', width: '70%' }}
-                    >
-                      <Select
-                        showSearch
-                        size='small'
-                        options={phoneCountryCodeOptionList}
-                        filterOption={(input, option) =>
-                          option.value.toLowerCase().includes(input.toLowerCase()) ||
-                          option.label.toLowerCase().includes(input.toLowerCase())
-                        }
-                      />
-                    </Form.Item>
-                    <Form.Item
-                      name="receiver_phone_no"
-                      rules={[ruleRequired, rulePhoneNo]}
-                      style={{ display: 'inline-block', width: '30%' }}
-                    >
-                      <Input size='small' />
-                    </Form.Item>
-                  </Form.Item>
-
-                  <Form.Item
-                    label="Email (電郵)"
-                    name="receiver_email"
-                    rules={[ruleEmail]}
-                  >
-                    <Input />
-                  </Form.Item>
-
                 </Card>
               </Col>
             </Row>

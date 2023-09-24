@@ -11,7 +11,7 @@ function AdminSidebar({ urlPrefix }) {
       <div className="sidebar">
         <div className="brand-logo">
           <a href={urlPrefix} className="full-logo">
-            <img src={`/images/${env}/logo-full.png`} alt="" />
+            <img src={`/images/${env}/logoh.png`} alt="" />
           </a>
         </div>
         <div className="menu">

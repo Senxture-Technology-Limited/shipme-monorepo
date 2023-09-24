@@ -15,7 +15,7 @@ function Login() {
             <div className="col-xl-5 col-md-6">
               <div className="mini-logo text-center my-4">
                 <a href="/">
-                  <img src={`/images/${env}/logoh.png`} alt="" />
+                  <img src={`/images/${env}/logo-full.png`} alt="" />
                 </a>
                 <h4 className="card-title mt-5">
                   Shipme Dashboard | Login

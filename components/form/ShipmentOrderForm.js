@@ -348,8 +348,8 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
       contact?.contact_name && form.setFieldValue('shipper_name', contact?.contact_name)
       contact?.email && form.setFieldValue('shipper_email', contact?.email)
-      contact?.phone_no && form.setFieldValue('shipper_phone_country_code', "852")
-      contact?.phone_no && form.setFieldValue('shipper_phone_no', contact?.phone_no)
+      phone_no && form.setFieldValue('shipper_phone_country_code', "852")
+      phone_no && form.setFieldValue('shipper_phone_no', phone_no)
     } else {
       form.setFieldValue('receiver_addr', address?.line_1)
       form.setFieldValue('receiver_addr_2', address?.line_2)
@@ -358,8 +358,8 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
       contact?.contact_name && form.setFieldValue('receiver_name', contact?.contact_name)
       contact?.email && form.setFieldValue('receiver_email', contact?.email)
-      contact?.phone_no && form.setFieldValue('receiver_phone_country_code', "852")
-      contact?.phone_no && form.setFieldValue('receiver_phone_no', contact?.phone_no)
+      phone_no && form.setFieldValue('receiver_phone_country_code', "852")
+      phone_no && form.setFieldValue('receiver_phone_no', phone_no)
     }
   }
 

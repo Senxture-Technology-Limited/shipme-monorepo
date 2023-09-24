@@ -10,9 +10,9 @@ function DashboardShipmentOrderDetails({ user, userConfig, order }) {
 
   let orderInitValues = { ...(order || {}) }
   let pickup = orderInitValues.pickup || {}
-  pickup.pickup_date = dayjs(pickup.pickup_date)
-  pickup.ready_time = dayjs(pickup.ready_time)
-  pickup.close_time = dayjs(pickup.close_time)
+  pickup.pickup_date_dayjs = dayjs(pickup.pickup_date_dayjs)
+  pickup.ready_time_dayjs = dayjs(pickup.ready_time_dayjs)
+  pickup.close_time_dayjs = dayjs(pickup.close_time_dayjs)
   orderInitValues.pickup = pickup
 
   const isHk = () => {
@@ -39,13 +39,44 @@ function DashboardShipmentOrderDetails({ user, userConfig, order }) {
             <ShipmentOrderForm
               user={user}
               userConfig={userConfig}
-              values={orderInitValues}
+              values={order}
               onSubmit={(resp) => {
                 if (resp) window.location.reload();
               }}
             />
           </> : <>
             <h4 className="card-title mb-3">Order ({order.order_id})</h4>
+            <hr className="dropdown-divider my-4" />
+
+            <h4 className="card-title mb-3">Order Details</h4>
+            <div className="row">
+              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                <label className="form-label">Order Status</label>
+                <p> {shipmentOrderService.getStatusDisplayName(order)} </p>
+              </div>
+              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                <label className="form-label">Price</label>
+                <p> {order.price_amt ? (order.price_amt + ' ' + (order.price_ccy || order.quotation_ccy || '')) : 'N/A'} </p>
+              </div>
+              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                <label className="form-label">Billing Weight</label>
+                <p>{order?.billing_weight} KG</p>
+              </div>
+              {
+                order?.pickup_resp ? <>
+                  <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                    <label className="form-label">PRN (Pickup Request Number)</label>
+                    <p>{order.pickup_resp.PickupCreationResponse?.PRN}</p>
+                  </div>
+                </> : <></>
+              }
+              {
+                order.vendor_resp ? <>
+                  <DashboardShipmentVendorDetails order={order} />
+                </> : <></>
+              }
+            </div>
+
             <hr className="dropdown-divider my-4" />
             <div className="row">
               <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
@@ -204,38 +235,6 @@ function DashboardShipmentOrderDetails({ user, userConfig, order }) {
                 <p> {order.spec_good_desc} </p>
               </div>
             </div>
-
-            <hr className="dropdown-divider my-4" />
-            <h4 className="card-title mb-3">Order Details</h4>
-
-            <div className="row">
-              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                <label className="form-label">Order Status</label>
-                <p> {shipmentOrderService.getStatusDisplayName(order)} </p>
-              </div>
-              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                <label className="form-label">Price</label>
-                <p> {order.price_amt ? (order.price_amt + ' ' + (order.price_ccy || order.quotation_ccy || '')) : 'N/A'} </p>
-              </div>
-              <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                <label className="form-label">Billing Weight</label>
-                <p>{order?.billing_weight} KG</p>
-              </div>
-              {
-                order?.pickup_resp ? <>
-                  <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-                    <label className="form-label">PRN (Pickup Request Number)</label>
-                    <p>{order.pickup_resp.PickupCreationResponse?.PRN}</p>
-                  </div>
-                </> : <></>
-              }
-            </div>
-
-            {
-              order.vendor_resp ? <>
-                <DashboardShipmentVendorDetails order={order} />
-              </> : <></>
-            }
           </>
       }
     </>

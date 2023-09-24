@@ -31,7 +31,7 @@ function Dashboard() {
                   user={me}
                   userConfig={me.config}
                   onSubmit={(resp) => {
-                    if (resp) router.push("/dashboard/order")
+                    if (resp) router.push("/dashboard/order/details?id=" + resp.id)
                   }}
                 /> : null
             }

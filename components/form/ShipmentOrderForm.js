@@ -69,13 +69,13 @@ const defaultInitialValues = {
     total_weight: 0,
     instructions: "",
     date: null,
-    ready_time: null,
-    close_time: null,
-    pickup_date: dayjs(),
+    ready_time_dayjs: null,
+    close_time_dayjs: null,
+    pickup_date_dayjs: dayjs(),
   },
 
   invoice: {
-    is_needed: false,
+    type: "",
     export_reason: "SALE",
     ccy: "HKD",
     products: [
@@ -203,6 +203,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
   const validatePickup = async () => {
     if (!isPickupNeeded) {
+      console.log("omg no need pickup")
       const pickup = form.getFieldValue("pickup") || {}
       form.setFieldValue("pickup", pickup)
       return true;
@@ -210,25 +211,34 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
     let now = dayjs();
     let pickup = Object.assign({}, form.getFieldValue("pickup"));
-    const pickupDate = dayjs(pickup.pickup_date)
-    const pickupReadyTime = dayjs(pickup.ready_time)
-    const pickupCloseTime = dayjs(pickup.close_time)
+    const pickupDate = dayjs(pickup.pickup_date_dayjs)
+    const pickupReadyTime = dayjs(pickup.ready_time_dayjs)
+    const pickupCloseTime = dayjs(pickup.close_time_dayjs)
 
     if (!pickupDate.isValid() || !pickupReadyTime.isValid() || !pickupCloseTime.isValid()) {
-      message.error('pickupDate is not valid:', pickup.pickup_date);
-      return;
+      message.error('pickupDate is not valid:', pickup.pickup_date_dayjs);
+      return false;
     }
 
     if (now.date() != pickupDate?.date() || pickupReadyTime.isBefore(now)) {
       message.error("Pickup date is outdated, page is refreshed")
       refreshPickupDate()
-      return
+      return false
     }
 
     if (pickupCloseTime.isBefore(pickupReadyTime.add(6, 'hours'))) {
       message.error("Pickup close time at least 6 hours after ready time")
       return false;
     }
+
+    return true
+  }
+
+  const preparePickup = () => {
+    let pickup = Object.assign({}, form.getFieldValue("pickup"));
+    const pickupDate = dayjs(pickup.pickup_date_dayjs)
+    const pickupReadyTime = dayjs(pickup.ready_time_dayjs)
+    const pickupCloseTime = dayjs(pickup.close_time_dayjs)
 
     pickup.pickup_date = pickupDate.format("YYYYMMDD")
     pickup.ready_time = pickupReadyTime.format("HHmm")
@@ -269,14 +279,14 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
       if (pickup.is_overweight) break
     }
 
-    values.pickup = pickup
-    return true;
+    return pickup;
   }
 
   /* Upload */
 
   const safeUploadInvoice = async () => {
-    if (!isInvoiceSelfUpload) return
+    const invoice = form.getFieldValue("invoice") || {}
+    if (!isInvoiceSelfUpload) return invoice
 
     if (!selfUploadInvoice) {
       message.error("Please upload invoice");
@@ -285,8 +295,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
     let resp = await fileService.upload(selfUploadInvoice, 'user')
     let file = resp.data[0]
-    const invoice = form.getFieldValue("invoice") || {}
-    form.setFieldValue("invoice", { ...invoice, upload_file_id: file.id })
+    return { ...invoice, upload_file_id: file.id }
   }
 
   /* Refresh */
@@ -320,8 +329,8 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     }
 
     let pickup = form.getFieldValue("pickup") || {}
-    pickup.ready_time = defaultReadyTime
-    pickup.close_time = defaultCloseTime
+    pickup.ready_time_dayjs = defaultReadyTime
+    pickup.close_time_dayjs = defaultCloseTime
 
     form.setFieldValue("pickup", pickup)
     setAllowedTime(defaultReadyTime)
@@ -365,7 +374,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
   const refreshAddressList = (tag) => {
     addressService
-      .getUserAddressList({ userId: user.id, userType: 'user', tag: tag == user.acct_no ? null : tag })
+      .getUserAddressList({ userId: user.id, userType: 'user', tag: tag })
       .then((resp) => {
         const list = resp.data || []
         const m = list.reduce((m, data) => {
@@ -423,14 +432,14 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     form.setFieldValue('shipper_phone_country_code', address.phone_country)
     form.setFieldValue('shipper_email', address.email)
     refreshIsExport()
-    
+
   }
 
   const autoFillReceiverAddress = () => {
     const company = form.getFieldValue("receiver_company_name")
     const address = companyAddressMap[company]
     if (!address) return
-    
+
     form.setFieldValue('receiver_name', address.name)
     form.setFieldValue('receiver_company_name', address.company)
     form.setFieldValue('receiver_addr', address.line_1)
@@ -456,7 +465,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   useEffect(() => {
     refreshPickupDate()
     if (userAddressList.length <= 0) refreshAddressList(user.acct_no)
-    if (!userCustomer) refreshCustomer(user.acct_no)
+    if (!userCustomer && !values) refreshCustomer(user.acct_no)
   }, [])
 
   return (
@@ -727,6 +736,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     name="shipper_is_residential"
                     rules={[]}
                     className='mb-2'
+                    valuePropName="checked"
                   >
                     <Checkbox />
                   </Form.Item>
@@ -878,6 +888,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     name="receiver_is_residential"
                     rules={[]}
                     className='mb-2'
+                    valuePropName="checked"
                   >
                     <Checkbox size='small' />
                   </Form.Item>
@@ -999,21 +1010,19 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                 <Card title="Commercial Invoice" bordered={false} className='mb-3 card-shadow'>
                   <div className="row mb-2">
                     <div className="col-xxl-12 col-xl-12 col-lg-12">
-                      <Radio.Group onChange={(e) => {
-                        let invoice = form.getFieldValue("invoice") || {}
-
-                        setIsInvoiceNeeded(e.target.value == "2")
-                        invoice.is_needed = e.target.value == "2"
-
-                        setIsInvoiceSelfUpload(e.target.value == "3")
-                        invoice.is_self_upload = e.target.value == "3"
-
-                        form.setFieldValue("invoice", invoice)
-                      }} defaultValue="1">
-                        <Radio.Button value="1">No Need</Radio.Button>
-                        <Radio.Button value="2">UPS Official</Radio.Button>
-                        <Radio.Button value="3">Upload</Radio.Button>
-                      </Radio.Group>
+                      <Form.Item
+                        name={["invoice", "type"]}
+                        rules={[]}
+                      >
+                        <Radio.Group onChange={(e) => {
+                          setIsInvoiceNeeded(e.target.value == "required")
+                          setIsInvoiceSelfUpload(e.target.value == "self_upload")
+                        }}>
+                          <Radio.Button value="">No Need</Radio.Button>
+                          <Radio.Button value="required">UPS Official</Radio.Button>
+                          <Radio.Button value="self_upload">Upload</Radio.Button>
+                        </Radio.Group>
+                      </Form.Item>
                     </div>
                   </div>
 
@@ -1289,24 +1298,20 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
             {isPickupAvailable ?
               <Card title="Pickup" bordered={false} className='mb-3 card-shadow'>
-                <div className="row mb-2">
-                  <Checkbox
-                    onChange={(e) => {
-                      setIsPickupNeeded(e.target.checked)
-                      let pickup = form.getFieldValue("pickup")
-                      pickup.is_needed = e.target.checked
-                      form.setFieldValue("pickup", pickup)
-                    }}
-                    checked={isPickupNeeded}
-                  >
-                    Schedule Pickup
-                  </Checkbox>
-                </div>
+                <Form.Item
+                  label="Schedule Pickup (預約取件)"
+                  name={["pickup", "is_needed"]}
+                  rules={[]}
+                  className='mb-2'
+                  valuePropName="checked"
+                >
+                  <Checkbox onChange={(e) => { setIsPickupNeeded(e.target.checked) }} />
+                </Form.Item>
 
                 {isPickupNeeded ? <>
                   <Form.Item
                     label="Date (日期)"
-                    name={["pickup", "pickup_date"]}
+                    name={["pickup", "pickup_date_dayjs"]}
                     rules={[ruleRequired]}
                     className='mb-2'
                   >
@@ -1314,7 +1319,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   </Form.Item>
                   <Form.Item
                     label="From"
-                    name={["pickup", "ready_time"]}
+                    name={["pickup", "ready_time_dayjs"]}
                     rules={[ruleRequired]}
                     className='mb-2'
                     style={{ display: 'inline-block', width: '45%' }}
@@ -1336,7 +1341,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   />
                   <Form.Item
                     label="Till (至)"
-                    name={["pickup", "close_time"]}
+                    name={["pickup", "close_time_dayjs"]}
                     rules={[ruleRequired]}
                     className='mb-2'
                     style={{ display: 'inline-block', width: '50%' }}
@@ -1427,10 +1432,10 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     try {
                       const isValid = await validateForm()
                       if (isValid) {
-                        let v = { ...form.getFieldsValue() }
+                        let v = { ...form.getFieldsValue(), pickup: preparePickup() };
                         v.quotationPriceAmt = quotation?.priceAmt
 
-                        await safeUploadInvoice()
+                        v.invoice = await safeUploadInvoice()
                         let resp = !values ? await shipmentOrderService.create(v, 'user') : await shipmentOrderService.update(values.id, v, 'user')
 
                         let toCreate = []

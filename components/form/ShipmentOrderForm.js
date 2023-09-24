@@ -124,6 +124,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const [allowedTime, setAllowedTime] = useState(null);
 
   const [userAddressList, setUserAddressList] = useState([]);
+  const [companyAddressMap, setCompanyAddressMap] = useState({});
   const [userCustomer, setUserCustomer] = useState(null);
 
   const [weightUnit, setWeightUnit] = useState("");
@@ -166,6 +167,8 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const spCodeMap = addressService.getSpCodeMap()
   const [shipperSpCodeOptionList, setShipperSpCodeOptionList] = useState([])
   const [receiverSpCodeOptionList, setReceiverSpCodeOptionList] = useState([])
+
+  const [addressCompanyOptionList, setAddressCompanyOptionList] = useState([])
 
   /* Validator */
 
@@ -364,8 +367,20 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     addressService
       .getUserAddressList({ userId: user.id, userType: 'user', tag: tag == user.acct_no ? null : tag })
       .then((resp) => {
-        const addressList = resp.data || []
-        setUserAddressList(addressList.map(address => address.attributes))
+        const list = resp.data || []
+        const m = list.reduce((m, data) => {
+          const address = data.attributes || {}
+          m[address.company] = address
+          return m
+        }, {})
+        setCompanyAddressMap(m)
+
+        setAddressCompanyOptionList(Object.entries(m).map(([company, address]) => {
+          return {
+            value: company,
+            label: `${address.company || ''}, ${address.name || ''}, ${address.country_a2 || ''}, ${address.postcode || ''}, ${address.line_1 || ''}`,
+          }
+        }))
       })
   }
 
@@ -385,6 +400,51 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
       return { value: code, label: `${code} (${name})` }
     })
     setReceiverSpCodeOptionList(optionList || [])
+  }
+
+  /* Auto Fill */
+
+  const autoFillShipperAddress = () => {
+    const company = form.getFieldValue("shipper_company_name")
+    const address = companyAddressMap[company]
+    if (!address) return
+
+    form.setFieldValue('shipper_name', address.name)
+    form.setFieldValue('shipper_company_name', address.company)
+    form.setFieldValue('shipper_addr', address.line_1)
+    form.setFieldValue('shipper_addr_2', address.line_2)
+    form.setFieldValue('shipper_street', address.street)
+    form.setFieldValue('shipper_city', address.city)
+    form.setFieldValue('shipper_country_a2', address.country_a2)
+    form.setFieldValue('shipper_spcode', address.spcode)
+    form.setFieldValue('shipper_postcode', address.postcode)
+    form.setFieldValue('shipper_is_residential', address.is_residential)
+    form.setFieldValue('shipper_phone_no', address.phone)
+    form.setFieldValue('shipper_phone_country_code', address.phone_country)
+    form.setFieldValue('shipper_email', address.email)
+    refreshIsExport()
+    
+  }
+
+  const autoFillReceiverAddress = () => {
+    const company = form.getFieldValue("receiver_company_name")
+    const address = companyAddressMap[company]
+    if (!address) return
+    
+    form.setFieldValue('receiver_name', address.name)
+    form.setFieldValue('receiver_company_name', address.company)
+    form.setFieldValue('receiver_addr', address.line_1)
+    form.setFieldValue('receiver_addr_2', address.line_2)
+    form.setFieldValue('receiver_street', address.street)
+    form.setFieldValue('receiver_city', address.city)
+    form.setFieldValue('receiver_country_a2', address.country_a2)
+    form.setFieldValue('receiver_spcode', address.spcode)
+    form.setFieldValue('receiver_postcode', address.postcode)
+    form.setFieldValue('receiver_is_residential', address.is_residential)
+    form.setFieldValue('receiver_phone_no', address.phone)
+    form.setFieldValue('receiver_phone_country_code', address.phone_country)
+    form.setFieldValue('receiver_email', address.email)
+    refreshIsExport()
   }
 
   /* Initial Values */
@@ -413,7 +473,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
           },
         }]}
       >
-        <Card
+        {/* <Card
           title="Address Book (地址)"
           className='mb-3'
         >
@@ -523,7 +583,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
               },
             ]}
           />
-        </Card>
+        </Card> */}
 
         <Row gutter={16}>
           <Col xs={24} xl={16}>
@@ -533,10 +593,16 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   <Form.Item
                     label="Company (公司)"
                     name="shipper_company_name"
-                    rules={[ruleRequired, ruleMax35, ruleOnlyAlphanumericSpace]}
+                    rules={[{ required: isExport != true, message: "required" }, ruleMax35, ruleOnlyAlphanumericSpace]}
                     className='mb-2'
                   >
-                    <Input size='small' disabled={isExport == true} placeholder={isExport == true ? 'Will be auto filled' : ''} />
+                    <AutoComplete
+                      size='small'
+                      disabled={isExport == true}
+                      placeholder={isExport == true ? 'Will be auto filled' : ''}
+                      options={addressCompanyOptionList}
+                      onSelect={autoFillShipperAddress}
+                    />
                   </Form.Item>
 
                   <Form.Item
@@ -680,10 +746,16 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   <Form.Item
                     label="Company (公司)"
                     name="receiver_company_name"
-                    rules={[ruleRequired, ruleMax35, ruleOnlyAlphanumericSpace]}
+                    rules={[{ required: isExport != false, message: "required" }, ruleMax35, ruleOnlyAlphanumericSpace]}
                     className='mb-2'
                   >
-                    <Input size='small' disabled={isExport == false} placeholder={isExport == false ? 'Will be auto filled' : ''} />
+                    <AutoComplete
+                      size='small'
+                      disabled={isExport == false}
+                      placeholder={isExport == false ? 'Will be auto filled' : ''}
+                      options={addressCompanyOptionList}
+                      onSelect={autoFillReceiverAddress}
+                    />
                   </Form.Item>
 
                   <Form.Item
@@ -1362,9 +1434,9 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                         let resp = !values ? await shipmentOrderService.create(v, 'user') : await shipmentOrderService.update(values.id, v, 'user')
 
                         let toCreate = []
-                        let shipperAddress = `${v.shipper_country_a2},${v.shipper_postcode},${v.shipper_spcode},${v.shipper_city},${v.shipper_street},${v.shipper_addr},${v.shipper_addr_2},${v.shipper_is_residential},${v.shipper_name},${v.shipper_email},${v.shipper_phone_country_code},${v.shipper_phone_no}`
+                        let shipperAddress = v.shipper_company_name ? `${v.shipper_country_a2},${v.shipper_postcode},${v.shipper_spcode},${v.shipper_city},${v.shipper_street},${v.shipper_addr},${v.shipper_addr_2},${v.shipper_is_residential},${v.shipper_name},${v.shipper_email},${v.shipper_phone_country_code},${v.shipper_phone_no}` : null
                         let isShipperAddressExsisted = false
-                        let receiverAddress = `${v.receiver_country_a2},${v.receiver_postcode},${v.receiver_spcode},${v.receiver_city},${v.receiver_street},${v.receiver_addr},${v.receiver_addr_2},${v.receiver_is_residential},${v.receiver_name},${v.receiver_email},${v.receiver_phone_country_code},${v.receiver_phone_no}`
+                        let receiverAddress = v.receiver_company_name ? `${v.receiver_country_a2},${v.receiver_postcode},${v.receiver_spcode},${v.receiver_city},${v.receiver_street},${v.receiver_addr},${v.receiver_addr_2},${v.receiver_is_residential},${v.receiver_name},${v.receiver_email},${v.receiver_phone_country_code},${v.receiver_phone_no}` : null
                         let isReceiverAddressExsisted = false
 
                         for (let i in userAddressList) {
@@ -1376,7 +1448,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                           if (isShipperAddressExsisted && isReceiverAddressExsisted) break;
                         }
 
-                        if (!isShipperAddressExsisted) toCreate.push({
+                        if (!isShipperAddressExsisted && !!shipperAddress) toCreate.push({
                           country_a2: v.shipper_country_a2,
                           postcode: v.shipper_postcode,
                           spcode: v.shipper_spcode,
@@ -1393,7 +1465,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                           tag: v.shipme_acct_no,
                         })
 
-                        if (!isReceiverAddressExsisted) toCreate.push({
+                        if (!isReceiverAddressExsisted && !!receiverAddress) toCreate.push({
                           country_a2: v.receiver_country_a2,
                           postcode: v.receiver_postcode,
                           spcode: v.receiver_spcode,

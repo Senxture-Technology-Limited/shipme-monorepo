@@ -527,7 +527,7 @@ async function submitOrder(credential, order) {
     )
   }
 
-  if (order.invoice?.is_needed) {
+  if (order.invoice?.type == "required") {
     let forms = req.ShipmentRequest.Shipment.ShipmentServiceOptions["InternationalForms"] || []
 
     forms.push({
@@ -582,7 +582,7 @@ async function submitOrder(credential, order) {
       data: { vendor_resp: resp.data },
     })
 
-    await schedulePickup(credential, order.pickup, order.id, detail.id)
+    await schedulePickup(credential, order.pickup, order, order.id, detail.id)
     await uploadCommercialInvoice(credential, order.invoice,
       detail.id, resp?.data?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber,
       moment().format("YYYY-MM-DD-HH.mm.ss"),
@@ -602,7 +602,7 @@ async function submitOrder(credential, order) {
   })
 }
 
-async function schedulePickup(credential, pickup, orderId, orderDetailId) {
+async function schedulePickup(credential, pickup, order, orderId, orderDetailId) {
   if (!credential || !pickup || !pickup?.is_needed) return
 
   let pickupCity = pickup.shipper_city || pickup.shipper_country_a2
@@ -613,6 +613,8 @@ async function schedulePickup(credential, pickup, orderId, orderDetailId) {
 
   let pickupCountry = countries[pickupCity.toUpperCase().trim()]
   pickupCity = pickupCountry ? pickupCountry.name : pickupCity
+  const credentialCompanyName = credential.display_name?.length > 35 ? credential.display_name.substring(0, 35) : credential.display_name
+  console.log("omg", pickup.company_name, credentialCompanyName, credential)
 
   let req = {
     "PickupCreationRequest": {
@@ -629,8 +631,8 @@ async function schedulePickup(credential, pickup, orderId, orderDetailId) {
         "PickupDate": pickup.pickup_date,
       },
       "PickupAddress": {
-        "CompanyName": cutString(pickup.company_name, 27),
-        "ContactName": cutString(pickup.company_name, 22),
+        "CompanyName": cutString(pickup.company_name?.length > 0 ? pickup.company_name : credentialCompanyName, 27),
+        "ContactName": cutString(order.shipper_name, 22),
         "AddressLine": cutString(pickup.address_line, 73),
         "City": pickupCity,
         "StateProvince": pickup.shipper_spcode || pickup.shipper_country_a2,
@@ -707,7 +709,7 @@ function cutString(str, length) {
 }
 
 async function uploadCommercialInvoice(credential, invoice, orderDetailId, transactionId, shipmentDateTime, shipmentType) {
-  if (!invoice || !invoice.is_self_upload || !invoice.upload_file_id) return
+  if (!invoice || invoice.type != "self_upload" || !invoice.upload_file_id) return
 
   let fileB64 = await strapi.service("api::file.file").downloadFileById(invoice.upload_file_id)
   let req = {

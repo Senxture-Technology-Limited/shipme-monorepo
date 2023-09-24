@@ -10,6 +10,7 @@ const baseUrl = `${publicRuntimeConfig.apiUrl}`;
 
 export const fileService = {
   upload,
+  download,
 };
 
 function upload(file, userType) {
@@ -30,7 +31,16 @@ function upload(file, userType) {
   })
 }
 
-function download() {
-  
+function download(id, userType) {
+  let url = `${baseUrl}/file/download?id=${id}`
+
+  return axios.request({
+    method: 'get',
+    maxBodyLength: Infinity,
+    url: url,
+    headers: {
+      ...restClient.authHeader(url, userType),
+    },
+  })
 }
 

@@ -19,7 +19,6 @@ export default {
     });
   },
   base64ImageListToPdf: (base64ImageList) => {
-    console.log("omg img", base64ImageList)
     const pdf = new jsPDF('p', 'mm', 'a4');
     for (let i = 0; i < base64ImageList.length; i++) {
       const img = base64ImageList[i]
@@ -35,7 +34,6 @@ export default {
       pdf.addImage(img, 'PNG', x, 0, pdfWidth, pdfHeight);
     }
 
-    pdf.save("download.pdf"); // TODO: OMG
     return pdf.output('blob');
   },
 }

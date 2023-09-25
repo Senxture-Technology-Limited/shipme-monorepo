@@ -23,15 +23,13 @@ export default {
     for (let i = 0; i < base64ImageList.length; i++) {
       const img = base64ImageList[i]
       const imgProps = pdf.getImageProperties(img);
-      const pdfHeight = pdf.internal.pageSize.getHeight();;
-      const pdfWidth = (imgProps.width * pdfHeight) / imgProps.height;
-
-      const x = (pdf.internal.pageSize.getWidth() - pdfWidth) / 2
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
 
       if (i !== 0) {
         pdf.addPage();
       }
-      pdf.addImage(img, 'PNG', x, 0, pdfWidth, pdfHeight);
+      pdf.addImage(img, 'PNG', 0, 0, pdfWidth, pdfHeight);
     }
 
     return pdf.output('blob');

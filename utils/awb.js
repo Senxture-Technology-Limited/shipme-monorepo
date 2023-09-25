@@ -23,7 +23,8 @@ export default {
     for (let i = 0; i < base64ImageList.length; i++) {
       const img = base64ImageList[i]
       const imgProps = pdf.getImageProperties(img);
-      const pdfWidth = pdf.internal.pageSize.getWidth();
+      // const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfWidth = 101.6;
       const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
 
       if (i !== 0) {

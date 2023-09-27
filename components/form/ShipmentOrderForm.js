@@ -1260,13 +1260,14 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   options={[
                     { value: "shipper", label: "Shipper" },
                     { value: "consignee", label: "Consignee" },
+                    { value: "third_party", label: "3rd Party" },
                   ]}
                   onChange={(value) => setTndPayBy(value)}
                 />
               </Form.Item>
 
               {
-                tnd_pay_by === 'consignee' ?
+                ['consignee', 'third_party'].includes(tnd_pay_by) ?
                   <Form.Item
                     label="Tax UPS Account (稅金支付賬號)"
                     name="tnd_pay_by_acct"

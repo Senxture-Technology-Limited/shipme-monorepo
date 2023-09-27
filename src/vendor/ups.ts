@@ -513,18 +513,33 @@ async function submitOrder(credential, order) {
       }
     )
   } else if (tnd_pay_by_acct && tnd_pay_by_acct != "") {
-    req.ShipmentRequest.Shipment.PaymentInformation.ShipmentCharge.push(
-      {
-        "Type": "02",
-        "BillShipper": null,
-        "BillReceiver": {
+    let charge = {
+      "Type": "02",
+      "BillShipper": null,
+      "BillReceiver": null,
+      "BillThirdParty": null,
+    }
+    switch (order.tnd_pay_by) {
+      case "consignee":
+        charge["BillReceiver"] = {
           "AccountNumber": tnd_pay_by_acct,
           "Address": {
             "PostalCode": order.receiver_postcode,
           }
-        },
-      }
-    )
+        }
+        break
+      case "third_party":
+        charge["BillThirdParty"] = {
+          "AccountNumber": tnd_pay_by_acct,
+          "Address": {
+            "PostalCode": order.receiver_postcode,
+            "CountryCode": order.receiver_country_a2,
+          }
+        }
+        break
+    }
+
+    req.ShipmentRequest.Shipment.PaymentInformation.ShipmentCharge.push(charge)
   }
 
   if (order.invoice?.type == "required") {
@@ -614,7 +629,6 @@ async function schedulePickup(credential, pickup, order, orderId, orderDetailId)
   let pickupCountry = countries[pickupCity.toUpperCase().trim()]
   pickupCity = pickupCountry ? pickupCountry.name : pickupCity
   const credentialCompanyName = credential.display_name?.length > 35 ? credential.display_name.substring(0, 35) : credential.display_name
-  console.log("omg", pickup.company_name, credentialCompanyName, credential)
 
   let req = {
     "PickupCreationRequest": {

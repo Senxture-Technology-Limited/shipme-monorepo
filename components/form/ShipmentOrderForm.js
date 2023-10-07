@@ -607,7 +607,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   >
                     <AutoComplete
                       size='small'
-                      disabled={isExport == true}
+                      disabled={isExport == true && !userConfig?.is_company_name_editable}
                       placeholder={isExport == true ? 'Will be auto filled' : ''}
                       options={addressCompanyOptionList}
                       onSelect={autoFillShipperAddress}
@@ -761,7 +761,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   >
                     <AutoComplete
                       size='small'
-                      disabled={isExport == false}
+                      disabled={isExport == false && !userConfig?.is_company_name_editable}
                       placeholder={isExport == false ? 'Will be auto filled' : ''}
                       options={addressCompanyOptionList}
                       onSelect={autoFillReceiverAddress}

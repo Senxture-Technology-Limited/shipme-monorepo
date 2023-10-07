@@ -4,6 +4,10 @@ import { vendorService } from "../../services/vendor.service";
 import { ErrorMessage, Field, Form, Formik } from "formik";
 import * as Yup from "yup";
 
+import getConfig from 'next/config';
+const { publicRuntimeConfig } = getConfig();
+const defaultIsCompanyNameEditable = publicRuntimeConfig.defaultIsCompanyNameEditable;
+
 const defaultInitialValues = {
   acct_no: "",
   email: "",
@@ -12,7 +16,9 @@ const defaultInitialValues = {
   user_type: "user",
   user_tier: "",
   order_auto_approve: false,
-  config: {},
+  config: {
+    is_company_name_editable: defaultIsCompanyNameEditable,
+  },
   main_address: {},
 };
 
@@ -31,6 +37,7 @@ function AccountCreateForm({ userTierList, onSubmit }) {
   const vendorServiceList = Object.entries(vendorServiceMap)
   let initialValues = { ...defaultInitialValues }
   initialValues.config = {
+    ...initialValues.config,
     vendor_service: vendorServiceList.reduce((obj, [key, value]) => { obj[key] = true; return obj }, {})
   }
 
@@ -181,6 +188,22 @@ function AccountCreateForm({ userTierList, onSubmit }) {
                 </div>
                 <ErrorMessage
                   name="order_auto_approve"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
+              
+              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                <label className="form-label">Company Name Editable</label>
+                <div className="form-check form-switch">
+                  <Field
+                    name="config.is_company_name_editable"
+                    type="checkbox"
+                    className="form-check-input"
+                  />
+                </div>
+                <ErrorMessage
+                  name="config.is_company_name_editable"
                   component="div"
                   className="invalid-feedback"
                 />

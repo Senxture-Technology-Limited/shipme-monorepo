@@ -82,6 +82,26 @@ export default function AccountUpdateForm({ account, userTierList, onUpdate, onD
                 </div>
 
                 <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                  <label className="form-label">Password</label>
+                  <Field
+                    name="password"
+                    type="text"
+                    className={
+                      "form-control" +
+                      (errors.password && touched.password
+                        ? " is-invalid"
+                        : "")
+                    }
+                    placeholder="Empty input if not updating password"
+                  />
+                  <ErrorMessage
+                    name="password"
+                    component="div"
+                    className="invalid-feedback"
+                  />
+                </div>
+
+                <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
                   <label className="form-label">Name</label>
                   <Field
                     name="name"
@@ -180,57 +200,24 @@ export default function AccountUpdateForm({ account, userTierList, onUpdate, onD
                   />
                 </div>
 
+                <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                  <label className="form-label">Company Name Editable</label>
+                  <div className="form-check form-switch">
+                    <Field
+                      name="config.is_company_name_editable"
+                      type="checkbox"
+                      className="form-check-input"
+                    />
+                  </div>
+                  <ErrorMessage
+                    name="config.is_company_name_editable"
+                    component="div"
+                    className="invalid-feedback"
+                  />
+                </div>
+
                 <div className="col-xxl-12 col-xl-12 col-lg-12 mb-3">
                   <Collapse>
-                    <Panel header="User Address" key="user_address">
-                      <div className="row mb-3">
-                        <div className="col-12 mb-3">
-                          <label className="form-label">Main Address (Export From)</label>
-                          <Field
-                            name="export_from_address_id"
-                            as="select"
-                            className="form-control"
-                          >
-                            <option value={null}>-- Select --</option>
-                            {
-                              userAddressList.map((addr) => {
-                                return <option value={addr.id}>{addr.name},{addr.company},{addr.country_a2},{addr.city},{addr.line1},{addr.line2},{addr.line3}</option>
-                              })
-                            }
-                          </Field>
-                        </div>
-                        <div className="col-12">
-                          <label className="form-label">Main Address (Export To)</label>
-                          <Field
-                            name="export_to_address_id"
-                            as="select"
-                            className="form-control"
-                          >
-                            <option value={null}>-- Select --</option>
-                            {
-                              userAddressList.map((addr) => {
-                                return <option value={addr.id}>{addr.name},{addr.company},{addr.country_a2},{addr.city},{addr.line1},{addr.line2},{addr.line3}</option>
-                              })
-                            }
-                          </Field>
-                        </div>
-                      </div>
-
-                      <Row>
-                        <Col span={24} offset={0} className="mb-3">
-                          <label className="form-label">Addresses</label>
-
-                          <List
-                            bordered
-                            dataSource={userAddressList}
-                            renderItem={(addr) => (
-                              <List.Item>{addr.name},{addr.company},{addr.country_a2},{addr.city},{addr.line1},{addr.line2},{addr.line3}</List.Item>
-                            )}
-                          />
-                        </Col>
-                      </Row>
-                    </Panel>
-
                     <Panel header="User Configuration" key="user_config">
                       <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
                         <label className="form-label">Vendor Service</label>

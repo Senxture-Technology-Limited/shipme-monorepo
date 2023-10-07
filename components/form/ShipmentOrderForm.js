@@ -203,8 +203,8 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
   const validatePickup = async () => {
     if (!isPickupNeeded) {
-      console.log("omg no need pickup")
-      const pickup = form.getFieldValue("pickup") || {}
+      let pickup = form.getFieldValue("pickup") || {}
+      pickup.is_needed = false
       form.setFieldValue("pickup", pickup)
       return true;
     }
@@ -303,6 +303,9 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const refreshIsExport = () => {
     const is = form.getFieldValue("shipper_country_a2") == 'HK'
     setIsExport(is)
+
+    if (userConfig?.is_company_name_editable) return
+
     if (is) {
       form.setFieldValue("shipper_company_name", "")
     } else {
@@ -418,6 +421,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     const address = companyAddressMap[company]
     if (!address) return
 
+    console.log("omg company", address.company)
     form.setFieldValue('shipper_name', address.name)
     form.setFieldValue('shipper_company_name', address.company)
     form.setFieldValue('shipper_addr', address.line_1)
@@ -1308,6 +1312,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                 >
                   <Checkbox onChange={(e) => { setIsPickupNeeded(e.target.checked) }} />
                 </Form.Item>
+
 
                 {isPickupNeeded ? <>
                   <Form.Item

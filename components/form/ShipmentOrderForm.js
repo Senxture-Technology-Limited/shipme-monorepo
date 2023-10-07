@@ -602,7 +602,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   <Form.Item
                     label="Company (公司)"
                     name="shipper_company_name"
-                    rules={[{ required: isExport != true, message: "required" }, ruleMax35, ruleOnlyAlphanumericSpace]}
+                    rules={[{ required: isExport != true || userConfig?.is_company_name_editable, message: "required" }, ruleMax35]}
                     className='mb-2'
                   >
                     <AutoComplete
@@ -756,7 +756,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   <Form.Item
                     label="Company (公司)"
                     name="receiver_company_name"
-                    rules={[{ required: isExport != false, message: "required" }, ruleMax35, ruleOnlyAlphanumericSpace]}
+                    rules={[{ required: isExport != false || userConfig?.is_company_name_editable, message: "required" }, ruleMax35]}
                     className='mb-2'
                   >
                     <AutoComplete

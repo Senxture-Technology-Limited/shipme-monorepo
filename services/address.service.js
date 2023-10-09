@@ -35,7 +35,6 @@ function validate(req) {
 }
 
 function getSpCodeMap() {
-  console.log(SP_CODE_MAP);
   return { ...SP_CODE_MAP } // { "country alpha2" : { "sp code" : "state / province name" } }
 }
 

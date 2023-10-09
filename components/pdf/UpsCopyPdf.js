@@ -463,15 +463,18 @@ function getUpsCopyPdfPaymentOfCharges({ order }) {
   const shipment = order?.vendor_req?.ShipmentRequest?.Shipment
   const shipperNumber = shipment?.Shipper?.ShipperNumber
   const charges = shipment?.PaymentInformation?.ShipmentCharge || []
-  let isDutyAndTaxByReceiver = true
+  let dutyAndTaxPaidByType = ""
   let dutyAndTaxPaidBy = ""
   for (let charge of charges) {
     if (charge.Type == "02") {
       if (charge.BillReceiver) {
-        isDutyAndTaxByReceiver = true
+        dutyAndTaxPaidByType = "Receiver"
         dutyAndTaxPaidBy = charge.BillReceiver.AccountNumber
+      } else if (charge.BillThirdParty) {
+        dutyAndTaxPaidByType = "Third Party"
+        dutyAndTaxPaidBy = charge.BillThirdParty.AccountNumber
       } else {
-        isDutyAndTaxByReceiver = false
+        dutyAndTaxPaidByType = "Shipper"
         dutyAndTaxPaidBy = shipperNumber
       }
     }
@@ -480,7 +483,7 @@ function getUpsCopyPdfPaymentOfCharges({ order }) {
   paymentOfCharges.push({ styles: { ...styles.payment_of_charges, top: top }, text: "[X] Bill Transportation to Shipper " + shipperNumber })
   top += space
 
-  paymentOfCharges.push({ styles: { ...styles.payment_of_charges, top: top }, text: "[X] Bill Duty and Tax to " + (isDutyAndTaxByReceiver ? "Receiver " : "Shipper ") + dutyAndTaxPaidBy })
+  paymentOfCharges.push({ styles: { ...styles.payment_of_charges, top: top }, text: "[X] Bill Duty and Tax to " + dutyAndTaxPaidByType + " " + dutyAndTaxPaidBy })
   top += space
 
   return paymentOfCharges

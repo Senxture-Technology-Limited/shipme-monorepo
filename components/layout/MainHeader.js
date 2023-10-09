@@ -17,7 +17,7 @@ function MainHeader() {
                 <nav className="navbar navbar-expand-lg navbar-light">
                   <div className="brand-logo">
                     <a href="/">
-                      <img src={`/images/${env}/logo.png`} alt="" className="logo-primary" />
+                      <img src={`/images/${env}/logo-full.png`} alt="" className="logo-primary" />
                       <img src="/images/logow.png" alt="" className="logo-white" />
                     </a>
                   </div>

@@ -94,8 +94,8 @@ export default function CustomerForm({ customer, onSubmit, submitBtnText, onCanc
           <Descriptions.Item label="Address">
             <Form.Item name={["address", "line_1"]} rules={[{ required: true, message: 'missing' }]}><Input placeholder="Line 1" /></Form.Item>
             <Form.Item name={["address", "line_2"]} rules={[]}><Input placeholder="Line 2 (optional)" /></Form.Item>
-            <Form.Item name={["address", "line_3"]} rules={[]}><Input placeholder="Line 3 (optional)" /></Form.Item>
-            <Form.Item name={["address", "line_4"]} rules={[]}><Input placeholder="Line 4 (optional)" /></Form.Item>
+            <Form.Item name={["address", "line_3"]} rules={[]}><Input placeholder="Street (optional)" /></Form.Item>
+            <Form.Item name={["address", "line_4"]} rules={[]}><Input placeholder="City (optional)" /></Form.Item>
           </Descriptions.Item>
           <Descriptions.Item label="Remarks">
             <Form.Item name="remarks" rules={[{ required: true, message: 'missing' }]}><Input /></Form.Item>

@@ -1,5 +1,4 @@
-import JSZip from "jszip";
-import { saveAs } from 'file-saver';
+import orderUtils from "../../utils/orderUtils";
 
 export default AdminShipmentVendorDetails
 
@@ -26,61 +25,40 @@ function AdminShipmentUpsDetails({ order, order_id, details }) {
   const billingWeight = result?.BillingWeight
   const negotiatedTotalCharges = result?.NegotiatedRateCharges?.TotalCharge
 
-  function downloadZip() {
-    const name = `order-${order_id}`;
-    var zip = new JSZip();
-    var img = zip.folder(name);
-
-    let packages = result?.PackageResults || []
-    packages = Array.isArray(packages) ? packages : [packages];
-    packages.forEach((result, i) => {
-      img.file(`label-${order_id}-${i + 1}.png`, result?.ShippingLabel?.GraphicImage, { base64: true });
-    })
-    if (result?.Form?.Image?.GraphicImage) {
-      img.file(`commerical-invoice-${order_id}.pdf`, result?.Form?.Image?.GraphicImage, { base64: true })
-    }
-
-    zip.generateAsync({ type: "blob" }).then(function (content) {
-      saveAs(content, `${name}.zip`);
-    });
-  }
+  function downloadZip() { orderUtils.downloadZip(order, order_id, result, "admin") }
 
   return <>
     <div className="row">
-      <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+      <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+        <label className="form-label">Download</label>
+        <p>
+          <a className="btn btn-primary" target="_blank" href={`/admin/shipment-order/ups-copy?id=${order.id}`} rel="noopener noreferrer">UPS Copy</a>
+          <a className="btn btn-primary" onClick={downloadZip}>Labels & Invoice</a>
+        </p>
+      </div>
+
+      <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
         <label className="form-label">Billing Weight</label>
         <p>{billingWeight?.Weight} {billingWeight?.UnitOfMeasurement?.Code}</p>
       </div>
 
-      <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+      <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
         <label className="form-label">Total Charges (Negotiated)</label>
         <p>{negotiatedTotalCharges?.MonetaryValue} {negotiatedTotalCharges?.CurrencyCode}</p>
       </div>
 
-      <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+      <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
         <label className="form-label">Shipment Identification Number</label>
         <p>{result?.ShipmentIdentificationNumber}</p>
       </div>
       {
         order?.pickup_resp ? <>
-          <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
+          <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
             <label className="form-label">PRN (Pickup Request Number)</label>
             <p>{order.pickup_resp.PickupCreationResponse?.PRN}</p>
           </div>
         </> : <></>
       }
-    </div>
-
-    <div className="row">
-      <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-        <label className="form-label">UPS Copy</label>
-        <p><a className="btn btn-primary" target="_blank" href={`/admin/shipment-order/ups-copy?id=${order.id}`} rel="noopener noreferrer">Download</a></p>
-      </div>
-
-      <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
-        <label className="form-label">Labels & Invoice</label>
-        <p><a className="btn btn-primary" onClick={downloadZip}>Download</a></p>
-      </div>
     </div>
   </>
 }

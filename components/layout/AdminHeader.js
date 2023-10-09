@@ -21,7 +21,7 @@ function AdminHeader({ urlPrefix, name }) {
                   <div className="brand-logo">
                     <a href="/" className="mini-logo">
                       <img
-                        src={`/images/${env}/logo-white.png`}
+                        src={`/images/${env}/logo.png`}
                         alt=""
                         width="40"
                       />

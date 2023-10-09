@@ -33,8 +33,41 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
       }
 
       <hr className="dropdown-divider my-4" />
-      <h4 className="card-title mb-3">Shipper Information</h4>
+      <h4 className="card-title mb-3">Order Details</h4>
 
+      <div className="row">
+        <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+          <label className="form-label">User</label>
+          <p> {order.user?.acct_no} ({order.user?.name}) </p>
+        </div>
+        <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+          <label className="form-label">Order Status</label>
+          <p> {order.status} </p>
+        </div>
+        <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+          <label className="form-label">Price</label>
+          <p> {order.price_amt ? (order.price_amt + ' ' + (order.price_ccy || order.quotation_ccy || '')) : 'N/A'} </p>
+        </div>
+        <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+          <label className="form-label">Created Time</label>
+          <p> {moment(new Date(order.createdAt)).format('YYYY-MM-DD HH:mm:SS')} </p>
+        </div>
+        <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+          <label className="form-label">Specific Good Description</label>
+          <p> {order.spec_good_desc} </p>
+        </div>
+
+        {
+          order.vendor_resp && <>
+            <hr className="dropdown-divider my-4" />
+            <h4 className="card-title mb-3">{order.vendor.toUpperCase()} Details</h4>
+            <AdminShipmentVendorDetails order={order} />
+          </>
+        }
+      </div>
+      <hr className="dropdown-divider my-4" />
+
+      <h4 className="card-title mb-3">Shipper Information</h4>
       <div className="row">
         <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
           <label className="form-label">Country</label>
@@ -213,32 +246,6 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
       </> : null}
 
       <hr className="dropdown-divider my-4" />
-      <h4 className="card-title mb-3">Order Details</h4>
-
-      <div className="row">
-        <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-          <label className="form-label">User</label>
-          <p> {order.user?.acct_no} ({order.user?.name}) </p>
-        </div>
-        <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-          <label className="form-label">Order Status</label>
-          <p> {order.status} </p>
-        </div>
-        <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-          <label className="form-label">Price</label>
-          <p> {order.price_amt ? (order.price_amt + ' ' + (order.price_ccy || order.quotation_ccy || '')) : 'N/A'} </p>
-        </div>
-        <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-          <label className="form-label">Created Time</label>
-          <p> {moment(new Date(order.createdAt)).format('YYYY-MM-DD HH:mm:SS')} </p>
-        </div>
-        <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-          <label className="form-label">Specific Good Description</label>
-          <p> {order.spec_good_desc} </p>
-        </div>
-      </div>
-
-      <hr className="dropdown-divider my-4" />
       <h4 className="card-title mb-3">Admin Review</h4>
       {
         order.status !== "reviewed" ?
@@ -257,14 +264,6 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
               </div>
             </div>
           </>
-      }
-
-      {
-        order.vendor_resp && <>
-          <hr className="dropdown-divider my-4" />
-          <h4 className="card-title mb-3">{order.vendor.toUpperCase()} Details</h4>
-          <AdminShipmentVendorDetails order={order} />
-        </>
       }
     </>
   );

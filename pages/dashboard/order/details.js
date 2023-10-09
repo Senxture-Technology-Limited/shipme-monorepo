@@ -10,11 +10,12 @@ function ShipmentOrderDetails() {
   const orderId = router.query.id;
 
   const [order, setOrder] = useState([])
-  const [isUpateForm, setIsUpdateForm] = useState(false)
   const [me, setMe] = useState(null)
 
   const refresh = () => {
-    shipmentOrderService.getById(orderId, 'user').then(resp => { setOrder(resp) });
+    shipmentOrderService.getById(orderId, 'user').then(resp => { 
+      setOrder(resp) 
+    });
   }
 
   useEffect(() => {
@@ -43,6 +44,7 @@ function ShipmentOrderDetails() {
                   {
                     me && order ?
                       <DashboardShipmentOrderDetails
+                        user={me}
                         userConfig={me.config}
                         order={order}
                       /> : null

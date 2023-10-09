@@ -1310,7 +1310,7 @@ function ShipmentOrderUpdateForm({ userConfig, order, onSubmit, lang = 'en' }) {
                   </div>
 
                   {
-                    values.tnd_pay_by === 'consignee' ?
+                    ["consignee", "third_party"].includes(values.tnd_pay_by) ?
                       <>
                         <div className="col-xxl-3 col-xl-3 col-lg-3 mb-3">
                           <label className="form-label-light">Tax & Duty UPS Account (Pay By)</label>

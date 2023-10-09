@@ -348,13 +348,16 @@ function getFuelCharges() {
 
 async function submitOrder(credential, order) {
   let packageCode = SERVICE_PACKAGE.has(order.service) ? SERVICE_PACKAGE.get(order.service) : "02"; // default 02 package
+  let isExport = order.shipper_country_a2 == "HK";
 
   const shipFromAddressLine = [order.shipper_addr, order.shipper_addr_2, order.shipper_street].filter(line => line);
   const shipToAddressLine = [order.receiver_addr, order.receiver_addr_2, order.receiver_street].filter(line => line);
   let shipper_phone_extension = order.shipper_phone_country_code || ""
   let receiver_phone_extension = order.receiver_phone_country_code || ""
+  const credentialCompanyName = credential.display_name?.length > 35 ? credential.display_name.substring(0, 35) : credential.display_name
+
   let shipFrom = {
-    "Name": order.shipper_company_name,
+    "Name": isExport ? credentialCompanyName : order.shipper_company_name,
     "AttentionName": order.shipper_name,
     "Phone": {
       "Number": shipper_phone_extension + order.shipper_phone_no
@@ -369,7 +372,7 @@ async function submitOrder(credential, order) {
     "EMailAddress": order.shipper_email,
   }
   let shipTo = {
-    "Name": order.receiver_company_name,
+    "Name": !isExport ? credentialCompanyName : order.receiver_company_name,
     "AttentionName": order.receiver_name,
     "Phone": {
       "Number": receiver_phone_extension + order.receiver_phone_no
@@ -383,7 +386,6 @@ async function submitOrder(credential, order) {
     }
   }
 
-  let isExport = order.shipper_country_a2 == "HK";
   let shipper = { ...(isExport ? shipFrom : shipTo), "ShipperNumber": credential.account_no }
 
   let isHk = shipper.Address.CountryCode == "HK";
@@ -511,21 +513,36 @@ async function submitOrder(credential, order) {
       }
     )
   } else if (tnd_pay_by_acct && tnd_pay_by_acct != "") {
-    req.ShipmentRequest.Shipment.PaymentInformation.ShipmentCharge.push(
-      {
-        "Type": "02",
-        "BillShipper": null,
-        "BillReceiver": {
+    let charge = {
+      "Type": "02",
+      "BillShipper": null,
+      "BillReceiver": null,
+      "BillThirdParty": null,
+    }
+    switch (order.tnd_pay_by) {
+      case "consignee":
+        charge["BillReceiver"] = {
           "AccountNumber": tnd_pay_by_acct,
           "Address": {
             "PostalCode": order.receiver_postcode,
           }
-        },
-      }
-    )
+        }
+        break
+      case "third_party":
+        charge["BillThirdParty"] = {
+          "AccountNumber": tnd_pay_by_acct,
+          "Address": {
+            "PostalCode": order.receiver_postcode,
+            "CountryCode": order.receiver_country_a2,
+          }
+        }
+        break
+    }
+
+    req.ShipmentRequest.Shipment.PaymentInformation.ShipmentCharge.push(charge)
   }
 
-  if (order.invoice?.is_needed) {
+  if (order.invoice?.type == "required") {
     let forms = req.ShipmentRequest.Shipment.ShipmentServiceOptions["InternationalForms"] || []
 
     forms.push({
@@ -580,7 +597,7 @@ async function submitOrder(credential, order) {
       data: { vendor_resp: resp.data },
     })
 
-    await schedulePickup(credential, order.pickup, order.id, detail.id)
+    await schedulePickup(credential, order.pickup, order, order.id, detail.id)
     await uploadCommercialInvoice(credential, order.invoice,
       detail.id, resp?.data?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber,
       moment().format("YYYY-MM-DD-HH.mm.ss"),
@@ -600,7 +617,7 @@ async function submitOrder(credential, order) {
   })
 }
 
-async function schedulePickup(credential, pickup, orderId, orderDetailId) {
+async function schedulePickup(credential, pickup, order, orderId, orderDetailId) {
   if (!credential || !pickup || !pickup?.is_needed) return
 
   let pickupCity = pickup.shipper_city || pickup.shipper_country_a2
@@ -611,6 +628,7 @@ async function schedulePickup(credential, pickup, orderId, orderDetailId) {
 
   let pickupCountry = countries[pickupCity.toUpperCase().trim()]
   pickupCity = pickupCountry ? pickupCountry.name : pickupCity
+  const credentialCompanyName = credential.display_name?.length > 35 ? credential.display_name.substring(0, 35) : credential.display_name
 
   let req = {
     "PickupCreationRequest": {
@@ -627,8 +645,8 @@ async function schedulePickup(credential, pickup, orderId, orderDetailId) {
         "PickupDate": pickup.pickup_date,
       },
       "PickupAddress": {
-        "CompanyName": cutString(pickup.company_name, 27),
-        "ContactName": cutString(pickup.company_name, 22),
+        "CompanyName": cutString(pickup.company_name?.length > 0 ? pickup.company_name : credentialCompanyName, 27),
+        "ContactName": cutString(order.shipper_name, 22),
         "AddressLine": cutString(pickup.address_line, 73),
         "City": pickupCity,
         "StateProvince": pickup.shipper_spcode || pickup.shipper_country_a2,
@@ -705,7 +723,7 @@ function cutString(str, length) {
 }
 
 async function uploadCommercialInvoice(credential, invoice, orderDetailId, transactionId, shipmentDateTime, shipmentType) {
-  if (!invoice || !invoice.is_self_upload || !invoice.upload_file_id) return
+  if (!invoice || invoice.type != "self_upload" || !invoice.upload_file_id) return
 
   let fileB64 = await strapi.service("api::file.file").downloadFileById(invoice.upload_file_id)
   let req = {

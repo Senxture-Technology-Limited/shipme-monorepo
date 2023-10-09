@@ -197,16 +197,6 @@ async function create(data, userType, userId, userTier) {
   // TODO wrap into transaction
   await strapi.entityService.create("api::shipment-order-detail.shipment-order-detail", { data: { order_id: data.order_id } })
   let order = await strapi.entityService.create("api::shipment-order.shipment-order", { data: data })
-  await strapi.entityService.create("api::shipment-order-snapshot.shipment-order-snapshot", {
-    data: {
-      order_id: order.order_id,
-      snapshot: order,
-      update: data,
-      operator_type: userType,
-      operator_id: userId,
-      description: 'Order Created',
-    }
-  })
 
   try {
     const isAutoApprove = await isUserAutoApproveOrder(order.user_id)
@@ -257,16 +247,6 @@ async function update(order, updateParams, userType, userId, userTier) {
   };
 
   let updated = await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: data })
-  await strapi.entityService.create("api::shipment-order-snapshot.shipment-order-snapshot", {
-    data: {
-      order_id: order.order_id,
-      snapshot: updated,
-      update: data,
-      operator_type: userType,
-      operator_id: userId,
-      description: 'Order Updated',
-    }
-  })
 
   try {
     const isAutoApprove = await isUserAutoApproveOrder(order.user_id)
@@ -305,16 +285,6 @@ async function submitReview({ order, reviewResult, reviewReason, priceCcy, userT
   }
   let updated = await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
     data: data,
-  })
-  await strapi.entityService.create("api::shipment-order-snapshot.shipment-order-snapshot", {
-    data: {
-      order_id: order.order_id,
-      snapshot: updated,
-      update: data,
-      operator_type: userType,
-      operator_id: userId,
-      description: 'Submit Review',
-    }
   })
 
   if (reviewResult === 'approved') {

@@ -1332,7 +1332,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   >
                     <TimePicker
                       size='small'
-                      onChange={(time) => { form.setFieldValue("close_time", time.add(6, 'hour')) }}
+                      onChange={(time) => { form.setFieldValue(["pickup", "close_time_dayjs"], time.add(6, 'hour')) }}
                       minuteStep={15}
                       format="HH:mm"
                       disabledTime={() => {

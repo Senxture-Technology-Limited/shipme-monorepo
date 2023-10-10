@@ -355,9 +355,15 @@ async function submitOrder(credential, order) {
   let shipper_phone_extension = order.shipper_phone_country_code || ""
   let receiver_phone_extension = order.receiver_phone_country_code || ""
   const credentialCompanyName = credential.display_name?.length > 35 ? credential.display_name.substring(0, 35) : credential.display_name
+  if (!order.shipper_company_name || order.shipper_company_name == "") {
+    if (isExport) order.shipper_company_name = credentialCompanyName
+  }
+  if (!order.receiver_company_name || order.receiver_company_name == "") {
+    if (!isExport) order.receiver_company_name = credentialCompanyName
+  }
 
   let shipFrom = {
-    "Name": isExport ? credentialCompanyName : order.shipper_company_name,
+    "Name": order.shipper_company_name,
     "AttentionName": order.shipper_name,
     "Phone": {
       "Number": shipper_phone_extension + order.shipper_phone_no
@@ -372,7 +378,7 @@ async function submitOrder(credential, order) {
     "EMailAddress": order.shipper_email,
   }
   let shipTo = {
-    "Name": !isExport ? credentialCompanyName : order.receiver_company_name,
+    "Name": order.receiver_company_name,
     "AttentionName": order.receiver_name,
     "Phone": {
       "Number": receiver_phone_extension + order.receiver_phone_no

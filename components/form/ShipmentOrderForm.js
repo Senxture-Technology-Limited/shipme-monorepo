@@ -134,7 +134,8 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
   const getTotalWeightFromPkg = (pkgs) => {
     let total = pkgs.reduce((sum, pkg) => {
-      return pkg.weight ? BigNumber.sum(sum, new BigNumber(pkg.weight)) : sum
+      const quantity = new BigNumber(pkg.quantity)
+      return pkg.weight ? BigNumber.sum(sum, quantity.times(new BigNumber(pkg.weight))) : sum
     }, new BigNumber(0))
 
     if (total.isNaN()) total = new BigNumber(0)
@@ -259,7 +260,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     pickup.pieces = [
       {
         vendor_service: service,
-        quantity: values.packages.length,
+        quantity: values.packages.reduce((sum, pkg) => { return sum.plus(pkg.quantity) }, new BigNumber(0)),
         receiver_country_a2: values.receiver_country_a2,
       }
     ]

@@ -2,7 +2,7 @@ import { Button, Checkbox, Descriptions, Form, Input, Select } from "antd";
 
 const ruleRequired = { required: true, message: "required" }
 
-export default function CredentialForm({ credential, onSubmit, submitBtnTxt }) {
+export default function CredentialForm({ credential, buttonList }) {
   const [form] = Form.useForm();
 
   return (
@@ -28,6 +28,9 @@ export default function CredentialForm({ credential, onSubmit, submitBtnTxt }) {
               />
             </Form.Item>
           </Descriptions.Item>
+          <Descriptions.Item label="Display Name">
+            <Form.Item name="display_name" rules={[ruleRequired]}><Input /></Form.Item>
+          </Descriptions.Item>
           <Descriptions.Item label="Acct No.">
             <Form.Item name="account_no" rules={[ruleRequired]}><Input /></Form.Item>
           </Descriptions.Item>
@@ -40,30 +43,35 @@ export default function CredentialForm({ credential, onSubmit, submitBtnTxt }) {
           <Descriptions.Item label="Access Key">
             <Form.Item name="access_key" rules={[]}><Input /></Form.Item>
           </Descriptions.Item>
-          <Descriptions.Item label="Display Name">
-            <Form.Item name="display_name" rules={[ruleRequired]}><Input /></Form.Item>
-          </Descriptions.Item>
           <Descriptions.Item label="Blocked">
             <Form.Item name="blocked" rules={[]} valuePropName="checked"><Checkbox /></Form.Item>
+          </Descriptions.Item>
+          <Descriptions.Item label="Public">
+            <Form.Item name="is_public" rules={[]} valuePropName="checked"><Checkbox /></Form.Item>
           </Descriptions.Item>
           <Descriptions.Item label="Remarks">
             <Form.Item name="remarks" rules={[]}><Input /></Form.Item>
           </Descriptions.Item>
         </Descriptions>
 
-        <Button
-          type="primary"
-          block
-          disabled={false}
-          onClick={() => {
-            form.validateFields().then(values => {
-              onSubmit(values)
-            })
-          }}
-          className='mb-3'
-        >
-          {submitBtnTxt}
-        </Button>
+        {
+          buttonList.map(button => {
+            return <Button
+              type={button.type ? button.type : "primary"}
+              onClick={() => {
+                if (button.skipValidate == true) {
+                  button.onClick(values)
+                } else {
+                  form.validateFields().then(values => { button.onClick(values) })
+                }
+              }}
+              className='mb-3'
+              {...(button.isDanger ? { danger: true } : null)}
+            >
+              {button.txt}
+            </Button>
+          })
+        }
       </Form >
     </>
   );

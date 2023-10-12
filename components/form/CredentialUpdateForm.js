@@ -7,10 +7,24 @@ export default function CredentialUpdateForm({ credential, onSubmit }) {
     <>
       <CredentialForm
         credential={credential}
-        onSubmit={(values) => {
-          credentialService.update(credential.id, { data: values }).then(() => { onSubmit(); })
-        }}
-        submitBtnTxt="UPDATE"
+        buttonList={[
+          {
+            type: 'primary',
+            txt: "UPDATE",
+            onClick: (values) => {
+              credentialService.update(credential.id, { data: values }).then(() => { onSubmit(); })
+            }
+          },
+          {
+            type: 'primary',
+            txt: "DELETE",
+            onClick: (values) => {
+              // TODO
+            },
+            skipValidate: true,
+            isDanger: true,
+          },
+        ]}
       />
     </>
   );

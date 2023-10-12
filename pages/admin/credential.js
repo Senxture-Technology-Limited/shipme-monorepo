@@ -1,4 +1,4 @@
-import CredentialTable from "../../components/elements/CredentialTable";
+import CredentialTable from "../../components/table/CredentialTable";
 import LayoutAdmin from "../../components/layout/LayoutAdmin";
 import CredentialUpdateForm from "../../components/form/CredentialUpdateForm";
 
@@ -57,18 +57,14 @@ function Credential() {
 
                   {
                     isLoading || <>
-                      <Pagination current={pagination.page} total={pagination.total} pageSize={pagination.pageSize} showSizeChanger={false} onChange={onCurrentPageChange} />
-                      <div className="bid-table">
                         <CredentialTable
                           credentialList={credentialList}
                           onModify={(credential) => {
                             setCredential(credential)
                             setOpenUpdateDrawer(true)
                           }}
+                          pagination={pagination}
                         />
-                      </div>
-                      <br />
-                      <Pagination current={pagination.page} total={pagination.total} pageSize={pagination.pageSize} showSizeChanger={false} onChange={onCurrentPageChange} />
                     </>
                   }
 

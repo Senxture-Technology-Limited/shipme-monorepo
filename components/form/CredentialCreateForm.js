@@ -16,12 +16,15 @@ export default function CredentialCreateForm({ onSubmit }) {
           blocked: false,
           remarks: "",
         }}
-        onSubmit={(values) => {
-          credentialService.create({ data: values }).then(() => {
-            onSubmit();
-          })
-        }}
-        submitBtnTxt="CREATE"
+        buttonList={[
+          {
+            type: 'primary',
+            txt: "CREATE",
+            onClick: (values) => {
+              credentialService.create({ data: values }).then(() => { onSubmit() })
+            }
+          }
+        ]}
       />
     </>
   );

@@ -31,21 +31,35 @@ export default () => ({
   * @returns [ credential rating ]
   */
 async function quote({ req, isNegotiatedRateRequired }) {
-  const credentialIdList = [] // TODO: get credential id from customer
+  let filters = {
+    vendor: req.vendor,
+    blocked: false,
+  }
+
+  if (req.shipme_acct_no) {
+    const assignmentList = await strapi.entityService.findMany(
+      "api::credential-assignment.credential-assignment",
+      { filters: { source_type: 'customer', source_id: req.shipme_acct_no } },
+    )
+    let credentialIdSet = new Set();
+    for (const assignment of assignmentList) {
+      try {
+        credentialIdSet.add(parseInt(assignment.credential_id))
+      } catch { }
+    }
+
+    filters['$or'] = [
+      { is_public: true },
+      { id: { $in: [...credentialIdSet] } },
+    ]
+  }
 
   // fetching corresponding credentials
   const credentialList = await strapi.entityService.findMany(
     "api::credential.credential",
     {
       fields: ["id", "display_name", "vendor", "username", "password", "access_key", "account_no"],
-      filters: {
-        $or: [
-          { is_public: true },
-          { id: { $in: credentialIdList } },
-        ],
-        vendor: req.vendor,
-        blocked: false,
-      },
+      filters: filters,
       publicationState: "live"
     },
   );

@@ -309,6 +309,7 @@ function genAutoId() {
 async function quoteOrderFromVendor(order) {
   const credentialRatingList = await strapi.service("api::rating.rating").quote({
     req: {
+      shipme_acct_no: order.shipme_acct_no,
       vendor: order.vendor,
       service: order.service,
       fromCountryCode: order.shipper_country_a2,

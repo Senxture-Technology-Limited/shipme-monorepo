@@ -30,8 +30,8 @@ export const addressService = {
  *  }]
  * }}
  */
-function validate(req) {
-  return restClient.post(`${baseUrl}/address/validate`, req, 'admin');
+function validate(req, userType) {
+  return restClient.post(`${baseUrl}/address/validate`, req, userType);
 }
 
 function getSpCodeMap() {

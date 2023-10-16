@@ -519,7 +519,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
       "postalCode": postalCode,
     }
 
-    let resp = await addressService.validate(req);
+    let resp = await addressService.validate(req, "user");
     return resp?.result || []
   }
 

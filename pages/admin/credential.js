@@ -1,11 +1,9 @@
 import CredentialTable from "../../components/table/CredentialTable";
 import LayoutAdmin from "../../components/layout/LayoutAdmin";
-import CredentialUpdateForm from "../../components/form/CredentialUpdateForm";
 
 import { useEffect, useState } from "react";
 import { credentialService } from "../../services/credential.service";
 import { Button, Pagination } from 'antd';
-import CredentialForm from "../../components/form/CredentialForm";
 import CredentialCreateDrawer from "../../components/drawer/CredentialCreateDrawer";
 import CredentialUpdateDrawer from "../../components/drawer/CredentialUpdateDrawer";
 
@@ -60,6 +58,7 @@ function Credential() {
                         <CredentialTable
                           credentialList={credentialList}
                           onModify={(credential) => {
+                            console.log("omg credential", credential)
                             setCredential(credential)
                             setOpenUpdateDrawer(true)
                           }}

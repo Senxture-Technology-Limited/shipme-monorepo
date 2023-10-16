@@ -1,5 +1,4 @@
 import React from 'react';
-import { CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
 import BaseTable from './BaseTable';
 import { Switch } from 'antd';
 

@@ -10,6 +10,7 @@ export default {
         .validate(ctx);
       ctx.body = data;
     } catch (err) {
+      console.error("validate address, cath err:", err)
       ctx.badRequest(err?.message);
     }
   }

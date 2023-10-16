@@ -30,13 +30,19 @@ export default () => ({
   * }
   * @returns [ credential rating ]
   */
-async function quote({req, isNegotiatedRateRequired}) {
+async function quote({ req, isNegotiatedRateRequired }) {
+  const credentialIdList = [] // TODO: get credential id from customer
+
   // fetching corresponding credentials
   const credentialList = await strapi.entityService.findMany(
     "api::credential.credential",
     {
       fields: ["id", "display_name", "vendor", "username", "password", "access_key", "account_no"],
       filters: {
+        $or: [
+          { is_public: true },
+          { id: { $in: credentialIdList } },
+        ],
         vendor: req.vendor,
         blocked: false,
       },

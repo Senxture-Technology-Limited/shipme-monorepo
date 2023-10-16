@@ -58,7 +58,6 @@ function Credential() {
                         <CredentialTable
                           credentialList={credentialList}
                           onModify={(credential) => {
-                            console.log("omg credential", credential)
                             setCredential(credential)
                             setOpenUpdateDrawer(true)
                           }}

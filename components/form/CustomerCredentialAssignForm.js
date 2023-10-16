@@ -32,7 +32,6 @@ export default function CustomerCredentialAssignForm({ customer, credentialList,
             >
               <Select showSearch>
                 {credentialList?.map(credential => {
-                  console.log("omg credential", credential)
                   return <Option value={credential.id}>{VENDOR_MAP[credential.vendor || credential.attributes?.vendor]} - {credential.account_no || credential.attributes?.account_no} | {credential.display_name || credential.attributes?.display_name}</Option>
                 })}
               </Select>

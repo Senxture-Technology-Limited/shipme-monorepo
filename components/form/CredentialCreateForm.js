@@ -8,13 +8,16 @@ export default function CredentialCreateForm({ onSubmit }) {
       <CredentialForm
         credential={{
           vendor: "ups",
+          vendor_version: 'v2_oauth',
           account_no: "",
-          username: "",
-          password: "",
-          access_key: "",
           display_name: "",
           blocked: false,
           remarks: "",
+          details: {},
+          
+          username: "",
+          password: "",
+          access_key: "",
         }}
         buttonList={[
           {

@@ -590,8 +590,7 @@ async function submitOrder(credential, order) {
     data: { vendor_req: req },
   })
 
-  let url = strapi.config.get('url.ups.base', '') + "/ship/v1807/shipments?additionaladdressvalidation=city";
-  await client.post(credential, req, url).then(async (resp) => {
+  await client.shipping(credential, req).then(async (resp) => {
     await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
       data: { vendor_resp: resp.data },
     })
@@ -682,10 +681,7 @@ async function schedulePickup(credential, pickup, order, orderId, orderDetailId)
     data: { pickup_req: req },
   })
 
-  let url = strapi.config.get('url.ups.base', '') + "/ship/v1707/pickups";
-  // set content-type header and data as json in args parameter
-
-  await client.post(credential, req, url).then(async (resp) => {
+  await client.pickup(credential, req).then(async (resp) => {
     await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
       data: { pickup_resp: resp.data },
     })
@@ -745,20 +741,7 @@ async function uploadCommercialInvoice(credential, invoice, orderDetailId, trans
     data: { invoice_req: { ...req, UploadRequest: { ...req.UploadRequest, UserCreatedForm: { ...req.UploadRequest.UserCreatedForm, UserCreatedFormFile: `{{sanitized, file id: ${invoice.upload_file_id}}}` } } } },
   })
 
-  let url = strapi.config.get('url.ups.base', '') + "/rest/PaperlessDocumentAPI";
-  // set content-type header and data as json in args parameter
-  let config = {
-    headers: {
-      "Content-Type": "application/json",
-      "AccessLicenseNumber": credential.access_key,
-      "Username": credential.username,
-      "Password": credential.password,
-      "transId": `commercial.invoice.${Date.now()}`,
-      "transactionSrc": `commercial.invoice.${Date.now()}`,
-    }
-  }
-
-  await client.post(credential, req, url).then(async (resp) => {
+  await client.uploadPaperlessDocument(credential, req).then(async (resp) => {
     if (resp.data?.Fault) {
       await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
         data: {
@@ -826,20 +809,7 @@ async function linkUploaded(credential, orderDetailId, transactionId, documentId
     data: { invoice_linkage_req: req },
   })
 
-  let url = strapi.config.get('url.ups.base', '') + "/rest/PaperlessDocumentAPI";
-  // set content-type header and data as json in args parameter
-  let config = {
-    headers: {
-      "Content-Type": "application/json",
-      "AccessLicenseNumber": credential.access_key,
-      "Username": credential.username,
-      "Password": credential.password,
-      "transId": `commercial.invoice.${Date.now()}`,
-      "transactionSrc": `commercial.invoice.${Date.now()}`,
-    }
-  }
-
-  await client.post(credential, req, url).then(async (resp) => {
+  await client.paperlessPushImage(credential, req).then(async (resp) => {
     if (resp.data?.Fault) {
       await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
         data: {

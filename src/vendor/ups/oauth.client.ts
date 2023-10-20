@@ -2,8 +2,24 @@ import axios from 'axios';
 import moment from 'moment';
 
 export default {
+  async paperlessPushImage(credential, reqBody) {
+    let url = strapi.config.get('url.ups.base', '') + "/paperlessdocuments/v1/image";
+    return this.post(credential, reqBody, url);
+  },
+  async uploadPaperlessDocument(credential, reqBody) {
+    let url = strapi.config.get('url.ups.base', '') + "/api/paperlessdocuments/v1/upload";
+    return this.post(credential, reqBody, url);
+  },
+  async pickup(credential, reqBody) {
+    let url = strapi.config.get('url.ups.base', '') + "/api/pickupcreation/v1/pickup";
+    return this.post(credential, reqBody, url);;
+  },
+  async shipping(credential, reqBody) {
+    let url = strapi.config.get('url.ups.base', '') + "/api/shipments/v1/ship";
+    return this.post(credential, reqBody, url);;
+  },
   async rating(credential, reqBody) {
-    let url = strapi.config.get('url.ups.base', '') + "/api/rating/v1801/Rate";
+    let url = strapi.config.get('url.ups.base', '') + "/api/rating/v1/Rate";
     return this.post(credential, reqBody, url)
   },
   async post(credential, reqBody, url) {

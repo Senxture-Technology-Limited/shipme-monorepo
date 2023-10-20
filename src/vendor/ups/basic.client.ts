@@ -1,9 +1,25 @@
 import axios from 'axios';
 
 export default {
+  async paperlessPushImage(credential, reqBody) {
+    let url = strapi.config.get('url.ups.base', '') + "/rest/PaperlessDocumentAPI";
+    return this.post(credential, reqBody, url);
+  },
+  async uploadPaperlessDocument(credential, reqBody) {
+    let url = strapi.config.get('url.ups.base', '') + "/rest/PaperlessDocumentAPI";
+    return this.post(credential, reqBody, url);
+  },
+  async pickup(credential, reqBody) {
+    let url = strapi.config.get('url.ups.base', '') + "/ship/v1707/pickups";
+    return this.post(credential, reqBody, url);;
+  },
+  async shipping(credential, reqBody) {
+    let url = strapi.config.get('url.ups.base', '') + "/ship/v1807/shipments?additionaladdressvalidation=city";
+    return this.post(credential, reqBody, url);;
+  },
   async rating(credential, reqBody) {
     let url = strapi.config.get('url.ups.base', '') + "/ship/v2205/rating/Rate";
-    return this.post(credential, reqBody, url)
+    return this.post(credential, reqBody, url);
   },
   async post(credential, reqBody, url) {
     // set content-type header and data as json in args parameter

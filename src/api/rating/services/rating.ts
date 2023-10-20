@@ -1,4 +1,4 @@
-import ups from "../../../vendor/ups"
+import ups from "../../../vendor/ups/ups"
 import { getVendor } from "../../../vendor/vendor"
 
 /**
@@ -58,7 +58,6 @@ async function quote({ req, isNegotiatedRateRequired }) {
   const credentialList = await strapi.entityService.findMany(
     "api::credential.credential",
     {
-      fields: ["id", "display_name", "vendor", "username", "password", "access_key", "account_no"],
       filters: filters,
       publicationState: "live"
     },

@@ -2,6 +2,9 @@ import axios from 'axios';
 import moment from "moment";
 import { countries } from 'countries-list';
 
+import upsBasicClient from "./basic.client";
+import upsOAuthClient from "./oauth.client";
+
 const SERVICE_PACKAGE = new Map<string, string>([
   ["65", "02"], // 65 UPS Saver, 02 Package
   ["08", "02"], // 08 UPS Expedited, 02 Package
@@ -129,19 +132,7 @@ export default () => ({
  * @returns 
  */
 const quoteUps = async (credential, data): Promise<Object> => {
-  let url = strapi.config.get('url.ups.base', '') + "/ship/v2205/rating/Rate";
-
-  // set content-type header and data as json in args parameter
-  let config = {
-    headers: {
-      "Content-Type": "application/json",
-      "AccessLicenseNumber": credential.access_key,
-      "Username": credential.username,
-      "Password": credential.password,
-      "transId": `shipme.rate.${Date.now()}`, // TODO : TBC, An identifier unique to the request.
-      "transactionSrc": "shipme.test", // TODO : TBC, Identifies the client/source application that is calling
-    }
-  }
+  const client = getClientByCredential(credential)
 
   let packageCode = SERVICE_PACKAGE.has(data.service) ? SERVICE_PACKAGE.get(data.service) : "02"; // default 02 package
   let isHk = !["MM", "US", "LR"].includes(data.fromCountryCode);
@@ -271,7 +262,7 @@ const quoteUps = async (credential, data): Promise<Object> => {
     )
   }
 
-  return axios.post(url, reqBody, config).then(resp => {
+  return client.rating(credential, reqBody).then(resp => {
     let rate = resp.data.RateResponse.RatedShipment;
 
     let totalCharges = rate.TotalCharges;
@@ -299,7 +290,7 @@ const quoteUps = async (credential, data): Promise<Object> => {
         "id": credential.id,
         "vendor": credential.vendor,
         "displayName": credential.display_name,
-        "username": credential.username,
+        "accountNo": credential.account_no,
       },
       "rate": {
         "total": {
@@ -327,10 +318,10 @@ const quoteUps = async (credential, data): Promise<Object> => {
     }
 
     if (negotiatedCharges != null && negotiatedCharges != undefined) {
-      result.rate.total.negotiatedAmount = negotiatedCharges.TotalCharge.MonetaryValue
-      result.rate.total.negotiatedCurrency = negotiatedCharges.TotalCharge.CurrencyCode
-      result.rate.base.negotiatedAmount = negotiatedCharges.BaseServiceCharge.MonetaryValue
-      result.rate.base.negotiatedCurrency = negotiatedCharges.BaseServiceCharge.CurrencyCode
+      result.rate.total.negotiatedAmount = negotiatedCharges.TotalCharge?.MonetaryValue
+      result.rate.total.negotiatedCurrency = negotiatedCharges.TotalCharge?.CurrencyCode
+      result.rate.base.negotiatedAmount = negotiatedCharges.BaseServiceCharge?.MonetaryValue
+      result.rate.base.negotiatedCurrency = negotiatedCharges.BaseServiceCharge?.CurrencyCode
     }
 
     return result;
@@ -347,6 +338,8 @@ function getFuelCharges() {
 }
 
 async function submitOrder(credential, order) {
+  const client = getClientByCredential(credential)
+
   let packageCode = SERVICE_PACKAGE.has(order.service) ? SERVICE_PACKAGE.get(order.service) : "02"; // default 02 package
   let isExport = order.shipper_country_a2 == "HK";
 
@@ -598,7 +591,7 @@ async function submitOrder(credential, order) {
   })
 
   let url = strapi.config.get('url.ups.base', '') + "/ship/v1807/shipments?additionaladdressvalidation=city";
-  await axios.post(url, req, config).then(async (resp) => {
+  await client.post(credential, req, url).then(async (resp) => {
     await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
       data: { vendor_resp: resp.data },
     })
@@ -625,6 +618,7 @@ async function submitOrder(credential, order) {
 
 async function schedulePickup(credential, pickup, order, orderId, orderDetailId) {
   if (!credential || !pickup || !pickup?.is_needed) return
+  const client = getClientByCredential(credential)
 
   let pickupCity = pickup.shipper_city || pickup.shipper_country_a2
   if (pickup.shipper_country_a2 == "HK") {
@@ -690,18 +684,8 @@ async function schedulePickup(credential, pickup, order, orderId, orderDetailId)
 
   let url = strapi.config.get('url.ups.base', '') + "/ship/v1707/pickups";
   // set content-type header and data as json in args parameter
-  let config = {
-    headers: {
-      "Content-Type": "application/json",
-      "AccessLicenseNumber": credential.access_key,
-      "Username": credential.username,
-      "Password": credential.password,
-      "transId": `shipme.pickup.${Date.now()}`,
-      "transactionSrc": `shipme.order.${orderId}`,
-    }
-  }
 
-  await axios.post(url, req, config).then(async (resp) => {
+  await client.post(credential, req, url).then(async (resp) => {
     await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
       data: { pickup_resp: resp.data },
     })
@@ -729,7 +713,8 @@ function cutString(str, length) {
 }
 
 async function uploadCommercialInvoice(credential, invoice, orderDetailId, transactionId, shipmentDateTime, shipmentType) {
-  if (!invoice || invoice.type != "self_upload" || !invoice.upload_file_id) return
+  if (!credential || !invoice || invoice.type != "self_upload" || !invoice.upload_file_id) return
+  const client = getClientByCredential(credential)
 
   let fileB64 = await strapi.service("api::file.file").downloadFileById(invoice.upload_file_id)
   let req = {
@@ -773,7 +758,7 @@ async function uploadCommercialInvoice(credential, invoice, orderDetailId, trans
     }
   }
 
-  await axios.post(url, req, config).then(async (resp) => {
+  await client.post(credential, req, url).then(async (resp) => {
     if (resp.data?.Fault) {
       await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
         data: {
@@ -808,6 +793,8 @@ async function uploadCommercialInvoice(credential, invoice, orderDetailId, trans
 }
 
 async function linkUploaded(credential, orderDetailId, transactionId, documentId, shipmentDateTime, shipmentType) {
+  const client = getClientByCredential(credential)
+
   let req = {
     "UPSSecurity": {
       "UsernameToken": {
@@ -852,7 +839,7 @@ async function linkUploaded(credential, orderDetailId, transactionId, documentId
     }
   }
 
-  await axios.post(url, req, config).then(async (resp) => {
+  await client.post(credential, req, url).then(async (resp) => {
     if (resp.data?.Fault) {
       await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
         data: {
@@ -881,4 +868,15 @@ async function linkUploaded(credential, orderDetailId, transactionId, documentId
     }
     throw err
   })
+}
+
+/* Internal Methods */
+
+const getClientByCredential = (credential) => {
+  switch (credential?.vendor_version) {
+    case 'oauth':
+      return upsOAuthClient
+    default:
+      return upsBasicClient
+  }
 }

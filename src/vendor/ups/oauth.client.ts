@@ -1,0 +1,77 @@
+import axios from 'axios';
+import moment from 'moment';
+
+export default {
+  async rating(credential, reqBody) {
+    let url = strapi.config.get('url.ups.base', '') + "/api/rating/v1801/Rate";
+    return this.post(credential, reqBody, url)
+  },
+  async post(credential, reqBody, url) {
+    const token = await getJWTToken(credential)
+
+    // set content-type header and data as json in args parameter
+    let config = {
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+        "transId": `${Date.now()}`, // TODO : TBC, An identifier unique to the request.
+        "transactionSrc": `${Date.now()}`, // TODO : TBC, Identifies the client/source application that is calling
+      }
+    }
+
+    return axios.post(url, reqBody, config)
+  },
+}
+
+let JWT_MAP = {}
+
+async function getJWTToken(credential) {
+  const jwtObj = await getJWT(credential)
+  return jwtObj.token
+}
+
+async function getJWT(credential) {
+  const now = moment()
+  let jwtObj = JWT_MAP[credential.id]
+
+  // return if jwt is not needed to refresh
+  if (!!jwtObj && jwtObj.refreshAt?.isAfter(now)) {
+    return jwtObj
+  }
+
+  // TODO: get jwt from ups if not existed, or expired
+  let url = strapi.config.get('url.ups.base', '') + "/security/v1/oauth/token";
+  const credentialDetails = credential.details
+  const resp = await axios({
+    method: 'post',
+    url: url,
+    data: 'grant_type=client_credentials',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    auth: {
+      username: credentialDetails.username,
+      password: credentialDetails.password,
+    },
+  })
+
+  // TODO: validate resp
+
+  let data = resp.data
+  let refreshAt = moment().add(10800, 'seconds') // default 3 hours
+  try {
+    const issuedAt = moment.unix(parseInt(data['issued_at']))
+    const expiresIn = parseInt(data['expires_in']) - 30 * 60 // 30 minutes earlier
+    refreshAt = issuedAt.add(expiresIn, 'seconds')
+  } catch (e) {
+    console.error("invalid response from ups oauth", data)
+  }
+
+  jwtObj = {
+    token: data['access_token'],
+    refreshAt: refreshAt,
+  }
+  JWT_MAP[credential.id] = jwtObj
+
+  return jwtObj
+}

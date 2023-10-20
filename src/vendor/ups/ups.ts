@@ -844,7 +844,7 @@ async function linkUploaded(credential, orderDetailId, transactionId, documentId
 
 const getClientByCredential = (credential) => {
   switch (credential?.vendor_version) {
-    case 'oauth':
+    case 'v2_oauth':
       return upsOAuthClient
     default:
       return upsBasicClient

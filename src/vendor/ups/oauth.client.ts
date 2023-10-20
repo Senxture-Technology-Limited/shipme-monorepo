@@ -66,8 +66,8 @@ async function getJWT(credential) {
       'Content-Type': 'application/x-www-form-urlencoded',
     },
     auth: {
-      username: credentialDetails.username,
-      password: credentialDetails.password,
+      username: credentialDetails.client_id,
+      password: credentialDetails.client_secret,
     },
   })
 

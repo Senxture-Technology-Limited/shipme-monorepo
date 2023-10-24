@@ -1,4 +1,4 @@
-import ups from "./ups";
+import ups from "./ups/ups";
 import dhl from "./dhl";
 
 interface Vendor {

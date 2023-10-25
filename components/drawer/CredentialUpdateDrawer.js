@@ -19,6 +19,10 @@ export default function CredentialUpdateDrawer({ credential, open, onClose, onSu
               onSuccess()
               onClose()
             }}
+            onDelete={() => {
+              onSuccess()
+              onClose()
+            }}
           />
         </> : null}
       </Drawer >

@@ -1,4 +1,4 @@
-import { Button, Checkbox, Descriptions, Form, Input, Select } from "antd";
+import { Button, Checkbox, Descriptions, Form, Input, Popconfirm, Select } from "antd";
 import { useState } from "react";
 
 const ruleRequired = { required: true, message: "required" }
@@ -96,20 +96,7 @@ export default function CredentialForm({ credential, buttonList }) {
 
         {
           buttonList.map(button => {
-            return <Button
-              type={button.type ? button.type : "primary"}
-              onClick={() => {
-                if (button.skipValidate == true) {
-                  button.onClick(values)
-                } else {
-                  form.validateFields().then(values => { button.onClick(values) })
-                }
-              }}
-              className='mb-3'
-              {...(button.isDanger ? { danger: true } : null)}
-            >
-              {button.txt}
-            </Button>
+            return renderButton(form, button)
           })
         }
       </Form >
@@ -117,6 +104,44 @@ export default function CredentialForm({ credential, buttonList }) {
   );
 }
 
+const renderButton = (form, button) => {
+  if (!!button.popConfirm) {
+    return <Popconfirm
+      title={button.popConfirm.title}
+      description={button.popConfirm.description}
+      onConfirm={() => {
+        if (button.skipValidate == true) {
+          button.onClick(form.getFieldsValue())
+        } else {
+          form.validateFields().then(values => { button.onClick(values) })
+        }
+      }}
+    >
+      <Button
+        type={button.type ? button.type : "primary"}
+        className='mb-3'
+        {...(button.isDanger ? { danger: true } : null)}
+      >
+        {button.txt}
+      </Button>
+    </Popconfirm>
+  }
+
+  return <Button
+    type={button.type ? button.type : "primary"}
+    onClick={() => {
+      if (button.skipValidate == true) {
+        button.onClick(form.getFieldsValue())
+      } else {
+        form.validateFields().then(values => { button.onClick(values) })
+      }
+    }}
+    className='mb-3'
+    {...(button.isDanger ? { danger: true } : null)}
+  >
+    {button.txt}
+  </Button>
+}
 
 const renderCredentialDetailsForm = (vendor, vendorVersion) => {
   switch (vendor) {

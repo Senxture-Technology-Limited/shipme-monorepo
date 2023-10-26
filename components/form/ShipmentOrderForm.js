@@ -169,6 +169,10 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const [shipperSpCodeOptionList, setShipperSpCodeOptionList] = useState([])
   const [receiverSpCodeOptionList, setReceiverSpCodeOptionList] = useState([])
 
+  const [spCodeCityMap, setSpCodeCityMap] = useState({});
+  const [shipperCityOptionList, setShipperCityOptionList] = useState([]);
+  const [receiverCityOptionList, setReceiverCityOptionList] = useState([]);
+
   const [addressCompanyOptionList, setAddressCompanyOptionList] = useState([])
 
   /* Validator */
@@ -397,22 +401,126 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
       })
   }
 
-  const refreshShipperSpCodeOptionList = () => {
-    form.setFieldValue("shipper_spcode", "")
+  const refreshShipperCity = () => {
     const countryA2 = form.getFieldValue("shipper_country_a2")
-    const optionList = spCodeMap[countryA2] && Object.entries(spCodeMap[countryA2]).map(([code, name]) => {
-      return { value: code, label: `${code} (${name})` }
-    })
-    setShipperSpCodeOptionList(optionList || [])
+    const postalCode = form.getFieldValue("shipper_postcode")
+    const spCode = form.getFieldValue("shipper_spcode")
+
+    const countryMap = spCodeCityMap[countryA2] || {}
+    const postalCodeMap = countryMap[postalCode] || {}
+    const citySet = postalCodeMap[spCode]
+
+    setShipperCityOptionList([])
+    if (!citySet || citySet.length <= 0) return
+    const cityList = [...citySet]
+
+    form.setFieldValue("shipper_city", cityList[0])
+    setShipperCityOptionList(cityList.map(city => { return { value: city, label: city } }))
   }
 
-  const refreshReceiverSpCodeOptionList = () => {
-    form.setFieldValue("receiver_spcode", "")
+  const refreshReceiverCity = () => {
     const countryA2 = form.getFieldValue("receiver_country_a2")
-    const optionList = spCodeMap[countryA2] && Object.entries(spCodeMap[countryA2]).map(([code, name]) => {
-      return { value: code, label: `${code} (${name})` }
+    const postalCode = form.getFieldValue("receiver_postcode")
+    const spCode = form.getFieldValue("receiver_spcode")
+
+    const countryMap = spCodeCityMap[countryA2] || {}
+    const postalCodeMap = countryMap[postalCode] || {}
+    const citySet = postalCodeMap[spCode]
+
+    setReceiverCityOptionList([])
+    if (!citySet || citySet.length <= 0) return
+    const cityList = [...citySet]
+
+    form.setFieldValue("receiver_city", cityList[0])
+    setReceiverCityOptionList(cityList.map(city => { return { value: city, label: city } }))
+  }
+
+  const refreshShipperSpCodeAndCityOptionList = async () => {
+    setShipperSpCodeOptionList([])
+    setShipperCityOptionList([])
+    form.setFieldValue("shipper_spcode", "")
+    form.setFieldValue("shipper_city", "")
+
+    const countryA2 = form.getFieldValue("shipper_country_a2")
+    const postalCode = form.getFieldValue("shipper_postcode")?.trim(" ", "")
+
+    if (!postalCode || postalCode == "" || postalCode == "N/A") {
+      const optionList = spCodeMap[countryA2] && Object.entries(spCodeMap[countryA2]).map(([code, name]) => {
+        return { value: code, label: `${code} (${name})` }
+      })
+      setShipperSpCodeOptionList(optionList || [])
+      return
+    }
+
+    const result = await getCitySpCodeByCountryPostalCode(countryA2, postalCode)
+
+    let spcodeSet = new Set()
+    let m = { ...spCodeCityMap }
+    result?.map(r => {
+      spcodeSet.add(r.stateProvinceCode)
+      let countryMap = m[countryA2] || {}
+      let postalCodeMap = countryMap[postalCode] || {}
+      let citySet = postalCodeMap[r.stateProvinceCode] || new Set()
+      citySet.add(r.city)
+
+      postalCodeMap[r.stateProvinceCode] = citySet
+      countryMap[postalCode] = postalCodeMap
+      m[countryA2] = countryMap
     })
-    setReceiverSpCodeOptionList(optionList || [])
+
+    setShipperSpCodeOptionList([...spcodeSet].map(spcode => { return { label: spcode, value: spcode } }))
+    setSpCodeCityMap(m)
+  }
+
+  const refreshReceiverSpCodeAndCityOptionList = async () => {
+    setReceiverSpCodeOptionList([])
+    setReceiverCityOptionList([])
+    form.setFieldValue("receiver_spcode", "")
+    form.setFieldValue("receiver_city", "")
+
+    const countryA2 = form.getFieldValue("receiver_country_a2")
+    const postalCode = form.getFieldValue("receiver_postcode")?.trim(" ", "")
+
+    if (!postalCode || postalCode == "" || postalCode == "N/A") {
+      const optionList = spCodeMap[countryA2] && Object.entries(spCodeMap[countryA2]).map(([code, name]) => {
+        return { value: code, label: `${code} (${name})` }
+      })
+      setReceiverSpCodeOptionList(optionList || [])
+      return
+    }
+
+    const result = await getCitySpCodeByCountryPostalCode(countryA2, postalCode)
+
+    let spcodeSet = new Set()
+    let m = { ...spCodeCityMap }
+    result?.map(r => {
+      spcodeSet.add(r.stateProvinceCode)
+      let countryMap = m[countryA2] || {}
+      let postalCodeMap = countryMap[postalCode] || {}
+      let citySet = postalCodeMap[r.stateProvinceCode] || new Set()
+      citySet.add(r.city)
+
+      postalCodeMap[r.stateProvinceCode] = citySet
+      countryMap[postalCode] = postalCodeMap
+      m[countryA2] = countryMap
+    })
+
+    setReceiverSpCodeOptionList([...spcodeSet].map(spcode => { return { label: spcode, value: spcode } }))
+    setSpCodeCityMap(m)
+  }
+
+  const getCitySpCodeByCountryPostalCode = async (countryCode, postalCode) => {
+    if (countryCode == "HK") {
+      return true
+    }
+
+    let req = {
+      "countryCode": countryCode,
+      "postalCode": postalCode,
+    }
+
+    let resp = await addressService.validate(req, "user");
+    return resp?.result || []
   }
 
   /* Auto Fill */
@@ -422,7 +530,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     const address = companyAddressMap[company]
     if (!address) return
 
-    console.log("omg company", address.company)
     form.setFieldValue('shipper_name', address.name)
     form.setFieldValue('shipper_company_name', address.company)
     form.setFieldValue('shipper_addr', address.line_1)
@@ -432,6 +539,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     form.setFieldValue('shipper_country_a2', address.country_a2)
     form.setFieldValue('shipper_spcode', address.spcode)
     form.setFieldValue('shipper_postcode', address.postcode)
+    setLastShipperPostcode(address.postcode)
     form.setFieldValue('shipper_is_residential', address.is_residential)
     form.setFieldValue('shipper_phone_no', address.phone)
     form.setFieldValue('shipper_phone_country_code', address.phone_country)
@@ -454,6 +562,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     form.setFieldValue('receiver_country_a2', address.country_a2)
     form.setFieldValue('receiver_spcode', address.spcode)
     form.setFieldValue('receiver_postcode', address.postcode)
+    setLastReceiverPostcode(address.postcode)
     form.setFieldValue('receiver_is_residential', address.is_residential)
     form.setFieldValue('receiver_phone_no', address.phone)
     form.setFieldValue('receiver_phone_country_code', address.phone_country)
@@ -464,6 +573,9 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   /* Initial Values */
   initialValues = initialValues || { ...defaultInitialValues }
   initialValues.shipme_acct_no = initialValues.shipme_acct_no || user.acct_no
+
+  const [lastShipperPostcode, setLastShipperPostcode] = useState(initialValues.shipper_postcode)
+  const [lastReceiverPostcode, setLastReceiverPostcode] = useState(initialValues.receiver_postcode)
 
   /* Render */
 
@@ -487,118 +599,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
           },
         }]}
       >
-        {/* <Card
-          title="Address Book (地址)"
-          className='mb-3'
-        >
-          <Table
-            scroll={{ x: true, y: 240 }}
-            pagination={false}
-            dataSource={userAddressList}
-            columns={[
-              {
-                title: 'Action',
-                key: 'action',
-                fixed: 'left',
-                render: (_, address) => {
-                  return <>
-                    <Button
-                      onClick={() => {
-                        form.setFieldValue('shipper_name', address.name)
-                        form.setFieldValue('shipper_company_name', address.company)
-                        form.setFieldValue('shipper_addr', address.line_1)
-                        form.setFieldValue('shipper_addr_2', address.line_2)
-                        form.setFieldValue('shipper_street', address.street)
-                        form.setFieldValue('shipper_city', address.city)
-                        form.setFieldValue('shipper_country_a2', address.country_a2)
-                        form.setFieldValue('shipper_spcode', address.spcode)
-                        form.setFieldValue('shipper_postcode', address.postcode)
-                        form.setFieldValue('shipper_is_residential', address.is_residential)
-                        form.setFieldValue('shipper_phone_no', address.phone)
-                        form.setFieldValue('shipper_phone_country_code', address.phone_country)
-                        form.setFieldValue('shipper_email', address.email)
-                        refreshIsExport()
-                      }}
-                    >Fill Shipper</Button>
-                    < Button
-                      onClick={() => {
-                        form.setFieldValue('receiver_name', address.name)
-                        form.setFieldValue('receiver_company_name', address.company)
-                        form.setFieldValue('receiver_addr', address.line_1)
-                        form.setFieldValue('receiver_addr_2', address.line_2)
-                        form.setFieldValue('receiver_street', address.street)
-                        form.setFieldValue('receiver_city', address.city)
-                        form.setFieldValue('receiver_country_a2', address.country_a2)
-                        form.setFieldValue('receiver_spcode', address.spcode)
-                        form.setFieldValue('receiver_postcode', address.postcode)
-                        form.setFieldValue('receiver_is_residential', address.is_residential)
-                        form.setFieldValue('receiver_phone_no', address.phone)
-                        form.setFieldValue('receiver_phone_country_code', address.phone_country)
-                        form.setFieldValue('receiver_email', address.email)
-                        refreshIsExport()
-                      }}
-                    >Fill Receiver</Button>
-                  </>
-                }
-              },
-              {
-                title: 'Contact Name (聯絡人)',
-                key: 'name',
-                dataIndex: 'name',
-                className: 'table-column-200',
-              },
-              {
-                title: 'Company (公司)',
-                key: 'company',
-                dataIndex: 'company',
-                className: 'table-column-140',
-              },
-              {
-                title: 'Country (國家)',
-                key: 'country_a2',
-                dataIndex: 'country_a2',
-                className: 'table-column-140',
-              },
-              {
-                title: 'Postal Code (郵區)',
-                key: 'postcode',
-                dataIndex: 'postcode',
-                className: 'table-column-175',
-              },
-              {
-                title: 'State/Province Code (州/省代碼)',
-                key: 'spcode',
-                dataIndex: 'spcode',
-                className: 'table-column-250',
-              },
-              {
-                title: 'City (城市)',
-                key: 'city',
-                dataIndex: 'city',
-                className: 'table-column-125',
-              },
-              {
-                title: 'Line 1 (地址 1)',
-                key: 'line_1',
-                dataIndex: 'line_1',
-                className: 'table-column-125',
-              },
-              {
-                title: 'Line 2 (地址 2)',
-                key: 'line_2',
-                dataIndex: 'line_2',
-                className: 'table-column-135',
-              },
-              {
-                title: 'Street (街道)',
-                key: 'street',
-                dataIndex: 'street',
-                className: 'table-column-125',
-              },
-            ]}
-          />
-        </Card> */}
-
         <Row gutter={16}>
           <Col xs={24} xl={16}>
             <Row gutter={16}>
@@ -672,7 +672,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     className='mb-2'
                   >
                     <Select showSearch size='small' options={countryOptionList} onChange={() => {
-                      refreshShipperSpCodeOptionList()
+                      refreshShipperSpCodeAndCityOptionList()
                       refreshUnitMeasurement()
                       refreshIsExport()
                     }} />
@@ -684,7 +684,11 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     rules={[ruleRequired]}
                     className='mb-2'
                   >
-                    <Input size='small' placeholder="input 'N/A' if not applicable" />
+                    <Input size='small' placeholder="input 'N/A' if not applicable" onBlur={() => {
+                      if (form.getFieldValue("shipper_postcode") == lastShipperPostcode) return
+                      setLastShipperPostcode(form.getFieldValue("shipper_postcode"))
+                      refreshShipperSpCodeAndCityOptionList()
+                    }} />
                   </Form.Item>
 
                   <Form.Item
@@ -697,6 +701,9 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       placeholder="e.g. AL, CA, NY, etc."
                       options={shipperSpCodeOptionList}
                       filterOption={autoCompleteOptionFilter}
+                      onChange={() => {
+                        refreshShipperCity()
+                      }}
                     />
                   </Form.Item>
 
@@ -706,7 +713,10 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     rules={[ruleMax30, ruleOnlyAlphabetSpace]}
                     className='mb-2'
                   >
-                    <Input size='small' />
+                    <AutoComplete
+                      size='small'
+                      options={shipperCityOptionList}
+                    />
                   </Form.Item>
 
                   <Form.Item
@@ -826,7 +836,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     className='mb-2'
                   >
                     <Select showSearch size='small' options={countryOptionList} onChange={() => {
-                      refreshReceiverSpCodeOptionList()
+                      refreshReceiverSpCodeAndCityOptionList()
                     }} />
                   </Form.Item>
 
@@ -836,7 +846,11 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     rules={[ruleRequired]}
                     className='mb-2'
                   >
-                    <Input size='small' placeholder="input 'N/A' if not applicable" />
+                    <Input size='small' placeholder="input 'N/A' if not applicable" onBlur={() => {
+                      if (form.getFieldValue("receiver_postcode") == lastReceiverPostcode) return
+                      setLastReceiverPostcode(form.getFieldValue("receiver_postcode"))
+                      refreshReceiverSpCodeAndCityOptionList()
+                    }} />
                   </Form.Item>
 
                   <Form.Item
@@ -849,6 +863,9 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       placeholder="e.g. AL, CA, NY, etc."
                       options={receiverSpCodeOptionList}
                       filterOption={autoCompleteOptionFilter}
+                      onChange={() => {
+                        refreshReceiverCity()
+                      }}
                     />
                   </Form.Item>
 
@@ -858,7 +875,10 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     rules={[ruleMax30, ruleOnlyAlphabetSpace]}
                     className='mb-2'
                   >
-                    <Input size='small' />
+                    <AutoComplete
+                      size='small'
+                      options={receiverCityOptionList}
+                    />
                   </Form.Item>
 
                   <Form.Item

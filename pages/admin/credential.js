@@ -1,11 +1,11 @@
-import CredentialTable from "../../components/elements/CredentialTable";
+import CredentialTable from "../../components/table/CredentialTable";
 import LayoutAdmin from "../../components/layout/LayoutAdmin";
-import CredentialCreateForm from "../../components/form/CredentialCreateForm";
-import CredentialUpdateForm from "../../components/form/CredentialUpdateForm";
 
 import { useEffect, useState } from "react";
 import { credentialService } from "../../services/credential.service";
-import { Pagination } from 'antd';
+import { Button, Pagination } from 'antd';
+import CredentialCreateDrawer from "../../components/drawer/CredentialCreateDrawer";
+import CredentialUpdateDrawer from "../../components/drawer/CredentialUpdateDrawer";
 
 function Credential() {
   const [credentialList, setCredentialList] = useState([]);
@@ -13,6 +13,9 @@ function Credential() {
   const [credential, setCredential] = useState({});
   const [isLoading, setIsLoading] = useState(false);
   const [formType, setFormType] = useState("")
+
+  const [openCreateDrawer, setOpenCreateDrawer] = useState(false);
+  const [openUpdateDrawer, setOpenUpdateDrawer] = useState(false);
 
   const refresh = (page) => {
     setFormType("")
@@ -31,42 +34,6 @@ function Credential() {
 
   useEffect(() => { refresh(pagination.page) }, [pagination.page]);
 
-  const getForm = () => {
-    switch (formType) {
-      case "update":
-        return (
-          <>
-            <CredentialUpdateForm
-              credential={credential}
-              onUpdate={(credential) => {
-                credentialService.update(credential.id, { data: credential }).then(() => { refresh(); })
-              }}
-              onDelete={(id) => {
-                credentialService.remove(id).then(() => { refresh(); })
-              }}
-              onCancel={() => {
-                refresh()
-              }}
-            />
-          </>
-        )
-      case "create":
-      default:
-        return (
-          <>
-            <CredentialCreateForm
-              onSubmit={(fields, { resetForm }) => {
-                credentialService.create({ data: fields }).then(() => {
-                  refresh();
-                  resetForm();
-                })
-              }}
-            />
-          </>
-        )
-    }
-  }
-
   return (
     <>
       <LayoutAdmin
@@ -80,34 +47,42 @@ function Credential() {
           <div className="col-xxl-12 col-xl-12 col-lg-12">
             <div className="card">
               <div className="card-body">
-                {getForm()}
+                <div className="col-xxl-12">
+                  <div className="card-header px-0">
+                    <h4 className="card-title">Credentials</h4>
+                    <Button type="primary" onClick={() => { setOpenCreateDrawer(true) }}>Create</Button>
+                  </div>
+
+                  {
+                    isLoading || <>
+                        <CredentialTable
+                          credentialList={credentialList}
+                          onModify={(credential) => {
+                            setCredential(credential)
+                            setOpenUpdateDrawer(true)
+                          }}
+                          pagination={pagination}
+                        />
+                    </>
+                  }
+
+                </div>
               </div>
             </div>
           </div>
-          <div className="col-xxl-12">
-            <div className="card-header px-0">
-              <h4 className="card-title">Credentials</h4>
-            </div>
-
-            {
-              isLoading || <>
-                <Pagination current={pagination.page} total={pagination.total} pageSize={pagination.pageSize} showSizeChanger={false} onChange={onCurrentPageChange} />
-                <div className="bid-table">
-                  <CredentialTable
-                    credentialList={credentialList}
-                    onModify={(credential) => {
-                      setCredential(credential)
-                      setFormType("update")
-                    }}
-                  />
-                </div>
-                <br/>
-                <Pagination current={pagination.page} total={pagination.total} pageSize={pagination.pageSize} showSizeChanger={false} onChange={onCurrentPageChange} />
-              </>
-            }
-
-          </div>
         </div>
+
+        <CredentialCreateDrawer
+          open={openCreateDrawer}
+          onClose={() => { setOpenCreateDrawer(false) }}
+          onSuccess={() => { refresh(1) }}
+        />
+        <CredentialUpdateDrawer
+          credential={credential}
+          open={openUpdateDrawer}
+          onClose={() => { setOpenUpdateDrawer(false) }}
+          onSuccess={() => { refresh(1) }}
+        />
       </LayoutAdmin>
     </>
   );

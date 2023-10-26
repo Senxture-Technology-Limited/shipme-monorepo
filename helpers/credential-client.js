@@ -1,0 +1,30 @@
+
+const { strapiClient } = require("./strapi-client");
+
+module.exports = {
+  async all(userType) {
+    return strapiClient.get(`/credentials`, userType);
+  },
+
+  // Assignment
+
+  async listCustomerAssignedCredential(customerAcctNo, userType) {
+    return strapiClient.post(`/credential/all/assigned`, {
+      query: {
+        source_type: 'customer',
+        source_id: customerAcctNo,
+      }
+    }, userType);
+  },
+  async assignCredentialToCustomer({ customerAcctNo, credentialId }, userType) {
+    return strapiClient.post(`/credential/assign`, {
+      source_type: 'customer',
+      source_id: customerAcctNo,
+      credential_id: credentialId,
+    }, userType);
+  },
+  async unassignCredential({ assignmentId }, userType) {
+    // toCodeType = zone / country, toCode = zone code / country code
+    return strapiClient.post(`/credential/unassign`, { id: assignmentId }, userType);
+  },
+}

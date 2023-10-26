@@ -85,7 +85,7 @@ function ShipmentRatingForm({ isLoading, onSubmit, onError }) {
       "postalCode": values.fromPostalCode,
     }
 
-    let resp = await addressService.validate(req);
+    let resp = await addressService.validate(req, "admin");
     if (resp.error) {
       setFromSpAndCityList([])
       if (shouldAlert) {
@@ -115,7 +115,7 @@ function ShipmentRatingForm({ isLoading, onSubmit, onError }) {
       "postalCode": values.toPostalCode,
     }
 
-    let resp = await addressService.validate(req)
+    let resp = await addressService.validate(req, "admin")
     if (resp.error) {
       setToSpAndCityList([])
       if (shouldAlert) {

@@ -86,7 +86,7 @@ const defaultInitialValues = {
     products: [
       {
         no_of_unit: 1,
-        unit_measurement: "PC",
+        unit_measurement: "Piece",
         origin_country_a2: "HK",
       }
     ],
@@ -517,7 +517,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     setReceiverSpCodeOptionList(spCodeOptionList)
     setSpCodeCityMap(m)
     spCodeOptionList[0] && form.setFieldValue("receiver_spcode", spCodeOptionList[0]?.value)
- 
+
     refreshReceiverCity()
   }
 
@@ -587,7 +587,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     const phoneCountryCode = phoneCountryMap[countryA2]
     form.setFieldValue('shipper_phone_country_code', phoneCountryCode)
   }
-  
+
   const autoFillReceiverPhoneCountry = () => {
     const countryA2 = form.getFieldValue("receiver_country_a2")
     const phoneCountryCode = phoneCountryMap[countryA2]
@@ -1155,13 +1155,51 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                             {
                               title: 'U/M (單位)',
                               key: 'unit_measurement',
+                              className: 'table-column-150',
                               render: (_, field) => (
                                 <Form.Item
                                   {...field}
                                   name={[field.name, 'unit_measurement']}
                                   rules={[ruleRequired]}
                                 >
-                                  <Input size='small' />
+                                  <Select showSearch size='small' options={[
+                                    { "label": "Bag", "value": "Bag" },
+                                    { "label": "Bar", "value": "Bar" },
+                                    { "label": "Bottle", "value": "Bottle" },
+                                    { "label": "Box", "value": "Box" },
+                                    { "label": "Bundle", "value": "Bundle" },
+                                    { "label": "Can", "value": "Can" },
+                                    { "label": "Carton", "value": "Carton" },
+                                    { "label": "Case", "value": "Case" },
+                                    { "label": "Cask", "value": "Cask" },
+                                    { "label": "Crate", "value": "Crate" },
+                                    { "label": "Cubic Meter", "value": "Cubic Meter" },
+                                    { "label": "Dozen", "value": "Dozen" },
+                                    { "label": "Drum", "value": "Drum" },
+                                    { "label": "Each", "value": "Each" },
+                                    { "label": "Gallon", "value": "Gallon" },
+                                    { "label": "Kilogram", "value": "Kilogram" },
+                                    { "label": "Liter", "value": "Liter" },
+                                    { "label": "Meter", "value": "Meter" },
+                                    { "label": "Pair", "value": "Pair" },
+                                    { "label": "Packet", "value": "Packet" },
+                                    { "label": "Pallet", "value": "Pallet" },
+                                    { "label": "Piece", "value": "Piece" },
+                                    { "label": "Plate", "value": "Plate" },
+                                    { "label": "Pound", "value": "Pound" },
+                                    { "label": "Rack", "value": "Rack" },
+                                    { "label": "Ream", "value": "Ream" },
+                                    { "label": "Roll", "value": "Roll" },
+                                    { "label": "Sack", "value": "Sack" },
+                                    { "label": "Set", "value": "Set" },
+                                    { "label": "Sheet", "value": "Sheet" },
+                                    { "label": "Spool", "value": "Spool" },
+                                    { "label": "Square Meter", "value": "Square Meter" },
+                                    { "label": "Tube", "value": "Tube" },
+                                    { "label": "Ton", "value": "Ton" },
+                                    { "label": "Unit", "value": "Unit" },
+                                    { "label": "Yard", "value": "Yard" }
+                                  ]} />
                                 </Form.Item>
                               )
                             },

@@ -15,6 +15,11 @@ import { useState, useEffect } from 'react';
 import { InboxOutlined, MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import { GO_RESP_CODE } from '../../services/constants';
 
+const countryCodeList = require('country-codes-list').all()
+const phoneCountryMap = countryCodeList.reduce((m, code) => { m[code.countryCode] = code.countryCallingCode; return m }, {})
+const phoneCountryCodeList = [...new Set(countryCodeList.map(a => a.countryCallingCode))].sort((a, b) => a.localeCompare(b));
+const phoneCountryCodeOptionList = phoneCountryCodeList.map(code => { return { value: code, label: "+" + code } })
+
 const ruleRequired = { required: true, message: "required" }
 const ruleMax30 = { max: 30, message: "max: 30 characters, including space" }
 const ruleMax35 = { max: 35, message: "max: 35 characters, including space" }
@@ -151,8 +156,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     return { value: alpha2, label: alpha2 + " - " + country.name }
   })
 
-  const phoneCountryCodeList = [...new Set(require('country-codes-list').all().map(a => a.countryCallingCode))].sort((a, b) => a.localeCompare(b));
-  const phoneCountryCodeOptionList = phoneCountryCodeList.map(code => { return { value: code, label: "+" + code } })
 
   userConfig = userConfig || {};
   const userVendorServiceConfig = userConfig.vendor_service || {};
@@ -570,6 +573,18 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     refreshIsExport()
   }
 
+  const autoFillShipperPhoneCountry = () => {
+    const countryA2 = form.getFieldValue("shipper_country_a2")
+    const phoneCountryCode = phoneCountryMap[countryA2]
+    form.setFieldValue('shipper_phone_country_code', phoneCountryCode)
+  }
+  
+  const autoFillReceiverPhoneCountry = () => {
+    const countryA2 = form.getFieldValue("receiver_country_a2")
+    const phoneCountryCode = phoneCountryMap[countryA2]
+    form.setFieldValue('receiver_phone_country_code', phoneCountryCode)
+  }
+
   /* Initial Values */
   initialValues = initialValues || { ...defaultInitialValues }
   initialValues.shipme_acct_no = initialValues.shipme_acct_no || user.acct_no
@@ -675,6 +690,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       refreshShipperSpCodeAndCityOptionList()
                       refreshUnitMeasurement()
                       refreshIsExport()
+                      autoFillShipperPhoneCountry()
                     }} />
                   </Form.Item>
 
@@ -837,6 +853,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   >
                     <Select showSearch size='small' options={countryOptionList} onChange={() => {
                       refreshReceiverSpCodeAndCityOptionList()
+                      autoFillReceiverPhoneCountry()
                     }} />
                   </Form.Item>
 

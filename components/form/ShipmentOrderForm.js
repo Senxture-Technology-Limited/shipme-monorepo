@@ -404,12 +404,13 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
       })
   }
 
-  const refreshShipperCity = () => {
+  const refreshShipperCity = (latestSpCodeCityMap) => {
     const countryA2 = form.getFieldValue("shipper_country_a2")
     const postalCode = form.getFieldValue("shipper_postcode")
     const spCode = form.getFieldValue("shipper_spcode")
 
-    const countryMap = spCodeCityMap[countryA2] || {}
+    const m = latestSpCodeCityMap || spCodeCityMap
+    const countryMap = m[countryA2] || {}
     const postalCodeMap = countryMap[postalCode] || {}
     const citySet = postalCodeMap[spCode]
 
@@ -421,12 +422,13 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     setShipperCityOptionList(cityList.map(city => { return { value: city, label: city } }))
   }
 
-  const refreshReceiverCity = () => {
+  const refreshReceiverCity = (latestSpCodeCityMap) => {
     const countryA2 = form.getFieldValue("receiver_country_a2")
     const postalCode = form.getFieldValue("receiver_postcode")
     const spCode = form.getFieldValue("receiver_spcode")
 
-    const countryMap = spCodeCityMap[countryA2] || {}
+    const m = latestSpCodeCityMap || spCodeCityMap
+    const countryMap = m[countryA2] || {}
     const postalCodeMap = countryMap[postalCode] || {}
     const citySet = postalCodeMap[spCode]
 
@@ -456,7 +458,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     }
 
     const result = await getCitySpCodeByCountryPostalCode(countryA2, postalCode)
-
     let spcodeSet = new Set()
     let m = { ...spCodeCityMap }
     result?.map(r => {
@@ -471,8 +472,12 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
       m[countryA2] = countryMap
     })
 
-    setShipperSpCodeOptionList([...spcodeSet].map(spcode => { return { label: spcode, value: spcode } }))
+    const spCodeOptionList = [...spcodeSet].map(spcode => { return { label: spcode, value: spcode } })
+    setShipperSpCodeOptionList(spCodeOptionList)
     setSpCodeCityMap(m)
+    spCodeOptionList[0] && form.setFieldValue("shipper_spcode", spCodeOptionList[0]?.value)
+
+    refreshShipperCity(m)
   }
 
   const refreshReceiverSpCodeAndCityOptionList = async () => {
@@ -508,13 +513,17 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
       m[countryA2] = countryMap
     })
 
-    setReceiverSpCodeOptionList([...spcodeSet].map(spcode => { return { label: spcode, value: spcode } }))
+    const spCodeOptionList = [...spcodeSet].map(spcode => { return { label: spcode, value: spcode } })
+    setReceiverSpCodeOptionList(spCodeOptionList)
     setSpCodeCityMap(m)
+    spCodeOptionList[0] && form.setFieldValue("receiver_spcode", spCodeOptionList[0]?.value)
+ 
+    refreshReceiverCity()
   }
 
   const getCitySpCodeByCountryPostalCode = async (countryCode, postalCode) => {
     if (countryCode == "HK") {
-      return true
+      return []
     }
 
     let req = {

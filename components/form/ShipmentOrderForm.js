@@ -1323,20 +1323,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
               >
                 <Select showSearch size='small' options={allowedVendorServiceOptionList} />
               </Form.Item>
-
-              <Form.Item
-                label="Signature (簽收)"
-                name="signature_type"
-                rules={[]}
-                className='mb-2'
-              >
-                <Select showSearch size='small' options={[
-                  { value: "", label: "Not Required" },
-                  { value: "1", label: "Signature Required" },
-                  { value: "2", label: "Adult Signature Required" },
-                ]} />
-              </Form.Item>
-
+              
               <Form.Item
                 label="Tax Paid By (稅金支付)"
                 name="tnd_pay_by"
@@ -1366,23 +1353,36 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     <Input size='small' />
                   </Form.Item> : null
               }
-
-              <Form.Item
-                label="IOSS No."
-                name="ioss_no"
-                rules={[]}
-                className='mb-2'
-              >
-                <Input size='small' placeholder='e.g. IMDE123456789' />
-              </Form.Item>
-
+              
               <Form.Item
                 label="Goods Description (商品名稱/說明)"
                 name="spec_good_desc"
                 rules={[ruleRequired]}
                 labelCol={{ span: 24 }}
+                className='mb-2'
               >
                 <Input.TextArea size='small' />
+              </Form.Item>
+
+              <Form.Item
+                label="Signature (簽收)"
+                name="signature_type"
+                rules={[]}
+                className='mb-2'
+              >
+                <Select showSearch size='small' options={[
+                  { value: "", label: "Not Required" },
+                  { value: "1", label: "Signature Required" },
+                  { value: "2", label: "Adult Signature Required" },
+                ]} />
+              </Form.Item>
+
+              <Form.Item
+                label="IOSS No."
+                name="ioss_no"
+                rules={[]}
+              >
+                <Input size='small' placeholder='e.g. IMDE123456789' />
               </Form.Item>
             </Card>
 

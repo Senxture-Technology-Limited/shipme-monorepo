@@ -1,4 +1,4 @@
-import { AutoComplete, Button, Card, Cascader, Checkbox, Col, Collapse, DatePicker, Descriptions, Form, Input, InputNumber, List, message, Radio, Row, Select, Space, Table, TimePicker, Upload } from 'antd';
+import { AutoComplete, Button, Card, Cascader, Checkbox, Col, Collapse, DatePicker, Descriptions, Form, Input, InputNumber, List, message, Radio, Row, Select, Space, Switch, Table, TimePicker, Upload } from 'antd';
 
 import countries from "countries-list";
 import moment from "moment";
@@ -14,6 +14,7 @@ import customerClient from "../../helpers/customer-client";
 import { useState, useEffect } from 'react';
 import { InboxOutlined, MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import { GO_RESP_CODE } from '../../services/constants';
+import unit from '../../utils/unit';
 
 const countryCodeList = require('country-codes-list').all()
 const phoneCountryMap = countryCodeList.reduce((m, code) => { m[code.countryCode] = code.countryCallingCode; return m }, {})
@@ -118,6 +119,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const [isCreatingOrder, setIsCreatingOrder] = useState(false)
 
   const [isExport, setIsExport] = useState(initialValues.shipper_country_a2 ? initialValues.shipper_country_a2 == 'HK' : null)
+  const [isDocument, setIsDocument] = useState(false)
   const [tnd_pay_by, setTndPayBy] = useState(initialValues.tnd_pay_by)
   const [quotation, setQuotation] = useState(null);
   const [isInvoiceNeeded, setIsInvoiceNeeded] = useState(false);
@@ -322,8 +324,31 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   }
 
   const refreshUnitMeasurement = () => {
-    setWeightUnit(isMetric() ? "KG" : "LB")
-    setLengthUnit(isMetric() ? "CM" : "IN")
+    const weight = isMetric() ? "KG" : "LB"
+    const length = isMetric() ? "CM" : "IN"
+
+    const isSameWeightUnit = weight == weightUnit
+
+    setWeightUnit(weight)
+    setLengthUnit(length)
+
+    if (!isSameWeightUnit) {
+      const packageList = form.getFieldValue("packages") || []
+      form.setFieldValue("packages", packageList.map(pkg => {
+        if (weight == "KG") {
+          if (!!pkg.weight && pkg.weight > 0) pkg.weight = parseFloat(unit.lbToKg(pkg.weight).toFixed(1))
+          if (!!pkg.length && pkg.length > 0) pkg.length = parseFloat(unit.inToCm(pkg.length).toFixed(1))
+          if (!!pkg.height && pkg.height > 0) pkg.height = parseFloat(unit.inToCm(pkg.height).toFixed(1))
+          if (!!pkg.width && pkg.width > 0) pkg.width = parseFloat(unit.inToCm(pkg.width).toFixed(1))
+        } else {
+          if (!!pkg.weight && pkg.weight > 0) pkg.weight = parseFloat(unit.kgToLb(pkg.weight).toFixed(1))
+          if (!!pkg.length && pkg.length > 0) pkg.length = parseFloat(unit.cmToIn(pkg.length).toFixed(1))
+          if (!!pkg.height && pkg.height > 0) pkg.height = parseFloat(unit.cmToIn(pkg.height).toFixed(1))
+          if (!!pkg.width && pkg.width > 0) pkg.width = parseFloat(unit.cmToIn(pkg.width).toFixed(1))
+        }
+        return pkg
+      }))
+    }
   }
 
   const refreshPickupDate = (values) => {
@@ -594,6 +619,33 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     form.setFieldValue('receiver_phone_country_code', phoneCountryCode)
   }
 
+  /* Update */
+  const updateIsDocument = (v) => {
+    setIsDocument(v)
+
+    if (!!v) {
+      form.setFieldValue("tnd_pay_by", "consignee")
+      setTndPayBy("consignee")
+
+      const packageList = form.getFieldValue("packages")
+      if (!packageList || packageList.length <= 0) {
+        packageList = [{}]
+      }
+      let pkg = packageList[0]
+      const metric = isMetric()
+      if (!pkg.weight) pkg.weight = metric ? 0.5 : 1.1 // KG, TODO: consider LB
+      if (!pkg.height) pkg.height = metric ? 10 : 3.9
+      if (!pkg.length) pkg.length = metric ? 10 : 3.9
+      if (!pkg.width) pkg.width = metric ? 10 : 3.9
+      packageList[0] = pkg
+      form.setFieldValue("packages", packageList)
+
+      form.setFieldValue("spec_good_desc", "Document")
+    } else {
+      form.setFieldValue("spec_good_desc", "")
+    }
+  }
+
   /* Initial Values */
   initialValues = initialValues || { ...defaultInitialValues }
   initialValues.shipme_acct_no = initialValues.shipme_acct_no || user.acct_no
@@ -604,6 +656,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   /* Render */
 
   useEffect(() => {
+    refreshUnitMeasurement()
     refreshPickupDate()
     if (userAddressList.length <= 0) refreshAddressList(user.acct_no)
     if (!userCustomer && !values) refreshCustomer(user.acct_no)
@@ -1314,7 +1367,19 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                 }} />
               </Form.Item>
             </Card>
-            <Card title="Service 服務" bordered={false} className='mb-3 card-shadow'>
+            <Card
+              title="Service 服務"
+              bordered={false}
+              className='mb-3 card-shadow'
+            >
+              <Form.Item
+                label="Document (文件)"
+                name="is_document"
+                className='mb-2'
+              >
+                <Checkbox size='small' onChange={(e) => { updateIsDocument(e.target.checked) }} />
+              </Form.Item>
+
               <Form.Item
                 label="Shipment (運輸)"
                 name="vendor_service"
@@ -1323,7 +1388,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
               >
                 <Select showSearch size='small' options={allowedVendorServiceOptionList} />
               </Form.Item>
-              
+
               <Form.Item
                 label="Tax Paid By (稅金支付)"
                 name="tnd_pay_by"
@@ -1339,6 +1404,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     { value: "third_party", label: "3rd Party" },
                   ]}
                   onChange={(value) => setTndPayBy(value)}
+                  disabled={isDocument}
                 />
               </Form.Item>
 
@@ -1353,7 +1419,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     <Input size='small' />
                   </Form.Item> : null
               }
-              
+
               <Form.Item
                 label="Goods Description (商品名稱/說明)"
                 name="spec_good_desc"
@@ -1604,4 +1670,3 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     </>
   );
 }
-

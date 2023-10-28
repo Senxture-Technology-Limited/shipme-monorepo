@@ -76,11 +76,12 @@ async function getJWT(credential) {
   let data = resp.data
   let refreshAt = moment().add(10800, 'seconds') // default 3 hours
   try {
-    const issuedAt = moment.unix(parseInt(data['issued_at']))
+    const issuedAt = moment(parseInt(data['issued_at']))
+    if (issuedAt.isAfter(moment().add(5, 'minutes'))) throw new Error("invalid issued_at")
     const expiresIn = parseInt(data['expires_in']) - 30 * 60 // 30 minutes earlier
     refreshAt = issuedAt.add(expiresIn, 'seconds')
   } catch (e) {
-    console.error("invalid response from ups oauth", data)
+    console.error("invalid response from ups oauth", data, moment())
   }
 
   jwtObj = {

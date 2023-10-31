@@ -44,7 +44,7 @@ function getUserAddress({ userId, addressId, userType }) {
 }
 
 function getUserAddressList({ userId, userType, tag }) {
-  let query = `filters[user_id][$eq]=${userId}&pagination[pageSize]=9999`
+  let query = `publicationState=preview&filters[user_id][$eq]=${userId}&pagination[pageSize]=9999`
   if (tag) query += `&filters[tag][$eq]=${tag}`;
   return restClient.get(`${baseUrl}/user-addresses?${query}`, userType);
 }

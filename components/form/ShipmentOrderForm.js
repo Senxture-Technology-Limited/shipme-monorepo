@@ -1,4 +1,4 @@
-import { AutoComplete, Button, Card, Cascader, Checkbox, Col, Collapse, DatePicker, Descriptions, Form, Input, InputNumber, List, message, Radio, Row, Select, Space, Switch, Table, TimePicker, Upload } from 'antd';
+import { AutoComplete, Button, Card, Cascader, Checkbox, Col, Collapse, DatePicker, Descriptions, Form, Input, InputNumber, List, message, Popconfirm, Radio, Row, Select, Space, Switch, Table, TimePicker, Upload } from 'antd';
 
 import countries from "countries-list";
 import moment from "moment";
@@ -415,15 +415,38 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
         const list = resp.data || []
         const m = list.reduce((m, data) => {
           const address = data.attributes || {}
-          m[address.company] = address
+          m[address.company] = { ...address, id: data.id }
           return m
         }, {})
         setCompanyAddressMap(m)
 
+        setUserAddressList(resp.data.map(data => { return { ...data.attributes, id: data.id } }))
         setAddressCompanyOptionList(Object.entries(m).map(([company, address]) => {
+          const label = `${address.company || ''}, ${address.name || ''}, ${address.country_a2 || ''}, ${address.postcode || ''}, ${address.line_1 || ''}`
           return {
             value: company,
-            label: `${address.company || ''}, ${address.name || ''}, ${address.country_a2 || ''}, ${address.postcode || ''}, ${address.line_1 || ''}`,
+            label: <>
+              <Popconfirm
+                title={`Confirm Remove Address:`}
+                description={label}
+                onConfirm={(e) => {
+                  e.stopPropagation();
+                  addressService.removeUserAddress({ id: address.id, userType: 'user' }).then(() => {
+                    refreshAddressList(form.getFieldValue("shipme_acct_no"))
+                  }).catch(e => {
+                    message.error("Failed to remove address, please try again later")
+                  })
+                }}
+                onCancel={(e) => { e.stopPropagation(); }}
+              >
+                <MinusCircleOutlined
+                  onClick={(e) => { e.stopPropagation(); }}
+                  style={{ paddingRight: '5px' }}
+                />
+              </Popconfirm>
+
+              {label}
+            </>
           }
         }))
       })

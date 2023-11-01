@@ -87,7 +87,7 @@ const defaultInitialValues = {
     products: [
       {
         no_of_unit: 1,
-        unit_measurement: "Piece",
+        unit_measurement: "PC",
         origin_country_a2: "HK",
       }
     ],
@@ -122,8 +122,8 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const [isDocument, setIsDocument] = useState(false)
   const [tnd_pay_by, setTndPayBy] = useState(initialValues.tnd_pay_by)
   const [quotation, setQuotation] = useState(null);
-  const [isInvoiceNeeded, setIsInvoiceNeeded] = useState(false);
-  const [isInvoiceSelfUpload, setIsInvoiceSelfUpload] = useState(false);
+  const [isInvoiceNeeded, setIsInvoiceNeeded] = useState(initialValues?.invoice?.type == "required");
+  const [isInvoiceSelfUpload, setIsInvoiceSelfUpload] = useState(initialValues?.invoice?.type == "self_upload");
   const [selfUploadInvoice, setSelfUploadInvoice] = useState(null);
   const [isPickupNeeded, setIsPickupNeeded] = useState(true);
   const [isPickupAvailable, setIsPickupAvailable] = useState(true);
@@ -643,6 +643,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   }
 
   /* Update */
+
   const updateIsDocument = (v) => {
     setIsDocument(v)
 
@@ -664,9 +665,30 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
       form.setFieldValue("packages", packageList)
 
       form.setFieldValue("spec_good_desc", "Document")
+
+      updateInvoiceType("required")
+      form.setFieldValue(["invoice", "invoice_number"], `${form.getFieldValue("shipme_acct_no")}${moment().unix().toString(36).toUpperCase()}`)
+      form.setFieldValue(["invoice", "export_reason"], "SAMPLE")
+      let invoiceProductList = form.getFieldValue(["invoice", "products"])
+      if (!invoiceProductList || invoiceProductList.length <= 0) invoiceProductList = [{}]
+      invoiceProductList[0] = {
+        unit: 1,
+        unit_measurement: 'PC',
+        desc: 'Document',
+        unit_value: 1,
+        ...invoiceProductList[0],
+      }
+      form.setFieldValue(["invoice", "products"], invoiceProductList)
     } else {
       form.setFieldValue("spec_good_desc", "")
     }
+  }
+
+  const updateInvoiceType = (invoiceType) => {
+    form.setFieldValue(["invoice", "type"], invoiceType)
+
+    setIsInvoiceNeeded(invoiceType == "required")
+    setIsInvoiceSelfUpload(invoiceType == "self_upload")
   }
 
   /* Initial Values */
@@ -1141,13 +1163,10 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                         name={["invoice", "type"]}
                         rules={[]}
                       >
-                        <Radio.Group onChange={(e) => {
-                          setIsInvoiceNeeded(e.target.value == "required")
-                          setIsInvoiceSelfUpload(e.target.value == "self_upload")
-                        }}>
-                          <Radio.Button value="">No Need</Radio.Button>
+                        <Radio.Group onChange={(e) => { updateInvoiceType(e.target.value) }}>
+                          <Radio.Button value="" disabled={isDocument}>No Need</Radio.Button>
                           <Radio.Button value="required">UPS Official</Radio.Button>
-                          <Radio.Button value="self_upload">Upload</Radio.Button>
+                          <Radio.Button value="self_upload" disabled={isDocument}>Upload</Radio.Button>
                         </Radio.Group>
                       </Form.Item>
                     </div>
@@ -1239,42 +1258,42 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                                   rules={[ruleRequired]}
                                 >
                                   <Select showSearch size='small' options={[
-                                    { "label": "Bag", "value": "Bag" },
-                                    { "label": "Bar", "value": "Bar" },
-                                    { "label": "Bottle", "value": "Bottle" },
-                                    { "label": "Box", "value": "Box" },
-                                    { "label": "Bundle", "value": "Bundle" },
-                                    { "label": "Can", "value": "Can" },
-                                    { "label": "Carton", "value": "Carton" },
-                                    { "label": "Case", "value": "Case" },
-                                    { "label": "Cask", "value": "Cask" },
-                                    { "label": "Crate", "value": "Crate" },
-                                    { "label": "Cubic Meter", "value": "Cubic Meter" },
-                                    { "label": "Dozen", "value": "Dozen" },
-                                    { "label": "Drum", "value": "Drum" },
-                                    { "label": "Each", "value": "Each" },
-                                    { "label": "Gallon", "value": "Gallon" },
-                                    { "label": "Kilogram", "value": "Kilogram" },
-                                    { "label": "Liter", "value": "Liter" },
-                                    { "label": "Meter", "value": "Meter" },
-                                    { "label": "Pair", "value": "Pair" },
-                                    { "label": "Packet", "value": "Packet" },
-                                    { "label": "Pallet", "value": "Pallet" },
-                                    { "label": "Piece", "value": "Piece" },
-                                    { "label": "Plate", "value": "Plate" },
-                                    { "label": "Pound", "value": "Pound" },
-                                    { "label": "Rack", "value": "Rack" },
-                                    { "label": "Ream", "value": "Ream" },
-                                    { "label": "Roll", "value": "Roll" },
-                                    { "label": "Sack", "value": "Sack" },
-                                    { "label": "Set", "value": "Set" },
-                                    { "label": "Sheet", "value": "Sheet" },
-                                    { "label": "Spool", "value": "Spool" },
-                                    { "label": "Square Meter", "value": "Square Meter" },
-                                    { "label": "Tube", "value": "Tube" },
-                                    { "label": "Ton", "value": "Ton" },
-                                    { "label": "Unit", "value": "Unit" },
-                                    { "label": "Yard", "value": "Yard" }
+                                    { "label": "BG (Bag)", "value": "BG" },
+                                    { "label": "BR (Bar)", "value": "BR" },
+                                    { "label": "BT (Bottle)", "value": "BT" },
+                                    { "label": "BX (Box)", "value": "BX" },
+                                    { "label": "BDL (Bundle)", "value": "BDL" },
+                                    { "label": "CN (Can)", "value": "CN" },
+                                    { "label": "CTN (Carton)", "value": "CTN" },
+                                    { "label": "CS (Case)", "value": "CS" },
+                                    { "label": "CSK (Cask)", "value": "CSK" },
+                                    { "label": "CR (Crate)", "value": "CR" },
+                                    { "label": "DZ (Dozen)", "value": "DZ" },
+                                    { "label": "DRM (Drum)", "value": "DRM" },
+                                    { "label": "EA (Each)", "value": "EA" },
+                                    { "label": "GAL (Gallon)", "value": "GAL" },
+                                    { "label": "KG (Kilogram)", "value": "KG" },
+                                    { "label": "L (Liter)", "value": "L" },
+                                    { "label": "M (Meter)", "value": "M" },
+                                    { "label": "M3 (Cubic Meter)", "value": "M3" },
+                                    { "label": "PR (Pair)", "value": "PR" },
+                                    { "label": "PKT (Packet)", "value": "PKT" },
+                                    { "label": "PLT (Pallet)", "value": "PLT" },
+                                    { "label": "PC (Piece)", "value": "PC" },
+                                    { "label": "PL (Plate)", "value": "PL" },
+                                    { "label": "LB (Pound)", "value": "LB" },
+                                    { "label": "RK (Rack)", "value": "RK" },
+                                    { "label": "RM (Ream)", "value": "RM" },
+                                    { "label": "RL (Roll)", "value": "RL" },
+                                    { "label": "SK (Sack)", "value": "SK" },
+                                    { "label": "ST (Set)", "value": "ST" },
+                                    { "label": "SH (Sheet)", "value": "SH" },
+                                    { "label": "SP (Spool)", "value": "SP" },
+                                    { "label": "SQM (Square Meter)", "value": "SQM" },
+                                    { "label": "TB (Tube)", "value": "TB" },
+                                    { "label": "TON (Ton)", "value": "TON" },
+                                    { "label": "UT (Unit)", "value": "UT" },
+                                    { "label": "YD (Yard)", "value": "YD" }
                                   ]} />
                                 </Form.Item>
                               )
@@ -1299,7 +1318,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                                 <Form.Item
                                   {...field}
                                   name={[field.name, 'hs_code']}
-                                  rules={[ruleRequired, ruleHsCode]}
+                                  rules={[ruleHsCode]}
                                 >
                                   <Input size='small' />
                                 </Form.Item>
@@ -1320,7 +1339,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                             },
                             {
                               title: 'Unit Value (單價)',
-                              key: 'origin_country_a2',
+                              key: 'unit_value',
                               render: (_, field) => (
                                 <Form.Item
                                   {...field}

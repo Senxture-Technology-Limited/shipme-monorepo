@@ -331,24 +331,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
     setWeightUnit(weight)
     setLengthUnit(length)
-
-    if (!isSameWeightUnit) {
-      const packageList = form.getFieldValue("packages") || []
-      form.setFieldValue("packages", packageList.map(pkg => {
-        if (weight == "KG") {
-          if (!!pkg.weight && pkg.weight > 0) pkg.weight = parseFloat(unit.lbToKg(pkg.weight).toFixed(1))
-          if (!!pkg.length && pkg.length > 0) pkg.length = parseFloat(unit.inToCm(pkg.length).toFixed(1))
-          if (!!pkg.height && pkg.height > 0) pkg.height = parseFloat(unit.inToCm(pkg.height).toFixed(1))
-          if (!!pkg.width && pkg.width > 0) pkg.width = parseFloat(unit.inToCm(pkg.width).toFixed(1))
-        } else {
-          if (!!pkg.weight && pkg.weight > 0) pkg.weight = parseFloat(unit.kgToLb(pkg.weight).toFixed(1))
-          if (!!pkg.length && pkg.length > 0) pkg.length = parseFloat(unit.cmToIn(pkg.length).toFixed(1))
-          if (!!pkg.height && pkg.height > 0) pkg.height = parseFloat(unit.cmToIn(pkg.height).toFixed(1))
-          if (!!pkg.width && pkg.width > 0) pkg.width = parseFloat(unit.cmToIn(pkg.width).toFixed(1))
-        }
-        return pkg
-      }))
-    }
   }
 
   const refreshPickupDate = (values) => {
@@ -668,7 +650,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
       updateInvoiceType("required")
       form.setFieldValue(["invoice", "invoice_number"], `${form.getFieldValue("shipme_acct_no")}${moment().unix().toString(36).toUpperCase()}`)
-      form.setFieldValue(["invoice", "export_reason"], "SAMPLE")
+      form.setFieldValue(["invoice", "export_reason"], "INTERCOMPANYDATA")
       let invoiceProductList = form.getFieldValue(["invoice", "products"])
       if (!invoiceProductList || invoiceProductList.length <= 0) invoiceProductList = [{}]
       invoiceProductList[0] = {

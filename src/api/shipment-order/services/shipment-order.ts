@@ -46,10 +46,10 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
     }
 
     let pkgBillableWeight = dimensionWeight.isGreaterThan(pkgWeight) ? dimensionWeight : pkgWeight
-    pkgBillableWeight = pkgBillableWeight.multipliedBy(pkg.quantity)
     pkgBillableWeight = pkgBillableWeight <= 20
       ? (Math.ceil(pkgBillableWeight.multipliedBy(2).toNumber()) / 2).toFixed(1)
-      : pkgBillableWeight.integerValue(BigNumber.ROUND_UP).toNumber()
+      : pkgBillableWeight.integerValue(BigNumber.ROUND_UP)
+    pkgBillableWeight = pkgBillableWeight.multipliedBy(pkg.quantity).toNumber()
 
     billableWeight = billableWeight.plus(pkgBillableWeight)
   })

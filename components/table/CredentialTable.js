@@ -2,7 +2,7 @@ import React from 'react';
 import BaseTable from './BaseTable';
 import { Switch } from 'antd';
 
-const CredentialTable = ({ credentialList, pagination, onModify }) => {
+const CredentialTable = ({ credentialList, pagination, onModify, onPageChange }) => {
   const columns = [
     { title: 'Vendor', key: 'vendor', dataIndex: 'vendor' },
     { title: 'Display Name', key: 'display_name', dataIndex: 'display_name' },
@@ -17,8 +17,8 @@ const CredentialTable = ({ credentialList, pagination, onModify }) => {
     <BaseTable
       columns={columns}
       data={data}
-      pagination={false}
-      // onPageChange={onPageChange}
+      pagination={pagination}
+      onPageChange={onPageChange}
       onRowClick={onModify}
     />
   </>

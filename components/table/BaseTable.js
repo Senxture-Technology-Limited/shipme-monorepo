@@ -4,7 +4,7 @@ import { Button, Pagination, Space, Table, Tag } from 'antd';
 export default function BaseTable({ columns, data, pagination, onPageChange, onRowClick }) {
   return <>
     {
-      pagination && <Pagination
+      !!pagination && <Pagination
         current={pagination.page}
         pageSize={pagination.size}
         total={pagination.total}

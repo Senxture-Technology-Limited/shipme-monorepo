@@ -29,7 +29,7 @@ export const credentialService = {
  */
 function list(page) {
   if (!page || page <= 0) page = 1
-  return restClient.get(`${baseUrl}/credentials?pagination[page]=${page}`, 'admin');
+  return restClient.get(`${baseUrl}/credentials?publicationState=preview&pagination[page]=${page}`, 'admin');
 }
 
 /**

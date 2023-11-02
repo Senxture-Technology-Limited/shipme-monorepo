@@ -9,7 +9,7 @@ import CredentialUpdateDrawer from "../../components/drawer/CredentialUpdateDraw
 
 function Credential() {
   const [credentialList, setCredentialList] = useState([]);
-  const [pagination, setPagination] = useState({});
+  const [pagination, setPagination] = useState({ page: 1, size: 30, total: 0 });
   const [credential, setCredential] = useState({});
   const [isLoading, setIsLoading] = useState(false);
   const [formType, setFormType] = useState("")
@@ -21,9 +21,9 @@ function Credential() {
     setFormType("")
     setIsLoading(true)
     credentialService.list(page).then(resp => {
-      console.log(resp)
+      let newPagination = resp.meta.pagination
       setCredentialList(resp.data.map(result => ({ id: result.id, credential: result.attributes })))
-      setPagination(resp.meta.pagination)
+      setPagination({ page: newPagination.page, size: newPagination.pageSize, total: newPagination.total })
       setIsLoading(false)
     });
   }
@@ -55,14 +55,15 @@ function Credential() {
 
                   {
                     isLoading || <>
-                        <CredentialTable
-                          credentialList={credentialList}
-                          onModify={(credential) => {
-                            setCredential(credential)
-                            setOpenUpdateDrawer(true)
-                          }}
-                          pagination={pagination}
-                        />
+                      <CredentialTable
+                        credentialList={credentialList}
+                        onModify={(credential) => {
+                          setCredential(credential)
+                          setOpenUpdateDrawer(true)
+                        }}
+                        pagination={pagination}
+                        onPageChange={(page) => { refresh(page) }}
+                      />
                     </>
                   }
 

@@ -23,7 +23,7 @@ export default {
     return this.post(credential, reqBody, url)
   },
   async track(credential, upsOrderID) {
-    let url = strapi.config.get('url.ups.base', '') + `/track/v1/details/${upsOrderID}`;
+    let url = strapi.config.get('url.ups.base', '') + `/api/track/v1/details/${upsOrderID}`;
     return this.get(credential, url);
   },
 

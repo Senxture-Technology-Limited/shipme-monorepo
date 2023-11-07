@@ -182,6 +182,9 @@
     },
     "tracking_status": {
       "type": "string"
+    },
+    "tracking_latest_desc": {
+      "type": "string"
     }
   }
 }

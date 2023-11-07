@@ -659,7 +659,8 @@ async function trackAndUpdateOrder(order, detail) {
   await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, { data: { tracking: tracking } })
   detail.tracking = tracking
 
-  let upsTrackingStatus = tracking.activity[0].status?.type
+  const latestStatus = tracking.activity[0].status
+  let upsTrackingStatus = latestStatus?.type
   let orderTrackingStatus = TRACKING_STATUS.PROCESSING
   switch (upsTrackingStatus) {
     case UPS_TRACKING_STATUS.DELIVERED:
@@ -672,7 +673,10 @@ async function trackAndUpdateOrder(order, detail) {
   }
 
   if (order.tracking_status != orderTrackingStatus) {
-    await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: { tracking_status: orderTrackingStatus } })
+    await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: { 
+      tracking_status: orderTrackingStatus,
+      tracking_latest_desc: latestStatus?.description,
+    } })
     order.tracking_status = orderTrackingStatus
   }
 

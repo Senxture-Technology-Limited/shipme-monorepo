@@ -3,6 +3,7 @@ import { vendorService } from "../../services/vendor.service";
 import AdminShipmentOrderReviewForm from "../form/AdminShipmentOrderReviewForm";
 import AdminShipmentVendorDetails from "./AdminShipmentVendorDetails";
 import CredentialRating from "./CredentialRating";
+import ShipmentOrderTracking from "./ShipmentOrderTracking";
 
 function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubmitReview }) {
   const isHk = () => {
@@ -65,8 +66,18 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
           </>
         }
       </div>
-      <hr className="dropdown-divider my-4" />
 
+      <hr className="dropdown-divider my-4" />
+      <h4 className="card-title mb-3">Tracking</h4>
+      <div className="row">
+        <div className="col-xxl-9 col-xl-9 col-lg-9">
+          {
+            order.tracking && <ShipmentOrderTracking tracking={order?.tracking} />
+          }
+        </div>
+      </div>
+
+      <hr className="dropdown-divider my-4" />
       <h4 className="card-title mb-3">Shipper Information</h4>
       <div className="row">
         <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">

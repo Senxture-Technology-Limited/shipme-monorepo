@@ -4,6 +4,7 @@ import { shipmentOrderService } from "../../services/shipment.order.service";
 import ShipmentOrderForm from "../form/ShipmentOrderForm";
 
 import dayjs from 'dayjs';
+import ShipmentOrderTracking from "./ShipmentOrderTracking";
 
 function DashboardShipmentOrderDetails({ user, userConfig, order }) {
   userConfig = userConfig || {}
@@ -75,6 +76,16 @@ function DashboardShipmentOrderDetails({ user, userConfig, order }) {
                   <DashboardShipmentVendorDetails order={order} />
                 </> : <></>
               }
+            </div>
+
+            <hr className="dropdown-divider my-4" />
+            <h4 className="card-title mb-3">Tracking</h4>
+            <div className="row">
+              <div className="col-xxl-9 col-xl-9 col-lg-9">
+                {
+                  order.tracking && <ShipmentOrderTracking tracking={order?.tracking} />
+                }
+              </div>
             </div>
 
             <hr className="dropdown-divider my-4" />

@@ -5,6 +5,8 @@ import { countries } from 'countries-list';
 import upsBasicClient from "./basic.client";
 import upsOAuthClient from "./oauth.client";
 
+const { TRACKING_STATUS, UPS_TRACKING_STATUS } = require('../../helpers/constants');
+
 const SERVICE_PACKAGE = new Map<string, string>([
   ["65", "02"], // 65 UPS Saver, 02 Package
   ["08", "02"], // 08 UPS Expedited, 02 Package
@@ -102,6 +104,8 @@ export default () => ({
   quote: quoteUps,
   getFuelCharges,
   submitOrder,
+  trackOrder,
+  trackAndUpdateOrder,
 });
 
 /**
@@ -615,6 +619,78 @@ async function submitOrder(credential, order) {
   })
 }
 
+async function trackOrder(credential, trackID) {
+  const client = getClientByCredential(credential)
+
+  return await client.track(credential, trackID).then(async (resp) => {
+    return resp.data
+  }).catch(async (err) => {
+    if (err.response?.status === 400) {
+      // TODO: check if need to update order detail
+      throw err.response.headers?.apierrormsg
+    }
+    throw err
+  })
+}
+
+async function trackAndUpdateOrder(order, detail) {
+  if (!!order.tracking_status && TRACKING_STATUS.FINALIZED_LIST.includes(order.tracking_status)) return [order, detail]
+
+  const credentialId = order.credential_rating.credential.id
+  let trackID = detail.vendor_resp?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber
+  if (!credentialId || !trackID) return [order, detail]
+
+  const credential = await strapi.entityService.findOne("api::credential.credential", credentialId)
+  const resp = await trackOrder(credential, trackID)
+  const shipmentList = resp?.trackResponse?.shipment
+  if (!shipmentList || shipmentList.length <= 0) return [order, detail]
+  const shipment = shipmentList[0]
+  if (!!shipment.warnings) {
+    await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, { data: { tracking_warnings: shipment } })
+    return [order, detail]
+  } else if (!shipment?.package || shipment.package.length <= 0) {
+    console.error("Missing tracking information", shipment)
+    return [order, detail]
+  }
+
+  const tracking = shipment.package[0]
+  if (!tracking.activity || tracking.activity.length <= 0) return [order, detail]
+
+  await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, { data: { tracking: tracking } })
+  detail.tracking = tracking
+
+  let upsTrackingStatus = tracking.activity[0].status?.type
+  let orderTrackingStatus = TRACKING_STATUS.PROCESSING
+  switch (upsTrackingStatus) {
+    case UPS_TRACKING_STATUS.DELIVERED:
+    case UPS_TRACKING_STATUS.DELIVERED_DESTINATION_CFS:
+      orderTrackingStatus = TRACKING_STATUS.DELIVERED
+      break
+    case UPS_TRACKING_STATUS.RETURNED:
+      orderTrackingStatus = TRACKING_STATUS.RETURNED
+      break
+  }
+
+  if (order.tracking_status != orderTrackingStatus) {
+    await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: { tracking_status: orderTrackingStatus } })
+    order.tracking_status = orderTrackingStatus
+  }
+
+  return [order, detail]
+}
+
+/* Internal Methods */
+
+const getClientByCredential = (credential) => {
+  switch (credential?.vendor_version) {
+    case 'v2_oauth':
+      return upsOAuthClient
+    default:
+      return upsBasicClient
+  }
+}
+
+
 async function schedulePickup(credential, pickup, order, orderId, orderDetailId) {
   if (!credential || !pickup || !pickup?.is_needed) return
   const client = getClientByCredential(credential)
@@ -838,15 +914,4 @@ async function linkUploaded(credential, orderDetailId, transactionId, documentId
     }
     throw err
   })
-}
-
-/* Internal Methods */
-
-const getClientByCredential = (credential) => {
-  switch (credential?.vendor_version) {
-    case 'v2_oauth':
-      return upsOAuthClient
-    default:
-      return upsBasicClient
-  }
 }

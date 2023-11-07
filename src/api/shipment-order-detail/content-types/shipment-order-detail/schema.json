@@ -50,6 +50,12 @@
     },
     "invoice_linkage_err": {
       "type": "json"
+    },
+    "tracking": {
+      "type": "json"
+    },
+    "tracking_warning": {
+      "type": "json"
     }
   }
 }

@@ -8,6 +8,8 @@ const WEIGHT_UNITS = new Map<string, string>([
 export default () => ({
   quote: quote,
   submitOrder,
+  trackOrder,
+  trackAndUpdateOrder,
 });
 
 /**
@@ -188,4 +190,12 @@ async function quote(credential, data): Promise<Object> {
 
 async function submitOrder(credential, order) {
   throw Error("DHL submit order not yet supported")
+}
+
+async function trackOrder(credential, trackID) {
+  throw Error("DHL track order not yet supported")
+}
+
+async function trackAndUpdateOrder(credential, order) {
+  throw Error("DHL track order not yet supported")
 }

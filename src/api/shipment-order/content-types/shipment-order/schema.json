@@ -179,6 +179,9 @@
     },
     "revenue_in_price_ccy": {
       "type": "decimal"
+    },
+    "tracking_status": {
+      "type": "string"
     }
   }
 }

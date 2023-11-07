@@ -20,7 +20,8 @@ const AdminShipmentOrderTable = ({ orderList }) => {
               <th>Billing Weight</th>
               <th>Revenue</th>
               <th>Shipping Account</th>
-              <th>Specific Good Description</th>
+              <th>Good Description</th>
+              <th>Tracking</th>
               <th>Details</th>
             </tr>
           </thead>
@@ -35,6 +36,7 @@ const AdminShipmentOrderTable = ({ orderList }) => {
                   <td>{order.revenue_in_price_ccy && order.price_ccy ? `${order.revenue_in_price_ccy} ${order.price_ccy}` : 'N/A'}</td>
                   <td>{order.credential_rating?.credential?.displayName}</td>
                   <td>{order.spec_good_desc}</td>
+                  <td>{order.tracking_latest_desc}</td>
                   <td><a className="btn btn-primary" onClick={() => {
                     window.open(`/admin/shipment-order/details?id=${order.id}`, '_blank')
                   }}>Details</a></td>

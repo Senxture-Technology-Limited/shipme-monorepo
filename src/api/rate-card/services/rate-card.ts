@@ -47,6 +47,7 @@ async function matchRateCard({
   let rateCard = await get({
     ...commonMeta,
     filters: {
+      ...commonFilters, 
       to_code_type: "country_alpha_2",
       to_code: countryAlpha2
     },

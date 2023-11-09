@@ -1,4 +1,4 @@
-import { AutoComplete, Button, Card, Cascader, Checkbox, Col, Collapse, DatePicker, Descriptions, Form, Input, InputNumber, List, message, Radio, Row, Select, Space, Table, TimePicker, Upload } from 'antd';
+import { AutoComplete, Button, Card, Cascader, Checkbox, Col, Collapse, DatePicker, Descriptions, Form, Input, InputNumber, List, message, Popconfirm, Radio, Row, Select, Space, Switch, Table, TimePicker, Upload } from 'antd';
 
 import countries from "countries-list";
 import moment from "moment";
@@ -14,6 +14,12 @@ import customerClient from "../../helpers/customer-client";
 import { useState, useEffect } from 'react';
 import { InboxOutlined, MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import { GO_RESP_CODE } from '../../services/constants';
+import unit from '../../utils/unit';
+
+const countryCodeList = require('country-codes-list').all()
+const phoneCountryMap = countryCodeList.reduce((m, code) => { m[code.countryCode] = code.countryCallingCode; return m }, {})
+const phoneCountryCodeList = [...new Set(countryCodeList.map(a => a.countryCallingCode))].sort((a, b) => a.localeCompare(b));
+const phoneCountryCodeOptionList = phoneCountryCodeList.map(code => { return { value: code, label: "+" + code } })
 
 const ruleRequired = { required: true, message: "required" }
 const ruleMax30 = { max: 30, message: "max: 30 characters, including space" }
@@ -113,10 +119,11 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const [isCreatingOrder, setIsCreatingOrder] = useState(false)
 
   const [isExport, setIsExport] = useState(initialValues.shipper_country_a2 ? initialValues.shipper_country_a2 == 'HK' : null)
+  const [isDocument, setIsDocument] = useState(false)
   const [tnd_pay_by, setTndPayBy] = useState(initialValues.tnd_pay_by)
   const [quotation, setQuotation] = useState(null);
-  const [isInvoiceNeeded, setIsInvoiceNeeded] = useState(false);
-  const [isInvoiceSelfUpload, setIsInvoiceSelfUpload] = useState(false);
+  const [isInvoiceNeeded, setIsInvoiceNeeded] = useState(initialValues?.invoice?.type == "required");
+  const [isInvoiceSelfUpload, setIsInvoiceSelfUpload] = useState(initialValues?.invoice?.type == "self_upload");
   const [selfUploadInvoice, setSelfUploadInvoice] = useState(null);
   const [isPickupNeeded, setIsPickupNeeded] = useState(true);
   const [isPickupAvailable, setIsPickupAvailable] = useState(true);
@@ -151,8 +158,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     return { value: alpha2, label: alpha2 + " - " + country.name }
   })
 
-  const phoneCountryCodeList = [...new Set(require('country-codes-list').all().map(a => a.countryCallingCode))].sort((a, b) => a.localeCompare(b));
-  const phoneCountryCodeOptionList = phoneCountryCodeList.map(code => { return { value: code, label: "+" + code } })
 
   userConfig = userConfig || {};
   const userVendorServiceConfig = userConfig.vendor_service || {};
@@ -319,8 +324,13 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   }
 
   const refreshUnitMeasurement = () => {
-    setWeightUnit(isMetric() ? "KG" : "LB")
-    setLengthUnit(isMetric() ? "CM" : "IN")
+    const weight = isMetric() ? "KG" : "LB"
+    const length = isMetric() ? "CM" : "IN"
+
+    const isSameWeightUnit = weight == weightUnit
+
+    setWeightUnit(weight)
+    setLengthUnit(length)
   }
 
   const refreshPickupDate = (values) => {
@@ -387,26 +397,50 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
         const list = resp.data || []
         const m = list.reduce((m, data) => {
           const address = data.attributes || {}
-          m[address.company] = address
+          m[address.company] = { ...address, id: data.id }
           return m
         }, {})
         setCompanyAddressMap(m)
 
+        setUserAddressList(resp.data.map(data => { return { ...data.attributes, id: data.id } }))
         setAddressCompanyOptionList(Object.entries(m).map(([company, address]) => {
+          const label = `${address.company || ''}, ${address.name || ''}, ${address.country_a2 || ''}, ${address.postcode || ''}, ${address.line_1 || ''}`
           return {
             value: company,
-            label: `${address.company || ''}, ${address.name || ''}, ${address.country_a2 || ''}, ${address.postcode || ''}, ${address.line_1 || ''}`,
+            label: <>
+              <Popconfirm
+                title={`Confirm Remove Address:`}
+                description={label}
+                onConfirm={(e) => {
+                  e.stopPropagation();
+                  addressService.removeUserAddress({ id: address.id, userType: 'user' }).then(() => {
+                    refreshAddressList(form.getFieldValue("shipme_acct_no"))
+                  }).catch(e => {
+                    message.error("Failed to remove address, please try again later")
+                  })
+                }}
+                onCancel={(e) => { e.stopPropagation(); }}
+              >
+                <MinusCircleOutlined
+                  onClick={(e) => { e.stopPropagation(); }}
+                  style={{ paddingRight: '5px' }}
+                />
+              </Popconfirm>
+
+              {label}
+            </>
           }
         }))
       })
   }
 
-  const refreshShipperCity = () => {
+  const refreshShipperCity = (latestSpCodeCityMap) => {
     const countryA2 = form.getFieldValue("shipper_country_a2")
     const postalCode = form.getFieldValue("shipper_postcode")
     const spCode = form.getFieldValue("shipper_spcode")
 
-    const countryMap = spCodeCityMap[countryA2] || {}
+    const m = latestSpCodeCityMap || spCodeCityMap
+    const countryMap = m[countryA2] || {}
     const postalCodeMap = countryMap[postalCode] || {}
     const citySet = postalCodeMap[spCode]
 
@@ -418,12 +452,13 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     setShipperCityOptionList(cityList.map(city => { return { value: city, label: city } }))
   }
 
-  const refreshReceiverCity = () => {
+  const refreshReceiverCity = (latestSpCodeCityMap) => {
     const countryA2 = form.getFieldValue("receiver_country_a2")
     const postalCode = form.getFieldValue("receiver_postcode")
     const spCode = form.getFieldValue("receiver_spcode")
 
-    const countryMap = spCodeCityMap[countryA2] || {}
+    const m = latestSpCodeCityMap || spCodeCityMap
+    const countryMap = m[countryA2] || {}
     const postalCodeMap = countryMap[postalCode] || {}
     const citySet = postalCodeMap[spCode]
 
@@ -453,7 +488,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     }
 
     const result = await getCitySpCodeByCountryPostalCode(countryA2, postalCode)
-
     let spcodeSet = new Set()
     let m = { ...spCodeCityMap }
     result?.map(r => {
@@ -468,8 +502,12 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
       m[countryA2] = countryMap
     })
 
-    setShipperSpCodeOptionList([...spcodeSet].map(spcode => { return { label: spcode, value: spcode } }))
+    const spCodeOptionList = [...spcodeSet].map(spcode => { return { label: spcode, value: spcode } })
+    setShipperSpCodeOptionList(spCodeOptionList)
     setSpCodeCityMap(m)
+    spCodeOptionList[0] && form.setFieldValue("shipper_spcode", spCodeOptionList[0]?.value)
+
+    refreshShipperCity(m)
   }
 
   const refreshReceiverSpCodeAndCityOptionList = async () => {
@@ -505,13 +543,17 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
       m[countryA2] = countryMap
     })
 
-    setReceiverSpCodeOptionList([...spcodeSet].map(spcode => { return { label: spcode, value: spcode } }))
+    const spCodeOptionList = [...spcodeSet].map(spcode => { return { label: spcode, value: spcode } })
+    setReceiverSpCodeOptionList(spCodeOptionList)
     setSpCodeCityMap(m)
+    spCodeOptionList[0] && form.setFieldValue("receiver_spcode", spCodeOptionList[0]?.value)
+
+    refreshReceiverCity()
   }
 
   const getCitySpCodeByCountryPostalCode = async (countryCode, postalCode) => {
     if (countryCode == "HK") {
-      return true
+      return []
     }
 
     let req = {
@@ -570,6 +612,67 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     refreshIsExport()
   }
 
+  const autoFillShipperPhoneCountry = () => {
+    const countryA2 = form.getFieldValue("shipper_country_a2")
+    const phoneCountryCode = phoneCountryMap[countryA2]
+    form.setFieldValue('shipper_phone_country_code', phoneCountryCode)
+  }
+
+  const autoFillReceiverPhoneCountry = () => {
+    const countryA2 = form.getFieldValue("receiver_country_a2")
+    const phoneCountryCode = phoneCountryMap[countryA2]
+    form.setFieldValue('receiver_phone_country_code', phoneCountryCode)
+  }
+
+  /* Update */
+
+  const updateIsDocument = (v) => {
+    setIsDocument(v)
+
+    if (!!v) {
+      form.setFieldValue("tnd_pay_by", "consignee")
+      setTndPayBy("consignee")
+
+      const packageList = form.getFieldValue("packages")
+      if (!packageList || packageList.length <= 0) {
+        packageList = [{}]
+      }
+      let pkg = packageList[0]
+      const metric = isMetric()
+      if (!pkg.weight) pkg.weight = metric ? 0.5 : 1.1 // KG, TODO: consider LB
+      if (!pkg.height) pkg.height = metric ? 10 : 3.9
+      if (!pkg.length) pkg.length = metric ? 10 : 3.9
+      if (!pkg.width) pkg.width = metric ? 10 : 3.9
+      packageList[0] = pkg
+      form.setFieldValue("packages", packageList)
+
+      form.setFieldValue("spec_good_desc", "Document")
+
+      updateInvoiceType("required")
+      form.setFieldValue(["invoice", "invoice_number"], `${form.getFieldValue("shipme_acct_no")}${moment().unix().toString(36).toUpperCase()}`)
+      form.setFieldValue(["invoice", "export_reason"], "INTERCOMPANYDATA")
+      let invoiceProductList = form.getFieldValue(["invoice", "products"])
+      if (!invoiceProductList || invoiceProductList.length <= 0) invoiceProductList = [{}]
+      invoiceProductList[0] = {
+        unit: 1,
+        unit_measurement: 'PC',
+        desc: 'Document',
+        unit_value: 1,
+        ...invoiceProductList[0],
+      }
+      form.setFieldValue(["invoice", "products"], invoiceProductList)
+    } else {
+      form.setFieldValue("spec_good_desc", "")
+    }
+  }
+
+  const updateInvoiceType = (invoiceType) => {
+    form.setFieldValue(["invoice", "type"], invoiceType)
+
+    setIsInvoiceNeeded(invoiceType == "required")
+    setIsInvoiceSelfUpload(invoiceType == "self_upload")
+  }
+
   /* Initial Values */
   initialValues = initialValues || { ...defaultInitialValues }
   initialValues.shipme_acct_no = initialValues.shipme_acct_no || user.acct_no
@@ -580,6 +683,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   /* Render */
 
   useEffect(() => {
+    refreshUnitMeasurement()
     refreshPickupDate()
     if (userAddressList.length <= 0) refreshAddressList(user.acct_no)
     if (!userCustomer && !values) refreshCustomer(user.acct_no)
@@ -675,6 +779,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       refreshShipperSpCodeAndCityOptionList()
                       refreshUnitMeasurement()
                       refreshIsExport()
+                      autoFillShipperPhoneCountry()
                     }} />
                   </Form.Item>
 
@@ -837,6 +942,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   >
                     <Select showSearch size='small' options={countryOptionList} onChange={() => {
                       refreshReceiverSpCodeAndCityOptionList()
+                      autoFillReceiverPhoneCountry()
                     }} />
                   </Form.Item>
 
@@ -1039,13 +1145,10 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                         name={["invoice", "type"]}
                         rules={[]}
                       >
-                        <Radio.Group onChange={(e) => {
-                          setIsInvoiceNeeded(e.target.value == "required")
-                          setIsInvoiceSelfUpload(e.target.value == "self_upload")
-                        }}>
-                          <Radio.Button value="">No Need</Radio.Button>
+                        <Radio.Group onChange={(e) => { updateInvoiceType(e.target.value) }}>
+                          <Radio.Button value="" disabled={isDocument}>No Need</Radio.Button>
                           <Radio.Button value="required">UPS Official</Radio.Button>
-                          <Radio.Button value="self_upload">Upload</Radio.Button>
+                          <Radio.Button value="self_upload" disabled={isDocument}>Upload</Radio.Button>
                         </Radio.Group>
                       </Form.Item>
                     </div>
@@ -1129,13 +1232,51 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                             {
                               title: 'U/M (單位)',
                               key: 'unit_measurement',
+                              className: 'table-column-150',
                               render: (_, field) => (
                                 <Form.Item
                                   {...field}
                                   name={[field.name, 'unit_measurement']}
                                   rules={[ruleRequired]}
                                 >
-                                  <Input size='small' />
+                                  <Select showSearch size='small' options={[
+                                    { "label": "BG (Bag)", "value": "BG" },
+                                    { "label": "BR (Bar)", "value": "BR" },
+                                    { "label": "BT (Bottle)", "value": "BT" },
+                                    { "label": "BX (Box)", "value": "BX" },
+                                    { "label": "BDL (Bundle)", "value": "BDL" },
+                                    { "label": "CN (Can)", "value": "CN" },
+                                    { "label": "CTN (Carton)", "value": "CTN" },
+                                    { "label": "CS (Case)", "value": "CS" },
+                                    { "label": "CSK (Cask)", "value": "CSK" },
+                                    { "label": "CR (Crate)", "value": "CR" },
+                                    { "label": "DZ (Dozen)", "value": "DZ" },
+                                    { "label": "DRM (Drum)", "value": "DRM" },
+                                    { "label": "EA (Each)", "value": "EA" },
+                                    { "label": "GAL (Gallon)", "value": "GAL" },
+                                    { "label": "KG (Kilogram)", "value": "KG" },
+                                    { "label": "L (Liter)", "value": "L" },
+                                    { "label": "M (Meter)", "value": "M" },
+                                    { "label": "M3 (Cubic Meter)", "value": "M3" },
+                                    { "label": "PR (Pair)", "value": "PR" },
+                                    { "label": "PKT (Packet)", "value": "PKT" },
+                                    { "label": "PLT (Pallet)", "value": "PLT" },
+                                    { "label": "PC (Piece)", "value": "PC" },
+                                    { "label": "PL (Plate)", "value": "PL" },
+                                    { "label": "LB (Pound)", "value": "LB" },
+                                    { "label": "RK (Rack)", "value": "RK" },
+                                    { "label": "RM (Ream)", "value": "RM" },
+                                    { "label": "RL (Roll)", "value": "RL" },
+                                    { "label": "SK (Sack)", "value": "SK" },
+                                    { "label": "ST (Set)", "value": "ST" },
+                                    { "label": "SH (Sheet)", "value": "SH" },
+                                    { "label": "SP (Spool)", "value": "SP" },
+                                    { "label": "SQM (Square Meter)", "value": "SQM" },
+                                    { "label": "TB (Tube)", "value": "TB" },
+                                    { "label": "TON (Ton)", "value": "TON" },
+                                    { "label": "UT (Unit)", "value": "UT" },
+                                    { "label": "YD (Yard)", "value": "YD" }
+                                  ]} />
                                 </Form.Item>
                               )
                             },
@@ -1159,7 +1300,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                                 <Form.Item
                                   {...field}
                                   name={[field.name, 'hs_code']}
-                                  rules={[ruleRequired, ruleHsCode]}
+                                  rules={[ruleHsCode]}
                                 >
                                   <Input size='small' />
                                 </Form.Item>
@@ -1180,7 +1321,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                             },
                             {
                               title: 'Unit Value (單價)',
-                              key: 'origin_country_a2',
+                              key: 'unit_value',
                               render: (_, field) => (
                                 <Form.Item
                                   {...field}
@@ -1250,7 +1391,19 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                 }} />
               </Form.Item>
             </Card>
-            <Card title="Service 服務" bordered={false} className='mb-3 card-shadow'>
+            <Card
+              title="Service 服務"
+              bordered={false}
+              className='mb-3 card-shadow'
+            >
+              <Form.Item
+                label="Document (文件)"
+                name="is_document"
+                className='mb-2'
+              >
+                <Checkbox size='small' onChange={(e) => { updateIsDocument(e.target.checked) }} />
+              </Form.Item>
+
               <Form.Item
                 label="Shipment (運輸)"
                 name="vendor_service"
@@ -1258,19 +1411,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                 className='mb-2'
               >
                 <Select showSearch size='small' options={allowedVendorServiceOptionList} />
-              </Form.Item>
-
-              <Form.Item
-                label="Signature (簽收)"
-                name="signature_type"
-                rules={[]}
-                className='mb-2'
-              >
-                <Select showSearch size='small' options={[
-                  { value: "", label: "Not Required" },
-                  { value: "1", label: "Signature Required" },
-                  { value: "2", label: "Adult Signature Required" },
-                ]} />
               </Form.Item>
 
               <Form.Item
@@ -1288,6 +1428,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     { value: "third_party", label: "3rd Party" },
                   ]}
                   onChange={(value) => setTndPayBy(value)}
+                  disabled={isDocument}
                 />
               </Form.Item>
 
@@ -1304,21 +1445,34 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
               }
 
               <Form.Item
-                label="IOSS No."
-                name="ioss_no"
-                rules={[]}
-                className='mb-2'
-              >
-                <Input size='small' placeholder='e.g. IMDE123456789' />
-              </Form.Item>
-
-              <Form.Item
                 label="Goods Description (商品名稱/說明)"
                 name="spec_good_desc"
                 rules={[ruleRequired]}
                 labelCol={{ span: 24 }}
+                className='mb-2'
               >
                 <Input.TextArea size='small' />
+              </Form.Item>
+
+              <Form.Item
+                label="Signature (簽收)"
+                name="signature_type"
+                rules={[]}
+                className='mb-2'
+              >
+                <Select showSearch size='small' options={[
+                  { value: "", label: "Not Required" },
+                  { value: "1", label: "Signature Required" },
+                  { value: "2", label: "Adult Signature Required" },
+                ]} />
+              </Form.Item>
+
+              <Form.Item
+                label="IOSS No."
+                name="ioss_no"
+                rules={[]}
+              >
+                <Input size='small' placeholder='e.g. IMDE123456789' />
               </Form.Item>
             </Card>
 
@@ -1540,4 +1694,3 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     </>
   );
 }
-

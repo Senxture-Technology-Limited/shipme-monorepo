@@ -1,3 +1,4 @@
+import { RatingReq } from "../../../helpers/request";
 import ups from "../../../vendor/ups/ups"
 import { getVendor } from "../../../vendor/vendor"
 
@@ -59,10 +60,8 @@ async function quote({ req, isNegotiatedRateRequired }) {
     "api::credential.credential",
     {
       filters: filters,
-      publicationState: "live"
     },
   );
-
   if (!credentialList || credentialList.length <= 0) {
     return []
   }
@@ -76,8 +75,8 @@ async function quote({ req, isNegotiatedRateRequired }) {
   });
 }
 
-async function quoteByCredential(credential, req) {
-  return getVendor(credential.vendor).quote(credential, req).then(rating => {
+async function quoteByCredential(credential, req: RatingReq) {
+  return getVendor(credential.vendor).quote({ credential, req }).then(rating => {
     rating['now'] = new Date();
     return rating
   })

@@ -6,7 +6,7 @@ const WEIGHT_UNITS = new Map<string, string>([
 ])
 
 export default () => ({
-  quote: quote,
+  quote,
   submitOrder,
   trackOrder,
   trackAndUpdateOrder,
@@ -16,176 +16,178 @@ export default () => ({
  * rating service
  */
 
-async function quote(credential, data): Promise<Object> {
-  let url = strapi.config.get('url.dhl.base', '') + "/rates?strictValidation=false";
+async function quote({ credential, req }): Promise<Object> {
+  throw Error("DHL quote not yet supported")
 
-  // set content-type header and data as json in args parameter
-  let bearerToken = Buffer.from(credential.username + ":" + credential.password).toString("base64");
-  let config = {
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": "Basic " + bearerToken,
-    }
-  }
+  // let url = strapi.config.get('url.dhl.base', '') + "/rates?strictValidation=false";
 
-  let isHk = !["MM", "US", "LR"].includes(data.fromCountryCode);
+  // // set content-type header and data as json in args parameter
+  // let bearerToken = Buffer.from(credential.username + ":" + credential.password).toString("base64");
+  // let config = {
+  //   headers: {
+  //     "Content-Type": "application/json",
+  //     "Authorization": "Basic " + bearerToken,
+  //   }
+  // }
 
-  let valueAddedServices = []
-  switch (data.signatureType) {
-    case "1":
-      valueAddedServices.push(
-        {
-          "serviceCode": "SA",
-          "localServiceCode": "SA",
-        }
-      )
-      break;
-    case "2":
-      valueAddedServices.push(
-        {
-          "serviceCode": "SD",
-          "localServiceCode": "SD",
-        }
-      )
-      break;
-  }
+  // let isHk = !["MM", "US", "LR"].includes(req?.from?.country_a2);
 
-  if (data.dutyAndTaxPayer == "shipper") {
-    valueAddedServices.push(
-      {
-        "serviceCode": "DD",
-        "localServiceCode": "DD",
-      }
-    )
-  }
+  // let valueAddedServices = []
+  // switch (data.signatureType) {
+  //   case "1":
+  //     valueAddedServices.push(
+  //       {
+  //         "serviceCode": "SA",
+  //         "localServiceCode": "SA",
+  //       }
+  //     )
+  //     break;
+  //   case "2":
+  //     valueAddedServices.push(
+  //       {
+  //         "serviceCode": "SD",
+  //         "localServiceCode": "SD",
+  //       }
+  //     )
+  //     break;
+  // }
 
-  let monetaryAmount = [];
-  if (data.declaredValue > 0) {
-    monetaryAmount.push(
-      {
-        "typeCode": "declaredValue",
-        "value": data.declaredValue,
-        "currency": "HKD"
-      }
-    )
+  // if (data.dutyAndTaxPayer == "shipper") {
+  //   valueAddedServices.push(
+  //     {
+  //       "serviceCode": "DD",
+  //       "localServiceCode": "DD",
+  //     }
+  //   )
+  // }
 
-    valueAddedServices.push(
-      {
-        "serviceCode": "WO",
-        "localServiceCode": "WO",
-      }
-    )
-  }
+  // let monetaryAmount = [];
+  // if (data.declaredValue > 0) {
+  //   monetaryAmount.push(
+  //     {
+  //       "typeCode": "declaredValue",
+  //       "value": data.declaredValue,
+  //       "currency": "HKD"
+  //     }
+  //   )
 
-  let reqBody = {
-    "customerDetails": {
-      "shipperDetails": {
-        "postalCode": data.fromPostalCode,
-        "cityName": data.fromCity ? data.fromCity : data.fromCountryCode,
-        "countryCode": data.fromCountryCode,
-      },
-      "receiverDetails": {
-        "postalCode": data.toPostalCode,
-        "cityName": data.toCity ? data.toCity : data.toCountryCode,
-        "countryCode": data.toCountryCode,
-      }
-    },
-    "accounts": [
-      {
-        "typeCode": "shipper",
-        "number": credential.account_no,
-      },
-    ],
-    "productsAndServices": [
-      {
-        "productCode": "P",
-        "localProductCode": "P",
-        "valueAddedServices": [
-          ...valueAddedServices
-        ]
-      }
-    ],
-    "payerCountryCode": "HK",
-    "plannedShippingDateAndTime": "2022-12-20T13:00:00GMT+00:00", // TODO (dhl)
-    "unitOfMeasurement": isHk ? "metric" : "imperial",
-    "isCustomsDeclarable": true,
-    "getAdditionalInformation": [
-      {
-        "typeCode": "allValueAddedServices",
-        "isRequested": true
-      }
-    ],
-    "productTypeCode": "all", // TODO (dhl)
-    "packages": data.packages.map(pkg => (
-      {
-        "typeCode": "3BX", // TODO (package type)
-        "weight": pkg.weight,
-        "dimensions": {
-          "length": pkg.length,
-          "width": pkg.width,
-          "height": pkg.height
-        }
-      }
-    )),
-    "monetaryAmount": monetaryAmount,
-  }
+  //   valueAddedServices.push(
+  //     {
+  //       "serviceCode": "WO",
+  //       "localServiceCode": "WO",
+  //     }
+  //   )
+  // }
 
-  return axios.post(url, reqBody, config).then(resp => {
-    let products = resp.data.products;
-    if (!products) {
-      return {}
-    }
+  // let reqBody = {
+  //   "customerDetails": {
+  //     "shipperDetails": {
+  //       "postalCode": data.fromPostalCode,
+  //       "cityName": data.fromCity ? data.fromCity : data.fromCountryCode,
+  //       "countryCode": data.fromCountryCode,
+  //     },
+  //     "receiverDetails": {
+  //       "postalCode": data.toPostalCode,
+  //       "cityName": data.toCity ? data.toCity : data.toCountryCode,
+  //       "countryCode": data.toCountryCode,
+  //     }
+  //   },
+  //   "accounts": [
+  //     {
+  //       "typeCode": "shipper",
+  //       "number": credential.account_no,
+  //     },
+  //   ],
+  //   "productsAndServices": [
+  //     {
+  //       "productCode": "P",
+  //       "localProductCode": "P",
+  //       "valueAddedServices": [
+  //         ...valueAddedServices
+  //       ]
+  //     }
+  //   ],
+  //   "payerCountryCode": "HK",
+  //   "plannedShippingDateAndTime": "2022-12-20T13:00:00GMT+00:00", // TODO (dhl)
+  //   "unitOfMeasurement": isHk ? "metric" : "imperial",
+  //   "isCustomsDeclarable": true,
+  //   "getAdditionalInformation": [
+  //     {
+  //       "typeCode": "allValueAddedServices",
+  //       "isRequested": true
+  //     }
+  //   ],
+  //   "productTypeCode": "all", // TODO (dhl)
+  //   "packages": data.packages.map(pkg => (
+  //     {
+  //       "typeCode": "3BX", // TODO (package type)
+  //       "weight": pkg.weight,
+  //       "dimensions": {
+  //         "length": pkg.length,
+  //         "width": pkg.width,
+  //         "height": pkg.height
+  //       }
+  //     }
+  //   )),
+  //   "monetaryAmount": monetaryAmount,
+  // }
 
-    let rate = products[0];
-    let totalCharges = rate.totalPrice.find(price => price.currencyType == "BILLC");
-    let breakdown = rate.detailedPriceBreakdown.find(breakdown => breakdown.currencyType == "BILLC").breakdown;
-    let billingWeight = Math.max(rate.weight.provided, rate.weight.volumetric)
-    let billingWeightUnit = rate.weight.unitOfMeasurement
+  // return axios.post(url, reqBody, config).then(resp => {
+  //   let products = resp.data.products;
+  //   if (!products) {
+  //     return {}
+  //   }
 
-    let itemizedCharges = rate.ItemizedCharges;
-    itemizedCharges = itemizedCharges ? itemizedCharges : [];
+  //   let rate = products[0];
+  //   let totalCharges = rate.totalPrice.find(price => price.currencyType == "BILLC");
+  //   let breakdown = rate.detailedPriceBreakdown.find(breakdown => breakdown.currencyType == "BILLC").breakdown;
+  //   let billingWeight = Math.max(rate.weight.provided, rate.weight.volumetric)
+  //   let billingWeightUnit = rate.weight.unitOfMeasurement
 
-    let items = []
-    breakdown.forEach((charge) => {
-      if (charge.price) {
-        items.push({
-          "code": charge.serviceCode,
-          "item": charge.name,
-          "currency": totalCharges.priceCurrency,
-          "amount": charge.price,
-        })
-      }
-    })
+  //   let itemizedCharges = rate.ItemizedCharges;
+  //   itemizedCharges = itemizedCharges ? itemizedCharges : [];
 
-    let result = {
-      "credential": {
-        "id": credential.id,
-        "vendor": credential.vendor,
-        "displayName": credential.display_name,
-        "username": credential.username,
-      },
-      "rate": {
-        "total": {
-          "currency": "",
-          "amount": -1,
-          "negotiatedAmount": totalCharges.price,
-          "negotiatedCurrency": totalCharges.priceCurrency,
-        },
-        "items": items,
-      },
-      "billing": {
-        "weight": billingWeight,
-        "weightUnit": WEIGHT_UNITS.has(billingWeightUnit) ? WEIGHT_UNITS.get(billingWeightUnit) : billingWeightUnit,
-      }
-    }
+  //   let items = []
+  //   breakdown.forEach((charge) => {
+  //     if (charge.price) {
+  //       items.push({
+  //         "code": charge.serviceCode,
+  //         "item": charge.name,
+  //         "currency": totalCharges.priceCurrency,
+  //         "amount": charge.price,
+  //       })
+  //     }
+  //   })
 
-    return result;
-  }).catch(err => {
-    if (err.response?.status === 400) {
-      throw err?.response?.data?.detail?.split(": ").slice(1).join(": ")
-    }
-    throw err
-  });
+  //   let result = {
+  //     "credential": {
+  //       "id": credential.id,
+  //       "vendor": credential.vendor,
+  //       "displayName": credential.display_name,
+  //       "username": credential.username,
+  //     },
+  //     "rate": {
+  //       "total": {
+  //         "currency": "",
+  //         "amount": -1,
+  //         "negotiatedAmount": totalCharges.price,
+  //         "negotiatedCurrency": totalCharges.priceCurrency,
+  //       },
+  //       "items": items,
+  //     },
+  //     "billing": {
+  //       "weight": billingWeight,
+  //       "weightUnit": WEIGHT_UNITS.has(billingWeightUnit) ? WEIGHT_UNITS.get(billingWeightUnit) : billingWeightUnit,
+  //     }
+  //   }
+
+  //   return result;
+  // }).catch(err => {
+  //   if (err.response?.status === 400) {
+  //     throw err?.response?.data?.detail?.split(": ").slice(1).join(": ")
+  //   }
+  //   throw err
+  // });
 }
 
 async function submitOrder(credential, order) {
@@ -197,5 +199,5 @@ async function trackOrder(credential, trackID) {
 }
 
 async function trackAndUpdateOrder(credential, order) {
-  throw Error("DHL track order not yet supported")
+  throw Error("DHL track & update order not yet supported")
 }

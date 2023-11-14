@@ -6,6 +6,7 @@ import upsBasicClient from "./basic.client";
 import upsOAuthClient from "./oauth.client";
 
 const { TRACKING_STATUS, UPS_TRACKING_STATUS } = require('../../helpers/constants');
+import { RatingReq } from "../../helpers/request";
 
 const SERVICE_PACKAGE = new Map<string, string>([
   ["65", "02"], // 65 UPS Saver, 02 Package
@@ -101,7 +102,7 @@ const WEIGHT_UNITS = new Map<string, string>([
 
 
 export default () => ({
-  quote: quoteUps,
+  quote,
   getFuelCharges,
   submitOrder,
   trackOrder,
@@ -135,17 +136,19 @@ export default () => ({
  * }
  * @returns 
  */
-const quoteUps = async (credential, data): Promise<Object> => {
+const quote = async ({ credential, req }: { credential: any, req: RatingReq }): Promise<Object> => {
   const client = getClientByCredential(credential)
 
-  let packageCode = SERVICE_PACKAGE.has(data.service) ? SERVICE_PACKAGE.get(data.service) : "02"; // default 02 package
-  let isHk = !["MM", "US", "LR"].includes(data.fromCountryCode);
+  let packageCode = SERVICE_PACKAGE.has(req.service) ? SERVICE_PACKAGE.get(req.service) : "02"; // default 02 package
+  let isHk = !["MM", "US", "LR"].includes(req?.from?.country_a2);
 
-  let packages = []
-  data.packages?.forEach(pkg => {
-    if (!pkg.quantity) return
+  const from = req.from
+  const to = req.to
+  let package_list = []
+  req.package_list?.forEach(pkg => {
+    if (!pkg.quantity || pkg.quantity <= 0) return
     const { quantity, ...clone } = pkg;
-    packages.push(...Array(pkg.quantity).fill(clone))
+    package_list.push(...Array(pkg.quantity).fill(clone))
   })
 
   let reqBody = {
@@ -176,21 +179,21 @@ const quoteUps = async (credential, data): Promise<Object> => {
         },
         "ShipFrom": {
           "Address": {
-            "CountryCode": data.fromCountryCode,
-            "PostalCode": data.fromPostalCode,
-            "StateProvinceCode": data.fromStateProvinceCode,
-            "City": data.fromCity,
+            "CountryCode": from.country_a2,
+            "PostalCode": from.postal_code,
+            "StateProvinceCode": from.sp_code,
+            "City": from.city,
           }
         },
         "ShipTo": {
           "Address": {
-            "CountryCode": data.toCountryCode,
-            "PostalCode": data.toPostalCode,
-            "StateProvinceCode": data.toStateProvinceCode,
-            "City": data.toCity,
+            "CountryCode": to.country_a2,
+            "PostalCode": to.postal_code,
+            "StateProvinceCode": to.sp_code,
+            "City": to.city,
           }
         },
-        "Package": packages.map(pkg => ({
+        "Package": package_list.map(pkg => ({
           "PackagingType": {
             "Code": `${packageCode}`
           },
@@ -219,15 +222,15 @@ const quoteUps = async (credential, data): Promise<Object> => {
             },
           ]
         },
-        "NumOfPieces": `${data.packages.length}`,
+        "NumOfPieces": `${package_list.length}`,
         "Service": {
-          "Code": `${data.service}`,
+          "Code": `${req.service}`,
         },
         "ShipmentRatingOptions": {
           "NegotiatedRatesIndicator": {}
         },
         "ShipmentTotalWeight": {
-          "Weight": `${data.packages.reduce((accumulator, pkg) => {
+          "Weight": `${package_list.reduce((accumulator, pkg) => {
             return accumulator + pkg.weight;
           }, 0)}`,
           "UnitOfMeasurement": {
@@ -238,24 +241,24 @@ const quoteUps = async (credential, data): Promise<Object> => {
     }
   }
 
-  if (data.signatureType != "") {
+  if (req.signature_type != "") {
     reqBody.RateRequest.Shipment["ShipmentServiceOptions"] = {
       "DeliveryConfirmation": {
-        "DCISType": `${data.signatureType}`,
+        "DCISType": `${req.signature_type}`,
       }
     }
   }
 
-  if (data.declaredValue > 0) {
+  if (req.declared_val > 0) {
     reqBody.RateRequest.Shipment.Package["PackageServiceOptions"] = {
       "DeclaredValue": {
         "CurrencyCode": "HKD",
-        "MonetaryValue": `${data.declaredValue}`,
+        "MonetaryValue": `${req.declared_val}`,
       }
     }
   }
 
-  if (data.dutyAndTaxPayer == "shipper") {
+  if (req.duty_tax_payer == "shipper") {
     reqBody.RateRequest.Shipment.PaymentDetails.ShipmentCharge.push(
       {
         "Type": "02",
@@ -673,10 +676,12 @@ async function trackAndUpdateOrder(order, detail) {
   }
 
   if (order.tracking_status != orderTrackingStatus) {
-    await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: { 
-      tracking_status: orderTrackingStatus,
-      tracking_latest_desc: latestStatus?.description,
-    } })
+    await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
+      data: {
+        tracking_status: orderTrackingStatus,
+        tracking_latest_desc: latestStatus?.description,
+      }
+    })
     order.tracking_status = orderTrackingStatus
   }
 

@@ -42,7 +42,26 @@ function Rating() {
                   isLoading={isLoading}
                   onSubmit={(fields) => {
                     setIsLoading(true);
-                    rateService.quote(fields, 'admin').then((credentialRating) => {
+                    rateService.quote({
+                      vendor: fields.vendor,
+                      from: {
+                        country_a2: fields.fromCountryCode,
+                        postal_code: fields.fromPostalCode,
+                        sp_code: fields.fromStateProvinceCode,
+                        city: fields.fromCity,
+                      },
+                      to: {
+                        country_a2: fields.toCountryCode,
+                        postal_code: fields.toPostalCode,
+                        sp_code: fields.toStateProvinceCode,
+                        city: fields.toCity,
+                      },
+                      package_list: fields.packages,
+                      service: fields.service,
+                      signature_type: fields.signatureType,
+                      declared_val: fields.declaredValue,
+                      duty_tax_payer: fields.dutyAndTaxPayer,
+                    }, 'admin').then((credentialRating) => {
                       credentialRating?.sort((a, b) => {
                         let aAmt = a?.rate?.total?.negotiatedAmount
                         if (aAmt < 0) aAmt = a?.rate?.total?.amount

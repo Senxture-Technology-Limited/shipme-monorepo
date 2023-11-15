@@ -14,7 +14,6 @@ import customerClient from "../../helpers/customer-client";
 import { useState, useEffect } from 'react';
 import { InboxOutlined, MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import { GO_RESP_CODE } from '../../services/constants';
-import unit from '../../utils/unit';
 
 const countryCodeList = require('country-codes-list').all()
 const phoneCountryMap = countryCodeList.reduce((m, code) => { m[code.countryCode] = code.countryCallingCode; return m }, {})

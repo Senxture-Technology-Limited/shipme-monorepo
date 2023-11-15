@@ -1,5 +1,7 @@
-import { Button, Checkbox, Descriptions, Form, Input, Popconfirm, Select } from "antd";
+import { Button, Checkbox, Descriptions, Form, Input, Popconfirm, Select, Space } from "antd";
 import { useState } from "react";
+import { vendorService } from "../../services/vendor.service";
+import { MinusCircleOutlined, PlusOutlined } from "@ant-design/icons";
 
 const ruleRequired = { required: true, message: "required" }
 
@@ -10,6 +12,9 @@ const VENDOR_VERSION_OPTIONS = {
   ],
   dhl: [
     { value: "v1_basic", label: "v1 - Basic" },
+  ],
+  kld: [
+    { value: "oms_v1", label: "OMS - v1" },
   ],
 }
 
@@ -36,6 +41,7 @@ export default function CredentialForm({ credential, buttonList }) {
                 options={[
                   { value: "ups", label: "UPS" },
                   { value: "dhl", label: "DHL" },
+                  { value: "kld", label: "KLD" },
                 ]}
                 filterOption={(input, option) =>
                   option.value.toLowerCase().includes(input.toLowerCase()) ||
@@ -152,6 +158,11 @@ const renderCredentialDetailsForm = (vendor, vendorVersion) => {
         case 'v2_oauth':
           return renderUpsV2CredentialDetailsForm()
       }
+    case 'kld':
+      switch (vendorVersion) {
+        case 'oms_v1':
+          return renderKldOmsV1CredentialDetailsForm()
+      }
   }
 
   return renderUpsV1CredentialDetailsForm()
@@ -178,6 +189,56 @@ const renderUpsV2CredentialDetailsForm = () => {
     </Descriptions.Item>
     <Descriptions.Item label="Client Secret">
       <Form.Item name={["details", "client_secret"]} rules={[ruleRequired]}><Input /></Form.Item>
+    </Descriptions.Item>
+  </>
+}
+
+const renderKldOmsV1CredentialDetailsForm = () => {
+  const vendorServiceMap = vendorService.getVendorServiceMap()
+  const vendorServiceOptionList = Object.entries(vendorServiceMap).map(([key, name]) => { return { value: key, label: name } })
+  const countryOptionList = [{ value: 'HK', label: 'HK - Hong Kong' }]
+
+  return <>
+    <Descriptions.Item label="App ID">
+      <Form.Item name={["details", "app_id"]} rules={[ruleRequired]}><Input /></Form.Item>
+    </Descriptions.Item>
+    <Descriptions.Item label="App Secret">
+      <Form.Item name={["details", "app_secret"]} rules={[ruleRequired]}><Input /></Form.Item>
+    </Descriptions.Item>
+    <Descriptions.Item label="Channel">
+      <Form.List name={["details", "channel_list"]}>
+        {(fields, { add, remove }) => {
+          return <>
+            {fields.map(field => (
+              <Space key={field.key} style={{ display: 'flex', marginBottom: 8 }} align="baseline">
+                <Form.Item {...field} name={[field.name, 'channel']} rules={[]}>
+                  <Input placeholder="Channel" />
+                </Form.Item>
+                <Form.Item {...field} name={[field.name, 'from_country_a2']} rules={[]}>
+                  <Select
+                    showSearch
+                    defaultValue='HK'
+                    options={countryOptionList}
+                  />
+                </Form.Item>
+                <Form.Item {...field} name={[field.name, 'service']} rules={[]}>
+                  <Select
+                    showSearch
+                    defaultValue={'ups;65'}
+                    options={vendorServiceOptionList}
+                  />
+                </Form.Item>
+                <MinusCircleOutlined onClick={() => remove(field.name)} />
+              </Space>
+            ))}
+            <Form.Item>
+              <Button type="dashed" onClick={() => add()} block icon={<PlusOutlined />}>
+                Add
+              </Button>
+            </Form.Item>
+          </>
+        }}
+      </Form.List>
     </Descriptions.Item>
   </>
 }

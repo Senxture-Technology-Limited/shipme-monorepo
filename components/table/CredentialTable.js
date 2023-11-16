@@ -4,7 +4,8 @@ import { Switch } from 'antd';
 
 const CredentialTable = ({ credentialList, pagination, onModify, onPageChange }) => {
   const columns = [
-    { title: 'Vendor', key: 'vendor', dataIndex: 'vendor' },
+    { title: 'Partner', key: 'partner', dataIndex: 'partner' },
+    { title: 'Version', key: 'partner_version', dataIndex: 'partner_version' },
     { title: 'Display Name', key: 'display_name', dataIndex: 'display_name' },
     { title: 'Account Number', key: 'account_no', dataIndex: 'account_no' },
     { title: 'Public', key: 'is_public', render: (text, record) => <Switch checked={record.is_public} /> },

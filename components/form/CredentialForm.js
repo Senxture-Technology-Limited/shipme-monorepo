@@ -5,7 +5,7 @@ import { MinusCircleOutlined, PlusOutlined } from "@ant-design/icons";
 
 const ruleRequired = { required: true, message: "required" }
 
-const VENDOR_VERSION_OPTIONS = {
+const PARTNER_VERSION_OPTIONS = {
   ups: [
     { value: "v1_basic", label: "v1 - Basic" },
     { value: "v2_oauth", label: "v2 - OAuth" },
@@ -21,10 +21,10 @@ const VENDOR_VERSION_OPTIONS = {
 export default function CredentialForm({ credential, buttonList }) {
   const [form] = Form.useForm();
 
-  const [vendor, setVendor] = useState(credential.vendor);
-  const [vendorVersion, setVendorVersion] = useState(credential.vendor_version);
+  const [partner, setPartner] = useState(credential.partner);
+  const [partnerVersion, setPartnerVersion] = useState(credential.partner_version);
 
-  const [vendorVersionOptions, setVendorVersionOptions] = useState(VENDOR_VERSION_OPTIONS[credential?.vendor] || [])
+  const [partnerVersionOptions, setPartnerVersionOptions] = useState(PARTNER_VERSION_OPTIONS[credential?.partner] || [])
 
   return (
     <>
@@ -33,8 +33,8 @@ export default function CredentialForm({ credential, buttonList }) {
         initialValues={credential}
       >
         <Descriptions title="Info" bordered column={{ xxl: 2, xl: 2, lg: 1, md: 1, sm: 1, xs: 1 }} className="mb-3">
-          <Descriptions.Item label="Vendor">
-            <Form.Item name="vendor" rules={[ruleRequired]}>
+          <Descriptions.Item label="Partner">
+            <Form.Item name="partner" rules={[ruleRequired]}>
               <Select
                 showSearch
                 size='small'
@@ -48,31 +48,31 @@ export default function CredentialForm({ credential, buttonList }) {
                   option.label.toLowerCase().includes(input.toLowerCase())
                 }
                 onChange={(e) => {
-                  const _vendor = form.getFieldValue("vendor")
-                  setVendor(_vendor)
+                  const _partner = form.getFieldValue("partner")
+                  setPartner(_partner)
 
-                  const options = VENDOR_VERSION_OPTIONS[_vendor]
-                  setVendorVersionOptions(options)
+                  const options = PARTNER_VERSION_OPTIONS[_partner]
+                  setPartnerVersionOptions(options)
 
-                  form.setFieldValue('vendor_version', options ? options[0]?.value : null)
-                  const _vendorVersion = form.getFieldValue('vendor_version')
-                  setVendorVersion(_vendorVersion)
+                  form.setFieldValue('partner_version', options ? options[0]?.value : null)
+                  const _partnerVersion = form.getFieldValue('partner_version')
+                  setPartnerVersion(_partnerVersion)
                 }}
               />
             </Form.Item>
           </Descriptions.Item>
           <Descriptions.Item label="Version">
-            <Form.Item name="vendor_version" rules={[ruleRequired]}>
+            <Form.Item name="partner_version" rules={[ruleRequired]}>
               <Select
                 showSearch
                 size='small'
-                options={vendorVersionOptions}
+                options={partnerVersionOptions}
                 filterOption={(input, option) =>
                   option.value.toLowerCase().includes(input.toLowerCase()) ||
                   option.label.toLowerCase().includes(input.toLowerCase())
                 }
                 onChange={(e) => {
-                  setVendorVersion(form.getFieldValue('vendor_version'))
+                  setPartnerVersion(form.getFieldValue('partner_version'))
                 }}
               />
             </Form.Item>
@@ -96,7 +96,7 @@ export default function CredentialForm({ credential, buttonList }) {
         <br />
 
         <Descriptions title="Credential" bordered column={{ xxl: 2, xl: 2, lg: 1, md: 1, sm: 1, xs: 1 }} className="mb-3">
-          {renderCredentialDetailsForm(vendor, vendorVersion)}
+          {renderCredentialDetailsForm(partner, partnerVersion)}
         </Descriptions>
         <br />
 
@@ -149,17 +149,17 @@ const renderButton = (form, button) => {
   </Button>
 }
 
-const renderCredentialDetailsForm = (vendor, vendorVersion) => {
-  switch (vendor) {
+const renderCredentialDetailsForm = (partner, partnerVersion) => {
+  switch (partner) {
     case 'ups':
-      switch (vendorVersion) {
+      switch (partnerVersion) {
         case 'v1_basic':
           return renderUpsV1CredentialDetailsForm()
         case 'v2_oauth':
           return renderUpsV2CredentialDetailsForm()
       }
     case 'kld':
-      switch (vendorVersion) {
+      switch (partnerVersion) {
         case 'oms_v1':
           return renderKldOmsV1CredentialDetailsForm()
       }
@@ -217,14 +217,12 @@ const renderKldOmsV1CredentialDetailsForm = () => {
                 <Form.Item {...field} name={[field.name, 'from_country_a2']} rules={[]}>
                   <Select
                     showSearch
-                    defaultValue='HK'
                     options={countryOptionList}
                   />
                 </Form.Item>
-                <Form.Item {...field} name={[field.name, 'service']} rules={[]}>
+                <Form.Item {...field} name={[field.name, 'vendor_service']} rules={[]}>
                   <Select
                     showSearch
-                    defaultValue={'ups;65'}
                     options={vendorServiceOptionList}
                   />
                 </Form.Item>
@@ -232,7 +230,7 @@ const renderKldOmsV1CredentialDetailsForm = () => {
               </Space>
             ))}
             <Form.Item>
-              <Button type="dashed" onClick={() => add()} block icon={<PlusOutlined />}>
+              <Button type="dashed" onClick={() => add({ channel: '', from_country_a2: 'HK', vendor_service: 'ups;65' })} block icon={<PlusOutlined />}>
                 Add
               </Button>
             </Form.Item>

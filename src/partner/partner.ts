@@ -3,15 +3,17 @@ import dhl from "./dhl";
 import kld from "./kld/kld";
 import { RatingReq } from "../helpers/request";
 
-interface Vendor {
+interface Partner {
   quote({ credential, req }: { credential: any, req: RatingReq }): Promise<Object>
   submitOrder(credential, order)
   trackOrder(credential, trackID)
   trackAndUpdateOrder(credential, order)
+
+  isVendorSupported(vendor: string): boolean
 }
 
-export function getVendor(vendor): Vendor {
-  switch (vendor) {
+export function getPartner(partner): Partner {
+  switch (partner) {
     case "ups":
       return ups();
     case "dhl":

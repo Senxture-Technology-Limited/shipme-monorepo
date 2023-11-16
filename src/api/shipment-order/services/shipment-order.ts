@@ -3,7 +3,7 @@
  */
 
 import moment from 'moment';
-import { getVendor } from '../../../vendor/vendor';
+import { getPartner } from '../../../partner/partner';
 const BigNumber = require('bignumber.js')
 
 const UPS_DEMAND_SURCHARGE = {
@@ -360,5 +360,5 @@ async function submitOrder(credential, order) {
   if (o.shipper_postcode.toUpperCase().includes('N/A')) o.shipper_postcode = null
   if (o.receiver_postcode.toUpperCase().includes('N/A')) o.receiver_postcode = null
 
-  await getVendor(o.vendor).submitOrder(credential, o)
+  await getPartner(o.partner).submitOrder(credential, o)
 }

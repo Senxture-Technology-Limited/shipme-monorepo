@@ -7,6 +7,7 @@ import upsOAuthClient from "./oauth.client";
 
 const { TRACKING_STATUS, UPS_TRACKING_STATUS } = require('../../helpers/constants');
 import { RatingReq } from "../../helpers/request";
+import { CredentialRating } from '../../helpers/model';
 
 const SERVICE_PACKAGE = new Map<string, string>([
   ["65", "02"], // 65 UPS Saver, 02 Package
@@ -107,6 +108,8 @@ export default () => ({
   submitOrder,
   trackOrder,
   trackAndUpdateOrder,
+
+  isVendorSupported,
 });
 
 /**
@@ -136,7 +139,7 @@ export default () => ({
  * }
  * @returns 
  */
-const quote = async ({ credential, req }: { credential: any, req: RatingReq }): Promise<Object> => {
+const quote = async ({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating> => {
   const client = getClientByCredential(credential)
 
   let packageCode = SERVICE_PACKAGE.has(req.service) ? SERVICE_PACKAGE.get(req.service) : "02"; // default 02 package
@@ -295,9 +298,12 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
     let result = {
       "credential": {
         "id": credential.id,
-        "vendor": credential.vendor,
-        "displayName": credential.display_name,
-        "accountNo": credential.account_no,
+        "partner": credential.partner,
+        "partner_version": credential.partner_version,
+        "display_name": credential.display_name,
+        "account_no": credential.account_no,
+
+        "channel": null,
       },
       "rate": {
         "total": {
@@ -321,7 +327,8 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
       "billing": {
         "weight": billingWeight,
         "weightUnit": WEIGHT_UNITS.has(billingWeightUnit) ? WEIGHT_UNITS.get(billingWeightUnit) : billingWeightUnit,
-      }
+      },
+      'now': new Date(),
     }
 
     if (negotiatedCharges != null && negotiatedCharges != undefined) {
@@ -691,7 +698,7 @@ async function trackAndUpdateOrder(order, detail) {
 /* Internal Methods */
 
 const getClientByCredential = (credential) => {
-  switch (credential?.vendor_version) {
+  switch (credential?.partner_version) {
     case 'v2_oauth':
       return upsOAuthClient
     default:
@@ -923,4 +930,8 @@ async function linkUploaded(credential, orderDetailId, transactionId, documentId
     }
     throw err
   })
+}
+
+function isVendorSupported(vendor: string): boolean {
+  return vendor == 'ups'
 }

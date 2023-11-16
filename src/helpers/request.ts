@@ -1,13 +1,15 @@
-/* Request */
+/* Rating */
 
 export interface RatingReq {
-  from: RatingAddressReq,
-  to: RatingAddressReq,
-  package_list: RatingPackageReq[],
-  service: string,
-  signature_type: string,
-  declared_val: number,
-  duty_tax_payer: string,
+  shipme_acct_no: string
+  from: RatingAddressReq
+  to: RatingAddressReq
+  package_list: RatingPackageReq[]
+  vendor: string
+  service: string
+  signature_type: string
+  declared_val: number
+  duty_tax_payer: string
 }
 
 export interface RatingAddressReq {

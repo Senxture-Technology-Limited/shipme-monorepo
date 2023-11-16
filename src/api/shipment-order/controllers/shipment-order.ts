@@ -4,7 +4,7 @@
  */
 
 import moment from "moment";
-import { getVendor } from "../../../vendor/vendor";
+import { getPartner } from "../../../partner/partner";
 
 export default {
   get,
@@ -31,7 +31,7 @@ async function get(ctx, next) {
         limit: 1,
       }))[0] || {};
 
-      [order, detail] = await getVendor(order.vendor).trackAndUpdateOrder(order, detail)
+      [order, detail] = await getPartner(order.partner).trackAndUpdateOrder(order, detail)
 
       order = { ...detail, ...order }
     }

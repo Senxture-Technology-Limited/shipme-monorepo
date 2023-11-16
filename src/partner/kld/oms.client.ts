@@ -1,8 +1,10 @@
 import axios from 'axios';
 import { RatingReq } from '../../helpers/request';
+import measureUnit from '../../api/measure-unit/services/measure-unit';
 const crypto = require('crypto');
 const qs = require('qs');
 const { v4: uuid } = require('uuid')
+const BigNumber = require("bignumber.js")
 
 interface Credential {
   app_id: string
@@ -15,6 +17,16 @@ const RESP_CODE = {
 
 export default {
   async rating({ credential, req }: { credential: Credential, req: RatingReq }) {
+    let weight = (req.package_list || []).reduce((sum, pkg) => {
+      let total = new BigNumber(pkg.weight)
+      total = total.multipliedBy(pkg.quantity)
+      return sum.plus(total)
+    }, new BigNumber(0))
+    const is_metric = await measureUnit.isMetric(req?.from?.country_a2)
+    if (!is_metric) {
+      weight = measureUnit.poundToKg(weight)
+    }
+
     let body = {
       appid: credential.app_id,
       appSecret: credential.app_secret,
@@ -24,7 +36,10 @@ export default {
       device_id: strapi.config.get('vendor.kld.oms.device_id', ''),
       isEncoded: false,
       reqUuid: uuid(), // TODO: TBC
-      body: JSON.stringify(req)
+      body: JSON.stringify({
+        destNo: req.to?.country_a2,
+        weight: weight.toNumber(),
+      })
     }
     let url = strapi.config.get('vendor.kld.oms.url', '') + "/platformOutsideInterfaces/apis/common/getQuotes/1.0";
     body['sign'] = await this.sign({ body });
@@ -35,25 +50,14 @@ export default {
     }
 
     const data = result?.data || {}
-    let resp = {}
-    try {
-      resp = JSON.parse(data.body)
-    } catch (e) {
-      console.error("[Invalid Response From KLD OMS] body not json:", e)
-      throw new Error("Invalid Response From KLD OMS")
-    }
-
-    if (data.result_code != 0) {
-      switch (resp['resultCode']) {
-        case RESP_CODE.INVALID_SIGNATURE:
-          console.error("[Invalid Response From KLD OMS] Invalid Signature:", body)
-          break;
-      }
-      return
+    switch (data.result_code) {
+      case RESP_CODE.INVALID_SIGNATURE:
+        console.error("[Invalid Response From KLD OMS] Invalid Signature:", body)
+        break;
     }
 
     // TODO: parse result
-    return resp
+    return JSON.parse(data.body)
   },
 
   /* Internal */

@@ -10,6 +10,8 @@ export default () => ({
   submitOrder,
   trackOrder,
   trackAndUpdateOrder,
+
+  isVendorSupported,
 });
 
 /**
@@ -163,7 +165,7 @@ async function quote({ credential, req }): Promise<Object> {
   //     "credential": {
   //       "id": credential.id,
   //       "vendor": credential.vendor,
-  //       "displayName": credential.display_name,
+  //       "display_name": credential.display_name,
   //       "username": credential.username,
   //     },
   //     "rate": {
@@ -200,4 +202,8 @@ async function trackOrder(credential, trackID) {
 
 async function trackAndUpdateOrder(credential, order) {
   throw Error("DHL track & update order not yet supported")
+}
+
+function isVendorSupported(vendor: string): boolean {
+  return vendor == 'dhl'
 }

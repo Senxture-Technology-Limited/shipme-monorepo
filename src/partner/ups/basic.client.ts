@@ -39,7 +39,7 @@ export default {
       }
     }
 
-    return axios.get(url, config)
+    return await axios.get(url, config)
   },
   async post(credential, reqBody, url) {
     // set content-type header and data as json in args parameter

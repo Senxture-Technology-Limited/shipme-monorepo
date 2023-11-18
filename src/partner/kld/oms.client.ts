@@ -59,6 +59,46 @@ export default {
     // TODO: parse result
     return JSON.parse(data.body)
   },
+  async shipping({ credential, req }) {
+    let weight = (req.package_list || []).reduce((sum, pkg) => {
+      let total = new BigNumber(pkg.weight)
+      total = total.multipliedBy(pkg.quantity)
+      return sum.plus(total)
+    }, new BigNumber(0))
+    const is_metric = await measureUnit.isMetric(req?.from?.country_a2)
+    if (!is_metric) {
+      weight = measureUnit.poundToKg(weight)
+    }
+
+    let body = {
+      appid: credential.app_id,
+      appSecret: credential.app_secret,
+      command: 'getQuotes',
+      version: '1.4',
+      encrypt_type: 0,
+      device_id: strapi.config.get('vendor.kld.oms.device_id', ''),
+      isEncoded: false,
+      reqUuid: uuid(), // TODO: TBC
+      body: JSON.stringify(req)
+    }
+    let url = strapi.config.get('vendor.kld.oms.url', '') + "/platformOutsideInterfaces/apis/common/getQuotes/1.0";
+    body['sign'] = await this.sign({ body });
+    const result = await this.post({ body, url });
+    if (result?.status != 200) {
+      console.error("[Invalid Response From KLD OMS] status != 200:", result?.status, body, url)
+      throw new Error("Invalid Response From KLD OMS")
+    }
+
+    const data = result?.data || {}
+    switch (data.result_code) {
+      case RESP_CODE.INVALID_SIGNATURE:
+        console.error("[Invalid Response From KLD OMS] Invalid Signature:", body)
+        break;
+    }
+
+    // TODO: parse result
+    return JSON.parse(data.body)
+  },
 
   /* Internal */
 

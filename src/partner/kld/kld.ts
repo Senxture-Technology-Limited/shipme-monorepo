@@ -1,6 +1,8 @@
 import { VENDOR } from "../../helpers/constants";
 import { CredentialRating } from "../../helpers/model";
 import { RatingReq } from "../../helpers/request";
+import { getPartner } from "../partner";
+import { SERVICE_PACKAGE } from "../ups/ups";
 import omsClient from "./oms.client";
 const BigNumber = require('bignumber.js')
 
@@ -15,10 +17,8 @@ export default () => ({
         if (!Array.isArray(resp)) {
           // TODO: handle error
         }
-
         let channel_list = []
         credential?.details?.channel_list?.forEach((channel) => {
-          console.log("WHY", channel, channel.from_country_a2, req?.from?.country_a2, channel.vendor_service, `${req?.vendor};${req?.service}`)
           if (channel.from_country_a2 != req?.from?.country_a2) return
           if (channel.vendor_service != `${req?.vendor};${req?.service}`) return
           channel_list.push(channel.channel)
@@ -45,6 +45,8 @@ export default () => ({
             amount: rate.extraCharge,
           })
 
+          const exportRate = credential?.details?.rmb_to_hkd || 1.09
+
           return {
             credential: {
               id: credential.id,
@@ -53,7 +55,7 @@ export default () => ({
               display_name: credential.display_name,
               account_no: credential.account_no,
 
-              channel: rate.transType,
+              channel: rate,
             },
             rate: {
               total: {
@@ -78,6 +80,8 @@ export default () => ({
               weight: rate.weight,
               weightUnit: "KG",
             },
+            rateAmount: total.multipliedBy(exportRate),
+            rateCurrency: 'HKD', // TODO: consider import case
             now: new Date(),
           }
         })
@@ -86,16 +90,153 @@ export default () => ({
     throw Error("Invalid KLD credential")
   },
   async submitOrder(credential, order) {
-    throw Error("KLD OMS submit order not yet supported")
+    const client = omsClient
+
+    let shipper_phone_extension = order.shipper_phone_country_code || ""
+    let receiver_phone_extension = order.receiver_phone_country_code || ""
+
+    const shipFromAddress = [order.shipper_addr, order.shipper_addr_2, order.shipper_street].filter(line => line).join(", ")
+    const shipToAddress = [order.receiver_addr, order.receiver_addr_2, order.receiver_street].filter(line => line).join(", ")
+
+    let packageCode = SERVICE_PACKAGE.has(order.service) ? SERVICE_PACKAGE.get(order.service) : "02"; // default 02 package
+    switch (packageCode) {
+      case "02":
+        packageCode = "PAK"
+        break
+      case "30":
+        packageCode = "WPX"
+        break
+    }
+    if (order.is_document) packageCode = "DOC"
+
+    let packageList = []
+    let quantity = new BigNumber(0)
+    let weight = new BigNumber(0)
+    order?.packages?.forEach((pkg) => {
+      for (let i = 0; i < pkg.quantity; i++) {
+        packageList.push({
+          "weight": pkg.weight,
+          "length": pkg.length,
+          "width": pkg.width,
+          "height": pkg.height,
+        }) // TODO: OMG TBC vol
+        quantity.plus(1)
+        weight.plus(pkg.weight)
+      }
+    })
+
+    let customList = []
+    order.invoice?.products?.forEach((product) => {
+      customList.push({
+        "cargoNameCn": product.desc,
+        "cargoNameEn": product.desc,
+        "declareQty": product.no_of_unit,
+        "customsCode": product.hs_code,
+        "unitPrice": product.unit_value,
+        "currency": product.ccy,
+        "weight": product.weight,
+        "unit": product.unit_measurement,
+        "pcs": product.no_of_unit,
+        "roughWeight": product.weight,
+        "countryOrigin": product.origin_country_a2,
+        "purpose": order.invoice?.export_reason,
+        "texture": product.texture, // TODO: OMG TBC
+        "sku": product.sku, // TODO: OMG TBC
+      })
+    })
+
+    const req = {
+      cargoName: order.spec_good_desc,
+      customs: [], // TODO: OMG invoice ???
+      declareType: 1, // TODO: TBC, but currently kld only support export
+      declareValue: order.declared_val, // TODO: OMG
+      destNo: order.shipper_country_a2,
+      goodsType: "普货", // TODO: TBC
+      exportReason: order.invoice?.export_reason, // TODO: TBC
+      packageType: packageCode,
+      payType: "PP", // TODO: OMG
+      receiverAddr: shipToAddress,
+      receiverCity: order.receiver_city,
+      receiverCompanyName: order.receiver_company_name,
+      receiverCountry: order.receiver_country_a2,
+      receiverEmail: order.receiver_email,
+      receiverName: order.receiver_name,
+      receiverPostcode: order.receiver_postcode,
+      receiverProvince: order.receiver_spcode,
+      receiverTel: receiver_phone_extension + order.receiver_phone_no,
+      refNo: order.order_id,
+      remark: "", // TODO: TBC
+      senderAddr: shipFromAddress,
+      senderCity: order.shipper_city || order.shipper_country_a2,
+      senderCompanyName: credential.channel?.companyName,
+      senderCountry: order.shipper_country_a2,
+      senderEmail: order.shipper_email,
+      senderName: order.shipper_name,
+      senderPostcode: order.shipper_postcode,
+      senderProvince: order.shipper_spcode,
+      senderTel: shipper_phone_extension + order.shipper_phone_no,
+      transNo: "", // TODO: TBC
+      transType: credential.channel?.transType,
+      universalCompile: "", // TODO: TBC
+      waybillNo: "", // TODO: TBC
+      pcs: quantity.toNumber(),
+      weight: weight.toNumber(),
+      orderSingInfoVOs: packageList,
+    }
+
+    const detail = (await strapi.entityService.findMany("api::shipment-order-detail.shipment-order-detail", { filters: { order_id: order.order_id }, limit: 1 }))[0] || {}
+    await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
+      data: { vendor_req: req },
+    })
+
+    await client.shipping({ credential, req }).then(async (resp) => {
+      await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
+        data: { vendor_resp: resp.data },
+      })
+
+      await this.schedulePickup(credential, order.pickup, order, order.id, detail.id)
+    }).catch(async (err) => {
+      if (err.response?.status === 400) {
+        await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
+          data: { status: "pending_submit" },
+        })
+        await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
+          data: { vendor_err: err.response.headers },
+        })
+        throw err.response.headers?.apierrormsg
+      }
+      throw err
+    })
   },
-  async trackOrder(credential, trackID) {
-    throw Error("KLD OMS track order not yet supported")
+  async trackOrder(credential, trackId) {
+    throw Error("KLD track order not yet supported")
   },
-  async trackAndUpdateOrder(credential, order) {
-    throw Error("KLD OMS track & update order not yet supported")
+  async trackAndUpdateOrder({ credential, order, detail }) {
+    if (!credential) {
+      const credentialList = await strapi.entityService.findMany("api::credential.credential", {
+        filters: { is_public: true, partner: order.vendor },
+        limit: 1,
+      })
+      credential = credentialList[0]
+    }
+    return getPartner(order.vendor).trackAndUpdateOrder({ credential: credential, order, detail })
+  },
+  async schedulePickup(credential, pickup, order, orderId, detailId) {
+    if (!credential) {
+      const credentialList = await strapi.entityService.findMany("api::credential.credential", {
+        filters: { is_public: true, partner: order.vendor },
+        limit: 1,
+      })
+      credential = credentialList[0]
+    }
+    return getPartner(order.vendor).schedulePickup(credential, pickup, order, orderId, detailId)
   },
 
-  isVendorSupported(vendor: string): boolean {
-    return [VENDOR.UPS].includes(vendor)
+  isSupported({ vendor, from_country_a2, invoice_type }): boolean {
+    if (![VENDOR.UPS].includes(vendor)) return false // only support UPS
+    if (from_country_a2 != 'HK') return false // only support export
+    if (invoice_type == "self_upload") return false // not yet support self upload
+    // TODO: OMG not support 3rd party ups account ???
+    return true
   },
 });

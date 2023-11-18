@@ -9,7 +9,7 @@ const { TRACKING_STATUS, UPS_TRACKING_STATUS } = require('../../helpers/constant
 import { RatingReq } from "../../helpers/request";
 import { CredentialRating } from '../../helpers/model';
 
-const SERVICE_PACKAGE = new Map<string, string>([
+export const SERVICE_PACKAGE = new Map<string, string>([
   ["65", "02"], // 65 UPS Saver, 02 Package
   ["08", "02"], // 08 UPS Expedited, 02 Package
   ["07", "02"], // 07 UPS Express, 02 Package
@@ -108,8 +108,9 @@ export default () => ({
   submitOrder,
   trackOrder,
   trackAndUpdateOrder,
+  schedulePickup,
 
-  isVendorSupported,
+  isSupported,
 });
 
 /**
@@ -328,6 +329,8 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
         "weight": billingWeight,
         "weightUnit": WEIGHT_UNITS.has(billingWeightUnit) ? WEIGHT_UNITS.get(billingWeightUnit) : billingWeightUnit,
       },
+      rateAmount: totalCharges.MonetaryValue,
+      rateCurrency: totalCharges.CurrencyCode,
       'now': new Date(),
     }
 
@@ -396,7 +399,8 @@ async function submitOrder(credential, order) {
       "StateProvinceCode": order.receiver_spcode,
       "PostalCode": order.receiver_postcode,
       "CountryCode": order.receiver_country_a2,
-    }
+    },
+    "EMailAddress": order.receiver_email,
   }
 
   let shipper = { ...(isExport ? shipFrom : shipTo), "ShipperNumber": credential.account_no }
@@ -404,17 +408,6 @@ async function submitOrder(credential, order) {
   let isHk = shipper.Address.CountryCode == "HK";
   let dimensionUnit = isHk ? "CM" : "IN";
   let weightUnit = isHk ? "KGS" : "LBS"
-
-  let config = {
-    headers: {
-      "Content-Type": "application/json",
-      "AccessLicenseNumber": credential.access_key,
-      "Username": credential.username,
-      "Password": credential.password,
-      "transId": `${order.id}.${order.order_id}`, // TODO : TBC, An identifier unique to the request.
-      "transactionSrc": `${credential.username}`, // TODO : TBC, Identifies the client/source application that is calling
-    }
-  }
 
   let packages = []
   for (let pkg of order.packages) {
@@ -606,7 +599,7 @@ async function submitOrder(credential, order) {
 
   await client.shipping(credential, req).then(async (resp) => {
     await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
-      data: { vendor_resp: resp.data },
+      data: { vendor_resp: resp },
     })
 
     await schedulePickup(credential, order.pickup, order, order.id, detail.id)
@@ -643,15 +636,19 @@ async function trackOrder(credential, trackID) {
   })
 }
 
-async function trackAndUpdateOrder(order, detail) {
+async function trackAndUpdateOrder({ credential, order, detail }) {
   if (!!order.tracking_status && TRACKING_STATUS.FINALIZED_LIST.includes(order.tracking_status)) return [order, detail]
 
-  const credentialId = order.credential_rating.credential.id
-  let trackID = detail.vendor_resp?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber
-  if (!credentialId || !trackID) return [order, detail]
+  const trackID = detail.vendor_resp?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber
+  if (!credential) {
+    const credentialId = order.credential_rating.credential.id
+    if (!credentialId || !trackID) return [order, detail]
 
-  const credential = await strapi.entityService.findOne("api::credential.credential", credentialId)
+    credential = await strapi.entityService.findOne("api::credential.credential", credentialId)
+  }
+
   const resp = await trackOrder(credential, trackID)
+
   const shipmentList = resp?.trackResponse?.shipment
   if (!shipmentList || shipmentList.length <= 0) return [order, detail]
   const shipment = shipmentList[0]
@@ -932,6 +929,6 @@ async function linkUploaded(credential, orderDetailId, transactionId, documentId
   })
 }
 
-function isVendorSupported(vendor: string): boolean {
+function isSupported({ vendor }): boolean {
   return vendor == 'ups'
 }

@@ -14,7 +14,7 @@ export interface Credential {
   display_name: string
   account_no: string
 
-  channel: string | null // mainly for KLD, since there are several channels under 1 credential
+  channel: any // mainly for KLD, since there are several channels under 1 credential
 }
 
 export interface Rating {

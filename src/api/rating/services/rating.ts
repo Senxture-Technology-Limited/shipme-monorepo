@@ -58,7 +58,11 @@ async function quote({ req, isNegotiatedRateRequired }: { req: RatingReq, isNego
     "api::credential.credential",
     { filters: filters },
   );
-  credentialList = credentialList.filter((credential) => getPartner(credential.partner).isVendorSupported(req.vendor))
+  credentialList = credentialList.filter((credential) => getPartner(credential.partner).isSupported({
+    vendor: req.vendor,
+    from_country_a2: req.from?.country_a2,
+    invoice_type: null,
+  }))
   if (!credentialList || credentialList.length <= 0) {
     return []
   }

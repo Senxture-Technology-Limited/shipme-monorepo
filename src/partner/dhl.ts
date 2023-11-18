@@ -10,8 +10,9 @@ export default () => ({
   submitOrder,
   trackOrder,
   trackAndUpdateOrder,
+  schedulePickup,
 
-  isVendorSupported,
+  isSupported,
 });
 
 /**
@@ -200,10 +201,14 @@ async function trackOrder(credential, trackID) {
   throw Error("DHL track order not yet supported")
 }
 
-async function trackAndUpdateOrder(credential, order) {
+async function trackAndUpdateOrder({ credential, order, detail }) {
   throw Error("DHL track & update order not yet supported")
 }
 
-function isVendorSupported(vendor: string): boolean {
+async function schedulePickup(credential, pickup, order, orderId, orderDetailId) {
+  throw Error("DHL track & update order not yet supported")
+}
+
+function isSupported({ vendor }): boolean {
   return vendor == 'dhl'
 }

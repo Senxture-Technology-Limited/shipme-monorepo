@@ -269,11 +269,11 @@ async function update(order, updateParams, userType, userId, userTier) {
 }
 
 async function submitReview({ order, reviewResult, reviewReason, priceCcy, userType, userId }) {
-  let credential;
+  let credential = order?.credential_rating?.credential || {}
 
   if (reviewResult === 'approved') {
     const credentialId = order.credential_rating.credential.id
-    credential = await strapi.entityService.findOne("api::credential.credential", credentialId)
+    credential = { ...credential, ...(await strapi.entityService.findOne("api::credential.credential", credentialId)) }
     if (credential?.blocked) throw new Error("Credential Is Blocked, Please Refresh Quotation")
   }
 
@@ -337,7 +337,7 @@ async function quoteOrderFromVendor(order) {
   }
 
   let quotation = await credentialRatingList.reduce((prev, curr) => {
-    return new BigNumber(prev?.rate?.total?.negotiatedAmount).isGreaterThan(new BigNumber(curr?.rate?.total?.negotiatedAmount)) ? curr : prev;
+    return new BigNumber(prev?.rateAmount).isGreaterThan(new BigNumber(curr?.rateAmount)) ? curr : prev;
   })
   quotation.fuel_charge = await getLatestFuelCharge(new Date())
   return quotation
@@ -360,5 +360,5 @@ async function submitOrder(credential, order) {
   if (o.shipper_postcode.toUpperCase().includes('N/A')) o.shipper_postcode = null
   if (o.receiver_postcode.toUpperCase().includes('N/A')) o.receiver_postcode = null
 
-  await getPartner(o.partner).submitOrder(credential, o)
+  await getPartner(credential.partner).submitOrder(credential, o)
 }

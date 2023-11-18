@@ -31,7 +31,8 @@ async function get(ctx, next) {
         limit: 1,
       }))[0] || {};
 
-      [order, detail] = await getPartner(order.partner).trackAndUpdateOrder(order, detail)
+      const partner = order.credential_rating?.credential?.partner;
+      [order, detail] = await getPartner(partner).trackAndUpdateOrder({ credential: null, order, detail });
 
       order = { ...detail, ...order }
     }

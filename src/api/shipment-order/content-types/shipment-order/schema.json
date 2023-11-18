@@ -185,9 +185,6 @@
     },
     "tracking_latest_desc": {
       "type": "string"
-    },
-    "partner": {
-      "type": "string"
     }
   }
 }

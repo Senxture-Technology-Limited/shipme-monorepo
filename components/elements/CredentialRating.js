@@ -10,7 +10,7 @@ function CredentialRating({ credentialRating }) {
     fuel_charge.displayPercentage = new BigNumber(fuel_charge.percentage).times(100).toFixed(2) + '%'
   }
   let { vendor, account_no, display_name, channel } = credential;
-  if (!!channel) display_name += ` (${channel})`
+  if (!!channel?.transType) display_name += ` (${channel.transType})`
 
   let now = moment(new Date(credentialRating.now)).format("YYYY-MM-DD HH:mm:ss");
 

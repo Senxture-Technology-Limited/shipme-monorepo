@@ -342,11 +342,11 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     let defaultReadyTime = now.add(15 - (now.minute() % 15), "minutes");
     let defaultCloseTime = defaultReadyTime.add(6, 'hours');
 
-    // if (defaultCloseTime.day() != now.day() || now.day() == 0) {
-    //   setIsPickupNeeded(false)
-    //   setIsPickupAvailable(false)
-    //   return
-    // }
+    if (defaultCloseTime.day() != now.day() || now.day() == 0) {
+      setIsPickupNeeded(false)
+      setIsPickupAvailable(false)
+      return
+    }
 
     let pickup = form.getFieldValue("pickup") || {}
     pickup.ready_time_dayjs = defaultReadyTime

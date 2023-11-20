@@ -2,14 +2,14 @@ import orderUtils from "../../utils/orderUtils";
 
 export default function ShipmentVendorDetails({ order, userType }) {
   const partner = order?.credential_rating?.credential?.partner || order?.vendor;
-  let downloadUpsCopy, downloadZip, shipmentId, prn;
+  let downloadBtnList, shipmentId, prn;
 
   switch (partner) {
     case "ups":
-      [downloadUpsCopy, downloadZip, shipmentId, prn] = upsGetShipmentDetails(order, userType)
+      [downloadBtnList, shipmentId, prn] = upsGetShipmentDetails(order, userType)
       break
     case "kld":
-      [downloadUpsCopy, downloadZip, shipmentId, prn] = kldGetShipmentDetails(order, userType)
+      [downloadBtnList, shipmentId, prn] = kldGetShipmentDetails(order, userType)
       break
     default:
       return <></>;
@@ -17,8 +17,7 @@ export default function ShipmentVendorDetails({ order, userType }) {
 
   return <>
     <ShipmentDetails
-      downloadUpsCopy={downloadUpsCopy}
-      downloadZip={downloadZip}
+      downloadBtnList={downloadBtnList}
       shipmentId={shipmentId}
       prn={prn}
     />
@@ -30,20 +29,32 @@ function upsGetShipmentDetails(order, userType) {
 
   function downloadUpsCopy() { window.open(`/dashboard/order/ups-copy?id=${order.id}`, '_blank') }
   function downloadZip() { orderUtils.downloadZip(order, order?.order_id, result, userType) }
+
+  const downloadBtnList = <>
+    <a className="btn btn-primary" onClick={downloadUpsCopy} rel="noopener noreferrer">UPS Copy</a>
+    <a className="btn btn-primary" onClick={downloadZip}>Labels & Invoice</a>
+  </>
   const shipmentId = result?.ShipmentIdentificationNumber
   const prn = order?.pickup_resp?.PickupCreationResponse?.PRN;
-  return [downloadUpsCopy, downloadZip, shipmentId, prn]
+  return [downloadBtnList, shipmentId, prn]
 }
 
 function kldGetShipmentDetails(order, userType) {
   function downloadUpsCopy() { window.open(order?.vendor_resp?.body?.copyPrintPath, '_blank') }
-  function downloadZip() { window.open(order?.vendor_resp?.body?.transNoPrintPath, '_blank') }
+  function downloadLabel() { window.open(order?.vendor_resp?.body?.transNoPrintPath, '_blank'); }
+  function downloadInvoice() { window.open(order?.vendor_resp?.body?.invoicePrintPath, '_blank'); }
+
+  const downloadBtnList = <>
+    <a className="btn btn-primary" onClick={downloadUpsCopy} rel="noopener noreferrer">UPS Copy</a>
+    <a className="btn btn-primary" onClick={downloadLabel}>Labels</a>
+    {!!order?.vendor_resp?.body?.invoicePrintPath ? <a className="btn btn-primary" onClick={downloadInvoice}>Invoice</a> : <></>}
+  </>
   const shipmentId = order?.vendor_resp?.body?.transNo
   const prn = order?.pickup_resp?.PickupCreationResponse?.PRN;
-  return [downloadUpsCopy, downloadZip, shipmentId, prn]
+  return [downloadBtnList, shipmentId, prn]
 }
 
-function ShipmentDetails({ downloadUpsCopy, downloadZip, shipmentId, prn }) {
+function ShipmentDetails({ downloadBtnList, shipmentId, prn }) {
   return <>
     <div className="row">
       {
@@ -51,8 +62,7 @@ function ShipmentDetails({ downloadUpsCopy, downloadZip, shipmentId, prn }) {
           <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
             <label className="form-label">Download</label>
             <p>
-              <a className="btn btn-primary" onClick={downloadUpsCopy} rel="noopener noreferrer">UPS Copy</a>
-              <a className="btn btn-primary" onClick={downloadZip}>Labels & Invoice</a>
+              {downloadBtnList}
             </p>
           </div>
 

@@ -31,7 +31,7 @@ async function get(ctx, next) {
         limit: 1,
       }))[0] || {};
 
-      const partner = order.credential_rating?.credential?.partner;
+      const partner = order.credential_rating?.credential?.partner || order.vendor;
       [order, detail] = await getPartner(partner).trackAndUpdateOrder({ credential: null, order, detail });
 
       order = { ...detail, ...order }
@@ -39,7 +39,7 @@ async function get(ctx, next) {
 
     ctx.body = order;
   } catch (err) {
-    console.log(err)
+    console.error("get shipment order", err)
     ctx.badRequest(err);
   }
 }
@@ -85,6 +85,7 @@ async function list(ctx, next) {
 
     ctx.body = data;
   } catch (err) {
+    console.error("list shipment order", err)
     ctx.badRequest(err);
   }
 }
@@ -101,7 +102,7 @@ async function quote(ctx, next) {
 
     ctx.body = quotation
   } catch (err) {
-    console.log(err)
+    console.error("quote shipment order", err)
     ctx.badRequest(err);
   }
 }
@@ -120,7 +121,7 @@ async function create(ctx, next) {
 
     ctx.body = await orderService.create(req, userType, userId, user.user_tier);
   } catch (err) {
-    console.log(err)
+    console.error("create shipment order", err)
     ctx.badRequest(err);
   }
 }
@@ -150,10 +151,9 @@ async function update(ctx, next) {
       order, params, userType, userId, user.user_tier,
     )
 
-
     ctx.body = data;
   } catch (err) {
-    console.log(err)
+    console.error("update shipment order", err)
     ctx.badRequest(err);
   }
 }

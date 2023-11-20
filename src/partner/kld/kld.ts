@@ -10,10 +10,13 @@ export default () => ({
   async quote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating> {
     switch (credential?.partner_version) {
       case "oms_v1":
-        const resp = await omsClient.rating({
-          credential: credential.details || {},
+        const result = await omsClient.rating({
+          credential: credential || {},
           req: req,
         })
+        if (result.result_code != 0) throw new Error(result?.message)
+
+        const resp = result.body
         if (!Array.isArray(resp)) {
           // TODO: handle error
         }
@@ -119,41 +122,43 @@ export default () => ({
           "length": pkg.length,
           "width": pkg.width,
           "height": pkg.height,
-        }) // TODO: OMG TBC vol
-        quantity.plus(1)
-        weight.plus(pkg.weight)
+        })
+        quantity = quantity.plus(1)
+        weight = weight.plus(pkg.weight)
       }
     })
 
     let customList = []
     order.invoice?.products?.forEach((product) => {
+      console.log("OMG product", product)
       customList.push({
         "cargoNameCn": product.desc,
         "cargoNameEn": product.desc,
         "declareQty": product.no_of_unit,
         "customsCode": product.hs_code,
         "unitPrice": product.unit_value,
-        "currency": product.ccy,
+        "currency": "HKD", // TODO: OMG TBC
         "weight": product.weight,
         "unit": product.unit_measurement,
         "pcs": product.no_of_unit,
         "roughWeight": product.weight,
         "countryOrigin": product.origin_country_a2,
         "purpose": order.invoice?.export_reason,
-        "texture": product.texture, // TODO: OMG TBC
-        "sku": product.sku, // TODO: OMG TBC
+        // "texture": product.texture, // TODO: OMG TBC
+        // "sku": product.sku, // TODO: OMG TBC
       })
     })
 
     const req = {
       cargoName: order.spec_good_desc,
-      customs: [], // TODO: OMG invoice ???
+      cargoNameEn: order.spec_good_desc,
+      customs: customList,
       declareType: 1, // TODO: TBC, but currently kld only support export
       declareValue: order.declared_val, // TODO: OMG
-      destNo: order.shipper_country_a2,
+      destNo: order.receiver_country_a2,
       goodsType: "普货", // TODO: TBC
       exportReason: order.invoice?.export_reason, // TODO: TBC
-      packageType: packageCode,
+      packageType: packageCode, // TODO: OMG damn
       payType: "PP", // TODO: OMG
       receiverAddr: shipToAddress,
       receiverCity: order.receiver_city,
@@ -190,22 +195,23 @@ export default () => ({
     })
 
     await client.shipping({ credential, req }).then(async (resp) => {
-      await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
-        data: { vendor_resp: resp.data },
-      })
-
-      await this.schedulePickup(credential, order.pickup, order, order.id, detail.id)
-    }).catch(async (err) => {
-      if (err.response?.status === 400) {
+      if (resp.result_code != 0) {
         await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
           data: { status: "pending_submit" },
         })
+
         await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
-          data: { vendor_err: err.response.headers },
+          data: { vendor_err: resp },
         })
-        throw err.response.headers?.apierrormsg
+
+        throw resp?.message
       }
-      throw err
+
+      await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
+        data: { vendor_resp: resp },
+      })
+
+      await this.schedulePickup(credential, order.pickup, order, order.id, detail.id)
     })
   },
   async trackOrder(credential, trackId) {

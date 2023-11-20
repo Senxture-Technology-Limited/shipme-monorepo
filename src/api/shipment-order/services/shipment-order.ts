@@ -204,14 +204,14 @@ async function create(data, userType, userId, userTier) {
       order = await submitReview({
         order,
         reviewResult: "approved",
-        reviewReason: "User Tier Auto Approve",
+        reviewReason: "Auto Approve",
         priceCcy: "HKD",
         userType: "system",
         userId: "system"
       })
     }
   } catch (err) {
-    console.log(err)
+    console.error("auto approve order", err)
   }
 
   return order;
@@ -255,14 +255,14 @@ async function update(order, updateParams, userType, userId, userTier) {
       updated = await submitReview({
         order: updated,
         reviewResult: "approved",
-        reviewReason: "User Tier Auto Approve",
+        reviewReason: "Auto Approve",
         priceCcy: "HKD",
         userType: "system",
         userId: "system"
       })
     }
   } catch (err) {
-    console.log(err)
+    console.error("update auto approve order", err)
   }
 
   return updated;
@@ -270,7 +270,6 @@ async function update(order, updateParams, userType, userId, userTier) {
 
 async function submitReview({ order, reviewResult, reviewReason, priceCcy, userType, userId }) {
   let credential = order?.credential_rating?.credential || {}
-
   if (reviewResult === 'approved') {
     const credentialId = order.credential_rating.credential.id
     credential = { ...credential, ...(await strapi.entityService.findOne("api::credential.credential", credentialId)) }
@@ -339,6 +338,7 @@ async function quoteOrderFromVendor(order) {
   let quotation = await credentialRatingList.reduce((prev, curr) => {
     return new BigNumber(prev?.rateAmount).isGreaterThan(new BigNumber(curr?.rateAmount)) ? curr : prev;
   })
+
   quotation.fuel_charge = await getLatestFuelCharge(new Date())
   return quotation
 }

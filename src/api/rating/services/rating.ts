@@ -68,9 +68,10 @@ async function quote({ req, isNegotiatedRateRequired }: { req: RatingReq, isNego
   }
 
   const rateList = await Promise.all(credentialList.map((credential) => { return quoteByCredential(credential, req) }))
-  return (rateList || []).flat().filter(rate => {
+  const result =  (rateList || []).flat().filter(rate => {
     return !!rate && (!isNegotiatedRateRequired || rate.rate?.total?.negotiatedAmount > 0)
   });
+  return result
 }
 
 async function quoteByCredential(credential, req: RatingReq) {

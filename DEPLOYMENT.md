@@ -10,4 +10,8 @@
 UPDATE credentials SET partner = vendor, partner_version = vendor_version;
 UPDATE shipment_orders SET partner = vendor, partner_version = vendor_version;
 ```
-1. 
+1. Environment Variable
+```
+KLD_OMS_URL=https://demo.i-oms.cn
+KLD_OMS_DEVICE_ID=tester
+```

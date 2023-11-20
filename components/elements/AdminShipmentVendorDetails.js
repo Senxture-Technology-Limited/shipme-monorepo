@@ -1,4 +1,5 @@
 import orderUtils from "../../utils/orderUtils";
+import ShipmentVendorDetails from "./ShipmentVendorDetails";
 
 export default AdminShipmentVendorDetails
 
@@ -28,15 +29,9 @@ function AdminShipmentUpsDetails({ order, order_id, details }) {
   function downloadZip() { orderUtils.downloadZip(order, order_id, result, "admin") }
 
   return <>
-    <div className="row">
-      <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-        <label className="form-label">Download</label>
-        <p>
-          <a className="btn btn-primary" target="_blank" href={`/admin/shipment-order/ups-copy?id=${order.id}`} rel="noopener noreferrer">UPS Copy</a>
-          <a className="btn btn-primary" onClick={downloadZip}>Labels & Invoice</a>
-        </p>
-      </div>
+    <ShipmentVendorDetails order={order} userType={'admin'} />
 
+    <div className="row">
       <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
         <label className="form-label">Billing Weight</label>
         <p>{billingWeight?.Weight} {billingWeight?.UnitOfMeasurement?.Code}</p>
@@ -46,19 +41,6 @@ function AdminShipmentUpsDetails({ order, order_id, details }) {
         <label className="form-label">Total Charges (Negotiated)</label>
         <p>{negotiatedTotalCharges?.MonetaryValue} {negotiatedTotalCharges?.CurrencyCode}</p>
       </div>
-
-      <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-        <label className="form-label">Shipment Identification Number</label>
-        <p>{result?.ShipmentIdentificationNumber}</p>
-      </div>
-      {
-        order?.pickup_resp ? <>
-          <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-            <label className="form-label">PRN (Pickup Request Number)</label>
-            <p>{order.pickup_resp.PickupCreationResponse?.PRN}</p>
-          </div>
-        </> : <></>
-      }
     </div>
   </>
 }

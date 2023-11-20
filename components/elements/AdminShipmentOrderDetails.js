@@ -4,6 +4,7 @@ import AdminShipmentOrderReviewForm from "../form/AdminShipmentOrderReviewForm";
 import AdminShipmentVendorDetails from "./AdminShipmentVendorDetails";
 import CredentialRating from "./CredentialRating";
 import ShipmentOrderTracking from "./ShipmentOrderTracking";
+import ShipmentOrderError from "./ShipmentOrderError";
 
 function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubmitReview }) {
   const isHk = () => {
@@ -22,16 +23,7 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
     <>
       <h4 className="card-title mb-3">Order ({order.order_id})</h4>
 
-      {
-        order.vendor_resp ? <></> : <>
-          {order.vendor_err ? <a className="text-danger">ERROR (Order): {order.vendor_err.apierrormsg}</a> : null}
-        </>
-      }
-      {
-        order.pickup_resp ? <></> : <>
-          {order.pickup_err?.headers ? <a className="text-danger">ERROR (Pickup): {order.pickup_err.headers.apierrormsg}</a> : null}
-        </>
-      }
+      <ShipmentOrderError order={order} />
 
       <hr className="dropdown-divider my-4" />
       <h4 className="card-title mb-3">Order Details</h4>

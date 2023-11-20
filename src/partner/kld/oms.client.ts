@@ -70,11 +70,9 @@ export default {
     }
     let url = strapi.config.get('vendor.kld.oms.url', '') + "/platformOutsideInterfaces/apis/common/singlePushOrder/1.0";
     body['sign'] = await this.sign({ body });
-    console.log("OMG req", body)
     const result = await this.post({ body, url });
     const resp = result?.data || {}
     if (!!resp?.body) resp.body = JSON.parse(resp.body)
-    console.log("OMG resp", resp)
     return resp
   },
 

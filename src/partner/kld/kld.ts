@@ -130,7 +130,6 @@ export default () => ({
 
     let customList = []
     order.invoice?.products?.forEach((product) => {
-      console.log("OMG product", product)
       customList.push({
         "cargoNameCn": product.desc,
         "cargoNameEn": product.desc,
@@ -144,8 +143,6 @@ export default () => ({
         "roughWeight": product.weight,
         "countryOrigin": product.origin_country_a2,
         "purpose": order.invoice?.export_reason,
-        // "texture": product.texture, // TODO: OMG TBC
-        // "sku": product.sku, // TODO: OMG TBC
       })
     })
 
@@ -158,7 +155,7 @@ export default () => ({
       destNo: order.receiver_country_a2,
       goodsType: "普货", // TODO: TBC
       exportReason: order.invoice?.export_reason, // TODO: TBC
-      packageType: packageCode, // TODO: OMG damn
+      packageType: packageCode,
       payType: "PP", // TODO: OMG
       receiverAddr: shipToAddress,
       receiverCity: order.receiver_city,

@@ -599,7 +599,7 @@ async function submitOrder(credential, order) {
 
   await client.shipping(credential, req).then(async (resp) => {
     await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
-      data: { vendor_resp: resp },
+      data: { vendor_resp: resp.data },
     })
 
     await schedulePickup(credential, order.pickup, order, order.id, detail.id)

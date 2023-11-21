@@ -15,7 +15,7 @@ export default {
   },
   async shipping(credential, reqBody) {
     let url = strapi.config.get('url.ups.base', '') + "/ship/v1807/shipments?additionaladdressvalidation=city";
-    return this.post(credential, reqBody, url);;
+    return this.post(credential, reqBody, url);
   },
   async rating(credential, reqBody) {
     let url = strapi.config.get('url.ups.base', '') + "/ship/v2205/rating/Rate";

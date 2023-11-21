@@ -8,7 +8,6 @@
 1. Copy vendor, vendor_version -> partner, partner_version (credential, order)
 ```
 UPDATE credentials SET partner = vendor, partner_version = vendor_version;
-UPDATE shipment_orders SET partner = vendor, partner_version = vendor_version;
 ```
 1. Environment Variable
 ```

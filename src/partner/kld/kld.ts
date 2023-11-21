@@ -129,7 +129,7 @@ export default () => ({
     })
 
     let customList = []
-    order.invoice?.products?.forEach((product) => {
+    order.invoice?.type == "required" && order.invoice?.products?.forEach((product) => {
       customList.push({
         "cargoNameCn": product.desc,
         "cargoNameEn": product.desc,

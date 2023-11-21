@@ -47,10 +47,11 @@ async function quote({ req, isNegotiatedRateRequired }: { req: RatingReq, isNego
       } catch { }
     }
 
-    filters['$or'] = [
-      { is_public: true },
-      { id: { $in: [...credentialIdSet] } },
-    ]
+    if (credentialIdSet.size > 0) {
+      filters["id"] = { $in: [...credentialIdSet] }
+    } else {
+      filters["is_public"] = true
+    }
   }
 
   // fetching corresponding credentials

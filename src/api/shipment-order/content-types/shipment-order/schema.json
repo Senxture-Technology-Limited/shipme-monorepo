@@ -179,6 +179,15 @@
     },
     "revenue_in_price_ccy": {
       "type": "decimal"
+    },
+    "tracking_status": {
+      "type": "string"
+    },
+    "tracking_latest_desc": {
+      "type": "string"
+    },
+    "is_direct_delivery_only": {
+      "type": "boolean"
     }
   }
 }

@@ -1,5 +1,5 @@
-import { RatingReq } from "../../../helpers/request";
-import { getPartner } from "../../../partner/partner"
+import ups from "../../../vendor/ups/ups"
+import { getVendor } from "../../../vendor/vendor"
 
 /**
  * rating service
@@ -7,8 +7,6 @@ import { getPartner } from "../../../partner/partner"
 
 export default () => ({
   quote,
-
-  quoteServiceRating,
 });
 
 /**
@@ -32,8 +30,9 @@ export default () => ({
   * }
   * @returns [ credential rating ]
   */
-async function quote({ req, isNegotiatedRateRequired }: { req: RatingReq, isNegotiatedRateRequired: boolean }) {
+async function quote({ req, isNegotiatedRateRequired }) {
   let filters = {
+    vendor: req.vendor,
     blocked: false,
   }
 
@@ -57,55 +56,30 @@ async function quote({ req, isNegotiatedRateRequired }: { req: RatingReq, isNego
   }
 
   // fetching corresponding credentials
-  let credentialList = await strapi.entityService.findMany(
+  const credentialList = await strapi.entityService.findMany(
     "api::credential.credential",
-    { filters: filters },
+    {
+      filters: filters,
+      publicationState: "live"
+    },
   );
-  credentialList = credentialList.filter((credential) => {
-    return getPartner(credential.partner).isSupported({
-      vendor: req.vendor,
-      from_country_a2: req.from?.country_a2,
-      invoice_type: null,
-    })
-  })
+
   if (!credentialList || credentialList.length <= 0) {
     return []
   }
 
-  const rateList = await Promise.all(credentialList.map((credential) => { return quoteByCredential(credential, req) }))
-  const result = (rateList || []).flat().filter(rate => {
+  const firstRate = await quoteByCredential(credentialList[0], req)
+  const rates = await Promise.all(credentialList.slice(1).map((credential) => {
+    return quoteByCredential(credential, req)
+  }))
+  return [firstRate, ...rates].filter(rate => {
     return !!rate && (!isNegotiatedRateRequired || rate.rate?.total?.negotiatedAmount > 0)
   });
-  return result
 }
 
-async function quoteByCredential(credential, req: RatingReq) {
-  const rateList = await getPartner(credential.partner).quote({ credential, req })
-  return Array.isArray(rateList) ? rateList : [rateList]
-}
-
-async function quoteServiceRating(req: RatingReq) {
-  let credentialList = await strapi.entityService.findMany(
-    "api::credential.credential",
-    { filters: { blocked: false, is_without_discount: true, partner: req.vendor }, limit: 1 },
-  );
-  if (!credentialList || credentialList.length <= 0) {
-    throw new Error("Unsupported")
-  }
-
-  const credential = credentialList[0]
-  let rate = await getPartner(credential.partner).quote({ credential, req })
-  if (Array.isArray(rate)) {
-    if (rate.length <= 0) throw new Error("Unsupported")
-    rate = rate[0]
-  }
-
-  let serviceRating = []
-  rate?.rate?.items?.forEach((item) => {
-    if (["FUEL SURCHARGE", "PEAK/DEMAND SEASON"].includes(item?.item)) return
-    if (item?.item == "NO ACCESS POINT") item.item = "DIRECT DELIVERY ONLY"
-    serviceRating.push({ name: item?.item, currency: item?.currency, amount: item?.amount })
+async function quoteByCredential(credential, req) {
+  return getVendor(credential.vendor).quote(credential, req).then(rating => {
+    rating['now'] = new Date();
+    return rating
   })
-
-  return serviceRating
 }

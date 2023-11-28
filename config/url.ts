@@ -4,5 +4,5 @@ export default ({ env }) => ({
   },
   dhl: {
     base: env('DHL_BASE_URL'),
-  },
+  }
 });

@@ -1613,6 +1613,9 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     <Descriptions.Item label="> (Base)">{quotation.breakdown?.base}</Descriptions.Item>
                     <Descriptions.Item label="> (Fuel Surcharge)">{quotation.breakdown?.fuelCharge}</Descriptions.Item>
                     <Descriptions.Item label="> (Demand Surcharge)">{quotation.breakdown?.demandSurcharge}</Descriptions.Item>
+                    {(quotation.breakdown?.serviceList || []).map((service) => {
+                      return <Descriptions.Item label={`> (${service?.name})`}>{service?.amount}</Descriptions.Item>
+                    })}
                   </Descriptions>
                 </Card>
 

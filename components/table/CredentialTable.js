@@ -7,9 +7,10 @@ const CredentialTable = ({ credentialList, pagination, onModify, onPageChange })
     { title: 'Partner', key: 'partner', dataIndex: 'partner' },
     { title: 'Version', key: 'partner_version', dataIndex: 'partner_version' },
     { title: 'Display Name', key: 'display_name', dataIndex: 'display_name' },
-    { title: 'Account Number', key: 'account_no', dataIndex: 'account_no' },
+    { title: 'Account Number', key: 'account_no', dataIndex: 'account_no', className: 'table-column-125', },
     { title: 'Public', key: 'is_public', render: (text, record) => <Switch checked={record.is_public} /> },
     { title: 'Blocked', key: 'blocked', render: (text, record) => <Switch checked={record.blocked} /> },
+    { title: 'W/O Discount', key: 'is_without_discount', render: (text, record) => <Switch checked={record.is_without_discount} />, className: 'table-column-100', },
     { title: 'Remarks', key: 'remarks', dataIndex: 'remarks' },
   ]
   const data = credentialList.map(data => { return { ...data.credential, id: data.id } })

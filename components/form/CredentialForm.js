@@ -83,14 +83,13 @@ export default function CredentialForm({ credential, buttonList }) {
           <Descriptions.Item label="Acct No.">
             <Form.Item name="account_no" rules={[ruleRequired]}><Input /></Form.Item>
           </Descriptions.Item>
-          <Descriptions.Item label="Blocked">
-            <Form.Item name="blocked" rules={[]} valuePropName="checked"><Checkbox /></Form.Item>
-          </Descriptions.Item>
-          <Descriptions.Item label="Public">
-            <Form.Item name="is_public" rules={[]} valuePropName="checked"><Checkbox /></Form.Item>
-          </Descriptions.Item>
-          <Descriptions.Item label="Remarks">
+          <Descriptions.Item label="Remarks" span={2}>
             <Form.Item name="remarks" rules={[]}><Input /></Form.Item>
+          </Descriptions.Item>
+          <Descriptions.Item label="Configuration" span={2}>
+            <Form.Item name="blocked" rules={[]} valuePropName="checked"><Checkbox >Blocked</Checkbox></Form.Item>
+            <Form.Item name="is_public" rules={[]} valuePropName="checked"><Checkbox>Public</Checkbox></Form.Item>
+            <Form.Item name="is_without_discount" rules={[]} valuePropName="checked"><Checkbox>Without Discount</Checkbox></Form.Item>
           </Descriptions.Item>
         </Descriptions>
         <br />

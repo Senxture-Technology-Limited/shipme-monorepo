@@ -61,6 +61,7 @@ function Rating() {
                       signature_type: fields.signatureType,
                       declared_val: fields.declaredValue,
                       duty_tax_payer: fields.dutyAndTaxPayer,
+                      is_direct_delivery_only: fields.isDirectDeliveryOnly,
                     }, 'admin').then((credentialRating) => {
                       credentialRating?.sort((a, b) => {
                         let aAmt = a?.rate?.total?.negotiatedAmount

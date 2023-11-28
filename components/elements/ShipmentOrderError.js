@@ -1,6 +1,6 @@
 
 export default function ShipmentOrderError({ order }) {
-  let vendor_err = order?.vendor_err?.apierrormsg || order?.vendor_err?.body?.message
+  let vendor_err = order?.vendor_err?.apierrormsg || order?.vendor_err?.body?.message || order?.vendor_err?.message
   let pickup_err = order?.pickup_err?.headers?.apierrormsg
 
   return (

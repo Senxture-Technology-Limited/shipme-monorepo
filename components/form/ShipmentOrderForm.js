@@ -100,6 +100,7 @@ const defaultInitialValues = {
   tnd_pay_by: "consignee",
   tnd_pay_by_acct: "",
   signature_type: "",
+  is_direct_delivery_only: false,
 }
 
 export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, lang = 'en' }) {
@@ -1454,6 +1455,16 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                 className='mb-2'
               >
                 <Input.TextArea size='small' />
+              </Form.Item>
+
+              <Form.Item
+                label="Direct Delivery Only (直送)"
+                name="is_direct_delivery_only"
+                rules={[]}
+                className='mb-2'
+                valuePropName="checked"
+              >
+                <Checkbox size='small' />
               </Form.Item>
 
               <Form.Item

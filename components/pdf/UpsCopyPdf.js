@@ -452,6 +452,11 @@ function getUpsCopyPdfSpecialInstruction({ order }) {
     top += space
   }
 
+  if (!!order?.is_direct_delivery_only) {
+    specialInstructions.push({ styles: { ...styles.special_instruction, top: top }, text: "[X] Direct Delivery Only" })
+    top += space
+  }
+
   return specialInstructions
 }
 

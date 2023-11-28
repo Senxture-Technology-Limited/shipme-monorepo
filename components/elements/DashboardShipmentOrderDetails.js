@@ -1,11 +1,9 @@
 import { vendorService } from "../../services/vendor.service";
-import ShipmentVendorDetails from "./ShipmentVendorDetails";
+import DashboardShipmentVendorDetails from "./DashboardShipmentVendorDetails";
 import { shipmentOrderService } from "../../services/shipment.order.service";
 import ShipmentOrderForm from "../form/ShipmentOrderForm";
-import ShipmentOrderError from "./ShipmentOrderError";
 
 import dayjs from 'dayjs';
-import ShipmentOrderTracking from "./ShipmentOrderTracking";
 
 function DashboardShipmentOrderDetails({ user, userConfig, order }) {
   userConfig = userConfig || {}
@@ -35,7 +33,8 @@ function DashboardShipmentOrderDetails({ user, userConfig, order }) {
         order.status == 'pending_submit' ?
           <>
             <h4 className="card-title mb-3">Order ({order.order_id})</h4>
-            <ShipmentOrderError order={order} />
+            {order.vendor_err ? <a className="text-danger">ERROR (Order): {order.vendor_err.apierrormsg}</a> : null}
+            {order.pickup_err?.headers ? <a className="text-danger">ERROR (Pickup): {order.pickup_err.headers.apierrormsg}</a> : null}
             < hr className="dropdown-divider my-4" />
             <ShipmentOrderForm
               user={user}
@@ -63,18 +62,19 @@ function DashboardShipmentOrderDetails({ user, userConfig, order }) {
                 <label className="form-label">Billing Weight</label>
                 <p>{order?.billing_weight} KG</p>
               </div>
-
-              <ShipmentVendorDetails order={order} userType={'user'} />
-            </div>
-
-            <hr className="dropdown-divider my-4" />
-            <h4 className="card-title mb-3">Tracking</h4>
-            <div className="row">
-              <div className="col-xxl-9 col-xl-9 col-lg-9">
-                {
-                  order.tracking && <ShipmentOrderTracking tracking={order?.tracking} />
-                }
-              </div>
+              {
+                order?.pickup_resp ? <>
+                  <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                    <label className="form-label">PRN (Pickup Request Number)</label>
+                    <p>{order.pickup_resp.PickupCreationResponse?.PRN}</p>
+                  </div>
+                </> : <></>
+              }
+              {
+                order.vendor_resp ? <>
+                  <DashboardShipmentVendorDetails order={order} />
+                </> : <></>
+              }
             </div>
 
             <hr className="dropdown-divider my-4" />

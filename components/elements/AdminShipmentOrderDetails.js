@@ -3,6 +3,8 @@ import { vendorService } from "../../services/vendor.service";
 import AdminShipmentOrderReviewForm from "../form/AdminShipmentOrderReviewForm";
 import AdminShipmentVendorDetails from "./AdminShipmentVendorDetails";
 import CredentialRating from "./CredentialRating";
+import ShipmentOrderTracking from "./ShipmentOrderTracking";
+import ShipmentOrderError from "./ShipmentOrderError";
 
 function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubmitReview }) {
   const isHk = () => {
@@ -21,16 +23,7 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
     <>
       <h4 className="card-title mb-3">Order ({order.order_id})</h4>
 
-      {
-        order.vendor_resp ? <></> : <>
-          {order.vendor_err ? <a className="text-danger">ERROR (Order): {order.vendor_err.apierrormsg}</a> : null}
-        </>
-      }
-      {
-        order.pickup_resp ? <></> : <>
-          {order.pickup_err?.headers ? <a className="text-danger">ERROR (Pickup): {order.pickup_err.headers.apierrormsg}</a> : null}
-        </>
-      }
+      <ShipmentOrderError order={order} />
 
       <hr className="dropdown-divider my-4" />
       <h4 className="card-title mb-3">Order Details</h4>
@@ -65,8 +58,18 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
           </>
         }
       </div>
-      <hr className="dropdown-divider my-4" />
 
+      <hr className="dropdown-divider my-4" />
+      <h4 className="card-title mb-3">Tracking</h4>
+      <div className="row">
+        <div className="col-xxl-9 col-xl-9 col-lg-9">
+          {
+            order.tracking && <ShipmentOrderTracking tracking={order?.tracking} />
+          }
+        </div>
+      </div>
+
+      <hr className="dropdown-divider my-4" />
       <h4 className="card-title mb-3">Shipper Information</h4>
       <div className="row">
         <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">

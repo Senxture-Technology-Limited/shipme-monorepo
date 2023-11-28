@@ -531,7 +531,24 @@ function ShipmentRatingForm({ isLoading, onSubmit, onError }) {
                   className="invalid-feedback"
                 />
               </div>
+
+              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                <label className="form-label">Direct Delivery Only</label>
+                <div className="form-check form-switch">
+                  <Field
+                    name="isDirectDeliveryOnly"
+                    type="checkbox"
+                    className="form-check-input"
+                  />
+                </div>
+                <ErrorMessage
+                  name="isDirectDeliveryOnly"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
             </div>
+
 
             <div className="mt-3">
               {isLoading ? <Loader /> :

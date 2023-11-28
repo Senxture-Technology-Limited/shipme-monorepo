@@ -20,8 +20,7 @@ const AdminShipmentOrderTable = ({ orderList }) => {
               <th>Billing Weight</th>
               <th>Revenue</th>
               <th>Shipping Account</th>
-              <th>Good Description</th>
-              <th>Tracking</th>
+              <th>Specific Good Description</th>
               <th>Details</th>
             </tr>
           </thead>
@@ -34,9 +33,8 @@ const AdminShipmentOrderTable = ({ orderList }) => {
                   <td>{order.shipper_country_a2 + ' > ' + order.receiver_country_a2}</td>
                   <td>{order.billing_weight} {shipmentOrderService.getKgOrPounds(order)}</td>
                   <td>{order.revenue_in_price_ccy && order.price_ccy ? `${order.revenue_in_price_ccy} ${order.price_ccy}` : 'N/A'}</td>
-                  <td>{order.credential_rating?.credential?.display_name}</td>
+                  <td>{order.credential_rating?.credential?.displayName}</td>
                   <td>{order.spec_good_desc}</td>
-                  <td>{order.tracking_latest_desc}</td>
                   <td><a className="btn btn-primary" onClick={() => {
                     window.open(`/admin/shipment-order/details?id=${order.id}`, '_blank')
                   }}>Details</a></td>

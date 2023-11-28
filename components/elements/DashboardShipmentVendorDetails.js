@@ -1,0 +1,54 @@
+import orderUtils from "../../utils/orderUtils";
+
+export default DashboardShipmentVendorDetails
+
+function DashboardShipmentVendorDetails({ order }) {
+  const { order_id, vendor, vendor_req, vendor_resp } = order;
+
+  switch (vendor) {
+    case "ups":
+      return <>
+        <DashboardShipmentUpsDetails
+          order={order}
+          order_id={order_id}
+          details={vendor_resp}
+        />
+      </>
+    default:
+      return <></>;
+  }
+}
+
+function DashboardShipmentUpsDetails({ order, order_id, details }) {
+  const result = details?.ShipmentResponse?.ShipmentResults
+
+  const billingWeight = result?.BillingWeight
+  const negotiatedTotalCharges = result?.NegotiatedRateCharges?.TotalCharge
+
+  function downloadZip() { orderUtils.downloadZip(order, order_id, result, "user") }
+
+  return <>
+    <div className="row">
+      <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+        <label className="form-label">Download</label>
+        <p>
+          <a className="btn btn-primary" target="_blank" href={`/dashboard/order/ups-copy?id=${order.id}`} rel="noopener noreferrer">UPS Copy</a>
+          <a className="btn btn-primary" onClick={downloadZip}>Labels & Invoice</a>
+        </p>
+      </div>
+
+      <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+        <label className="form-label">Shipment Identification Number</label>
+        <p>{result?.ShipmentIdentificationNumber}</p>
+      </div>
+      {
+        order?.pickup_resp ? <>
+          <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+            <label className="form-label">PRN (Pickup Request Number)</label>
+            <p>{order.pickup_resp.PickupCreationResponse?.PRN}</p>
+          </div>
+        </> : <></>
+      }
+    </div>
+  </>
+}

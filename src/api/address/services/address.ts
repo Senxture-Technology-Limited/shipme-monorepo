@@ -3,7 +3,6 @@
  */
 
 import axios from 'axios';
-import { VENDOR } from '../../../helpers/constants';
 
 export default () => ({
   validate: async (ctx) => {
@@ -14,7 +13,7 @@ export default () => ({
       {
         fields: ["id", "display_name", "vendor", "username", "password", "access_key", "account_no"],
         filters: {
-          vendor: VENDOR.UPS,
+          vendor: "ups",
           blocked: false,
         },
         limit: 1,

@@ -1,4 +1,4 @@
-import ups from "../src/partner/ups/ups";
+import ups from "../src/vendor/ups/ups";
 const BigNumber = require("bignumber.js")
 
 export default {

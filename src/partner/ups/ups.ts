@@ -407,7 +407,7 @@ async function submitOrder(credential, order) {
 
   let isHk = shipper.Address.CountryCode == "HK";
   let dimensionUnit = isHk ? "CM" : "IN";
-  let weightUnit = isHk ? "KGS" : "LBS"
+  let weightUnit = isHk ? "KGS" : "LBS";
 
   let packages = []
   for (let pkg of order.packages) {
@@ -505,6 +505,10 @@ async function submitOrder(credential, order) {
         "MonetaryValue": `${order.declared_val_amt}`,
       }
     }
+  }
+
+  if (!!order.is_direct_delivery_only) {
+    req.ShipmentRequest.Shipment.ShipmentServiceOptions["DirectDeliveryOnlyIndicator"] = "1"
   }
 
   let tnd_pay_by_acct = order.tnd_pay_by_acct?.trim()

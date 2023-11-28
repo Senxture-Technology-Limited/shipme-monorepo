@@ -185,6 +185,9 @@
     },
     "tracking_latest_desc": {
       "type": "string"
+    },
+    "is_direct_delivery_only": {
+      "type": "boolean"
     }
   }
 }

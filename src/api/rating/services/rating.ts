@@ -59,17 +59,20 @@ async function quote({ req, isNegotiatedRateRequired }: { req: RatingReq, isNego
     "api::credential.credential",
     { filters: filters },
   );
-  credentialList = credentialList.filter((credential) => getPartner(credential.partner).isSupported({
-    vendor: req.vendor,
-    from_country_a2: req.from?.country_a2,
-    invoice_type: null,
-  }))
+  credentialList = credentialList.filter((credential) => {
+    console.log("OMG partner", credential.partner)
+    return getPartner(credential.partner).isSupported({
+      vendor: req.vendor,
+      from_country_a2: req.from?.country_a2,
+      invoice_type: null,
+    })
+  })
   if (!credentialList || credentialList.length <= 0) {
     return []
   }
 
   const rateList = await Promise.all(credentialList.map((credential) => { return quoteByCredential(credential, req) }))
-  const result =  (rateList || []).flat().filter(rate => {
+  const result = (rateList || []).flat().filter(rate => {
     return !!rate && (!isNegotiatedRateRequired || rate.rate?.total?.negotiatedAmount > 0)
   });
   return result

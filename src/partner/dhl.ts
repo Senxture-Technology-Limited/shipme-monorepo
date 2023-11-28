@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { CredentialRating } from '../helpers/model';
 
 const WEIGHT_UNITS = new Map<string, string>([
   ["metric", "KG"],
@@ -19,7 +20,7 @@ export default () => ({
  * rating service
  */
 
-async function quote({ credential, req }): Promise<Object> {
+async function quote({ credential, req }): Promise<CredentialRating> {
   throw Error("DHL quote not yet supported")
 
   // let url = strapi.config.get('url.dhl.base', '') + "/rates?strictValidation=false";

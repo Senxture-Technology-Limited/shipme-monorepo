@@ -2,9 +2,10 @@ import ups from "./ups/ups";
 import dhl from "./dhl";
 import kld from "./kld/kld";
 import { RatingReq } from "../helpers/request";
+import { CredentialRating } from '../helpers/model';
 
 interface Partner {
-  quote({ credential, req }: { credential: any, req: RatingReq }): Promise<Object>
+  quote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating>
   submitOrder(credential, order)
   trackOrder(credential, trackID)
   trackAndUpdateOrder({ credential, order, detail })

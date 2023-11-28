@@ -7,6 +7,8 @@ import { getPartner } from "../../../partner/partner"
 
 export default () => ({
   quote,
+
+  quoteServiceRating,
 });
 
 /**
@@ -78,8 +80,32 @@ async function quote({ req, isNegotiatedRateRequired }: { req: RatingReq, isNego
 }
 
 async function quoteByCredential(credential, req: RatingReq) {
-  const rateList = await getPartner(credential.partner).quote({ credential, req }).then(rating => {
-    return rating
-  })
+  const rateList = await getPartner(credential.partner).quote({ credential, req })
   return Array.isArray(rateList) ? rateList : [rateList]
+}
+
+async function quoteServiceRating(req: RatingReq) {
+  let credentialList = await strapi.entityService.findMany(
+    "api::credential.credential",
+    { filters: { blocked: false, is_without_discount: true, partner: req.vendor }, limit: 1 },
+  );
+  if (!credentialList || credentialList.length <= 0) {
+    throw new Error("Unsupported")
+  }
+
+  const credential = credentialList[0]
+  let rate = await getPartner(credential.partner).quote({ credential, req })
+  if (Array.isArray(rate)) {
+    if (rate.length <= 0) throw new Error("Unsupported")
+    rate = rate[0]
+  }
+
+  let serviceRating = []
+  rate?.rate?.items?.forEach((item) => {
+    if (["FUEL SURCHARGE", "PEAK/DEMAND SEASON"].includes(item?.item)) return
+    if (item?.item == "NO ACCESS POINT") item.item = "DIRECT DELIVERY ONLY"
+    serviceRating.push({ name: item?.item, currency: item?.currency, amount: item?.amount })
+  })
+
+  return serviceRating
 }

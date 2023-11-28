@@ -240,16 +240,15 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
           "UnitOfMeasurement": {
             "Code": `${isHk ? "KGS" : "LBS"}`,
           }
-        }
+        },
+        "ShipmentServiceOptions": {},
       }
     }
   }
 
   if (req.signature_type != "") {
-    reqBody.RateRequest.Shipment["ShipmentServiceOptions"] = {
-      "DeliveryConfirmation": {
-        "DCISType": `${req.signature_type}`,
-      }
+    reqBody.RateRequest.Shipment.ShipmentServiceOptions["DeliveryConfirmation"] = {
+      "DCISType": `${req.signature_type}`,
     }
   }
 
@@ -271,6 +270,10 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
         }
       }
     )
+  }
+
+  if (!!req.is_direct_delivery_only) {
+    reqBody.RateRequest.Shipment.ShipmentServiceOptions["DirectDeliveryOnlyIndicator"] = "1"
   }
 
   return client.rating(credential, reqBody).then(resp => {

@@ -10,6 +10,7 @@ export interface RatingReq {
   signature_type: string
   declared_val: number
   duty_tax_payer: string
+  is_direct_delivery_only: boolean
 }
 
 export interface RatingAddressReq {

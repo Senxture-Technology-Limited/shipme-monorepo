@@ -1,3 +1,4 @@
+import { ERRORS } from "../../../helpers/constants";
 import { RatingReq } from "../../../helpers/request";
 import { getPartner } from "../../../partner/partner"
 
@@ -90,13 +91,13 @@ async function quoteServiceRating(req: RatingReq) {
     { filters: { blocked: false, is_without_discount: true, partner: req.vendor }, limit: 1 },
   );
   if (!credentialList || credentialList.length <= 0) {
-    throw new Error("Unsupported")
+    throw new Error(ERRORS.MISSING_CREDENTIAL_WITHOUT_DISCOUNT.message)
   }
 
   const credential = credentialList[0]
   let rate = await getPartner(credential.partner).quote({ credential, req })
   if (Array.isArray(rate)) {
-    if (rate.length <= 0) throw new Error("Unsupported")
+    if (rate.length <= 0) throw new Error(ERRORS.CREDENTIAL_MISSING_PARTNER.message)
     rate = rate[0]
   }
 

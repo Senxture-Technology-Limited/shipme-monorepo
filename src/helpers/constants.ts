@@ -38,3 +38,12 @@ export const UPS_TRACKING_STATUS = {
   // list
   FINALIZED_LIST: ['D', 'RS', 'DD']
 }
+
+// Errors
+export const ERRORS = {
+  // Common (00)
+
+  // Credential (01)
+  MISSING_CREDENTIAL_WITHOUT_DISCOUNT: { code: "0101", message: "[0101] Unexpected Error" },
+  CREDENTIAL_MISSING_PARTNER: { code: "0102", message: "[0102] Unexpected Error" },
+}

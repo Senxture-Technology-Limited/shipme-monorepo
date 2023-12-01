@@ -1458,7 +1458,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
               </Form.Item>
 
               <Form.Item
-                label="Direct Delivery Only (直送)"
+                label="Direct Delivery Only"
                 name="is_direct_delivery_only"
                 rules={[]}
                 className='mb-2'

@@ -81,27 +81,26 @@ function Dashboard() {
                         <th>{'From > To'}</th>
                         <th>Specific Good Description</th>
                         <th>Status</th>
+                        <th>Tracking</th>
                         <th>Action</th>
                       </tr>
                     </thead>
                     <tbody>
                       {
                         orderList?.map(order => {
-                          console.log(order)
                           const max = 25
                           let spec_good_desc = order?.spec_good_desc || ""
                           if (spec_good_desc.length > max) spec_good_desc = order.spec_good_desc.substring(0, max) + "..."
 
-                          console.log(order.detail)
                           return (
                             <tr>
                               <td>{order.shipme_acct_no}</td>
-                              <td>{order.detail?.vendor_resp?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber}</td>
+                              <td>{shipmentOrderService.getTrackNo(order)}</td>
                               <td>{moment(order.createdAt).format("YYYY-MM-DD HH:mm:ss")}</td>
                               <td>{`${order.shipper_country_a2} > ${order.receiver_country_a2}`}</td>
                               <td>{spec_good_desc}</td>
                               <td>{shipmentOrderService.getStatusDisplayName(order)}</td>
-
+                              <td>{shipmentOrderService.getTrackingStatusDisplayName(order)}</td> 
 
                               <td>{<a className="btn btn-primary" href={`/dashboard/order/details?id=${order.id}`}>DETAILS</a>}</td>
                             </tr>

@@ -26,8 +26,8 @@ const AdminShipmentOrderTable = ({ orderList }) => {
             </tr>
           </thead>
           <tbody>
-            {orderList?.map(({ id, order }) => (
-              <>
+            {orderList?.map(({ id, order }) => {
+              return <>
                 <tr>
                   <td>{moment(new Date(order.createdAt)).format('YYYY-MM-DD')}</td>
                   <td>{order.user?.acct_no}</td>
@@ -36,13 +36,14 @@ const AdminShipmentOrderTable = ({ orderList }) => {
                   <td>{order.revenue_in_price_ccy && order.price_ccy ? `${order.revenue_in_price_ccy} ${order.price_ccy}` : 'N/A'}</td>
                   <td>{order.credential_rating?.credential?.display_name}</td>
                   <td>{order.spec_good_desc}</td>
-                  <td>{order.tracking_latest_desc}</td>
+                  <td>{shipmentOrderService.getTrackingStatusDisplayName(order)}</td>
+
                   <td><a className="btn btn-primary" onClick={() => {
                     window.open(`/admin/shipment-order/details?id=${order.id}`, '_blank')
                   }}>Details</a></td>
                 </tr>
               </>
-            ))}
+            })}
           </tbody>
         </table>
       </div>

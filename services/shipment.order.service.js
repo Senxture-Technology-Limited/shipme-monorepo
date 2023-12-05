@@ -1,6 +1,7 @@
 import getConfig from 'next/config';
 
 import { restClient } from '../helpers/rest-client';
+import moment from 'moment-timezone';
 
 const { publicRuntimeConfig } = getConfig();
 const baseUrl = `${publicRuntimeConfig.apiUrl}`;
@@ -17,6 +18,8 @@ export const shipmentOrderService = {
   getKgOrPounds,
 
   getStatusDisplayName,
+  getTrackingStatusDisplayName,
+  getTrackNo,
 };
 
 function getById(id, userType) {
@@ -25,7 +28,7 @@ function getById(id, userType) {
 
 /**
  */
-function list(userType, { status, reviewResult, fromDate, tillDate, isDetailRequired}) {
+function list(userType, { status, reviewResult, fromDate, tillDate, isDetailRequired }) {
   let query = []
   if (status) query.push("status=" + status)
   if (reviewResult) query.push("review_result=" + reviewResult)
@@ -108,4 +111,26 @@ function getStatusDisplayName(order) {
   }
 
   return STATUS_DISPLAY_NAME[status] || status;
+}
+
+function getTrackingStatusDisplayName(order) {
+  let display = order.tracking_status?.replace("_", " ").toUpperCase();
+  let style = {}
+
+  if (display == "PROCESSING") {
+    const now = moment()
+    const created = moment(order.createdAt)
+    const daysProcessed = now.diff(created, 'days');
+
+    display = display + ` (${daysProcessed} days)`
+    if (daysProcessed > 3) {
+      style = { color: 'red' }
+    }
+  }
+
+  return <span style={style}>{display}</span>
+}
+
+function getTrackNo(order) {
+  return order.track_no || order.detail?.vendor_resp?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber || order.detail?.vendor_resp?.body?.transNo
 }

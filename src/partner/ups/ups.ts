@@ -1,7 +1,7 @@
 import axios from 'axios';
 import moment from "moment";
 import { countries } from 'countries-list';
-import credentialSvc from "../../svc/credential"
+import credentialSvc from "../../dao/credential"
 
 import upsBasicClient from "./basic.client";
 import upsOAuthClient from "./oauth.client";

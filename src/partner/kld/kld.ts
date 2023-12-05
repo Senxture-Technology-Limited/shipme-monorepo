@@ -1,4 +1,5 @@
-import { VENDOR } from "../../helpers/constants";
+import moment from "moment";
+import { TRACKING_STATUS, VENDOR } from "../../helpers/constants";
 import { CredentialRating } from "../../helpers/model";
 import { RatingReq } from "../../helpers/request";
 import { getPartner } from "../partner";
@@ -202,6 +203,14 @@ export default () => ({
         })
 
         throw resp?.message
+      } else {
+        await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
+          data: { 
+            track_no: resp?.body?.transNo,
+            tracking_status: TRACKING_STATUS.PENDING_PICKUP.code,
+            to_track_at: moment().add(TRACKING_STATUS.PENDING_PICKUP.track_after_mins, "minutes").valueOf(),
+          },
+        })
       }
 
       await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {

@@ -4,7 +4,8 @@
 
 import moment from 'moment';
 import { getPartner, getVendor } from '../../../partner/partner';
-import { ERRORS, FINALIZED_TRACKING_STATUS_CODE_LIST, TRACKING_STATUS } from '../../../helpers/constants';
+import { ERRORS, FINALIZED_TRACKING_STATUS_CODE_LIST, PARTNER, TRACKING_STATUS } from '../../../helpers/constants';
+import random from '../../../helpers/random';
 const BigNumber = require('bignumber.js')
 
 const UPS_DEMAND_SURCHARGE = {
@@ -385,12 +386,19 @@ async function prepareRatingReqFromOrder(order) {
 }
 
 async function trackAndUpdateOrder({ credential, order, detail }) {
+  // tracking status is finalized
   if (!!order.tracking_status && FINALIZED_TRACKING_STATUS_CODE_LIST.includes(order.tracking_status)) {
+    await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: { to_track_at: null } })
+    order.to_track_at = null
     return [order, detail]
   }
 
   // TODO: remove the detail later, handle 
-  const deprecatedTrackNo = detail.vendor_resp?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber
+  let deprecatedTrackNo = detail.vendor_resp?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber
+  if (order?.credential_rating?.credential?.partner == PARTNER.KLD) {
+    deprecatedTrackNo = detail.vendor_resp?.body?.transNo
+  }
+
   const currentTrackNo = order.track_no
   if (!currentTrackNo) {
     await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: { track_no: deprecatedTrackNo } })
@@ -406,7 +414,14 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
 
   const [trackResult, err] = await getVendor(order.vendor).track({ credential, trackNo })
   if (!!err) {
-    await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, { data: { tracking_warning: err.meta } })
+    await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
+      data: {
+        tracking_warning: {
+          message: err.message,
+          raw: err.meta,
+        }
+      }
+    })
     detail.tracking_warning = err.meta
     if (err.code != ERRORS.TRACKING_NOT_FOUND.code) {
       return [order, detail]
@@ -417,24 +432,32 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
   }
 
   // Update order
-  let toUpdate = {}
-  if (!!trackResult && order.tracking_status != trackResult?.status) {
-    toUpdate["tracking_status"] = trackResult?.status
-    toUpdate["tracking_latest_desc"] = trackResult.description
-    order.tracking_status = toUpdate["tracking_status"]
-    order.tracking_latest_desc = toUpdate["tracking_latest_desc"]
+  let toUpdate = {
+    tracking_status: trackResult?.status,
+    tracking_latest_desc: trackResult.description,
   }
-  if (err?.code == ERRORS.TRACKING_NOT_FOUND.code || FINALIZED_TRACKING_STATUS_CODE_LIST.includes(order.tracking_status)) {
+  order.tracking_status = toUpdate["tracking_status"]
+  order.tracking_latest_desc = toUpdate["tracking_latest_desc"]
+  if (err?.code == ERRORS.TRACKING_NOT_FOUND.code || FINALIZED_TRACKING_STATUS_CODE_LIST.includes(toUpdate.tracking_status)) {
+    // tracking not exists / already finalized, no need to automatically track
     toUpdate["to_track_at"] = null
-    order.to_track_at = toUpdate["to_track_at"]
+  } else if (toUpdate.tracking_status == TRACKING_STATUS.PENDING_PICKUP.code) {
+    // tracking pending pickup
+    const now = moment()
+    const orderCreatedAt = moment(order.createdAt)
+    const hours = now.diff(orderCreatedAt, "hours")
+    if (hours > (24 * 2)) {
+      toUpdate["to_track_at"] = null
+    } else {
+      toUpdate["to_track_at"] = moment().add(15 + random.int(1, 5), 'minutes').valueOf()
+    }
   } else {
-    toUpdate["to_track_at"] = moment().add(1, 'days').valueOf()
-    order.to_track_at = toUpdate["to_track_at"]
+    // processing
+    toUpdate["to_track_at"] = moment().add(60 + random.int(1, 15), 'minutes').valueOf()
   }
+  order.to_track_at = toUpdate["to_track_at"]
 
-  if (Object.keys(toUpdate).length > 0) {
-    await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: toUpdate })
-  }
+  await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: toUpdate })
 
   return [order, detail]
 }

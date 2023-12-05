@@ -1,5 +1,6 @@
 import axios from 'axios';
-import { CredentialRating } from '../helpers/model';
+import { CredentialRating, TrackResult } from '../helpers/model';
+import { ResultError } from '../helpers/constants';
 
 const WEIGHT_UNITS = new Map<string, string>([
   ["metric", "KG"],
@@ -9,11 +10,10 @@ const WEIGHT_UNITS = new Map<string, string>([
 export default () => ({
   quote,
   submitOrder,
-  trackOrder,
-  trackAndUpdateOrder,
   schedulePickup,
 
   isSupported,
+  track,
 });
 
 /**
@@ -198,12 +198,8 @@ async function submitOrder(credential, order) {
   throw Error("DHL submit order not yet supported")
 }
 
-async function trackOrder(credential, trackID) {
-  throw Error("DHL track order not yet supported")
-}
-
-async function trackAndUpdateOrder({ credential, order, detail }) {
-  throw Error("DHL track & update order not yet supported")
+async function track({ credential, trackNo }): Promise<[TrackResult, ResultError]> {
+  throw Error("DHL track not yet supported")
 }
 
 async function schedulePickup(credential, pickup, order, orderId, orderDetailId) {

@@ -3,7 +3,8 @@
  */
 
 import moment from 'moment';
-import { getPartner } from '../../../partner/partner';
+import { getPartner, getVendor } from '../../../partner/partner';
+import { ERRORS, FINALIZED_TRACKING_STATUS_CODE_LIST, TRACKING_STATUS } from '../../../helpers/constants';
 const BigNumber = require('bignumber.js')
 
 const UPS_DEMAND_SURCHARGE = {
@@ -25,6 +26,7 @@ export default {
   submitReview,
 
   getLatestFuelCharge,
+  trackAndUpdateOrder,
 }
 
 async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
@@ -380,4 +382,59 @@ async function prepareRatingReqFromOrder(order) {
     },
     isNegotiatedRateRequired: true
   }
+}
+
+async function trackAndUpdateOrder({ credential, order, detail }) {
+  if (!!order.tracking_status && FINALIZED_TRACKING_STATUS_CODE_LIST.includes(order.tracking_status)) {
+    return [order, detail]
+  }
+
+  // TODO: remove the detail later, handle 
+  const deprecatedTrackNo = detail.vendor_resp?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber
+  const currentTrackNo = order.track_no
+  if (!currentTrackNo) {
+    await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: { track_no: deprecatedTrackNo } })
+  }
+  const trackNo = currentTrackNo || deprecatedTrackNo
+
+  if (!credential) {
+    const credentialId = order.credential_rating.credential.id
+    if (!credentialId || !trackNo) return [order, detail]
+
+    credential = await strapi.entityService.findOne("api::credential.credential", credentialId)
+  }
+
+  const [trackResult, err] = await getVendor(order.vendor).track({ credential, trackNo })
+  if (!!err) {
+    await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, { data: { tracking_warning: err.meta } })
+    detail.tracking_warning = err.meta
+    if (err.code != ERRORS.TRACKING_NOT_FOUND.code) {
+      return [order, detail]
+    }
+  } else {
+    await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, { data: { tracking: trackResult } })
+    detail.tracking = trackResult
+  }
+
+  // Update order
+  let toUpdate = {}
+  if (!!trackResult && order.tracking_status != trackResult?.status) {
+    toUpdate["tracking_status"] = trackResult?.status
+    toUpdate["tracking_latest_desc"] = trackResult.description
+    order.tracking_status = toUpdate["tracking_status"]
+    order.tracking_latest_desc = toUpdate["tracking_latest_desc"]
+  }
+  if (err?.code == ERRORS.TRACKING_NOT_FOUND.code || FINALIZED_TRACKING_STATUS_CODE_LIST.includes(order.tracking_status)) {
+    toUpdate["to_track_at"] = null
+    order.to_track_at = toUpdate["to_track_at"]
+  } else {
+    toUpdate["to_track_at"] = moment().add(1, 'days').valueOf()
+    order.to_track_at = toUpdate["to_track_at"]
+  }
+
+  if (Object.keys(toUpdate).length > 0) {
+    await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: toUpdate })
+  }
+
+  return [order, detail]
 }

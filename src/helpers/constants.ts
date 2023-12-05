@@ -12,13 +12,26 @@ export const VENDOR = {
 }
 
 export const TRACKING_STATUS = {
-  DELIVERED: "delivered", // completed
-  RETURNED: "returned", // returned to shipper
-  PROCESSING: 'processing', // processing
-
-  // list
-  FINALIZED_LIST: ['delivered', 'returned']
+  PENDING_PICKUP: { // waiting for pickup
+    code: "pending_pickup",
+    track_after_mins: 15,
+  },
+  DELIVERED: { // completed
+    code: "delivered",
+  },
+  RETURNED: { // returned to shipper
+    code: "returned",
+  },
+  PROCESSING: {
+    code: 'processing',
+    track_after_mins: 120,
+  },
 }
+
+export const FINALIZED_TRACKING_STATUS_CODE_LIST = [
+  TRACKING_STATUS.DELIVERED.code,
+  TRACKING_STATUS.RETURNED.code,
+]
 
 // UPS
 export const UPS_TRACKING_STATUS = {
@@ -39,11 +52,24 @@ export const UPS_TRACKING_STATUS = {
   FINALIZED_LIST: ['D', 'RS', 'DD']
 }
 
-// Errors
+/* Errors */
+
+export interface ResultError {
+  code: string
+  message: string
+  meta: any
+}
+
 export const ERRORS = {
   // Common (00)
 
   // Credential (01)
   MISSING_CREDENTIAL_WITHOUT_DISCOUNT: { code: "0101", message: "[0101] Unexpected Error" },
   CREDENTIAL_MISSING_PARTNER: { code: "0102", message: "[0102] Unexpected Error" },
+
+  // Vendor (02)
+  VENDOR_INVALID_RESP: { code: "0201", message: "[0201] Invalid Vendor Response" },
+
+  // Tracking (03)
+  TRACKING_NOT_FOUND: { code: "0301", message: "[0301] Tracking Not Found" },
 }

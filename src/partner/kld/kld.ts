@@ -211,19 +211,6 @@ export default () => ({
       await this.schedulePickup(credential, order.pickup, order, order.id, detail.id)
     })
   },
-  async trackOrder(credential, trackId) {
-    throw Error("KLD track order not yet supported")
-  },
-  async trackAndUpdateOrder({ credential, order, detail }) {
-    if (!credential) {
-      const credentialList = await strapi.entityService.findMany("api::credential.credential", {
-        filters: { is_public: true, partner: order.vendor },
-        limit: 1,
-      })
-      credential = credentialList[0]
-    }
-    return getPartner(order.vendor).trackAndUpdateOrder({ credential: credential, order, detail })
-  },
   async schedulePickup(credential, pickup, order, orderId, detailId) {
     if (!credential) {
       const credentialList = await strapi.entityService.findMany("api::credential.credential", {

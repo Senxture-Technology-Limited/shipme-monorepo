@@ -1,13 +1,15 @@
 import axios from 'axios';
 import moment from "moment";
 import { countries } from 'countries-list';
+import credentialSvc from "../../svc/credential"
 
 import upsBasicClient from "./basic.client";
 import upsOAuthClient from "./oauth.client";
 
-const { TRACKING_STATUS, UPS_TRACKING_STATUS } = require('../../helpers/constants');
+import { TRACKING_STATUS, UPS_TRACKING_STATUS } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
-import { CredentialRating } from '../../helpers/model';
+import { CredentialRating, TrackResult } from '../../helpers/model';
+import { VENDOR, ERRORS, ResultError } from '../../helpers/constants';
 
 export const SERVICE_PACKAGE = new Map<string, string>([
   ["65", "02"], // 65 UPS Saver, 02 Package
@@ -106,11 +108,10 @@ export default () => ({
   quote,
   getFuelCharges,
   submitOrder,
-  trackOrder,
-  trackAndUpdateOrder,
   schedulePickup,
 
   isSupported,
+  track,
 });
 
 /**
@@ -603,6 +604,14 @@ async function submitOrder(credential, order) {
   await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
     data: { vendor_req: req },
   })
+  const trackNo = detail.vendor_resp?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber
+  await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
+    data: {
+      track_no: trackNo,
+      tracking_status: TRACKING_STATUS.PENDING_PICKUP.code,
+      to_track_at: moment().add(TRACKING_STATUS.PENDING_PICKUP.track_after_mins, "minutes").valueOf(),
+    }
+  })
 
   await client.shipping(credential, req).then(async (resp) => {
     await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
@@ -629,74 +638,83 @@ async function submitOrder(credential, order) {
   })
 }
 
-async function trackOrder(credential, trackID) {
+async function track({ credential, trackNo }): Promise<[TrackResult, ResultError]> {
+  if (!credential || credential.partner != VENDOR.UPS) credential = await credentialSvc.getCredentialByVendor(VENDOR.UPS)
   const client = getClientByCredential(credential)
 
-  return await client.track(credential, trackID).then(async (resp) => {
-    return resp.data
-  }).catch(async (err) => {
+  try {
+    const resp = await client.track(credential, trackNo)
+    const shipmentList = resp.data?.trackResponse?.shipment || []
+    if (!shipmentList || shipmentList.length <= 0) {
+      // handle invalid response from ups
+      console.error("UPS response missing shipment", resp.data)
+      return [null, {...ERRORS.VENDOR_INVALID_RESP, meta: resp.data}]
+    }
+
+    // Handle UPS warnings
+    const shipment = shipmentList[0]
+    if (!!shipment.warnings && shipment.warnings.length > 0) {
+      if (shipment.warnings[0].code == "TW0001") {
+        // Tracking Information Not Found (may be invalid track number, or tracking is too far ago)
+        return [null, {...ERRORS.TRACKING_NOT_FOUND, meta: resp.data}]
+      }
+      console.error("UPS response shipment warnings", resp.data)
+      return [null, {...ERRORS.VENDOR_INVALID_RESP, meta: resp.data}]
+    }
+
+    if (!shipment?.package || shipment.package.length <= 0) {
+      console.error("UPS response shipment missing package", resp.data)
+      return [null, {...ERRORS.VENDOR_INVALID_RESP, meta: resp.data}]
+    }
+    const tracking = shipment.package[0]
+    const activityList = tracking.activity || []
+
+    const latestStatus = tracking.activity[0].status
+    const upsStatus = latestStatus?.type
+    let status = TRACKING_STATUS.PROCESSING.code
+    switch (upsStatus) {
+      case UPS_TRACKING_STATUS.DELIVERED:
+      case UPS_TRACKING_STATUS.DELIVERED_DESTINATION_CFS:
+        status = TRACKING_STATUS.DELIVERED.code
+        break
+      case UPS_TRACKING_STATUS.RETURNED:
+      case UPS_TRACKING_STATUS.BILLING_INFO_VOIDED:
+        status = TRACKING_STATUS.RETURNED.code
+        break
+      case UPS_TRACKING_STATUS.BILLING_INFO_RECEIVED:
+        status = TRACKING_STATUS.PENDING_PICKUP.code
+        break
+    }
+
+    return [{
+      trackNo: trackNo,
+      status: status,
+      description: latestStatus?.description,
+      activityList: activityList.map(activity => {
+        const dateTime = moment(activity.date + activity.time, "YYYYMMDDHHmmss");
+        const address = activity.location?.address || {}
+        const vendorStatus = activity.status || {}
+        return {
+          unixMillis: dateTime.valueOf(),
+          description: vendorStatus.description,
+          vendorStatus: vendorStatus,
+          address: {
+            city: address.city,
+            spCode: address.stateProvince,
+            countryA2: address.countryCode,
+          },
+        }
+      }),
+      packageCount: tracking.packageCount,
+      raw: resp.data,
+    }, null]
+  } catch (err) {
     if (err.response?.status === 400) {
       // TODO: check if need to update order detail
       throw err.response.headers?.apierrormsg
     }
     throw err
-  })
-}
-
-async function trackAndUpdateOrder({ credential, order, detail }) {
-  if (!!order.tracking_status && TRACKING_STATUS.FINALIZED_LIST.includes(order.tracking_status)) return [order, detail]
-
-  const trackID = detail.vendor_resp?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber
-  if (!credential) {
-    const credentialId = order.credential_rating.credential.id
-    if (!credentialId || !trackID) return [order, detail]
-
-    credential = await strapi.entityService.findOne("api::credential.credential", credentialId)
   }
-
-  const resp = await trackOrder(credential, trackID)
-
-  const shipmentList = resp?.trackResponse?.shipment
-  if (!shipmentList || shipmentList.length <= 0) return [order, detail]
-  const shipment = shipmentList[0]
-  if (!!shipment.warnings) {
-    await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, { data: { tracking_warnings: shipment } })
-    return [order, detail]
-  } else if (!shipment?.package || shipment.package.length <= 0) {
-    console.error("Missing tracking information", shipment)
-    return [order, detail]
-  }
-
-  const tracking = shipment.package[0]
-  if (!tracking.activity || tracking.activity.length <= 0) return [order, detail]
-
-  await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, { data: { tracking: tracking } })
-  detail.tracking = tracking
-
-  const latestStatus = tracking.activity[0].status
-  let upsTrackingStatus = latestStatus?.type
-  let orderTrackingStatus = TRACKING_STATUS.PROCESSING
-  switch (upsTrackingStatus) {
-    case UPS_TRACKING_STATUS.DELIVERED:
-    case UPS_TRACKING_STATUS.DELIVERED_DESTINATION_CFS:
-      orderTrackingStatus = TRACKING_STATUS.DELIVERED
-      break
-    case UPS_TRACKING_STATUS.RETURNED:
-      orderTrackingStatus = TRACKING_STATUS.RETURNED
-      break
-  }
-
-  if (order.tracking_status != orderTrackingStatus) {
-    await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
-      data: {
-        tracking_status: orderTrackingStatus,
-        tracking_latest_desc: latestStatus?.description,
-      }
-    })
-    order.tracking_status = orderTrackingStatus
-  }
-
-  return [order, detail]
 }
 
 /* Internal Methods */

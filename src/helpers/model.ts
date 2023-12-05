@@ -1,5 +1,7 @@
 
 
+/* Credential */
+
 export interface CredentialRating {
   credential: Credential,
   rate: Rating,
@@ -46,4 +48,28 @@ export interface RatingItem {
 export interface RatingBilling {
   weight: number,
   weightUnit: string,
+}
+
+/* Tracking */
+
+export interface TrackResult {
+  trackNo: string
+  status: string
+  description: string
+  packageCount: number
+  activityList: TrackActivity[]
+  raw: any // raw result from vendor
+}
+
+export interface TrackActivity {
+  unixMillis: number
+  description: string
+  vendorStatus: any
+  address: TrackAddress
+}
+
+export interface TrackAddress {
+  city: string
+  spCode: string // State / Province Code
+  countryA2: string
 }

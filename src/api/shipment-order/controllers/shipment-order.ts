@@ -3,9 +3,6 @@
  * shipment-order controller
  */
 
-import moment from "moment";
-import { getPartner } from "../../../partner/partner";
-
 export default {
   get,
   list,
@@ -31,8 +28,8 @@ async function get(ctx, next) {
         limit: 1,
       }))[0] || {};
 
-      const partner = order.credential_rating?.credential?.partner || order.vendor;
-      [order, detail] = await getPartner(partner).trackAndUpdateOrder({ credential: null, order, detail });
+      const orderService = await strapi.service('api::shipment-order.shipment-order');
+      [order, detail] = await orderService.trackAndUpdateOrder({ credential: null, order, detail });
 
       order = { ...detail, ...order }
     }

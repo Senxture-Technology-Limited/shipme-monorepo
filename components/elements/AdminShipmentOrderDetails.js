@@ -5,6 +5,7 @@ import AdminShipmentVendorDetails from "./AdminShipmentVendorDetails";
 import CredentialRating from "./CredentialRating";
 import ShipmentOrderTracking from "./ShipmentOrderTracking";
 import ShipmentOrderError from "./ShipmentOrderError";
+import ShipmentOrderTrackingDeprecated from "./ShipmentOrderTrackingDeprecated";
 
 function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubmitReview }) {
   const isHk = () => {
@@ -64,7 +65,7 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
       <div className="row">
         <div className="col-xxl-9 col-xl-9 col-lg-9">
           {
-            order.tracking && <ShipmentOrderTracking tracking={order?.tracking} />
+            !!order?.tracking && (!!order.tracking.trackNo ? <ShipmentOrderTracking tracking={order?.tracking} /> : <ShipmentOrderTrackingDeprecated tracking={order?.tracking} />)
           }
         </div>
       </div>

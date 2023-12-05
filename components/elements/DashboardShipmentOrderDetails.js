@@ -6,6 +6,7 @@ import ShipmentOrderError from "./ShipmentOrderError";
 
 import dayjs from 'dayjs';
 import ShipmentOrderTracking from "./ShipmentOrderTracking";
+import ShipmentOrderTrackingDeprecated from "./ShipmentOrderTrackingDeprecated";
 
 function DashboardShipmentOrderDetails({ user, userConfig, order }) {
   userConfig = userConfig || {}
@@ -72,7 +73,7 @@ function DashboardShipmentOrderDetails({ user, userConfig, order }) {
             <div className="row">
               <div className="col-xxl-9 col-xl-9 col-lg-9">
                 {
-                  order.tracking && <ShipmentOrderTracking tracking={order?.tracking} />
+                  !!order?.tracking && (!!order.tracking.trackNo ? <ShipmentOrderTracking tracking={order?.tracking} /> : <ShipmentOrderTrackingDeprecated tracking={order?.tracking} />)
                 }
               </div>
             </div>

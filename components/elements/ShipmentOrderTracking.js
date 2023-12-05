@@ -5,12 +5,12 @@ import { Timeline } from "antd";
 export default function ShipmentOrderTracking({ tracking }) {
   return <Timeline
     mode="left"
-    items={(tracking.activity || []).map((activity, k) => {
-      const address = activity.location?.address || {}
-      let display = address.countryCode
+    items={(tracking.activityList || []).map((activity, k) => {
+      const address = activity.address || {}
+      let display = address.countryA2
       if (!!address.city) display = `${address.city}, ${display}`
 
-      var dateTime = moment(activity.date + activity.time, "YYYYMMDDHHmmss");
+      var dateTime = moment(activity.unixMillis);
 
       return {
         label: <>
@@ -18,7 +18,7 @@ export default function ShipmentOrderTracking({ tracking }) {
           <p>{dateTime.format('hh:mm A')}</p>
         </>,
         children: <>
-          <strong>{activity.status?.description}</strong><br />
+          <strong>{activity.description}</strong><br />
           <p>{display}</p>
         </>
       }

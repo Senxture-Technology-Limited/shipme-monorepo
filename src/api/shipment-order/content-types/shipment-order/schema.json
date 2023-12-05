@@ -188,6 +188,9 @@
     },
     "is_direct_delivery_only": {
       "type": "boolean"
+    },
+    "to_track_at": {
+      "type": "biginteger"
     }
   }
 }

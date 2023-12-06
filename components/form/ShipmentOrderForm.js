@@ -1,4 +1,5 @@
-import { AutoComplete, Button, Card, Cascader, Checkbox, Col, Collapse, DatePicker, Descriptions, Form, Input, InputNumber, List, message, Popconfirm, Radio, Row, Select, Space, Switch, Table, TimePicker, Upload } from 'antd';
+import { AutoComplete, Button, Card, Checkbox, Col, DatePicker, Descriptions, Form, Input, InputNumber, message, Popconfirm, Popover, Radio, Row, Select, Table, TimePicker, Upload } from 'antd';
+import { InboxOutlined, InfoCircleOutlined, MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
 
 import countries from "countries-list";
 import moment from "moment";
@@ -12,9 +13,7 @@ import { fileService } from "../../services/file.service";
 import customerClient from "../../helpers/customer-client";
 
 import { useState, useEffect } from 'react';
-import { InboxOutlined, MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import { GO_RESP_CODE } from '../../services/constants';
-import unit from '../../utils/unit';
 
 const countryCodeList = require('country-codes-list').all()
 const phoneCountryMap = countryCodeList.reduce((m, code) => { m[code.countryCode] = code.countryCallingCode; return m }, {})
@@ -101,17 +100,21 @@ const defaultInitialValues = {
   tnd_pay_by: "consignee",
   tnd_pay_by_acct: "",
   signature_type: "",
+  is_direct_delivery_only: false,
 }
 
 export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, lang = 'en' }) {
   let initialValues = { ...(values || {}) }
+  if (!!initialValues.vendor && !!initialValues.service) initialValues.vendor_service = `${initialValues.vendor};${initialValues.service}`
   initialValues = {
     ...defaultInitialValues,
     ...initialValues,
     pickup: { ...defaultInitialValues.pickup, ...(initialValues.pickup || {}) },
     invoice: { ...defaultInitialValues.invoice, ...(initialValues.invoice || {}) },
-    vendor_service: userConfig?.vendor_service?.default || 'ups;65',
   }
+  if (!initialValues.vendor_service) initialValues.vendor_service = userConfig?.vendor_service?.default || 'ups;65';
+
+
 
   /* Form */
   const [form] = Form.useForm();
@@ -1454,6 +1457,31 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                 <Input.TextArea size='small' />
               </Form.Item>
 
+
+              <Form.Item
+                label={
+                  <>
+                    <Popover placement="topLeft" content={
+                      <p>
+                        'Direct Delivery Only' shipments are only <br/>
+                        delivered to the address on the shipping <br/>
+                        label and may not be rerouted, redirected <br/>
+                        or delivered to an alternate address.
+                      </p>
+                    }>
+                      <InfoCircleOutlined />
+                    </Popover>&nbsp;
+                    Direct Delivery Only
+                  </>
+                }
+                name="is_direct_delivery_only"
+                rules={[]}
+                className='mb-2'
+                valuePropName="checked"
+              >
+                <Checkbox size='small' />
+              </Form.Item>
+
               <Form.Item
                 label="Signature (簽收)"
                 name="signature_type"
@@ -1600,6 +1628,9 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     <Descriptions.Item label="> (Base)">{quotation.breakdown?.base}</Descriptions.Item>
                     <Descriptions.Item label="> (Fuel Surcharge)">{quotation.breakdown?.fuelCharge}</Descriptions.Item>
                     <Descriptions.Item label="> (Demand Surcharge)">{quotation.breakdown?.demandSurcharge}</Descriptions.Item>
+                    {(quotation.breakdown?.serviceList || []).map((service) => {
+                      return <Descriptions.Item label={`> (${service?.name})`}>{service?.amount}</Descriptions.Item>
+                    })}
                   </Descriptions>
                 </Card>
 

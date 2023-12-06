@@ -6,10 +6,10 @@ const { publicRuntimeConfig } = getConfig();
 const baseUrl = `${publicRuntimeConfig.apiUrl}`;
 
 export const rateService = {
-    quote,
-    getServiceDisplayMap,
-    getFuelCharges,
-    getServiceUpsCopySymbolMap,
+  quote,
+  getServiceDisplayMap,
+  getFuelCharges,
+  getServiceUpsCopySymbolMap,
 };
 
 /**
@@ -40,7 +40,7 @@ export const rateService = {
  * }>}
  */
 function quote(req, userType) {
-    return restClient.post(`${baseUrl}/rating`, req, userType);
+  return restClient.post(`${baseUrl}/rating`, req, userType);
 }
 
 function getServiceDisplayMap() {
@@ -53,7 +53,7 @@ function getServiceDisplayMap() {
   }
 }
 
-function getFuelCharges({page, pageSize}) {
+function getFuelCharges({ page, pageSize }) {
   return restClient.get(`${baseUrl}/ups-fuel-surcharges?publicationState=preview&pagination[page]=${page}&pagination[pageSize]=${pageSize}&sort=date:desc`, 'admin')
 }
 

@@ -1,11 +1,17 @@
 import axios from 'axios';
 import moment from "moment";
 import { countries } from 'countries-list';
+import credentialSvc from "../../dao/credential"
 
 import upsBasicClient from "./basic.client";
 import upsOAuthClient from "./oauth.client";
 
-const SERVICE_PACKAGE = new Map<string, string>([
+import { TRACKING_STATUS, UPS_TRACKING_STATUS } from '../../helpers/constants';
+import { RatingReq } from "../../helpers/request";
+import { CredentialRating, TrackResult } from '../../helpers/model';
+import { VENDOR, ERRORS, ResultError } from '../../helpers/constants';
+
+export const SERVICE_PACKAGE = new Map<string, string>([
   ["65", "02"], // 65 UPS Saver, 02 Package
   ["08", "02"], // 08 UPS Expedited, 02 Package
   ["07", "02"], // 07 UPS Express, 02 Package
@@ -99,9 +105,13 @@ const WEIGHT_UNITS = new Map<string, string>([
 
 
 export default () => ({
-  quote: quoteUps,
+  quote,
   getFuelCharges,
   submitOrder,
+  schedulePickup,
+
+  isSupported,
+  track,
 });
 
 /**
@@ -131,17 +141,19 @@ export default () => ({
  * }
  * @returns 
  */
-const quoteUps = async (credential, data): Promise<Object> => {
+const quote = async ({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating> => {
   const client = getClientByCredential(credential)
 
-  let packageCode = SERVICE_PACKAGE.has(data.service) ? SERVICE_PACKAGE.get(data.service) : "02"; // default 02 package
-  let isHk = !["MM", "US", "LR"].includes(data.fromCountryCode);
+  let packageCode = SERVICE_PACKAGE.has(req.service) ? SERVICE_PACKAGE.get(req.service) : "02"; // default 02 package
+  let isHk = !["MM", "US", "LR"].includes(req?.from?.country_a2);
 
-  let packages = []
-  data.packages?.forEach(pkg => {
-    if (!pkg.quantity) return
+  const from = req.from
+  const to = req.to
+  let package_list = []
+  req.package_list?.forEach(pkg => {
+    if (!pkg.quantity || pkg.quantity <= 0) return
     const { quantity, ...clone } = pkg;
-    packages.push(...Array(pkg.quantity).fill(clone))
+    package_list.push(...Array(pkg.quantity).fill(clone))
   })
 
   let reqBody = {
@@ -172,21 +184,21 @@ const quoteUps = async (credential, data): Promise<Object> => {
         },
         "ShipFrom": {
           "Address": {
-            "CountryCode": data.fromCountryCode,
-            "PostalCode": data.fromPostalCode,
-            "StateProvinceCode": data.fromStateProvinceCode,
-            "City": data.fromCity,
+            "CountryCode": from.country_a2,
+            "PostalCode": from.postal_code,
+            "StateProvinceCode": from.sp_code,
+            "City": from.city,
           }
         },
         "ShipTo": {
           "Address": {
-            "CountryCode": data.toCountryCode,
-            "PostalCode": data.toPostalCode,
-            "StateProvinceCode": data.toStateProvinceCode,
-            "City": data.toCity,
+            "CountryCode": to.country_a2,
+            "PostalCode": to.postal_code,
+            "StateProvinceCode": to.sp_code,
+            "City": to.city,
           }
         },
-        "Package": packages.map(pkg => ({
+        "Package": package_list.map(pkg => ({
           "PackagingType": {
             "Code": `${packageCode}`
           },
@@ -215,43 +227,42 @@ const quoteUps = async (credential, data): Promise<Object> => {
             },
           ]
         },
-        "NumOfPieces": `${data.packages.length}`,
+        "NumOfPieces": `${package_list.length}`,
         "Service": {
-          "Code": `${data.service}`,
+          "Code": `${req.service}`,
         },
         "ShipmentRatingOptions": {
           "NegotiatedRatesIndicator": {}
         },
         "ShipmentTotalWeight": {
-          "Weight": `${data.packages.reduce((accumulator, pkg) => {
+          "Weight": `${package_list.reduce((accumulator, pkg) => {
             return accumulator + pkg.weight;
           }, 0)}`,
           "UnitOfMeasurement": {
             "Code": `${isHk ? "KGS" : "LBS"}`,
           }
-        }
+        },
+        "ShipmentServiceOptions": {},
       }
     }
   }
 
-  if (data.signatureType != "") {
-    reqBody.RateRequest.Shipment["ShipmentServiceOptions"] = {
-      "DeliveryConfirmation": {
-        "DCISType": `${data.signatureType}`,
-      }
+  if (req.signature_type != "") {
+    reqBody.RateRequest.Shipment.ShipmentServiceOptions["DeliveryConfirmation"] = {
+      "DCISType": `${req.signature_type}`,
     }
   }
 
-  if (data.declaredValue > 0) {
+  if (req.declared_val > 0) {
     reqBody.RateRequest.Shipment.Package["PackageServiceOptions"] = {
       "DeclaredValue": {
         "CurrencyCode": "HKD",
-        "MonetaryValue": `${data.declaredValue}`,
+        "MonetaryValue": `${req.declared_val}`,
       }
     }
   }
 
-  if (data.dutyAndTaxPayer == "shipper") {
+  if (req.duty_tax_payer == "shipper") {
     reqBody.RateRequest.Shipment.PaymentDetails.ShipmentCharge.push(
       {
         "Type": "02",
@@ -260,6 +271,10 @@ const quoteUps = async (credential, data): Promise<Object> => {
         }
       }
     )
+  }
+
+  if (!!req.is_direct_delivery_only) {
+    reqBody.RateRequest.Shipment.ShipmentServiceOptions["DirectDeliveryOnlyIndicator"] = "1"
   }
 
   return client.rating(credential, reqBody).then(resp => {
@@ -288,9 +303,12 @@ const quoteUps = async (credential, data): Promise<Object> => {
     let result = {
       "credential": {
         "id": credential.id,
-        "vendor": credential.vendor,
-        "displayName": credential.display_name,
-        "accountNo": credential.account_no,
+        "partner": credential.partner,
+        "partner_version": credential.partner_version,
+        "display_name": credential.display_name,
+        "account_no": credential.account_no,
+
+        "channel": null,
       },
       "rate": {
         "total": {
@@ -314,7 +332,10 @@ const quoteUps = async (credential, data): Promise<Object> => {
       "billing": {
         "weight": billingWeight,
         "weightUnit": WEIGHT_UNITS.has(billingWeightUnit) ? WEIGHT_UNITS.get(billingWeightUnit) : billingWeightUnit,
-      }
+      },
+      rateAmount: totalCharges.MonetaryValue,
+      rateCurrency: totalCharges.CurrencyCode,
+      'now': new Date(),
     }
 
     if (negotiatedCharges != null && negotiatedCharges != undefined) {
@@ -382,25 +403,15 @@ async function submitOrder(credential, order) {
       "StateProvinceCode": order.receiver_spcode,
       "PostalCode": order.receiver_postcode,
       "CountryCode": order.receiver_country_a2,
-    }
+    },
+    "EMailAddress": order.receiver_email,
   }
 
   let shipper = { ...(isExport ? shipFrom : shipTo), "ShipperNumber": credential.account_no }
 
   let isHk = shipper.Address.CountryCode == "HK";
   let dimensionUnit = isHk ? "CM" : "IN";
-  let weightUnit = isHk ? "KGS" : "LBS"
-
-  let config = {
-    headers: {
-      "Content-Type": "application/json",
-      "AccessLicenseNumber": credential.access_key,
-      "Username": credential.username,
-      "Password": credential.password,
-      "transId": `${order.id}.${order.order_id}`, // TODO : TBC, An identifier unique to the request.
-      "transactionSrc": `${credential.username}`, // TODO : TBC, Identifies the client/source application that is calling
-    }
-  }
+  let weightUnit = isHk ? "KGS" : "LBS";
 
   let packages = []
   for (let pkg of order.packages) {
@@ -500,6 +511,10 @@ async function submitOrder(credential, order) {
     }
   }
 
+  if (!!order.is_direct_delivery_only) {
+    req.ShipmentRequest.Shipment.ShipmentServiceOptions["DirectDeliveryOnlyIndicator"] = "1"
+  }
+
   let tnd_pay_by_acct = order.tnd_pay_by_acct?.trim()
   if (order.tnd_pay_by == "shipper") {
     req.ShipmentRequest.Shipment.PaymentInformation.ShipmentCharge.push(
@@ -589,6 +604,14 @@ async function submitOrder(credential, order) {
   await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
     data: { vendor_req: req },
   })
+  const trackNo = detail.vendor_resp?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber
+  await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
+    data: {
+      track_no: trackNo,
+      tracking_status: TRACKING_STATUS.PENDING_PICKUP.code,
+      to_track_at: moment().add(TRACKING_STATUS.PENDING_PICKUP.track_after_mins, "minutes").valueOf(),
+    }
+  })
 
   await client.shipping(credential, req).then(async (resp) => {
     await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
@@ -614,6 +637,97 @@ async function submitOrder(credential, order) {
     throw err
   })
 }
+
+async function track({ credential, trackNo }): Promise<[TrackResult, ResultError]> {
+  if (!credential || credential.partner != VENDOR.UPS) credential = await credentialSvc.getCredentialByVendor(VENDOR.UPS)
+  const client = getClientByCredential(credential)
+
+  try {
+    const resp = await client.track(credential, trackNo)
+    const shipmentList = resp.data?.trackResponse?.shipment || []
+    if (!shipmentList || shipmentList.length <= 0) {
+      // handle invalid response from ups
+      console.error("UPS response missing shipment", resp.data)
+      return [null, {...ERRORS.VENDOR_INVALID_RESP, meta: resp.data}]
+    }
+
+    // Handle UPS warnings
+    const shipment = shipmentList[0]
+    if (!!shipment.warnings && shipment.warnings.length > 0) {
+      if (shipment.warnings[0].code == "TW0001") {
+        // Tracking Information Not Found (may be invalid track number, or tracking is too far ago)
+        return [null, {...ERRORS.TRACKING_NOT_FOUND, meta: resp.data}]
+      }
+      console.error("UPS response shipment warnings", resp.data)
+      return [null, {...ERRORS.VENDOR_INVALID_RESP, meta: resp.data}]
+    }
+
+    if (!shipment?.package || shipment.package.length <= 0) {
+      console.error("UPS response shipment missing package", resp.data)
+      return [null, {...ERRORS.VENDOR_INVALID_RESP, meta: resp.data}]
+    }
+    const tracking = shipment.package[0]
+    const activityList = tracking.activity || []
+
+    const latestStatus = tracking.activity[0].status
+    const upsStatus = latestStatus?.type
+    let status = TRACKING_STATUS.PROCESSING.code
+    switch (upsStatus) {
+      case UPS_TRACKING_STATUS.DELIVERED:
+      case UPS_TRACKING_STATUS.DELIVERED_DESTINATION_CFS:
+        status = TRACKING_STATUS.DELIVERED.code
+        break
+      case UPS_TRACKING_STATUS.RETURNED:
+      case UPS_TRACKING_STATUS.BILLING_INFO_VOIDED:
+        status = TRACKING_STATUS.RETURNED.code
+        break
+      case UPS_TRACKING_STATUS.BILLING_INFO_RECEIVED:
+        status = TRACKING_STATUS.PENDING_PICKUP.code
+        break
+    }
+
+    return [{
+      trackNo: trackNo,
+      status: status,
+      description: latestStatus?.description,
+      activityList: activityList.map(activity => {
+        const dateTime = moment(activity.date + activity.time, "YYYYMMDDHHmmss");
+        const address = activity.location?.address || {}
+        const vendorStatus = activity.status || {}
+        return {
+          unixMillis: dateTime.valueOf(),
+          description: vendorStatus.description,
+          vendorStatus: vendorStatus,
+          address: {
+            city: address.city,
+            spCode: address.stateProvince,
+            countryA2: address.countryCode,
+          },
+        }
+      }),
+      packageCount: tracking.packageCount,
+      raw: resp.data,
+    }, null]
+  } catch (err) {
+    if (err.response?.status === 400) {
+      // TODO: check if need to update order detail
+      throw err.response.headers?.apierrormsg
+    }
+    throw err
+  }
+}
+
+/* Internal Methods */
+
+const getClientByCredential = (credential) => {
+  switch (credential?.partner_version) {
+    case 'v2_oauth':
+      return upsOAuthClient
+    default:
+      return upsBasicClient
+  }
+}
+
 
 async function schedulePickup(credential, pickup, order, orderId, orderDetailId) {
   if (!credential || !pickup || !pickup?.is_needed) return
@@ -840,13 +954,6 @@ async function linkUploaded(credential, orderDetailId, transactionId, documentId
   })
 }
 
-/* Internal Methods */
-
-const getClientByCredential = (credential) => {
-  switch (credential?.vendor_version) {
-    case 'v2_oauth':
-      return upsOAuthClient
-    default:
-      return upsBasicClient
-  }
+function isSupported({ vendor }): boolean {
+  return vendor == 'ups'
 }

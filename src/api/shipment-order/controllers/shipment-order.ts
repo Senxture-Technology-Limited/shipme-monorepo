@@ -3,8 +3,6 @@
  * shipment-order controller
  */
 
-import moment from "moment";
-
 export default {
   get,
   list,
@@ -25,16 +23,20 @@ async function get(ctx, next) {
         order.user = user
       }
 
-      const detail = (await strapi.entityService.findMany("api::shipment-order-detail.shipment-order-detail", {
+      let detail = (await strapi.entityService.findMany("api::shipment-order-detail.shipment-order-detail", {
         filters: { order_id: order.order_id },
         limit: 1,
       }))[0] || {};
+
+      const orderService = await strapi.service('api::shipment-order.shipment-order');
+      [order, detail] = await orderService.trackAndUpdateOrder({ credential: null, order, detail });
+
       order = { ...detail, ...order }
     }
 
     ctx.body = order;
   } catch (err) {
-    console.log(err)
+    console.error("get shipment order", err)
     ctx.badRequest(err);
   }
 }
@@ -50,8 +52,8 @@ async function list(ctx, next) {
     const { status, review_result, from_date, till_date, is_detail_required } = ctx.request.query;
     if (status) filters["status"] = status
     if (review_result) filters["review_result"] = review_result
-    if (from_date) filters["createdAt"] = {...(filters["createdAt"] || {}), "$gte": from_date}
-    if (till_date) filters["createdAt"] = {...(filters["createdAt"] || {}), "$lte": till_date}
+    if (from_date) filters["createdAt"] = { ...(filters["createdAt"] || {}), "$gte": from_date }
+    if (till_date) filters["createdAt"] = { ...(filters["createdAt"] || {}), "$lte": till_date }
 
     const data = await strapi.entityService.findMany("api::shipment-order.shipment-order", {
       filters: filters,
@@ -80,6 +82,7 @@ async function list(ctx, next) {
 
     ctx.body = data;
   } catch (err) {
+    console.error("list shipment order", err)
     ctx.badRequest(err);
   }
 }
@@ -89,14 +92,14 @@ async function quote(ctx, next) {
     const user = ctx.state.user;
     const orderService = await strapi.service('api::shipment-order.shipment-order')
     const fuel_charge = await orderService.getLatestFuelCharge(new Date());
-    
+
     const req = ctx.request.body
     let quotation = await orderService.quoteFromRateCard(req, fuel_charge, user.user_tier);
     quotation.req = req
 
     ctx.body = quotation
   } catch (err) {
-    console.log(err)
+    console.error("quote shipment order", err)
     ctx.badRequest(err);
   }
 }
@@ -115,7 +118,7 @@ async function create(ctx, next) {
 
     ctx.body = await orderService.create(req, userType, userId, user.user_tier);
   } catch (err) {
-    console.log(err)
+    console.error("create shipment order", err)
     ctx.badRequest(err);
   }
 }
@@ -124,7 +127,7 @@ async function update(ctx, next) {
   try {
     const [userType, userId] = getUserTypeAndId(ctx);
     const user = ctx.state.user;
-   
+
     let { orderId, updateParams } = ctx.request.body
     let params = { ...updateParams };
     if (params.vendor_service) [params.vendor, params.service] = params.vendor_service.split(";");
@@ -145,10 +148,9 @@ async function update(ctx, next) {
       order, params, userType, userId, user.user_tier,
     )
 
-    
     ctx.body = data;
   } catch (err) {
-    console.log(err)
+    console.error("update shipment order", err)
     ctx.badRequest(err);
   }
 }

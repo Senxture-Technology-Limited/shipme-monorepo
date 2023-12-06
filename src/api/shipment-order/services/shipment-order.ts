@@ -164,13 +164,13 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
 
   // calculate prices
   let priceAmt = BigNumber(base).plus(demandSurcharge)
-  let fuelChargePercentage = new BigNumber(fuelChargeMeta.percentage);
-  let fuelCharge = priceAmt.multipliedBy(fuelChargePercentage).decimalPlaces(2, BigNumber.ROUND_UP);
-  priceAmt = priceAmt.plus(fuelCharge);
   (serviceRating || []).forEach((service) => {
     const serviceAmt = new BigNumber(service?.amount)
     priceAmt = priceAmt.plus(serviceAmt)
   })
+  let fuelChargePercentage = new BigNumber(fuelChargeMeta.percentage);
+  let fuelCharge = priceAmt.multipliedBy(fuelChargePercentage).decimalPlaces(2, BigNumber.ROUND_UP);
+  priceAmt = priceAmt.plus(fuelCharge);
 
   return {
     billableWeight: billableWeight,
@@ -180,8 +180,8 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
     breakdown: {
       base: base.toNumber(),
       demandSurcharge: demandSurcharge.toNumber(),
-      fuelCharge: fuelCharge.toNumber(),
       serviceList: serviceRating,
+      fuelCharge: fuelCharge.toNumber(),
     },
   }
 }

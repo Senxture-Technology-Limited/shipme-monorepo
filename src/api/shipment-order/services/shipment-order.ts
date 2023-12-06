@@ -163,11 +163,11 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
   const serviceRating = await serviceRatingPromise
 
   // calculate prices
-  let priceAmt = BigNumber(base).plus(demandSurcharge)
+  let priceAmt = BigNumber(base).plus(demandSurcharge);
   (serviceRating || []).forEach((service) => {
     const serviceAmt = new BigNumber(service?.amount)
     priceAmt = priceAmt.plus(serviceAmt)
-  })
+  });
   let fuelChargePercentage = new BigNumber(fuelChargeMeta.percentage);
   let fuelCharge = priceAmt.multipliedBy(fuelChargePercentage).decimalPlaces(2, BigNumber.ROUND_UP);
   priceAmt = priceAmt.plus(fuelCharge);

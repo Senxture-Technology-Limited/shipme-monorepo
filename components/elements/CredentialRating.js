@@ -9,7 +9,7 @@ function CredentialRating({ credentialRating }) {
     fuel_charge.displayDate = moment(fuel_charge.date?.toString(), 'YYYYMMDD').format('YYYY/MM/DD')
     fuel_charge.displayPercentage = new BigNumber(fuel_charge.percentage).times(100).toFixed(2) + '%'
   }
-  let { vendor, account_no, display_name, channel } = credential;
+  let { partner, account_no, display_name, channel } = credential;
   if (!!channel?.transType) display_name += ` (${channel.transType})`
 
   let now = moment(new Date(credentialRating.now)).format("YYYY-MM-DD HH:mm:ss");
@@ -85,7 +85,7 @@ function CredentialRating({ credentialRating }) {
           <div className="text-end">
             <div className="flex-grow-1">
               <h6 className="mb-0">
-                <span className="circle bg-success"></span> {vendor} ({account_no})
+                <span className="circle bg-success"></span> {partner} ({account_no})
               </h6>
             </div>
             <div className="flex-grow-1">

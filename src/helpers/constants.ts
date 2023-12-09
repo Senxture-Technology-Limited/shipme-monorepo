@@ -33,6 +33,12 @@ export const FINALIZED_TRACKING_STATUS_CODE_LIST = [
   TRACKING_STATUS.RETURNED.code,
 ]
 
+export const SIGNATURE_TYPE = {
+  NOT_REQUIRED: "",
+  REQUIRED: "1",
+  ADULT_REQUIRED: "2",
+}
+
 // UPS
 export const UPS_TRACKING_STATUS = {
   DELIVERED: 'D',

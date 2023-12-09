@@ -1,5 +1,5 @@
 import ups from "./ups/ups";
-import dhl from "./dhl";
+import dhl from "./dhl/dhl";
 import kld from "./kld/kld";
 import { RatingReq } from "../helpers/request";
 import { CredentialRating, TrackResult } from '../helpers/model';

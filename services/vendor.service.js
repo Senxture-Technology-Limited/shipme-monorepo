@@ -20,7 +20,7 @@ const _VENDOR_SERVICE_MAP = {
   "ups;08": "UPS - Expedited",
   "ups;07": "UPS - Express",
   "ups;96": "UPS - Worldwide Express Freight",
-  "dhl;Q": "DHL - MEDICAL EXPRESS",
+  "dhl;P": "DHL - Express Worldwide nondoc",
 }
 
 function getVendorServiceMap() {

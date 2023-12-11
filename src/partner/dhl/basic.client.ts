@@ -64,8 +64,8 @@ export default {
       "isCustomsDeclarable": true, // TODO: TBC
       "getAdditionalInformation": [{ "typeCode": "allValueAddedServices", "isRequested": true }], // TODO: TBC
       "productTypeCode": "all", // TODO: TBC
-      "packages": req.package_list.map(pkg => (
-        {
+      "packages": req.package_list.flatMap(pkg =>
+        Array.from({ length: pkg.quantity }, () => ({
           "typeCode": "3BX", // TODO: OMG (package type)
           "weight": pkg.weight,
           "dimensions": {
@@ -73,8 +73,8 @@ export default {
             "width": pkg.width,
             "height": pkg.height
           }
-        }
-      )),
+        }))
+      ),
       "monetaryAmount": monetaryAmount,
     }
 

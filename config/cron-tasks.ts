@@ -58,13 +58,12 @@ export default {
         pagination: new Pagination({ page: 1, size: 30, sortBy: "createdAt", sortOrder: "desc" }),
         withDetails: true,
       })
-      console.log(`[CRON JOB] Track Order -- To Track ${(orderList || [])?.length} Orders`)
 
       const orderService = await strapi.service('api::shipment-order.shipment-order');
       (orderList || []).forEach((order) => {
         orderService.trackAndUpdateOrder({ credential: null, order: order, detail: order.details })
       })
-      console.log("[CRON JOB] Track Order -- Completed")
+      console.log(`[CRON JOB] Track Order -- Completed (${(orderList || [])?.length})`)
     },
     options: {
       rule: "0 * * * * *", // Every minutes

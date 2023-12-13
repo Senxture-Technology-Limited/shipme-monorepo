@@ -468,7 +468,7 @@ function getUpsCopyPdfPaymentOfCharges({ order }) {
   const shipment = order?.vendor_req?.ShipmentRequest?.Shipment
   const shipperNumber = shipment?.Shipper?.ShipperNumber
   const charges = shipment?.PaymentInformation?.ShipmentCharge || []
-  let dutyAndTaxPaidByType = ""
+  let dutyAndTaxPaidByType = "Receiver"
   let dutyAndTaxPaidBy = ""
   for (let charge of charges) {
     if (charge.Type == "02") {

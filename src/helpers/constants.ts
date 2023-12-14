@@ -1,0 +1,75 @@
+export const PARTNER = {
+  UPS: 'ups',
+  DHL: 'dhl',
+  FEDEX: 'fedex',
+  KLD: 'kld',
+}
+
+export const VENDOR = {
+  UPS: 'ups',
+  DHL: 'dhl',
+  FEDEX: 'fedex',
+}
+
+export const TRACKING_STATUS = {
+  PENDING_PICKUP: { // waiting for pickup
+    code: "pending_pickup",
+    track_after_mins: 15,
+  },
+  DELIVERED: { // completed
+    code: "delivered",
+  },
+  RETURNED: { // returned to shipper
+    code: "returned",
+  },
+  PROCESSING: {
+    code: 'processing',
+    track_after_mins: 120,
+  },
+}
+
+export const FINALIZED_TRACKING_STATUS_CODE_LIST = [
+  TRACKING_STATUS.DELIVERED.code,
+  TRACKING_STATUS.RETURNED.code,
+]
+
+// UPS
+export const UPS_TRACKING_STATUS = {
+  DELIVERED: 'D',
+  IN_TRANSIT: 'I',
+  BILLING_INFO_RECEIVED: 'M',
+  BILLING_INFO_VOIDED: 'MV',
+  PICKUP: 'P',
+  EXCEPTION: 'X', // TODO: TBC how to handle
+  RETURNED: 'RS',
+  DELIVERED_ORIGIN_CFS: 'DO', // Freight Only
+  DELIVERED_DESTINATION_CFS: 'DD', // Freight Only
+  WAREHOUSING: 'W', // Freight Only
+  NOT_AVAILABLE: 'NA',
+  OUT_FOR_DELIVERY: 'O',
+
+  // list
+  FINALIZED_LIST: ['D', 'RS', 'DD']
+}
+
+/* Errors */
+
+export interface ResultError {
+  code: string
+  message: string
+  meta: any
+}
+
+export const ERRORS = {
+  // Common (00)
+
+  // Credential (01)
+  MISSING_CREDENTIAL_WITHOUT_DISCOUNT: { code: "0101", message: "[0101] Unexpected Error" },
+  CREDENTIAL_MISSING_PARTNER: { code: "0102", message: "[0102] Unexpected Error" },
+
+  // Vendor (02)
+  VENDOR_INVALID_RESP: { code: "0201", message: "[0201] Invalid Vendor Response" },
+
+  // Tracking (03)
+  TRACKING_NOT_FOUND: { code: "0301", message: "[0301] Tracking Not Found" },
+}

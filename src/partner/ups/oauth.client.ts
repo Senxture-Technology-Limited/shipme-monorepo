@@ -22,6 +22,26 @@ export default {
     let url = strapi.config.get('url.ups.base', '') + "/api/rating/v1/Rate";
     return this.post(credential, reqBody, url)
   },
+  async track(credential, upsOrderID) {
+    let url = strapi.config.get('url.ups.base', '') + `/api/track/v1/details/${upsOrderID}`;
+    return this.get(credential, url);
+  },
+
+  async get(credential, url) {
+    const token = await getJWTToken(credential)
+  
+    // set content-type header and data as json in args parameter
+    let config = {
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+        "transId": `${Date.now()}`, // TODO : TBC, An identifier unique to the request.
+        "transactionSrc": `${Date.now()}`, // TODO : TBC, Identifies the client/source application that is calling
+      }
+    }
+
+    return axios.get(url, config)
+  },
   async post(credential, reqBody, url) {
     const token = await getJWTToken(credential)
 

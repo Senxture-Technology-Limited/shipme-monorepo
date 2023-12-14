@@ -16,7 +16,7 @@ async function quote(ctx, next) {
 
     ctx.body = data;
   } catch (err) {
-    console.log(err)
+    console.error("quote", err)
     ctx.badRequest(err);
   }
 }

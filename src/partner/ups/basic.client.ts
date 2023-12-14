@@ -18,7 +18,7 @@ export default {
     return this.post(credential, reqBody, url);
   },
   async rating(credential, reqBody) {
-    let url = strapi.config.get('url.ups.base', '') + "/ship/v2205/rating/Rate";
+    let url = strapi.config.get('url.ups.rating.v1_basic', '')
     return this.post(credential, reqBody, url);
   },
   async track(credential, upsOrderID) {

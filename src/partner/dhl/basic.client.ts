@@ -12,7 +12,7 @@ const WEIGHT_UNITS = new Map<string, string>([
 
 export default {
   async rating({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating> {
-    const path = "/rates?strictValidation=false";
+    const url = strapi.config.get('url.dhl.rating.v1_basic', '')
     const measureUnitService = await strapi.service('api::measure-unit.measure-unit')
     const isMetric = await measureUnitService.isMetric(req?.from?.country_a2)
 
@@ -79,7 +79,7 @@ export default {
     }
 
     try {
-      const resp = await post({ credential: credential, path: path, reqBody: reqBody })
+      const resp = await post({ credential: credential, url: url, reqBody: reqBody })
 
       let products = resp.data.products;
       if (!products) {
@@ -149,14 +149,12 @@ export default {
 
 /* Methods */
 
-async function get({ credential, path }) {
-  const url = await getUrl(path);
+async function get({ credential, url }) {
   const config = { headers: await getHeaders(credential) }
   return axios.get(url, config)
 }
 
-async function post({ credential, path, reqBody }) {
-  const url = await getUrl(path);
+async function post({ credential, url, reqBody }) {
   const config = { headers: await getHeaders(credential) }
   return axios.post(url, reqBody, config)
 }

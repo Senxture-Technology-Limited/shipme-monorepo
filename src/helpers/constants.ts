@@ -11,6 +11,16 @@ export const VENDOR = {
   FEDEX: 'fedex',
 }
 
+export const PARTNER_VERSION = {
+  UPS: {
+    V1_BASIC: 'v1_basic',
+    V2_OAUTH: 'v2_oauth',
+  },
+  DHL: {
+    V1_BASIC: 'v1_basic',
+  },
+}
+
 export const TRACKING_STATUS = {
   PENDING_PICKUP: { // waiting for pickup
     code: "pending_pickup",

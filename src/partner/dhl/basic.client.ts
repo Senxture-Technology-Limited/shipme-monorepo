@@ -66,7 +66,6 @@ export default {
       "productTypeCode": "all", // TODO: TBC
       "packages": req.package_list.flatMap(pkg =>
         Array.from({ length: pkg.quantity }, () => ({
-          "typeCode": "3BX", // TODO: OMG (package type)
           "weight": pkg.weight,
           "dimensions": {
             "length": pkg.length,

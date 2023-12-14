@@ -343,6 +343,8 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
       result.rate.total.negotiatedCurrency = negotiatedCharges.TotalCharge?.CurrencyCode
       result.rate.base.negotiatedAmount = negotiatedCharges.BaseServiceCharge?.MonetaryValue
       result.rate.base.negotiatedCurrency = negotiatedCharges.BaseServiceCharge?.CurrencyCode
+      result.rateAmount = result.rate.total.negotiatedAmount
+      result.rateCurrency = result.rate.total.negotiatedCurrency
     }
 
     return result;

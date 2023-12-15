@@ -79,13 +79,15 @@ function Zone() {
                 <Tabs defaultActiveKey="1" items={[
                   {
                     key: 1,
-                    label: "UPS Zone",
-                    children: upsZoneRowList.length > 0 && upsZoneTitleList.length > 0 && <Table dataSource={upsZoneRowList} columns={upsZoneTitleList} pagination={false} />,
+                    label: "Zone",
+                    children: upsZoneRowList.length > 0 && upsZoneTitleList.length > 0 &&
+                      <Table dataSource={upsZoneRowList} columns={upsZoneTitleList} pagination={false} scroll={{ x: 500 }} />
                   },
                   {
                     key: 2,
-                    label: "UPS PSS",
-                    children: upsPssRowList.length > 0 && upsPssTitleList.length > 0 && <Table dataSource={upsPssRowList} columns={upsPssTitleList} pagination={false} />,
+                    label: "PSS",
+                    children: upsPssRowList.length > 0 && upsPssTitleList.length > 0 &&
+                      <Table dataSource={upsPssRowList} columns={upsPssTitleList} pagination={false} scroll={{ x: 1000 }} />
                   }
                 ]} />
               </div>

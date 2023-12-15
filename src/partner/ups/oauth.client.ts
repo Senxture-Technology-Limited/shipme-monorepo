@@ -58,7 +58,6 @@ async function post(credential, reqBody, url) {
     }
   }
 
-  console.log("OMG", url, reqBody, config)
   return axios.post(url, reqBody, config)
 }
 

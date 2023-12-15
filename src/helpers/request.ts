@@ -18,6 +18,7 @@ export interface RatingAddressReq {
   postal_code: string,
   sp_code: string,
   city: string,
+  is_residential?: boolean,
 }
 
 export interface RatingPackageReq {

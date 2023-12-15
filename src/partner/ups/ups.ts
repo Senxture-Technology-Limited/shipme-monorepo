@@ -246,6 +246,8 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
       }
     }
   }
+  if (!!req.from.is_residential) reqBody.RateRequest.Shipment.ShipFrom.Address["ResidentialAddressIndicator"] = "1"
+  if (!!req.to.is_residential) reqBody.RateRequest.Shipment.ShipTo.Address["ResidentialAddressIndicator"] = "1"
 
   if (req.signature_type != "") {
     reqBody.RateRequest.Shipment.ShipmentServiceOptions["DeliveryConfirmation"] = {
@@ -391,6 +393,8 @@ async function submitOrder(credential, order) {
     },
     "EMailAddress": order.shipper_email,
   }
+  if (!!order.shipper_is_residential) shipFrom.Address["ResidentialAddressIndicator"] = "1"
+
   let shipTo = {
     "Name": order.receiver_company_name,
     "AttentionName": order.receiver_name,
@@ -406,6 +410,7 @@ async function submitOrder(credential, order) {
     },
     "EMailAddress": order.receiver_email,
   }
+  if (!!order.receiver_is_residential) shipTo.Address["ResidentialAddressIndicator"] = "1"
 
   let shipper = { ...(isExport ? shipFrom : shipTo), "ShipperNumber": credential.account_no }
 
@@ -648,7 +653,7 @@ async function track({ credential, trackNo }): Promise<[TrackResult, ResultError
     if (!shipmentList || shipmentList.length <= 0) {
       // handle invalid response from ups
       console.error("UPS response missing shipment", resp.data)
-      return [null, {...ERRORS.VENDOR_INVALID_RESP, meta: resp.data}]
+      return [null, { ...ERRORS.VENDOR_INVALID_RESP, meta: resp.data }]
     }
 
     // Handle UPS warnings
@@ -656,15 +661,15 @@ async function track({ credential, trackNo }): Promise<[TrackResult, ResultError
     if (!!shipment.warnings && shipment.warnings.length > 0) {
       if (shipment.warnings[0].code == "TW0001") {
         // Tracking Information Not Found (may be invalid track number, or tracking is too far ago)
-        return [null, {...ERRORS.TRACKING_NOT_FOUND, meta: resp.data}]
+        return [null, { ...ERRORS.TRACKING_NOT_FOUND, meta: resp.data }]
       }
       console.error("UPS response shipment warnings", resp.data)
-      return [null, {...ERRORS.VENDOR_INVALID_RESP, meta: resp.data}]
+      return [null, { ...ERRORS.VENDOR_INVALID_RESP, meta: resp.data }]
     }
 
     if (!shipment?.package || shipment.package.length <= 0) {
       console.error("UPS response shipment missing package", resp.data)
-      return [null, {...ERRORS.VENDOR_INVALID_RESP, meta: resp.data}]
+      return [null, { ...ERRORS.VENDOR_INVALID_RESP, meta: resp.data }]
     }
     const tracking = shipment.package[0]
     const activityList = tracking.activity || []

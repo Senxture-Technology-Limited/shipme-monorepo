@@ -12,6 +12,7 @@ export const zoneService = {
   list,
 };
 
+// TODO: OMG actually shall load from server ?
 const _ZONE_MAP = {
   "ups": {
     "import": {
@@ -38,7 +39,22 @@ const _ZONE_MAP = {
       9: "Zone 9",
       10: "Zone 10",
     },
-  }
+  },
+  "dhl": {
+    "export": {
+      1: "Zone 1",
+      2: "Zone 2",
+      3: "Zone 3",
+      4: "Zone 4",
+      5: "Zone 5",
+      6: "Zone 6",
+      7: "Zone 7",
+      8: "Zone 8",
+      9: "Zone 9",
+      10: "Zone 10",
+    },
+    // TODO: OMG DHL import
+  },
 }
 
 function getFullZoneMap() {

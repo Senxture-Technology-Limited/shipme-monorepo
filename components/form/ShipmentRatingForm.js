@@ -271,6 +271,22 @@ function ShipmentRatingForm({ isLoading, onSubmit, onError }) {
                   className="invalid-feedback"
                 />
               </div>
+              
+              <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
+                <label className="form-label">Residential</label>
+                <div className="form-check form-switch">
+                  <Field
+                    name="fromIsResidential"
+                    type="checkbox"
+                    className="form-check-input"
+                  />
+                </div>
+                <ErrorMessage
+                  name="fromIsResidential"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
             </div>
 
             <h4 className="card-title mb-3">Address (To)</h4>
@@ -351,6 +367,22 @@ function ShipmentRatingForm({ isLoading, onSubmit, onError }) {
                 </Field>
                 <ErrorMessage
                   name="toSpAndCity"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
+
+              <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
+                <label className="form-label">Residential</label>
+                <div className="form-check form-switch">
+                  <Field
+                    name="toIsResidential"
+                    type="checkbox"
+                    className="form-check-input"
+                  />
+                </div>
+                <ErrorMessage
+                  name="toIsResidential"
                   component="div"
                   className="invalid-feedback"
                 />

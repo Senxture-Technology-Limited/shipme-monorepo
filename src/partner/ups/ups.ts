@@ -1,7 +1,7 @@
 import axios from 'axios';
 import moment from "moment";
 import { countries } from 'countries-list';
-import credentialSvc from "../../dao/credential"
+import CredentialDAO from "../../dao/CredentialDAO"
 
 import upsBasicClient from "./basic.client";
 import upsOAuthClient from "./oauth.client";
@@ -644,7 +644,7 @@ async function submitOrder(credential, order) {
 }
 
 async function track({ credential, trackNo }): Promise<[TrackResult, ResultError]> {
-  if (!credential || credential.partner != VENDOR.UPS) credential = await credentialSvc.getCredentialByVendor(VENDOR.UPS)
+  if (!credential || credential.partner != VENDOR.UPS) credential = await CredentialDAO.getCredentialByVendor(VENDOR.UPS)
   const client = getClientByCredential(credential)
 
   try {

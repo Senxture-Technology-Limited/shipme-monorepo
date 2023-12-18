@@ -1,5 +1,6 @@
 import ups from "./ups/ups";
 import dhl from "./dhl/dhl";
+import fedex from "./fedex/fedex";
 import kld from "./kld/kld";
 import { RatingReq } from "../helpers/request";
 import { CredentialRating, TrackResult } from '../helpers/model';
@@ -19,6 +20,8 @@ export function getPartner(partner): Partner {
       return ups();
     case "dhl":
       return dhl();
+    case "fedex":
+      return fedex();
     case "kld":
       return kld();
   }
@@ -36,6 +39,8 @@ export function getVendor(vendor): Vendor {
       return ups();
     case "dhl":
       return dhl();
+    case "fedex":
+      return fedex();
   }
 
   // TODO : handle no such vendor

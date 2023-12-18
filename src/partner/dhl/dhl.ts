@@ -3,11 +3,6 @@ import { ResultError } from '../../helpers/constants';
 import dhlBasicClient from "./basic.client";
 import { RatingReq } from "../../helpers/request";
 
-const WEIGHT_UNITS = new Map<string, string>([
-  ["metric", "KG"],
-  ["imperial", "LBS"],
-])
-
 export default () => ({
   quote,
   submitOrder,

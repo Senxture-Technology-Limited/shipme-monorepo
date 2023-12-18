@@ -1,0 +1,87 @@
+
+export const VENDOR_MAP = {
+  ups: {
+    name: 'UPS',
+    service_map: {
+      '65': {
+        name: 'Saver',
+        upsCopySymbol: '1P',
+      },
+      '08': {
+        name: 'Expedited',
+        upsCopySymbol: '2',
+      },
+      '07': {
+        name: 'Express',
+        upsCopySymbol: '1',
+      },
+      '96': {
+        name: 'Worldwide Express Freight',
+        upsCopySymbol: '1P',
+      },
+    },
+    api_version_map: {
+      v1_basic: 'v1 - Basic',
+      v2_oauth: 'v2 - OAuth',
+    },
+    zone_map: {
+      '1': 'Zone 1',
+      '2': 'Zone 2',
+      '3': 'Zone 3',
+      '4': 'Zone 4',
+      '5': 'Zone 5',
+      '6': 'Zone 6',
+      '7': 'Zone 7',
+      '8': 'Zone 8',
+      '9': 'Zone 9',
+      '10': 'Zone 10',
+    },
+  },
+  dhl: {
+    name: 'DHL',
+    service_map: {
+      'P': {
+        name: 'Express Worldwide nondoc',
+      },
+    },
+    api_version_map: {
+      v1_basic: 'v1 - Basic',
+    },
+    zone_map: {
+      '1': 'Zone 1',
+      '2': 'Zone 2',
+      '3': 'Zone 3',
+      '4': 'Zone 4',
+      '5': 'Zone 5',
+      '6': 'Zone 6',
+      '7': 'Zone 7',
+      '8': 'Zone 8',
+      '9': 'Zone 9',
+      '10': 'Zone 10',
+    },
+  },
+  fedex: {
+    name: 'FedEx',
+    api_version_map: {
+      v1_oauth: 'v1 - OAuth',
+    },
+    service_map: {
+      'INTERNATIONAL_FIRST': {
+        name: '國際特早速遞服務®',
+      },
+    },
+  },
+}
+
+const getVendorServiceMapFromVendorMap = () => {
+  let vendorServiceMap = {};
+
+  Object.entries(VENDOR_MAP).forEach(([vendor, vendorMap]) => {
+    Object.entries(vendorMap.service_map || {}).forEach(([service, serviceMap]) => {
+      vendorServiceMap[`${vendor};${service}`] = { ...serviceMap, vendor: vendor }
+    })
+  })
+
+  return vendorServiceMap
+}
+export const VENDOR_SERVICE_MAP = getVendorServiceMapFromVendorMap();

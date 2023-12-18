@@ -6,7 +6,6 @@ import moment from "moment";
 import dayjs from 'dayjs';
 import BigNumber from "bignumber.js";
 
-import { vendorService } from "../../services/vendor.service";
 import { addressService } from "../../services/address.service";
 import { shipmentOrderService } from "../../services/shipment.order.service";
 import { fileService } from "../../services/file.service";
@@ -14,6 +13,7 @@ import customerClient from "../../helpers/customer-client";
 
 import { useState, useEffect } from 'react';
 import { GO_RESP_CODE } from '../../services/constants';
+import { VENDOR_SERVICE_MAP } from '../constants/vendor';
 
 const countryCodeList = require('country-codes-list').all()
 const phoneCountryMap = countryCodeList.reduce((m, code) => { m[code.countryCode] = code.countryCallingCode; return m }, {})
@@ -164,13 +164,12 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
   userConfig = userConfig || {};
   const userVendorServiceConfig = userConfig.vendor_service || {};
-  const vendorServiceMap = vendorService.getVendorServiceMap();
-  const allowedVendorServiceList = Object.entries(vendorServiceMap).filter(([key, value]) => { return userVendorServiceConfig[key] == true });
+  const allowedVendorServiceList = Object.entries(VENDOR_SERVICE_MAP).filter(([key, value]) => { return userVendorServiceConfig[key] == true });
   if (!allowedVendorServiceList || allowedVendorServiceList.length <= 0) {
     message.error("No service available");
     return null;
   }
-  const allowedVendorServiceOptionList = allowedVendorServiceList.map(([key, value]) => { return { value: key, label: value } })
+  const allowedVendorServiceOptionList = allowedVendorServiceList.map(([key, m]) => { return { value: key, label: m.vendor?.toUpperCase() + ' - ' + m.name } })
   if (!userVendorServiceConfig[initialValues.vendor_service]) initialValues.vendor_service = allowedVendorServiceList[0][0]
 
   const spCodeMap = addressService.getSpCodeMap()

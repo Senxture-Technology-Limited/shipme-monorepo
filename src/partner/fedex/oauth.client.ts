@@ -11,9 +11,15 @@ const WEIGHT_UNITS = new Map<string, string>([
   ["imperial", "LBS"],
 ])
 
-export default {
+export class FedexOAuthClient {
+  baseUrl: string
+
+  constructor({ baseUrl }: { baseUrl: string }) {
+    this.baseUrl = baseUrl
+  }
+
   async rating({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating> {
-    let url = strapi.config.get('url.fedex.v1_oauth.base', '') + "/rate/v1/rates/quotes"
+    let url = this.baseUrl + "/rate/v1/rates/quotes"
 
     const from = req.from
     const to = req.to
@@ -100,7 +106,7 @@ export default {
     }
 
     try {
-      const resp = await post({ credential: credential, url: url, reqBody: reqBody });
+      const resp = await this.post({ credential: credential, url: url, reqBody: reqBody });
       const dataList = resp.data?.output?.rateReplyDetails || []
       const data = dataList.length > 0 ? dataList[0] : {}
 
@@ -113,10 +119,18 @@ export default {
       let items = [];
       (listRate.shipmentRateDetail?.surCharges || []).forEach((charge) => {
         items.push({
-          "code": charge.type,
-          "item": charge.description,
-          "currency": listRate.currency,
-          "amount": charge.amount,
+          code: charge.type,
+          item: charge.description,
+          currency: listRate.currency,
+          amount: charge.amount,
+        })
+      });
+      (listRate.ancillaryFeesAndTaxes || []).forEach((feeAndTax) => {
+        items.push({
+          code: feeAndTax.type,
+          item: feeAndTax.description,
+          currency: listRate.currency,
+          amount: feeAndTax.amount,
         })
       })
 
@@ -132,9 +146,15 @@ export default {
         },
         rate: {
           total: {
-            amount: listRate.totalNetCharge,
+            amount: listRate.totalNetChargeWithDutiesAndTaxes,
             currency: listRate.currency,
-            negotiatedAmount: accountRate.totalNetCharge,
+            negotiatedAmount: accountRate.totalNetChargeWithDutiesAndTaxes,
+            negotiatedCurrency: accountRate.currency,
+          },
+          base: {
+            amount: listRate.totalBaseCharge,
+            currency: listRate.currency,
+            negotiatedAmount: accountRate.totalBaseCharge,
             negotiatedCurrency: accountRate.currency,
           },
           items: items,
@@ -160,85 +180,87 @@ export default {
       throw e
     }
   }
-}
 
 
-async function get({ credential, url }) {
-  const token = await getJWTToken(credential)
+  /* Internal Functions */
 
-  // set content-type header and data as json in args parameter
-  let config = {
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
-      "transId": `${Date.now()}`, // TODO : TBC, An identifier unique to the request.
-      "transactionSrc": `${Date.now()}`, // TODO : TBC, Identifies the client/source application that is calling
+  async get({ credential, url }) {
+    const token = await this.getJWTToken(credential)
+
+    // set content-type header and data as json in args parameter
+    let config = {
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+        "transId": `${Date.now()}`, // TODO : TBC, An identifier unique to the request.
+        "transactionSrc": `${Date.now()}`, // TODO : TBC, Identifies the client/source application that is calling
+      }
     }
+
+    return axios.get(url, config)
   }
 
-  return axios.get(url, config)
-}
+  async post({ credential, reqBody, url }) {
+    const token = await this.getJWTToken(credential)
 
-async function post({ credential, reqBody, url }) {
-  const token = await getJWTToken(credential)
-
-  // set content-type header and data as json in args parameter
-  let config = {
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
+    // set content-type header and data as json in args parameter
+    let config = {
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+      }
     }
+
+    return axios.post(url, reqBody, config)
   }
 
-  return axios.post(url, reqBody, config)
-}
+  JWT_MAP = {}
 
-let JWT_MAP = {}
+  async getJWTToken(credential) {
+    const jwtObj = await this.getJWT(credential)
+    return jwtObj.token
+  }
 
-async function getJWTToken(credential) {
-  const jwtObj = await getJWT(credential)
-  return jwtObj.token
-}
+  async getJWT(credential) {
+    const now = moment()
+    let jwtObj = this.JWT_MAP[credential.id]
 
-async function getJWT(credential) {
-  const now = moment()
-  let jwtObj = JWT_MAP[credential.id]
+    // return if jwt is not needed to refresh
+    if (!!jwtObj && jwtObj.refreshAt?.isAfter(now)) {
+      return jwtObj
+    }
 
-  // return if jwt is not needed to refresh
-  if (!!jwtObj && jwtObj.refreshAt?.isAfter(now)) {
+    // TODO: get jwt from ups if not existed, or expired
+    let url = this.baseUrl + '/oauth/token';
+    const credentialDetails = credential.details
+
+    const body = {
+      grant_type: 'client_credentials',
+      client_id: credentialDetails.client_id,
+      client_secret: credentialDetails.client_secret,
+    }
+    const config = { headers: { "Content-Type": "application/x-www-form-urlencoded" } }
+    const resp = await axios.post(url, decodeURIComponent(qs.stringify(body)), config)
+
+    // TODO: validate resp
+
+    let data = resp.data
+    let refreshAt = moment().add(10800, 'seconds') // default 3 hours
+    try {
+      const issuedAt = moment()
+      if (issuedAt.isAfter(moment().add(5, 'minutes'))) throw new Error("invalid issued_at")
+      const expiresIn = parseInt(data['expires_in']) - 30 * 60 // 30 minutes earlier
+      refreshAt = issuedAt.add(expiresIn, 'seconds')
+    } catch (e) {
+      console.error("invalid response from ups oauth", data, moment())
+    }
+
+    jwtObj = {
+      token: data['access_token'],
+      refreshAt: refreshAt,
+    }
+    this.JWT_MAP[credential.id] = jwtObj
+
     return jwtObj
   }
-
-  // TODO: get jwt from ups if not existed, or expired
-  let url = strapi.config.get('url.fedex.v1_oauth.base', '') + '/oauth/token';
-  const credentialDetails = credential.details
-
-  const body = {
-    grant_type: 'client_credentials',
-    client_id: credentialDetails.client_id,
-    client_secret: credentialDetails.client_secret,
-  }
-  const config = { headers: { "Content-Type": "application/x-www-form-urlencoded" } }
-  const resp = await axios.post(url, decodeURIComponent(qs.stringify(body)), config)
-
-  // TODO: validate resp
-
-  let data = resp.data
-  let refreshAt = moment().add(10800, 'seconds') // default 3 hours
-  try {
-    const issuedAt = moment()
-    if (issuedAt.isAfter(moment().add(5, 'minutes'))) throw new Error("invalid issued_at")
-    const expiresIn = parseInt(data['expires_in']) - 30 * 60 // 30 minutes earlier
-    refreshAt = issuedAt.add(expiresIn, 'seconds')
-  } catch (e) {
-    console.error("invalid response from ups oauth", data, moment())
-  }
-
-  jwtObj = {
-    token: data['access_token'],
-    refreshAt: refreshAt,
-  }
-  JWT_MAP[credential.id] = jwtObj
-
-  return jwtObj
 }

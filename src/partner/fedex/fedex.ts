@@ -1,7 +1,8 @@
 import { CredentialRating, TrackResult } from '../../helpers/model';
 import { ResultError } from '../../helpers/constants';
-import fedexOauthClient from "./oauth.client";
+import { FedexOAuthClient } from "./oauth.client";
 import { RatingReq } from "../../helpers/request";
+import { Mutex } from 'async-mutex';
 
 export default () => ({
   quote,
@@ -18,7 +19,7 @@ export default () => ({
  */
 
 async function quote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating> {
-  const client = getClientByCredential(credential)
+  const client = await getClientByCredential({ credential: credential })
   return client.rating({ credential: credential, req: req })
 }
 
@@ -40,10 +41,29 @@ function isSupported({ vendor }): boolean {
 
 /* Internal */
 
+let CLIENT_MAP = {}
+const lock = new Mutex();
 
-const getClientByCredential = (credential) => {
-  switch (credential?.partner_version) {
-    default:
-      return fedexOauthClient
+interface Client {
+  rating({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating>
+}
+
+async function getClientByCredential({ credential }): Promise<Client> {
+  let client = null;
+  const release = await lock.acquire();
+  try {
+    client = CLIENT_MAP[credential?.partner_version]
+    if (!client) {
+      switch (credential?.partner_version) {
+        default:
+          client = new FedexOAuthClient({ baseUrl: strapi.config.get('url.fedex.v1_oauth.base', '') })
+      }
+
+      CLIENT_MAP[credential?.partner_version] = client
+    }
+  } finally {
+    release();
   }
+
+  return client;
 }

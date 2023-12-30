@@ -8,7 +8,7 @@ import { ResultError } from "../helpers/constants";
 
 interface Partner {
   quote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating>
-  submitOrder(credential, order)
+  submitOrder({ credential, order })
   schedulePickup(credential, pickup, order, orderId, orderDetailId)
 
   isSupported(order): boolean

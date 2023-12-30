@@ -303,7 +303,7 @@ async function submitReview({ order, reviewResult, reviewReason, priceCcy, userT
   })
 
   if (reviewResult === 'approved') {
-    await submitOrder(credential, order)
+    await submitOrder({ credential: credential, order: order })
     updated = strapi.entityService.findOne("api::shipment-order.shipment-order", order.id)
   }
 
@@ -349,12 +349,12 @@ async function getLatestFuelCharge(justBefore) {
   return surchargeList[0]
 }
 
-async function submitOrder(credential, order) {
+async function submitOrder({ credential, order }) {
   let o = { ...order }
   if (o.shipper_postcode.toUpperCase().includes('N/A')) o.shipper_postcode = null
   if (o.receiver_postcode.toUpperCase().includes('N/A')) o.receiver_postcode = null
 
-  await getPartner(credential.partner).submitOrder(credential, o)
+  await getPartner(credential.partner).submitOrder({ credential: credential, order: o })
 }
 
 async function prepareRatingReqFromOrder(order) {

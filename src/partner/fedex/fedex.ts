@@ -23,7 +23,7 @@ async function quote({ credential, req }: { credential: any, req: RatingReq }): 
   return client.rating({ credential: credential, req: req })
 }
 
-async function submitOrder(credential, order) {
+async function submitOrder({ credential, order }) {
   throw Error("FedEx submit order not yet supported")
 }
 

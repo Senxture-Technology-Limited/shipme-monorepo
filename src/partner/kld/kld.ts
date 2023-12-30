@@ -93,7 +93,7 @@ export default () => ({
 
     throw Error("Invalid KLD credential")
   },
-  async submitOrder(credential, order) {
+  async submitOrder({ credential, order }) {
     const client = omsClient
 
     let shipper_phone_extension = order.shipper_phone_country_code || ""
@@ -205,7 +205,7 @@ export default () => ({
         throw resp?.message
       } else {
         await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
-          data: { 
+          data: {
             track_no: resp?.body?.transNo,
             tracking_status: TRACKING_STATUS.PENDING_PICKUP.code,
             to_track_at: moment().add(TRACKING_STATUS.PENDING_PICKUP.track_after_mins, "minutes").valueOf(),

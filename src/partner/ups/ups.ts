@@ -360,7 +360,7 @@ function getFuelCharges() {
   return axios.get("https://www.ups.com/assets/resources/fuel-surcharge/hk.json").then(resp => resp.data)
 }
 
-async function submitOrder(credential, order) {
+async function submitOrder({ credential, order }) {
   const client = getClientByCredential(credential)
 
   let packageCode = SERVICE_PACKAGE.has(order.service) ? SERVICE_PACKAGE.get(order.service) : "02"; // default 02 package

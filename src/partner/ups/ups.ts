@@ -8,7 +8,7 @@ import upsOAuthClient from "./oauth.client";
 
 import { TRACKING_STATUS, UPS_TRACKING_STATUS } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
-import { CredentialRating, TrackResult } from '../../helpers/model';
+import { CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import { VENDOR, ERRORS, ResultError } from '../../helpers/constants';
 
 export const SERVICE_PACKAGE = new Map<string, string>([

@@ -49,7 +49,11 @@ export const SIGNATURE_TYPE = {
   ADULT_REQUIRED: "2",
 }
 
-// UPS
+export const SOURCE_TYPE = {
+  ORDER: "order",
+}
+
+/* UPS */
 export const UPS_TRACKING_STATUS = {
   DELIVERED: 'D',
   IN_TRANSIT: 'I',
@@ -66,6 +70,17 @@ export const UPS_TRACKING_STATUS = {
 
   // list
   FINALIZED_LIST: ['D', 'RS', 'DD']
+}
+
+/* DHL */
+export const DHL_SERVICE_CODE = {
+  SIGNATURE: 'SA',
+  ADULT_SIGNATURE: 'SD',
+  RESIDENTIAL_DELIVERY: 'TK',
+  FUEL_SURCHARGE: 'FE',
+  DUTY_AND_TAX_PAID_BY_SHIPPER: 'DD',
+  RECEIVER_PAID: 'DE',
+  DECLARED_VALUE: 'WO',
 }
 
 /* Errors */

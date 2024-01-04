@@ -39,7 +39,7 @@ async function createOrUpdate(ctx, next) {
 
     // create or update collection
     if (!isReqHasCollectionId) {
-      await strapi.entityService.create('api::rate-card-collection.rate-card-collection', {
+      await strapi.entityService.create('api::dao.rate-card-collection', {
         data: {
           collection_id: collection_id,
           name: req.name,
@@ -51,14 +51,14 @@ async function createOrUpdate(ctx, next) {
       })
     }
 
-    let collection = await strapi.service("api::rate-card-collection.rate-card-collection").getByCollectionId(collection_id)
+    let collection = await strapi.service("api::dao.rate-card-collection").getByCollectionId(collection_id)
     if (!collection) {
       ctx.badRequest("Collection not found")
       return
     }
 
     if (isReqHasCollectionId) {
-      await strapi.entityService.update("api::rate-card-collection.rate-card-collection", collection.id, {
+      await strapi.entityService.update("api::dao.rate-card-collection", collection.id, {
         data: {
           name: req.name,
           vendor: vendor,

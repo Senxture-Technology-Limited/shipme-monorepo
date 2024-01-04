@@ -3,7 +3,7 @@ import dhl from "./dhl/dhl";
 import fedex from "./fedex/fedex";
 import kld from "./kld/kld";
 import { RatingReq } from "../helpers/request";
-import { CredentialRating, TrackResult } from '../helpers/model';
+import { CredentialRating, ShipmentOrderResult, TrackResult } from '../helpers/model';
 import { ResultError } from "../helpers/constants";
 
 interface Partner {

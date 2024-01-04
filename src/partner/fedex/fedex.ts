@@ -1,4 +1,4 @@
-import { CredentialRating, TrackResult } from '../../helpers/model';
+import { CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import { ResultError } from '../../helpers/constants';
 import { FedexOAuthClient } from "./oauth.client";
 import { RatingReq } from "../../helpers/request";
@@ -23,7 +23,7 @@ async function quote({ credential, req }: { credential: any, req: RatingReq }): 
   return client.rating({ credential: credential, req: req })
 }
 
-async function submitOrder({ credential, order }) {
+async function submitOrder({ credential, order }): Promise<ShipmentOrderResult> {
   throw Error("FedEx submit order not yet supported")
 }
 

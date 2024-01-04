@@ -1,6 +1,6 @@
 import moment from "moment";
 import { TRACKING_STATUS, VENDOR } from "../../helpers/constants";
-import { CredentialRating } from "../../helpers/model";
+import { CredentialRating, ShipmentOrderResult } from "../../helpers/model";
 import { RatingReq } from "../../helpers/request";
 import { getPartner } from "../partner";
 import { SERVICE_PACKAGE } from "../ups/ups";

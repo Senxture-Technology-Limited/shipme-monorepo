@@ -5,7 +5,7 @@
 import { factories } from '@strapi/strapi';
 
 export default {
-  ...factories.createCoreService('api::rate-card-collection.rate-card-collection'),
+  ...factories.createCoreService('api::dao.rate-card-collection'),
 
   getByCollectionId,
   get,
@@ -17,7 +17,7 @@ async function getByCollectionId(id) {
 
 async function get(meta) {
   return (await strapi.entityService.findMany(
-    "api::rate-card-collection.rate-card-collection",
+    "api::dao.rate-card-collection",
     {
       ...meta,
       limit: 1,

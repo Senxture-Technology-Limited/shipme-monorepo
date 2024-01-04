@@ -194,6 +194,12 @@
     },
     "track_no": {
       "type": "string"
+    },
+    "prn": {
+      "type": "string"
+    },
+    "document_list": {
+      "type": "json"
     }
   }
 }

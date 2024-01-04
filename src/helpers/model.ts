@@ -19,6 +19,8 @@ export interface Credential {
   channel: any // mainly for KLD, since there are several channels under 1 credential
 }
 
+/* Rating */
+
 export interface Rating {
   total: RatingAmount
   base?: RatingAmount
@@ -27,15 +29,10 @@ export interface Rating {
 }
 
 export interface RatingAmount {
-  currency: string | null
-  amount: number | null
-  negotiatedAmount: number | null
-  negotiatedCurrency: string | null
-}
-
-export interface Amount {
-  currency: string | null
-  amount: number | null
+  currency: string
+  amount: number
+  negotiatedAmount: number
+  negotiatedCurrency: string
 }
 
 export interface RatingItem {
@@ -48,6 +45,25 @@ export interface RatingItem {
 export interface RatingBilling {
   weight: number,
   weightUnit: string,
+}
+
+/* Shipment Order */
+
+export interface ShipmentOrderResult {
+  orderId: string,
+  trackNo: string,
+  prn: string, // pickup request number
+
+  billingWeight?: Weight,
+  negotiatedCharge?: Amount,
+
+  documentList: ShipmentOrderDocument[],
+}
+
+export interface ShipmentOrderDocument {
+  type: string,
+  format: string,
+  url: string,
 }
 
 /* Tracking */
@@ -72,4 +88,24 @@ export interface TrackAddress {
   city: string
   spCode: string // State / Province Code
   countryA2: string
+}
+
+
+/* Common */
+
+export interface Weight {
+  value: number
+  unit: string
+}
+
+export interface Dimension {
+  length: number
+  width: number
+  height: number
+  unit: string
+}
+
+export interface Amount {
+  currency: string
+  amount: number
 }

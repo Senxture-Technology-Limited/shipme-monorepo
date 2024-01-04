@@ -6,6 +6,7 @@ import moment from 'moment';
 import { getPartner, getVendor } from '../../../partner/partner';
 import { ERRORS, FINALIZED_TRACKING_STATUS_CODE_LIST, PARTNER, TRACKING_STATUS } from '../../../helpers/constants';
 import random from '../../../helpers/random';
+import ShipmentOrderDAO from '../../dao/services/ShipmentOrderDAO';
 const BigNumber = require('bignumber.js')
 
 const UPS_DEMAND_SURCHARGE = {
@@ -96,7 +97,7 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
     },
   })
   if (!assignmentList || assignmentList.length <= 0) {
-    let collectionList = await strapi.entityService.findMany("api::rate-card-collection.rate-card-collection", {
+    let collectionList = await strapi.entityService.findMany("api::dao.rate-card-collection", {
       filters: { public: true },
     })
     if (!!collectionList && collectionList.length > 0) {
@@ -354,7 +355,15 @@ async function submitOrder({ credential, order }) {
   if (o.shipper_postcode.toUpperCase().includes('N/A')) o.shipper_postcode = null
   if (o.receiver_postcode.toUpperCase().includes('N/A')) o.receiver_postcode = null
 
-  await getPartner(credential.partner).submitOrder({ credential: credential, order: o })
+  const shipmentOrderResult = await getPartner(credential.partner).submitOrder({ credential: credential, order: o })
+  console.log("OMG", JSON.stringify(shipmentOrderResult))
+  ShipmentOrderDAO.updateById({
+    id: order.id, params: {
+      track_no: shipmentOrderResult.trackNo,
+      prn: shipmentOrderResult.prn,
+      document_list: shipmentOrderResult.documentList,
+    }
+  })
 }
 
 async function prepareRatingReqFromOrder(order) {

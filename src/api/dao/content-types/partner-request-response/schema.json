@@ -4,7 +4,8 @@
   "info": {
     "singularName": "partner-request-response",
     "pluralName": "partner-request-responses",
-    "displayName": "Partner Request Response"
+    "displayName": "Partner Request Response",
+    "description": ""
   },
   "options": {
     "draftAndPublish": true
@@ -27,10 +28,10 @@
       "type": "string"
     },
     "request": {
-      "type": "string"
+      "type": "json"
     },
     "response": {
-      "type": "string"
+      "type": "json"
     }
   }
 }

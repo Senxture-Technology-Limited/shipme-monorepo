@@ -1,26 +1,57 @@
 const { v4: uuid } = require('uuid')
+const path = require('path')
+const mime = require('mime-types')
+const promisify = require('util').promisify
+const fs = require('fs')
+const _ = require('lodash')
+const mkdirAsync = promisify(fs.mkdir);
 
 export default {
-  async uploadBase64(base64: string) {
+  async uploadBase64Txt(base64: string) {
+    const filePath = `./tmp/${uuid()}.txt`;
+    const dirPath = path.dirname(filePath);
+    await mkdirAsync(dirPath, { recursive: true });
+
     const buffer = Buffer.from(base64, 'base64');
-    const fileName = `${uuid()}.txt`;
+    const writeFileAsync = promisify(fs.writeFile);
+    await writeFileAsync(filePath, buffer);
 
-    // Create a virtual file object that can be used by Strapi's upload service
-    const file = {
-      path: buffer,
-      name: fileName,
-      type: 'text/plain', // Manually set the MIME type to 'application/pdf'
-      size: buffer.length,
-    };
-
-    // Mimic the structure of the file upload to use the upload service
-    const { optimize } = strapi.plugins.upload.services['image-manipulation'];
-    const { upload } = strapi.plugins.upload.services.upload;
-    const enhancedFile = await optimize(file);
-    const uploadedFile = await upload(enhancedFile, {}); // Second argument can be additional data
-    console.log("OMG", JSON.stringify(uploadedFile))
-
-    // Return the uploaded file info
+    const uploadedFile = await this.upload(filePath, 'upload')
+    await this.deleteFile(filePath)
     return uploadedFile;
-  }
+  },
+  async upload(filePath, saveAs) {
+    const stats = await this.getFileDetails(filePath)
+    const fileName = path.parse(filePath).base
+
+    const res = await strapi.plugins.upload.services.upload.upload({
+      data: { path: saveAs },
+      files: {
+        path: filePath,
+        name: fileName,
+        type: mime.lookup(filePath),
+        size: stats.size,
+      },
+    })
+
+    return _.first(res)
+  },
+
+  /* Internal */
+  getFileDetails(filePath) {
+    return new Promise((resolve, reject) => {
+      fs.stat(filePath, (err, stats) => {
+        if (err) reject(err.message)
+        resolve(stats)
+      })
+    })
+  },
+  deleteFile(filePath) {
+    return new Promise((resolve, reject) => {
+      fs.unlink(filePath, (err) => {
+        if (err) reject(err.message)
+        resolve('deleted')
+      })
+    })
+  },
 }

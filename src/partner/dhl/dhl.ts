@@ -27,7 +27,8 @@ async function submitOrder({ credential, order }: { credential: any, order: any 
 }
 
 async function track({ credential, trackNo }): Promise<[TrackResult, ResultError]> {
-  throw Error("DHL track not yet supported")
+  const client = await getClientByCredential(credential)
+  return client.track({ credential: credential, trackNo: trackNo })
 }
 
 async function schedulePickup(credential, pickup, order, orderId, orderDetailId) {

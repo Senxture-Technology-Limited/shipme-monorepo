@@ -356,7 +356,6 @@ async function submitOrder({ credential, order }) {
   if (o.receiver_postcode.toUpperCase().includes('N/A')) o.receiver_postcode = null
 
   const shipmentOrderResult = await getPartner(credential.partner).submitOrder({ credential: credential, order: o })
-  console.log("OMG", JSON.stringify(shipmentOrderResult))
   ShipmentOrderDAO.updateById({
     id: order.id, params: {
       track_no: shipmentOrderResult.trackNo,

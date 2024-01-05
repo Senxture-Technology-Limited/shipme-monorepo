@@ -3,8 +3,8 @@ import moment from 'moment';
 import { countries } from 'countries-list';
 
 import { RatingReq } from "../../helpers/request";
-import { DHL_SERVICE_CODE, PARTNER, PARTNER_VERSION, SIGNATURE_TYPE, SOURCE_TYPE, VENDOR } from '../../helpers/constants';
-import { CredentialRating, ShipmentOrderResult } from '../../helpers/model';
+import { DHL_SERVICE_CODE, PARTNER, PARTNER_VERSION, ResultError, SIGNATURE_TYPE, SOURCE_TYPE, VENDOR, ERRORS } from '../../helpers/constants';
+import { CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import PartnerRequestResponseDAO from '../../api/dao/services/PartnerRequestResponseDAO';
 import uploader from '../../helpers/uploader';
 
@@ -150,6 +150,45 @@ export default {
     let shipper_phone_extension = order.shipper_phone_country_code || ""
     let receiver_phone_extension = order.receiver_phone_country_code || ""
 
+    // Handle Address
+    let shipperAddress = {
+      cityName: order.shipper_city || order.shipper_country_a2,
+      countryCode: order.shipper_country_a2,
+      postalCode: !!order.shipper_postcode ? order.shipper_postcode : "0000",
+    }
+    const shipperAddressList = [order.shipper_addr, order.shipper_addr_2, order.shipper_street]
+    shipperAddressList.filter(line => !!line).forEach((line, i) => {
+      if (i == 0) shipperAddress["addressLine1"] = line
+      if (i == 1) shipperAddress["addressLine2"] = line
+      if (i == 2) shipperAddress["addressLine3"] = line
+    });
+    let shipperContact = { companyName: order.shipper_company_name, fullName: order.shipper_name }
+    if (!!order.shipper_email) shipperContact["email"] = order.shipper_email
+    if (!!order.shipper_phone_no) {
+      const phone = `${shipper_phone_extension}${order.shipper_phone_no}`
+      shipperContact["phone"] = phone
+      shipperContact["mobilePhone"] = phone
+    }
+
+    let receiverAddress = {
+      cityName: order.receiver_city || order.receiver_country_a2,
+      countryCode: order.receiver_country_a2,
+      postalCode: !!order.receiver_postcode ? order.receiver_postcode : "0000",
+    }
+    const receiverAddressList = [order.receiver_addr, order.receiver_addr_2, order.receiver_street]
+    receiverAddressList.filter(line => !!line).forEach((line, i) => {
+      if (i == 0) receiverAddress["addressLine1"] = line
+      if (i == 1) receiverAddress["addressLine2"] = line
+      if (i == 2) receiverAddress["addressLine3"] = line
+    })
+    let receiverContact = { companyName: order.receiver_company_name, fullName: order.receiver_name }
+    if (!!order.receiver_email) receiverContact["email"] = order.receiver_email
+    if (!!order.receiver_phone_no) {
+      const phone = `${receiver_phone_extension}${order.receiver_phone_no}`
+      receiverContact["phone"] = phone
+      receiverContact["mobilePhone"] = phone
+    }
+
     // Handle packages
     let packageList = []
     for (let pkg of order.packages) {
@@ -169,7 +208,6 @@ export default {
 
     // TODO: OMG handle duty and tax (consignee, shipper, assigned dhl account)
     // TODO: OMG handle commercial invoice
-    // TODO: OMG handle airway bill
     // TODO: OMG declared value
 
     // Handle pickup
@@ -216,7 +254,7 @@ export default {
 
     const now = moment()
     const req = {
-      "plannedShippingDateAndTime": now.format("YYYY-MM-DDTHH:mm:ss [GMT]ZZ"),
+      "plannedShippingDateAndTime": now.add(10, 'minutes').format("YYYY-MM-DDTHH:mm:ss [GMT]Z"),
       "pickup": pickupReq,
       "productCode": order.service,
       "localProductCode": order.service,
@@ -224,38 +262,12 @@ export default {
       "accounts": [{ "typeCode": "shipper", "number": credential.account_no }],
       "customerDetails": {
         "shipperDetails": {
-          "postalAddress": {
-            "postalCode": order.shipper_postcode,
-            "cityName": order.shipper_city || order.shipper_country_a2,
-            "countryCode": order.shipper_country_a2,
-            "addressLine1": order.shipper_addr,
-            "addressLine2": order.shipper_addr_2,
-            "addressLine3": order.shipper_street,
-          },
-          "contactInformation": {
-            "email": order.shipper_email,
-            "phone": shipper_phone_extension + order.shipper_phone_no,
-            "mobilePhone": shipper_phone_extension + order.shipper_phone_no,
-            "companyName": order.shipper_company_name,
-            "fullName": order.shipper_name,
-          },
+          "postalAddress": shipperAddress,
+          "contactInformation": shipperContact,
         },
         "receiverDetails": {
-          "postalAddress": {
-            "postalCode": order.receiver_postcode,
-            "cityName": order.receiver_city || order.receiver_country_a2,
-            "countryCode": order.receiver_country_a2,
-            "addressLine1": order.receiver_addr,
-            "addressLine2": order.receiver_addr_2,
-            "addressLine3": order.receiver_street,
-          },
-          "contactInformation": {
-            "email": order.receiver_email,
-            "phone": receiver_phone_extension + order.receiver_phone_no,
-            "mobilePhone": receiver_phone_extension + order.receiver_phone_no,
-            "companyName": order.receiver_company_name,
-            "fullName": order.receiver_name,
-          },
+          "postalAddress": receiverAddress,
+          "contactInformation": receiverContact,
         }
       },
       "valueAddedServices": valueAddedServiceList,
@@ -448,32 +460,55 @@ export default {
       ],
     }
 
-    const result = await post({
-      credential: credential,
+    // Send request to partner
+    let partnerRequestResponseDO = await PartnerRequestResponseDAO.create({
+      partner: PARTNER.DHL,
+      partner_version: PARTNER_VERSION.DHL.V1_BASIC,
       url: url,
-      reqBody: req,
+      request: req,
+      response: null,
       source_type: SOURCE_TYPE.ORDER,
       source_id: order.order_id,
     })
+    const result = await post({ credential: credential, url: url, reqBody: req })
+    const successStatus = 201
+    const respDocumentList = result?.data?.documents || []
+    let data = result?.data
+    if (respDocumentList.length > 0) {
+      const documentList = await Promise.all(respDocumentList?.map(async (document) => {
+        const uploadedFile = await uploader.uploadBase64Txt(document.content)
+        return {
+          type: document.typeCode?.toLowerCase(),
+          format: document.imageFormat?.toLowerCase(),
+          file: uploadedFile,
+        }
+      }))
+      data = { ...data, documents: documentList }
+    }
+    partnerRequestResponseDO = await PartnerRequestResponseDAO.updateById({
+      id: partnerRequestResponseDO.id, params: {
+        response: result.status == successStatus ? {
+          status: result?.status,
+          headers: result?.headers,
+          data: data,
+        } : {
+          status: result?.response?.status,
+          headers: result?.response?.headers,
+          data: result?.response?.data,
+        }
+      }
+    })
+
+    // Handle response
+    const response = partnerRequestResponseDO.response
+    if (response.status != successStatus) throw response // TODO: OMG handle error
 
     // TODO: OMG format result
-    const resp = result.data
+    const resp = response.data
     const trackNo = resp?.shipmentTrackingNumber
     const prn = resp?.dispatchConfirmationNumber
     // const billingWeight = { value: 0, unit: 'KG' }
     // const negotiatedCharge = { amount: 0, currency: 'HKD' }
-    const documentList = resp?.documents?.map(async (document) => {
-      // TODO: upload document.content
-
-      const uploadedFile = await uploader.uploadBase64(document.content)
-      throw "OMG"
-      const url = ""
-      return {
-        type: document.typeCode?.toLowerCase(),
-        format: document.imageFormat?.toLowerCase(),
-        url: url,
-      }
-    })
 
     return {
       orderId: order.order_id,
@@ -484,8 +519,31 @@ export default {
       // billingWeight: billingWeight,
       // negotiatedCharge: negotiatedCharge,
 
-      documentList: documentList,
+      documentList: resp?.documents,
     }
+  },
+  async track({ credential, trackNo }): Promise<[TrackResult, ResultError]> {
+    const url = strapi.config.get('url.dhl.base', '') + '/tracking?shipmentTrackingNumber=' + encodeURI(trackNo) // TODO: consider batch tracking
+    const result = await get({ credential, url })
+    if (result.status != 200) throw result // TODO: OMG handle error
+
+    const shipmentList = result.data?.shipments || []
+    if (shipmentList.length <= 0) {
+      // handle invalid response from ups
+      console.error("UPS response missing shipment", result.data)
+      return [null, { ...ERRORS.VENDOR_INVALID_RESP, meta: result.data }]
+    }
+
+    const shipment = shipmentList[0]
+    const trackResult = {
+      trackNo: shipment.shipmentTrackingNumber,
+      status: '', // TODO: OMG
+      description: shipment.description,
+      packageCount: shipment.numberOfPieces,
+      activityList: [],  // TODO: OMG
+      raw: result.data // raw result from vendor
+    }
+    return [trackResult, null]
   },
 }
 
@@ -496,31 +554,13 @@ async function get({ credential, url }) {
   return axios.get(url, config)
 }
 
-async function post({ credential, url, reqBody, source_type = null, source_id = null }) {
+async function post({ credential, url, reqBody }) {
   const config = { headers: await getHeaders(credential) }
-
-  let partnerRequestResponseDO = null
-  if (!!source_type && !!source_id) {
-    partnerRequestResponseDO = await PartnerRequestResponseDAO.create({
-      partner: PARTNER.DHL,
-      partner_version: PARTNER_VERSION.DHL.V1_BASIC,
-      url: url,
-      request: reqBody,
-      response: null,
-      source_type: source_type,
-      source_id: source_id,
-    })
-  }
-
   try {
-    const result = await axios.post(url, reqBody, config)
-    if (!!partnerRequestResponseDO) {
-      await PartnerRequestResponseDAO.updateById({ id: partnerRequestResponseDO.id, params: { response: result.data } })
-    }
-
-    return result
+    return await axios.post(url, reqBody, config)
   } catch (e) {
-    throw e
+    console.log("OMG", JSON.stringify(e))
+    return e
   }
 }
 

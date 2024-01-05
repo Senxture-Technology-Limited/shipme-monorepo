@@ -1,19 +1,36 @@
+import { useEffect, useState } from "react";
 import orderUtils from "../../utils/orderUtils";
+import awb from "../../utils/awb";
+import JSZip from "jszip";
+import { fileService } from "../../services/file.service";
 
 export default function ShipmentVendorDetails({ order, userType }) {
   const partner = order?.credential_rating?.credential?.partner || order?.vendor;
-  let downloadBtnList, shipmentId, prn;
 
+  const [downloadBtnList, setDownloadBtnList] = useState(null)
+  const [shipmentId, setShipmentId] = useState(null)
+  const [prn, setPrn] = useState(null)
+
+  let getDetails = async (order, userType) => { return [null, null, null] }
   switch (partner) {
     case "ups":
-      [downloadBtnList, shipmentId, prn] = upsGetShipmentDetails(order, userType)
+      getDetails = upsGetShipmentDetails
+      break
+    case "dhl":
+      getDetails = dhlGetShipmentDetails
       break
     case "kld":
-      [downloadBtnList, shipmentId, prn] = kldGetShipmentDetails(order, userType)
+      getDetails = kldGetShipmentDetails
       break
-    default:
-      return <></>;
   }
+
+  useEffect(() => {
+    getDetails(order, userType).then(([downloadBtnList, shipmentId, prn]) => {
+      setDownloadBtnList(downloadBtnList)
+      setShipmentId(shipmentId)
+      setPrn(prn)
+    })
+  }, [order, userType])
 
   return <>
     <ShipmentDetails
@@ -24,7 +41,7 @@ export default function ShipmentVendorDetails({ order, userType }) {
   </>
 }
 
-function upsGetShipmentDetails(order, userType) {
+async function upsGetShipmentDetails(order, userType) {
   const result = order?.vendor_resp?.ShipmentResponse?.ShipmentResults
 
   function downloadUpsCopy() { window.open(`/dashboard/order/ups-copy?id=${order.id}`, '_blank') }
@@ -39,7 +56,46 @@ function upsGetShipmentDetails(order, userType) {
   return [downloadBtnList, shipmentId, prn]
 }
 
-function kldGetShipmentDetails(order, userType) {
+async function dhlGetShipmentDetails(order, userType) {
+  async function downloadZip() {
+    const name = `order-${order.order_id}`;
+    var zip = new JSZip();
+    var z = zip.folder(name);
+
+    let awbPdfList = []
+    let invoice = null
+    for (const document of order?.document_list || []) {
+      const file = await fileService.download(document?.file?.id, userType)
+      if (document?.type == 'label') awbPdfList.push(file.data)
+      if (document?.type == 'invoice') invoice = file.data
+    }
+
+    if (awbPdfList.length > 0) {
+      z.file(`airwaybill-${order.order_id}.pdf`, await awb.base64PdfListToPdf(awbPdfList));
+    }
+
+    if (!!invoice) {
+      z.file(`commerical-invoice-${order.order_id}.pdf`, invoice, { base64: true })
+    } else if (!!order?.invoice?.upload_file_id) {
+      const resp = await fileService.download(order?.invoice?.upload_file_id, userType)
+      z.file(`uploaded-invoice-${order.order_id}.pdf`, resp.data, { base64: true })
+    }
+
+    zip.generateAsync({ type: "blob" }).then(function (content) {
+      saveAs(content, `${name}.zip`);
+    });
+  }
+
+  const downloadBtnList = <>
+    <a className="btn btn-primary" onClick={downloadZip}>Labels & Invoice</a>
+  </>
+  const shipmentId = order?.track_no
+  const prn = order?.prn;
+
+  return [downloadBtnList, shipmentId, prn]
+}
+
+async function kldGetShipmentDetails(order, userType) {
   function downloadUpsCopy() { window.open(order?.vendor_resp?.body?.copyPrintPath, '_blank') }
   function downloadLabel() { window.open(order?.vendor_resp?.body?.transNoPrintPath, '_blank'); }
   function downloadInvoice() { window.open(order?.vendor_resp?.body?.invoicePrintPath, '_blank'); }

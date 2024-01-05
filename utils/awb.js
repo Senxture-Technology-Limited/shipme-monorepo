@@ -1,4 +1,5 @@
 import jsPDF from 'jspdf';
+const { PDFDocument } = require('pdf-lib');
 
 export default {
   rotateBase64Image: (imageBase64, degrees) => {
@@ -35,4 +36,16 @@ export default {
 
     return pdf.output('blob');
   },
+  base64PdfListToPdf: async (base64PdfList) => {
+    const mergedPdf = await PDFDocument.create();
+    for (const base64Pdf of base64PdfList) {
+      const buffer = Uint8Array.from(Buffer.from(base64Pdf, 'base64'));
+      const pdfDoc = await PDFDocument.load(buffer);
+      const copiedPages = await mergedPdf.copyPages(pdfDoc, pdfDoc.getPageIndices());
+      copiedPages.forEach((page) => { mergedPdf.addPage(page); });
+    }
+
+    // Serialize the merged PDFDocument to bytes (Uint8Array)
+    return await mergedPdf.save();
+  }
 }

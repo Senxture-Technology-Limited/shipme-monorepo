@@ -52,7 +52,7 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
         </div>
 
         {
-          order.vendor_resp && <>
+          order.review_result == 'approved' && <>
             <hr className="dropdown-divider my-4" />
             <h4 className="card-title mb-3">{order.vendor.toUpperCase()} Details</h4>
             <AdminShipmentVendorDetails order={order} />

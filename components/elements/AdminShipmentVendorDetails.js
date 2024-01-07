@@ -5,11 +5,18 @@ export default AdminShipmentVendorDetails
 
 function AdminShipmentVendorDetails({ order }) {
   const { order_id, vendor, vendor_req, vendor_resp } = order;
-
   switch (vendor) {
     case "ups":
       return <>
         <AdminShipmentUpsDetails
+          order={order}
+          order_id={order_id}
+          details={vendor_resp}
+        />
+      </>
+    case "dhl":
+      return <>
+        <AdminShipmentDhlDetails
           order={order}
           order_id={order_id}
           details={vendor_resp}
@@ -44,3 +51,10 @@ function AdminShipmentUpsDetails({ order, order_id, details }) {
     </div>
   </>
 }
+
+function AdminShipmentDhlDetails({ order, order_id, details }) {
+  return <>
+    <ShipmentVendorDetails order={order} userType={'admin'} />
+  </>
+}
+

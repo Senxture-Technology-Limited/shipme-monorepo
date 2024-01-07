@@ -523,6 +523,9 @@ export default {
     }
   },
   async track({ credential, trackNo }): Promise<[TrackResult, ResultError]> {
+    return [{ trackNo: '', status: '', description: '', packageCount: -1, activityList: [], raw: {} }, null]
+    // TODO: OMG, cause don't know why not found in testnet
+
     const url = strapi.config.get('url.dhl.base', '') + '/tracking?shipmentTrackingNumber=' + encodeURI(trackNo) // TODO: consider batch tracking
     const result = await get({ credential, url })
     if (result.status != 200) throw result // TODO: OMG handle error

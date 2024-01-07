@@ -51,7 +51,7 @@ async function createOrUpdate(ctx, next) {
       })
     }
 
-    let collection = await strapi.service("api::dao.rate-card-collection").getByCollectionId(collection_id)
+    let collection = await strapi.service("api::rate-card-collection.rate-card-collection").getByCollectionId(collection_id)
     if (!collection) {
       ctx.badRequest("Collection not found")
       return

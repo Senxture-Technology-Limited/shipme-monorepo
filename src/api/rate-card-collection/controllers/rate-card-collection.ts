@@ -135,7 +135,7 @@ async function unassign(ctx, next) {
 async function list(ctx, next) {
   try {
     const { query, pagination } = ctx.request.body;
-    const result = RateCardCollectionDAO.list({ query: query, pagination: pagination });
+    const result = await RateCardCollectionDAO.list({ query: query, pagination: pagination });
     ctx.body = { data: result };
   } catch (err) {
     console.log(err)

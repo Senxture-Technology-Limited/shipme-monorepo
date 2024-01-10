@@ -83,16 +83,30 @@ export const DHL_SERVICE_CODE = {
   DECLARED_VALUE: 'WO',
 }
 
+
+/* Result */
+
+export class Result<T> {
+  data: T;
+  error: ResultError;
+
+  constructor({ data, error }: { data: T, error: ResultError }) {
+    this.data = data
+    this.error = error
+  }
+}
+
 /* Errors */
 
 export interface ResultError {
-  code: string
-  message: string
-  meta: any
+  code: string,
+  message: string,
+  meta: any,
 }
 
 export const ERRORS = {
   // Common (00)
+  UNEXPECTED_ERROR: { code: "0001", message: "[0001] Unexpected Error" },
 
   // Credential (01)
   MISSING_CREDENTIAL_WITHOUT_DISCOUNT: { code: "0101", message: "[0101] Unexpected Error" },
@@ -100,6 +114,8 @@ export const ERRORS = {
 
   // Vendor (02)
   VENDOR_INVALID_RESP: { code: "0201", message: "[0201] Invalid Vendor Response" },
+  OIS_TOKEN_ACK_FALSE: { code: "0202", message: "[0202] Unexpected Error" },
+  OIS_INVALID_RESP: { code: "0203", message: "[0203] Unexpected Error" },
 
   // Tracking (03)
   TRACKING_NOT_FOUND: { code: "0301", message: "[0301] Tracking Not Found" },

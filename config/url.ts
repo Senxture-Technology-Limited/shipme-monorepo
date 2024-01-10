@@ -17,4 +17,9 @@ export default ({ env }) => ({
       base: env('FEDEX_V1_OAUTH_BASE_URL'),
     },
   },
+  kld: {
+    ois: {
+      base: env('KLD_OIS_BASE_URL'),
+    },
+  },
 });

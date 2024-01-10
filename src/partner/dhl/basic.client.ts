@@ -562,7 +562,6 @@ async function post({ credential, url, reqBody }) {
   try {
     return await axios.post(url, reqBody, config)
   } catch (e) {
-    console.log("OMG", JSON.stringify(e))
     return e
   }
 }

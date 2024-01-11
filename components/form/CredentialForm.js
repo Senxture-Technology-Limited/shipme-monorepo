@@ -13,6 +13,9 @@ const PARTNER_VERSION_OPTIONS = {
   dhl: [
     { value: "v1_basic", label: "v1 - Basic" },
   ],
+  fedex: [
+    { value: "v1_oauth", label: "v1 - OAuth" },
+  ],
   kld: [
     { value: "oms_v1", label: "OMS - v1" },
   ],
@@ -41,6 +44,7 @@ export default function CredentialForm({ credential, buttonList }) {
                 options={[
                   { value: "ups", label: "UPS" },
                   { value: "dhl", label: "DHL" },
+                  { value: "fedex", label: "FedEx" },
                   { value: "kld", label: "KLD" },
                 ]}
                 filterOption={(input, option) =>

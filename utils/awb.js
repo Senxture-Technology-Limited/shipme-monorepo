@@ -7,17 +7,14 @@ export default {
     for (let i = 0; i < base64ImageList.length; i++) {
       const img = base64ImageList[i]
       const imgProps = pdf.getImageProperties(img);
-      // const imgWidth = pdf.internal.pageSize.getWidth();
-      const imgWidth = 101.6;
-      const imgHeight = (imgProps.height * imgWidth) / imgProps.width;
-
-      // const imgHeight = pdf.internal.pageSize.getHeight();
-      // const imgWidth = (imgProps.width * imgHeight) / imgProps.height;
+      // const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfWidth = 101.6;
+      const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
 
       if (i !== 0) {
         pdf.addPage();
       }
-      pdf.addImage(img, 'PNG', 0, 0, imgWidth, imgHeight);
+      pdf.addImage(img, 'PNG', 0, 0, pdfWidth, pdfHeight);
     }
 
     return pdf.output('blob');
@@ -54,17 +51,14 @@ async function rotateBase64Image(imageBase64, degrees) {
       ctx.drawImage(img, -img.width / 2, -img.height / 2);
       ctx.scale(ratio, ratio);
 
-      ctx.save()
-      resolve(canvas.toDataURL())
-
-      // let imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      // base64PngOptimize({
-      //   buffer: imageData.data.buffer,
-      //   width: imageData.width,
-      //   height: imageData.height
-      // }).then(optimizedBase64 => {
-      //   resolve(optimizedBase64)
-      // })
+      let imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      base64PngOptimize({
+        buffer: imageData.data.buffer,
+        width: imageData.width,
+        height: imageData.height
+      }).then(optimizedBase64 => {
+        resolve(optimizedBase64)
+      })
     };
     img.onerror = reject;
   });

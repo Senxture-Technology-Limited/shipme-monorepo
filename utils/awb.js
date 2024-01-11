@@ -1,4 +1,5 @@
 import jsPDF from 'jspdf';
+import UPNG from 'upng-js';
 
 export default {
   rotateBase64Image: (imageBase64, degrees) => {
@@ -13,7 +14,15 @@ export default {
         ctx.translate(canvas.width / 2, canvas.height / 2);
         ctx.rotate((degrees * Math.PI) / 180);
         ctx.drawImage(img, -img.width / 2, -img.height / 2);
-        resolve(canvas.toDataURL());
+
+        let imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        base64PngOptimize({
+          buffer: imageData.data.buffer,
+          width: imageData.width,
+          height: imageData.height
+        }).then(optimizedBase64 => {
+          resolve(optimizedBase64)
+        })
       };
       img.onerror = reject;
     });
@@ -35,4 +44,19 @@ export default {
 
     return pdf.output('blob');
   },
+}
+
+
+async function base64PngOptimize({ buffer, width, height }) {
+  return new Promise((resolve, reject) => {
+    const optimizedPng = UPNG.encode([buffer], width, height, 256);
+
+    // Convert the optimized image back to a base64 string
+    const blob = new Blob([optimizedPng], { type: 'image/png' });
+    const reader = new FileReader();
+    reader.onload = function () {
+      resolve(reader.result);
+    };
+    reader.readAsDataURL(blob);
+  })
 }

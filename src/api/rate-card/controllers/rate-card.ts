@@ -2,7 +2,6 @@
  * rate-card controller
  */
 
-import { KldOisClient } from "../../../partner/kld/ois.client";
 
 const { v4: uuid } = require('uuid')
 
@@ -12,11 +11,6 @@ export default {
 };
 
 async function listAll(ctx, next) {
-  const baseUrl = strapi.config.get('url.kld.ois.base', '')
-  console.log("OMG base url", baseUrl)
-  const client = new KldOisClient({ baseUrl: baseUrl })
-  client.test()
-
   try {
     const { query } = ctx.request.body
     const data = await strapi.entityService.findMany("api::rate-card.rate-card", {

@@ -18,7 +18,7 @@ export class FedexOAuthClient {
     this.baseUrl = baseUrl
   }
 
-  async rating({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating> {
+  async rating({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
     let url = this.baseUrl + "/rate/v1/rates/quotes"
 
     const from = req.from
@@ -174,7 +174,7 @@ export class FedexOAuthClient {
       // TODO: OMG, handle residential
       // TODO: OMG, handle declared value
       // TODO: OMG, handle more than 1 package not working
-      return result;
+      return [result];
     } catch (e) {
       // TODO: OMG handle error
       throw e

@@ -286,6 +286,7 @@ async function update(order, updateParams, userType, userId, userTier) {
 
 async function submitReview({ order, reviewResult, reviewReason, priceCcy, userType, userId }) {
   let credential = order?.credential_rating?.credential || {}
+  const channel = order?.credential_rating?.channel
   if (reviewResult === 'approved') {
     const credentialId = order.credential_rating.credential.id
     credential = { ...credential, ...(await strapi.entityService.findOne("api::credential.credential", credentialId)) }
@@ -304,7 +305,7 @@ async function submitReview({ order, reviewResult, reviewReason, priceCcy, userT
   })
 
   if (reviewResult === 'approved') {
-    await submitOrder({ credential: credential, order: order })
+    await submitOrder({ credential: credential, channel: channel, order: order })
     updated = strapi.entityService.findOne("api::shipment-order.shipment-order", order.id)
   }
 
@@ -350,12 +351,12 @@ async function getLatestFuelCharge(justBefore) {
   return surchargeList[0]
 }
 
-async function submitOrder({ credential, order }) {
+async function submitOrder({ credential, channel, order }) {
   let o = { ...order }
   if (o.shipper_postcode.toUpperCase().includes('N/A')) o.shipper_postcode = null
   if (o.receiver_postcode.toUpperCase().includes('N/A')) o.receiver_postcode = null
 
-  const shipmentOrderResult = await getPartner(credential.partner).submitOrder({ credential: credential, order: o })
+  const shipmentOrderResult = await getPartner(credential.partner).submitOrder({ credential: credential, channel: channel, order: o })
   ShipmentOrderDAO.updateById({
     id: order.id, params: {
       track_no: shipmentOrderResult.trackNo,

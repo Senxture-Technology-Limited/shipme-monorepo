@@ -16,7 +16,7 @@ export default () => ({
  * rating service
  */
 
-async function quote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating> {
+async function quote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
   const client = await getClientByCredential(credential)
   return client.rating({ credential: credential, req: req })
 }

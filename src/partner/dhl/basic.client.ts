@@ -14,7 +14,7 @@ const WEIGHT_UNITS = new Map<string, string>([
 ])
 
 export default {
-  async rating({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating> {
+  async rating({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
     const url = strapi.config.get('url.dhl.rating.v1_basic', '')
     const measureUnitService = await strapi.service('api::measure-unit.measure-unit')
     const isMetric = await measureUnitService.isMetric(req?.from?.country_a2)
@@ -133,7 +133,7 @@ export default {
         'now': new Date(),
       }
 
-      return result;
+      return [result];
     } catch (e) {
       if (e?.response?.status === 400) {
         throw e?.response?.data?.detail?.split(": ").slice(1).join(": ")

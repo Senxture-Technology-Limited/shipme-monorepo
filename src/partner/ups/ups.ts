@@ -141,7 +141,7 @@ export default () => ({
  * }
  * @returns 
  */
-const quote = async ({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating> => {
+const quote = async ({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> => {
   const client = getClientByCredential(credential)
 
   let packageCode = SERVICE_PACKAGE.has(req.service) ? SERVICE_PACKAGE.get(req.service) : "02"; // default 02 package
@@ -279,7 +279,7 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
     reqBody.RateRequest.Shipment.ShipmentServiceOptions["DirectDeliveryOnlyIndicator"] = "1"
   }
 
-  return client.rating(credential, reqBody).then(resp => {
+  return [await client.rating(credential, reqBody).then(resp => {
     let rate = resp.data.RateResponse.RatedShipment;
 
     let totalCharges = rate.TotalCharges;
@@ -353,7 +353,7 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
       throw err.response.headers?.apierrormsg
     }
     throw err
-  })
+  })]
 }
 
 function getFuelCharges() {

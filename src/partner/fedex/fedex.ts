@@ -18,7 +18,7 @@ export default () => ({
  * rating service
  */
 
-async function quote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating> {
+async function quote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
   const client = await getClientByCredential({ credential: credential })
   return client.rating({ credential: credential, req: req })
 }
@@ -45,7 +45,7 @@ let CLIENT_MAP = {}
 const lock = new Mutex();
 
 interface Client {
-  rating({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating>
+  rating({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]>
 }
 
 async function getClientByCredential({ credential }): Promise<Client> {

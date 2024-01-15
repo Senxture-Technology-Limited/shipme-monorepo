@@ -111,6 +111,7 @@ export const ERRORS = {
   // Credential (01)
   MISSING_CREDENTIAL_WITHOUT_DISCOUNT: { code: "0101", message: "[0101] Unexpected Error" },
   CREDENTIAL_MISSING_PARTNER: { code: "0102", message: "[0102] Unexpected Error" },
+  CREDENTIAL_INVALID: { code: '0103', message: "[0103] Invalid Credential" },
 
   // Vendor (02)
   VENDOR_INVALID_RESP: { code: "0201", message: "[0201] Invalid Vendor Response" },

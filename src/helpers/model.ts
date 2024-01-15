@@ -24,7 +24,6 @@ export interface Credential {
 export interface Rating {
   total: RatingAmount
   base?: RatingAmount
-  transportation?: Amount
   items?: RatingItem[]
 }
 

@@ -1,31 +1,31 @@
 import ups from "./ups/ups";
 import dhl from "./dhl/dhl";
 import fedex from "./fedex/fedex";
-import kld from "./kld/kld";
 import { RatingReq } from "../helpers/request";
 import { CredentialRating, ShipmentOrderResult, TrackResult } from '../helpers/model';
 import { ResultError } from "../helpers/constants";
+import kld from "./kld/kld";
 
 interface Partner {
-  quote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating>
-  submitOrder({ credential, order })
+  quote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]>
+  submitOrder({ credential, channel, order })
   schedulePickup(credential, pickup, order, orderId, orderDetailId)
 
   isSupported(order): boolean
 }
 
-export function getPartner(partner): Partner {
-  switch (partner) {
-    case "ups":
-      return ups();
-    case "dhl":
-      return dhl();
-    case "fedex":
-      return fedex();
-    case "kld":
-      return kld();
-  }
+interface PartnerMap {
+  [partnerId: string]: Partner;
+}
+let PARTNER_MAP: PartnerMap = {
+  ups: ups(),
+  dhl: dhl(),
+  fedex: fedex(),
+  kld: kld(),
+}
 
+export function getPartner(partnerId): Partner {
+  return PARTNER_MAP[partnerId]
   // TODO : handle no such partner
 }
 

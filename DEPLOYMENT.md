@@ -8,6 +8,8 @@ UPS_V1_BASIC_RATING_URL=https://onlinetools.ups.com/ship/v2205/rating/Rate
 UPS_V2_OAUTH_RATING_URL=https://onlinetools.ups.com/api/rating/v1/Rate
 
 DHL_V1_BASIC_RATING_URL=https://express.api.dhl.com/mydhlapi/rates?strictValidation=false
+
+FEDEX_V1_OAUTH_BASE_URL=https://apis-sandbox.fedex.com
 ```
 2. Set Vendor Zone for DHL
 ```

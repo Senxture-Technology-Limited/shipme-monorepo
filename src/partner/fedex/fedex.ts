@@ -9,6 +9,7 @@ export default () => ({
   submitOrder,
   schedulePickup,
 
+  listChannel,
   isSupported,
   track,
 });
@@ -33,6 +34,10 @@ async function track({ credential, trackNo }): Promise<[TrackResult, ResultError
 
 async function schedulePickup(credential, pickup, order, orderId, orderDetailId) {
   throw Error("FedEx track & update order not yet supported")
+}
+
+async function listChannel({ credential }): Promise<string[]> {
+  return [];
 }
 
 function isSupported({ vendor }): boolean {

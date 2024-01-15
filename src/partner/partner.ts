@@ -11,6 +11,7 @@ interface Partner {
   submitOrder({ credential, channel, order })
   schedulePickup(credential, pickup, order, orderId, orderDetailId)
 
+  listChannel({ credential }): Promise<string[]>
   isSupported(order): boolean
 }
 

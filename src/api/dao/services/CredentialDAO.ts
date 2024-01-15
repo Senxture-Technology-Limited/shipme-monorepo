@@ -1,3 +1,4 @@
+const MODEL = "api::credential.credential"
 
 export default {
   async getCredentialByVendor(vendor: string): Promise<any> {
@@ -6,5 +7,8 @@ export default {
       limit: 1,
     })
     return credentialList[0]
+  },
+  async getById({ id }: { id: number }) {
+    return await strapi.entityService.findOne(MODEL, id);
   },
 }

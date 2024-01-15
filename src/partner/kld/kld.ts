@@ -14,11 +14,11 @@ const BigNumber = require('bignumber.js')
 // 3. submit order by the best (should by credential quote id, and get channel name)
 
 export default () => ({
-  listChannel,
   quote,
   submitOrder,
   schedulePickup,
 
+  listChannel,
   isSupported,
 });
 
@@ -26,10 +26,6 @@ const _oisClient = oisClient();
 const _omsClient = omsClient();
 
 /* Public Methods */
-
-async function listChannel({ credential }) {
-  _omsClient.listChannel({ credential: credential })
-}
 
 async function quote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
   switch (credential?.partner_version) {
@@ -178,6 +174,10 @@ async function schedulePickup(credential, pickup, order, orderId, detailId) {
     credential = credentialList[0]
   }
   return getPartner(order.vendor).schedulePickup(credential, pickup, order, orderId, detailId)
+}
+
+function listChannel({ credential }): Promise<string[]> {
+  return _omsClient.listChannel({ credential: credential })
 }
 
 function isSupported({ vendor, from_country_a2, invoice_type }): boolean {

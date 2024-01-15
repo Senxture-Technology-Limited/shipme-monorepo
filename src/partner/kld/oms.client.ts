@@ -23,20 +23,32 @@ export default () => ({
 
 /* Public Method */
 
-async function listChannel({ credential }: { credential: any }): Promise<CredentialRating[]> {
+async function listChannel({ credential }: { credential: any }): Promise<string[]> {
   const url = _getBaseUrl() + "/platformOutsideInterfaces/apis/common/getQuotes/1.0";
   const result = await _post({ credential, command: 'getQuotes', body: { destNo: 'GB', weight: 24 }, url });
   const resp = result?.data || {}
+  const rateList = JSON.parse(resp?.body)
   if (resp.result_code != 0) {
     console.error("kld oms list channel, result code != 0, result: ", resp)
-    throw new Error(JSON.parse(resp?.body)?.message || result?.data?.message)
+    throw new Error(rateList?.message || result?.data?.message)
   }
-  return resp.body?.map((rate) => { return { channel: rate.transType } }) || []
+  return rateList?.map((rate) => { return { channel: rate.transType } })?.filter(channel => !!channel) || []
 }
 
 async function rating({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
+  const measureUnitService = await strapi.service('api::measure-unit.measure-unit')
+  const isMetric = await measureUnitService.isMetric(req.from.country_a2)
+  const dimensionDivider = 5000
+
+  // calculate weight and replace package weight by dimension weight if dimension weight is larger
   let weight = (req.package_list || []).reduce((sum, pkg) => {
-    let total = new BigNumber(pkg.weight)
+    let dimensionWeight = new BigNumber(pkg.height).multipliedBy(pkg.width).multipliedBy(pkg.length).dividedBy(dimensionDivider)
+    let pkgWeight = new BigNumber(pkg.weight)
+    if (!isMetric) {
+      dimensionWeight = dimensionWeight.multipliedBy(2.54).multipliedBy(2.54).multipliedBy(2.54)
+      pkgWeight = pkgWeight.multipliedBy(0.45359237)
+    }
+    let total = dimensionWeight.isGreaterThan(pkgWeight) ? dimensionWeight : pkgWeight
     total = total.multipliedBy(pkg.quantity)
     return sum.plus(total)
   }, new BigNumber(0))
@@ -45,8 +57,7 @@ async function rating({ credential, req }: { credential: any, req: RatingReq }):
     weight = measureUnit.poundToKg(weight)
   }
 
-  // TODO: OMG calculate dimension weight, and put dimension weight if larger
-
+  // quote rate
   const url = _getBaseUrl() + "/platformOutsideInterfaces/apis/common/getQuotes/1.0";
   const result = await _post({ credential, command: 'getQuotes', body: { weight: weight.toNumber(), destNo: req.to?.country_a2 }, url });
   const resp = result?.data

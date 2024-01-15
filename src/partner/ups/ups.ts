@@ -1,7 +1,7 @@
 import axios from 'axios';
 import moment from "moment";
 import { countries } from 'countries-list';
-import CredentialDAO from "../../dao/CredentialDAO"
+import CredentialDAO from "../../api/dao/services/CredentialDAO"
 
 import upsBasicClient from "./basic.client";
 import upsOAuthClient from "./oauth.client";
@@ -110,6 +110,7 @@ export default () => ({
   submitOrder,
   schedulePickup,
 
+  listChannel,
   isSupported,
   track,
 });
@@ -957,6 +958,10 @@ async function linkUploaded(credential, orderDetailId, transactionId, documentId
     }
     throw err
   })
+}
+
+async function listChannel({ credential }): Promise<string[]> {
+  return [];
 }
 
 function isSupported({ vendor }): boolean {

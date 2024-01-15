@@ -8,7 +8,7 @@ import qs from 'qs';
 import { ERRORS } from '../../helpers/constants';
 import { RatingReq } from '../../helpers/request';
 import { CredentialRating, ShipmentOrderResult } from '../../helpers/model';
-import CredentialDAO from '../../dao/CredentialDAO';
+import CredentialDAO from '../../api/dao/services/CredentialDAO';
 import { ObjectWithLock } from '../../helpers/lock';
 
 // Reference: https://help.intelink.net.cn/#/help?systemCode=POS.OIS.C

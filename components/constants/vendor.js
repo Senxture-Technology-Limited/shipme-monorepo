@@ -66,8 +66,11 @@ export const VENDOR_MAP = {
       v1_oauth: 'v1 - OAuth',
     },
     service_map: {
-      'INTERNATIONAL_FIRST': {
-        name: '國際特早速遞服務®',
+      'FEDEX_INTERNATIONAL_PRIORITY': {
+        name: 'FedEx 國際優先速遞服務®',
+      },
+      'INTERNATIONAL_ECONOMY': {
+        name: 'FedEx 國際經濟速遞服務®',
       },
     },
   },

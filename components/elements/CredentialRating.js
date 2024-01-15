@@ -10,7 +10,7 @@ function CredentialRating({ credentialRating }) {
     fuel_charge.displayPercentage = new BigNumber(fuel_charge.percentage).times(100).toFixed(2) + '%'
   }
   let { partner, account_no, display_name, channel } = credential;
-  if (!!channel?.transType) display_name += ` (${channel.transType})`
+  if (!!channel) display_name += ` (${channel})`
 
   let now = moment(new Date(credentialRating.now)).format("YYYY-MM-DD HH:mm:ss");
 
@@ -57,17 +57,6 @@ function CredentialRating({ credentialRating }) {
                     <span className="text-dark">{base.amount} {base.currency}</span> - BASE
                   </p>
                 </div>
-                : null
-            }
-            {
-              transportation && transportation.amount != total.amount ?
-                <>
-                  <div className="flex-grow-1">
-                    <p className="mb-0">
-                      <span className="text-dark">{transportation.amount} {transportation.currency}</span> - TRANSPORTATION
-                    </p>
-                  </div>
-                </>
                 : null
             }
             {items ? items.map(item => {
@@ -133,3 +122,10 @@ function CredentialRating({ credentialRating }) {
   );
 }
 export default CredentialRating;
+
+
+const KldCredentialRating = () => {
+  return <>
+
+  </>
+}

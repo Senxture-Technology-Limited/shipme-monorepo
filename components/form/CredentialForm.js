@@ -17,7 +17,7 @@ const PARTNER_VERSION_OPTIONS = {
     { value: "v1_oauth", label: "v1 - OAuth" },
   ],
   kld: [
-    { value: "oms_v1", label: "OMS - v1" },
+    { value: "v1", label: "v1 - Rating (OMS), Shipping (OIS)" },
   ],
 }
 
@@ -168,8 +168,8 @@ const renderCredentialDetailsForm = (partner, partnerVersion) => {
       }
     case 'kld':
       switch (partnerVersion) {
-        case 'oms_v1':
-          return renderKldOmsV1CredentialDetailsForm()
+        case 'v1':
+          return renderKldV1CredentialDetailsForm()
       }
   }
 
@@ -212,17 +212,23 @@ const renderFedexV1CredentialDetailsForm = () => {
   </>
 }
 
-const renderKldOmsV1CredentialDetailsForm = () => {
+const renderKldV1CredentialDetailsForm = () => {
   const vendorServiceMap = vendorService.getVendorServiceMap()
   const vendorServiceOptionList = Object.entries(vendorServiceMap).map(([key, name]) => { return { value: key, label: name } })
   const countryOptionList = [{ value: 'HK', label: 'HK - Hong Kong' }]
 
   return <>
-    <Descriptions.Item label="App ID">
-      <Form.Item name={["details", "app_id"]} rules={[ruleRequired]}><Input /></Form.Item>
+    <Descriptions.Item label="App Key (OIS)">
+      <Form.Item name={["details", "ois", "app_key"]} rules={[ruleRequired]}><Input /></Form.Item>
     </Descriptions.Item>
-    <Descriptions.Item label="App Secret">
-      <Form.Item name={["details", "app_secret"]} rules={[ruleRequired]}><Input /></Form.Item>
+    <Descriptions.Item label="App Secret (OIS)">
+      <Form.Item name={["details", "ois", "app_secret"]} rules={[ruleRequired]}><Input /></Form.Item>
+    </Descriptions.Item>
+    <Descriptions.Item label="App ID (OMS)">
+      <Form.Item name={["details", "oms", "app_id"]} rules={[ruleRequired]}><Input /></Form.Item>
+    </Descriptions.Item>
+    <Descriptions.Item label="App Secret (OMS)">
+      <Form.Item name={["details", "oms", "app_secret"]} rules={[ruleRequired]}><Input /></Form.Item>
     </Descriptions.Item>
     <Descriptions.Item label="Channel">
       <Form.List name={["details", "channel_list"]}>
@@ -231,7 +237,7 @@ const renderKldOmsV1CredentialDetailsForm = () => {
             {fields.map(field => (
               <Space key={field.key} style={{ display: 'flex', marginBottom: 8 }} align="baseline">
                 <Form.Item {...field} name={[field.name, 'channel']} rules={[]}>
-                  <Input placeholder="Channel" />
+                <Input placeholder="Channel" />
                 </Form.Item>
                 <Form.Item {...field} name={[field.name, 'from_country_a2']} rules={[]}>
                   <Select

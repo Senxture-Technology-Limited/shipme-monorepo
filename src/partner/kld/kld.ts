@@ -5,6 +5,7 @@ import { RatingReq } from "../../helpers/request";
 import { getPartner } from "../partner";
 import omsClient from "./oms.client";
 import oisClient from "./ois.client";
+import CredentialDAO from "../../api/dao/services/CredentialDAO";
 const BigNumber = require('bignumber.js')
 
 export default () => ({
@@ -36,7 +37,7 @@ async function submitOrder({ credential, channel, order }) {
     limit: 1
   })
 
-  await schedulePickup(credential, order.pickup, order, order.id, detail.id)
+  await schedulePickup(null, order.pickup, order, order.id, detail.id)
 
   // mark order as pending tracking
   await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
@@ -51,13 +52,7 @@ async function submitOrder({ credential, channel, order }) {
 }
 
 async function schedulePickup(credential, pickup, order, orderId, detailId) {
-  if (!credential) {
-    const credentialList = await strapi.entityService.findMany("api::credential.credential", {
-      filters: { is_public: true, partner: order.vendor },
-      limit: 1,
-    })
-    credential = credentialList[0]
-  }
+  if (!credential) credential = await CredentialDAO.getCredentialByVendor(order.vendor)
   return getPartner(order.vendor).schedulePickup(credential, pickup, order, orderId, detailId)
 }
 

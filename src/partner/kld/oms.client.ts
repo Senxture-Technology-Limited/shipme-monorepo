@@ -32,7 +32,13 @@ async function listChannel({ credential }: { credential: any }): Promise<Channel
     console.error("kld oms list channel, result code != 0, result: ", resp)
     throw new Error(rateList?.message || result?.data?.message)
   }
-  return rateList?.map((rate) => { return { code: rate.transType, companyName: rate.companyName } })?.filter(channel => !!channel) || []
+  return rateList?.map((rate) => {
+    return {
+      code: rate.transType,
+      displayName: rate.transTypeName,
+      companyName: rate.companyName,
+    }
+  })?.filter(channel => !!channel) || []
 }
 
 async function rating({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
@@ -110,6 +116,7 @@ async function rating({ credential, req }: { credential: any, req: RatingReq }):
       },
       channel: {
         code: rate.transType,
+        displayName: rate.transTypeName,
         companyName: rate.companyName,
       },
       rate: {

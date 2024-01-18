@@ -20,6 +20,7 @@ export interface Credential {
 
 export interface Channel {
   code: string
+  displayName: string
   companyName: string
 }
 

@@ -5,132 +5,115 @@ import axios from 'axios';
 import crypto from 'crypto';
 import moment from "moment";
 import qs from 'qs';
-import { ERRORS } from '../../helpers/constants';
-import { RatingReq } from '../../helpers/request';
-import { CredentialRating, ShipmentOrderResult } from '../../helpers/model';
-import CredentialDAO from '../../api/dao/services/CredentialDAO';
-import { ObjectWithLock } from '../../helpers/lock';
+import { ERRORS, ORDER_STATUS, PARTNER, PARTNER_VERSION, SOURCE_TYPE, TRACKING_STATUS } from '../../helpers/constants';
+import { Channel, ShipmentOrderDocument, ShipmentOrderResult } from '../../helpers/model';
+import { SERVICE_PACKAGE } from '../ups/ups';
+import BigNumber from 'bignumber.js';
+import PartnerRequestResponseDAO from '../../api/dao/services/PartnerRequestResponseDAO';
+import uploader from '../../helpers/uploader';
+import ShipmentOrderDAO from '../../api/dao/services/ShipmentOrderDAO';
 
 // Reference: https://help.intelink.net.cn/#/help?systemCode=POS.OIS.C
 export default () => ({
   shipping,
+
+  listOptions,
 });
 
 /* Public Methods */
 
-async function shipping({ credential, channel, order }: { credential: any, channel: string, order: any }): Promise<ShipmentOrderResult> {
+async function shipping({ credential, channel, order }: { credential: any, channel: Channel, order: any }): Promise<ShipmentOrderResult> {
   const url = _getBaseUrl() + "/ois/order/createOrder";
 
-  // TODO: OMG parse submit order
-  const body = {
-    "platformType": "ZYXT",
-    "businessBigType": 1,
-    "packType": "WPX",
-    "taxType": 0,
-    "isReturnsign": "",
-    "referencenoOrigin": "QWE1",
-    "cocustomType": "1",
-    "referenceno": "TEST20230321x001",
-    "refno": "refno0000001",
-    "hubInCode": "香港UPS-M7",
-    "pcs": 3,
-    "weig": 2,
-    "goodsType": "PH",
-    "codCharge": 9,
-    "codChargeCur": "USD",
-    "remark": "remark",
-    "reName": "AYAO",
-    "reCompany": "",
-    "reTel": "1234567890",
-    "reAddr": "5353 E SLAUSON AVE",
-    "reAddr2": "reAddr2",
-    "reAddr3": "reAddr3",
-    "reCountry": "US",
-    "reCountryCode": "US",
-    "reState": "NY",
-    "reCity": "NEWYORK",
-    "reDistrict": "reDistrict",
-    "reArea": "reDistrict",
-    "reHouseNo": "reHouseNo",
-    "reZip": "10010",
-    "reEmail": "123@qq.com",
-    "decValueCur": "USD",
-    "oisInvoices": [{
-      "descrName": "中文1",
-      "eDescrNamee": "yw1111",
-      "qty": 1,
-      "price": 3,
-      "unit": "PCS",
-      "importHsCode": "importHsCode111",
-      "hsCode": "hsCode111",
-      "origin": "CN",
-      "uses": "yongtu",
-      "material": "caizhi",
-      "brand": "pingpai",
-      "sku": "s111111",
-      "transactionUrl": "www.baidu.com",
-      "remark": "oisInvoices.remark",
-      "nWeig": 11,
-      "gWeig": "11",
-      "unitWeig": 11,
-      "include": "baohan",
-      "pcs": 1,
-      "childJobno": "001",
-      "pcslength": 1,
-      "pcswidth": 2,
-      "pcsheight": 3,
-      "pcsActual": 4,
-      "pcsgweig": 5
-    }, {
-      "descrName": "中文1",
-      "eDescrNamee": "yw1111",
-      "qty": 1,
-      "price": 3,
-      "unit": "PCS",
-      "importHsCode": "importHsCode222",
-      "hsCode": "hsCode222",
-      "origin": "CN",
-      "uses": "yongtu",
-      "material": "caizhi",
-      "brand": "pingpai",
-      "sku": "s111111",
-      "transactionUrl": "www.baidu.com",
-      "remark": "oisInvoices.remark",
-      "nWeig": 11,
-      "gWeig": "11",
-      "unitWeig": 11,
-      "include": "baohan",
-      "pcs": 1,
-      "childJobno": "001",
-      "pcslength": 1,
-      "pcswidth": 2,
-      "pcsheight": 3,
-      "pcsActual": 4,
-      "pcsgweig": 5
-    }],
-    "pieces": [{
-      "actual": 11,
-      "length": 11,
-      "width": 11,
-      "height": 11,
-      "remark": "pieces.remark"
-    }, {
-      "actual": 22,
-      "length": 22,
-      "width": 22,
-      "height": 22,
-      "remark": "pieces.remark"
-    }],
+  let shipper_phone_extension = order.shipper_phone_country_code || ""
+  let receiver_phone_extension = order.receiver_phone_country_code || ""
+
+  const shipFromAddress = [order.shipper_addr, order.shipper_addr_2, order.shipper_street].filter(line => line).join(", ")
+  const shipToAddress = [order.receiver_addr, order.receiver_addr_2, order.receiver_street].filter(line => line).join(", ")
+
+  let packageCode = SERVICE_PACKAGE.has(order.service) ? SERVICE_PACKAGE.get(order.service) : "02"; // default 02 package
+  switch (packageCode) {
+    case "02":
+      packageCode = "PAK"
+      break
+    case "30":
+      packageCode = "WPX"
+      break
+  }
+  if (order.is_document) packageCode = "DOC"
+
+  let packageList = []
+  let quantity = new BigNumber(0)
+  let weight = new BigNumber(0)
+  order?.packages?.forEach((pkg) => {
+    for (let i = 0; i < pkg.quantity; i++) {
+      packageList.push({
+        "actual": pkg.weight,
+        "length": pkg.length,
+        "width": pkg.width,
+        "height": pkg.height,
+      })
+      quantity = quantity.plus(1)
+      weight = weight.plus(pkg.weight)
+    }
+  })
+
+  let oisInvoiceList = []
+  order.invoice?.type == "required" && order.invoice?.products?.forEach((product) => {
+    oisInvoiceList.push({
+      descrName: product.desc,
+      eDescrNamee: product.desc,
+      qty: product.no_of_unit,
+      price: product.unit_value,
+      unit: product.unit_measurement,
+      importHsCode: product.hs_code,
+      hsCode: product.hs_code,
+      origin: product.origin_country_a2,
+      uses: order.invoice?.export_reason,
+    })
+  })
+
+  let body = {
+    platformType: "ZYXT", // default platform
+    "businessBigType": 1, // TODO: OMG
+    packageType: packageCode,
+    "taxType": 0, // TODO: OMG
+    isReturnsign: "", // default N, N_不退回，Y_退回 
+    "referencenoOrigin": "QWE1", // TODO: OMG
+    "cocustomType": "1", // TODO: OMG
+    "referenceno": "TEST20230321x001", // TODO: OMG
+    refno: order.order_id,
+    hubInCode: channel?.code,
+    pcs: quantity.toNumber(),
+    weig: weight.toNumber(),
+    goodsType: "普货", // TODO: TBC
+    "codCharge": 9, // TODO: OMG 代收款?
+    "codChargeCur": "USD", // TODO: OMG 代收币别（如代收款>0时，必填；选项值：USD/EUR/AUD等）?
+    remark: "remark", // TODO: OMG mark remark
+    reName: order.receiver_name,
+    reCompany: order.receiver_company_name,
+    reTel: receiver_phone_extension + order.receiver_phone_no,
+    reAddr: shipToAddress,
+    reCountry: order.receiver_country_a2,
+    reCountryCode: order.receiver_country_a2,
+    reState: order.receiver_spcode,
+    reCity: order.receiver_city || order.receiver_country_a2,
+    reZip: order.receiver_postcode,
+    reEmail: order.receiver_email,
+    sdName: order.shipper_name,
+    sdCompany: channel?.companyName || order.shipper_company_name,
+    sdAddr: shipFromAddress,
+    sdTel: shipper_phone_extension + order.shipper_phone_no,
+    sdCountry: order.shipper_country_a2,
+    sdState: order.shipper_spcode,
+    sdCity: order.shipper_city || order.shipper_country_a2,
+    sdZip: order.shipper_postcode,
+    sdEmail: order.shipper_email,
+    decValueCur: "HKD",
+    pieces: packageList,
+    contents: order.spec_good_desc,
     "taxNoList": [],
-    "sdName": "sdName",
-    "sdCompany": "sdCompany",
-    "sdAddr": "sd123456",
-    "sdTel": "sd1234567899",
-    "sdCountry": "sdUS",
-    "sdState": "sdNY",
-    "sdCity": "sdNEWYURK",
-    "sdZip": "sd10010",
-    "sdEmail": "sd123@QQ.COM",
+
     "buyerId": "buyerId",
     "sellerNick": "sellerNick",
     "labelUrl": "WWW.BAIDU.COM",
@@ -139,16 +122,71 @@ async function shipping({ credential, channel, order }: { credential: any, chann
     "ccPayment": "PP",
     "ccCharge": 1,
     "ccChargeCur": "USD",
-    "extra1": "",
-    "extra2": "",
-    "extra3": "extra3",
-    "extra4": "extra4",
-    "extra5": "extra5"
   }
 
-  const result = await _post({ credential: credential, body: body, url })
+  if (!!oisInvoiceList && oisInvoiceList.length > 0) body["oisInvoices"] = oisInvoiceList
 
-  throw new Error("OMG not implemented")
+  const bodyStr = JSON.stringify(body)
+
+  // Send request to partner
+  let partnerRequestResponseDO = await PartnerRequestResponseDAO.create({
+    partner: PARTNER.KLD,
+    partner_version: PARTNER_VERSION.KLD.V1,
+    url: url,
+    request: body,
+    response: null,
+    source_type: SOURCE_TYPE.ORDER,
+    source_id: order.order_id,
+  })
+
+  const result = await _post({ credential: credential, bodyStr: bodyStr, url: url })
+  const resp = result.data
+  partnerRequestResponseDO = await PartnerRequestResponseDAO.updateById({
+    id: partnerRequestResponseDO.id, params: {
+      response: {
+        status: result?.status,
+        headers: result?.headers,
+        data: result?.data,
+      }
+    }
+  })
+
+  // handle error case
+  if (resp.result_code != 0) {
+    await ShipmentOrderDAO.updateById({ id: order.id, params: { status: ORDER_STATUS.PENDING_SUBMIT, display_err: resp?.message } })
+    throw resp?.message
+  }
+
+  // handle & parse response
+  const kldRespBody = partnerRequestResponseDO.response?.data?.body || {}
+  const trackNo = kldRespBody?.airwayBillNumber
+
+  // TODO: should download and save those pdf instead
+  let respDocumentList: ShipmentOrderDocument[] = []
+  if (!!kldRespBody.copyLabel && kldRespBody.copyLabel.length >= 1) {
+    respDocumentList.push({ type: 'copy', format: 'pdf', url: kldRespBody.copyLabel[0] })
+  }
+  if (!!kldRespBody.mergeLabelUrl) {
+    respDocumentList.push({ type: 'label', format: 'pdf', url: kldRespBody.mergeLabelUrl })
+  } else if (!!kldRespBody.labelUrl) {
+    respDocumentList.push({ type: 'label', format: 'pdf', url: kldRespBody.labelUrl })
+  }
+  if (!!kldRespBody.invoiceUrl) {
+    respDocumentList.push({ type: 'invoice', format: 'pdf', url: kldRespBody.invoiceUrl })
+  }
+
+  return {
+    orderId: order.order_id,
+    trackNo: trackNo,
+    documentList: respDocumentList,
+  }
+}
+
+async function listOptions({ credential, tableNameList }: { credential: any, tableNameList: string[] }) {
+  const url = _getBaseUrl() + "/ois/order/getOptionsList";
+  const bodyStr = JSON.stringify(tableNameList);
+  const result = await _post({ credential: credential, bodyStr: bodyStr, url: url })
+  console.log("OMG list options", tableNameList, JSON.stringify(result.data))
 }
 
 /* Internal */
@@ -168,7 +206,6 @@ function _getSecretsFromCredential({ credential }) {
 
 const _tokenMap = new TokenMapWithLock({
   exchangeTokenFunc: async ({ credential }: { credential: any }): Promise<Token> => {
-    console.log("OMG exchanging token", credential.id)
     const url = _getBaseUrl() + "/ois/order/getAuth";
     const { appKey, appSecret } = _getSecretsFromCredential({ credential })
     const headers = { "Content-Type": "application/x-www-form-urlencoded" }
@@ -185,13 +222,13 @@ const _tokenMap = new TokenMapWithLock({
   },
 })
 
-async function _sign({ credential, headers, bodyJsonStr }) {
+async function _sign({ credential, headers, bodyStr }: { credential: any, headers: any, bodyStr: string }) {
   const nonce = 'slnkda';
   const version = '1.0';
   const now = moment();
 
   // get cached token (or refresh)
-  const token = await _tokenMap.getCachedToken({ credential: credential })
+  const token = await _tokenMap.getTokenWithLock({ credential: credential })
 
   // compose token
   const ts = now.valueOf();
@@ -200,7 +237,7 @@ async function _sign({ credential, headers, bodyJsonStr }) {
 
   // sign
   const paramsMap = {
-    body1: bodyJsonStr,
+    body1: bodyStr,
     nonce: nonce,
     timestamp: ts.toString(),
     token: token.token,
@@ -208,7 +245,7 @@ async function _sign({ credential, headers, bodyJsonStr }) {
   };
   let pinStr: string = "";
   Object.keys(paramsMap).sort().forEach((key, index) => { pinStr += (index > 0 ? "&" : "") + key + "=" + paramsMap[key]; });
-  const plaintext: string = base64.strToBase64(pinStr) + credential.details?.app_secret;
+  const plaintext: string = base64.strToBase64(pinStr) + credential.details?.ois?.app_secret;
   const sign: string = crypto.createHash('md5').update(plaintext, 'utf8').digest('hex').toUpperCase();
 
   // update headers
@@ -217,23 +254,21 @@ async function _sign({ credential, headers, bodyJsonStr }) {
   headers.version = version;
 }
 
-async function _post({ credential, body, url, isRetry = false }): Promise<any> {
+async function _post({ credential, bodyStr, url, isRetry = false }: { credential: any, bodyStr: string, url: string, isRetry?: boolean }): Promise<any> {
   let headers = { "Content-Type": "application/x-www-form-urlencoded" }
-  const bodyJsonStr = JSON.stringify(body)
-  await _sign({ credential: credential, headers: headers, bodyJsonStr: bodyJsonStr })
+  await _sign({ credential: credential, headers: headers, bodyStr: bodyStr })
 
   const config = { headers: headers }
-  const data = decodeURIComponent(qs.stringify({ body1: bodyJsonStr }))
+  const data = decodeURIComponent(qs.stringify({ body1: bodyStr }))
 
-  const result = await axios.post(url, data, config)
+  const result = await axios.post(url, data, config).catch(e => e.response)
   const resp = result.data
   if (!isRetry && (resp.result_code == 1004 || resp.result_code == 1005)) {
     // 1004 / 1005: token expired, need to refresh token and retry (only retry 1 time)
-    await _tokenMap.refreshToken({ credential: credential })
-    return _post({ credential: credential, body: body, url: url, isRetry: true })
-  } else if (resp.result_code != 0) {
-    // TODO: OMG handle failed request
+    await _tokenMap.refreshTokenWithLock({ credential: credential })
+    return _post({ credential: credential, bodyStr: bodyStr, url: url, isRetry: true })
   }
+  // TODO: consider error case, currently handled by caller
 
   return result
 }

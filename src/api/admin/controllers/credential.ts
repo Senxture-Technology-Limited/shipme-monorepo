@@ -1,4 +1,5 @@
 import { ERRORS } from "../../../helpers/constants";
+import oisClient from "../../../partner/kld/ois.client";
 import CredentialDAO from "../../dao/services/CredentialDAO";
 import CredentialSvc from "../../svc/services/CredentialSvc";
 
@@ -13,6 +14,8 @@ async function listChannel(ctx, next) {
     if (!credentialId || isNaN(credentialId)) throw new Error("Invalid Credential ID")
     const credential = await CredentialDAO.getById({ id: credentialId })
     if (!credential) throw new Error(ERRORS.CREDENTIAL_NOT_FOUND.message);
+
+    await oisClient().listOptions({ credential: credential, tableNameList: ["bas_good_type", "bas_cocustom_type"] })
 
     const channelList = await CredentialSvc.listChannel({ credential: credential })
     ctx.body = { data: channelList };

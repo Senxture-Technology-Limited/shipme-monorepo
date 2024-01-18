@@ -54,33 +54,42 @@ export interface TokenMap {
 }
 
 export class TokenMapWithLock {
-  protected tokenMap: ObjectWithLock<TokenMap, any>;
+  protected _tokenMap: TokenMap = {};
+  protected _tokenMapLock = new Mutex();
+  protected _exchangeTokenFunc: ({ credential }) => Promise<Token>
 
   constructor({ exchangeTokenFunc }: {
     exchangeTokenFunc: ({ credential }) => Promise<Token>
   }) {
-    this.tokenMap = new ObjectWithLock<TokenMap, any>({
-      obj: {},
-      getter: async ({ obj, meta }: { obj: TokenMap, meta: any }) => {
-        const credential = meta;
-
-        let token = obj[credential.id]
-        return (!token || token.expiredAt?.isBefore(moment())) ? null : token;
-      },
-      setter: async ({ obj, meta }: { obj: TokenMap, meta: any }) => {
-        const credential = meta;
-        const token = await exchangeTokenFunc({ credential: meta })
-        obj[credential.id] = token
-        return token
-      },
-    })
+    this._exchangeTokenFunc = exchangeTokenFunc;
   }
 
-  async getCachedToken({ credential }): Promise<Token> {
-    return this.tokenMap.get(credential)
+  async getTokenWithLock({ credential }): Promise<Token> {
+    const release = await this._tokenMapLock.acquire();
+    try {
+      let token = this._tokenMap[credential.id]
+      if (!token || token?.expiredAt?.isSameOrBefore(moment()) == true) {
+        // refresh token if expired / not exists
+        token = await this._refreshToken({ credential: credential })
+      }
+      return token
+    } finally {
+      release()
+    }
   }
 
-  async refreshToken({ credential }: { credential: any }): Promise<Token> {
-    return this.tokenMap.set(credential)
+  async refreshTokenWithLock({ credential }: { credential: any }): Promise<Token> {
+    const release = await this._tokenMapLock.acquire();
+    try {
+      return await this._refreshToken({ credential: credential })
+    } finally {
+      release()
+    }
+  }
+
+  async _refreshToken({ credential }: { credential: any }): Promise<Token> {
+    const token = await this._exchangeTokenFunc({ credential: credential })
+    this._tokenMap[credential.id] = token
+    return token
   }
 }

@@ -1,4 +1,5 @@
 import { ERRORS } from "../../../helpers/constants";
+import { CredentialRating } from "../../../helpers/model";
 import { RatingReq } from "../../../helpers/request";
 import { getPartner } from "../../../partner/partner"
 
@@ -33,7 +34,7 @@ export default () => ({
   * }
   * @returns [ credential rating ]
   */
-async function quote({ req, isNegotiatedRateRequired }: { req: RatingReq, isNegotiatedRateRequired: boolean }) {
+async function quote({ req, isNegotiatedRateRequired }: { req: RatingReq, isNegotiatedRateRequired: boolean }): Promise<CredentialRating[]> {
   let filters = {
     blocked: false,
   }

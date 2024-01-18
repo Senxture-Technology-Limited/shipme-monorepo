@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { RatingReq } from '../../helpers/request';
 import measureUnit from '../../api/measure-unit/services/measure-unit';
-import { CredentialRating } from '../../helpers/model';
+import { Channel, CredentialRating } from '../../helpers/model';
 import { BaseClient } from '../base.client';
 import { ERRORS } from '../../helpers/constants';
 const crypto = require('crypto');
@@ -23,7 +23,7 @@ export default () => ({
 
 /* Public Method */
 
-async function listChannel({ credential }: { credential: any }): Promise<string[]> {
+async function listChannel({ credential }: { credential: any }): Promise<Channel[]> {
   const url = _getBaseUrl() + "/platformOutsideInterfaces/apis/common/getQuotes/1.0";
   const result = await _post({ credential, command: 'getQuotes', body: { destNo: 'GB', weight: 24 }, url });
   const resp = result?.data || {}
@@ -32,7 +32,7 @@ async function listChannel({ credential }: { credential: any }): Promise<string[
     console.error("kld oms list channel, result code != 0, result: ", resp)
     throw new Error(rateList?.message || result?.data?.message)
   }
-  return rateList?.map((rate) => { return { channel: rate.transType } })?.filter(channel => !!channel) || []
+  return rateList?.map((rate) => { return { code: rate.transType, companyName: rate.companyName } })?.filter(channel => !!channel) || []
 }
 
 async function rating({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
@@ -107,8 +107,10 @@ async function rating({ credential, req }: { credential: any, req: RatingReq }):
         partner_version: credential.partner_version,
         display_name: credential.display_name,
         account_no: credential.account_no,
-
-        channel: rate.transType,
+      },
+      channel: {
+        code: rate.transType,
+        companyName: rate.companyName,
       },
       rate: {
         total: {

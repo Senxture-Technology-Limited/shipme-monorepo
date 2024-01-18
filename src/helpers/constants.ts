@@ -19,6 +19,15 @@ export const PARTNER_VERSION = {
   DHL: {
     V1_BASIC: 'v1_basic',
   },
+  KLD: {
+    V1: 'v1',
+  },
+}
+
+export const ORDER_STATUS = {
+  PENDING_SUBMIT: 'pending_submit',
+  PENDING: 'pending',
+  REVIEWED: 'reviewed',
 }
 
 export const TRACKING_STATUS = {

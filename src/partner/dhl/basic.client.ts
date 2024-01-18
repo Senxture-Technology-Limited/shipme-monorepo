@@ -4,7 +4,7 @@ import { countries } from 'countries-list';
 
 import { RatingReq } from "../../helpers/request";
 import { DHL_SERVICE_CODE, PARTNER, PARTNER_VERSION, ResultError, SIGNATURE_TYPE, SOURCE_TYPE, VENDOR, ERRORS } from '../../helpers/constants';
-import { CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
+import { CredentialRating, ShipmentOrderDocument, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import PartnerRequestResponseDAO from '../../api/dao/services/PartnerRequestResponseDAO';
 import uploader from '../../helpers/uploader';
 
@@ -102,7 +102,6 @@ export default {
           })
         }
       })
-
 
       let result = {
         "credential": {
@@ -475,7 +474,7 @@ export default {
     const respDocumentList = result?.data?.documents || []
     let data = result?.data
     if (respDocumentList.length > 0) {
-      const documentList = await Promise.all(respDocumentList?.map(async (document) => {
+      const documentList = await Promise.all(respDocumentList?.map(async (document): Promise<ShipmentOrderDocument> => {
         const uploadedFile = await uploader.uploadBase64Txt(document.content)
         return {
           type: document.typeCode?.toLowerCase(),
@@ -507,17 +506,11 @@ export default {
     const resp = response.data
     const trackNo = resp?.shipmentTrackingNumber
     const prn = resp?.dispatchConfirmationNumber
-    // const billingWeight = { value: 0, unit: 'KG' }
-    // const negotiatedCharge = { amount: 0, currency: 'HKD' }
 
     return {
       orderId: order.order_id,
       trackNo: trackNo,
       prn: prn, // pickup request number
-
-      // TODO: OMG TBC
-      // billingWeight: billingWeight,
-      // negotiatedCharge: negotiatedCharge,
 
       documentList: resp?.documents,
     }

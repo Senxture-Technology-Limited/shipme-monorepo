@@ -8,7 +8,7 @@ import upsOAuthClient from "./oauth.client";
 
 import { TRACKING_STATUS, UPS_TRACKING_STATUS } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
-import { CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
+import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import { VENDOR, ERRORS, ResultError } from '../../helpers/constants';
 
 export const SERVICE_PACKAGE = new Map<string, string>([
@@ -346,6 +346,8 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
       result.rate.total.negotiatedCurrency = negotiatedCharges.TotalCharge?.CurrencyCode
       result.rate.base.negotiatedAmount = negotiatedCharges.BaseServiceCharge?.MonetaryValue
       result.rate.base.negotiatedCurrency = negotiatedCharges.BaseServiceCharge?.CurrencyCode
+      result.rateAmount = result.rate.total.negotiatedAmount
+      result.rateCurrency = result.rate.total.negotiatedCurrency
     }
 
     return result;
@@ -960,7 +962,7 @@ async function linkUploaded(credential, orderDetailId, transactionId, documentId
   })
 }
 
-async function listChannel({ credential }): Promise<string[]> {
+async function listChannel({ credential }): Promise<Channel[]> {
   return [];
 }
 

@@ -1,4 +1,4 @@
-import { CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
+import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import { ResultError } from '../../helpers/constants';
 import { FedexOAuthClient } from "./oauth.client";
 import { RatingReq } from "../../helpers/request";
@@ -36,7 +36,7 @@ async function schedulePickup(credential, pickup, order, orderId, orderDetailId)
   throw Error("FedEx track & update order not yet supported")
 }
 
-async function listChannel({ credential }): Promise<string[]> {
+async function listChannel({ credential }): Promise<Channel[]> {
   return [];
 }
 

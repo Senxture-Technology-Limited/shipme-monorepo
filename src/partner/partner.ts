@@ -2,7 +2,7 @@ import ups from "./ups/ups";
 import dhl from "./dhl/dhl";
 import fedex from "./fedex/fedex";
 import { RatingReq } from "../helpers/request";
-import { CredentialRating, ShipmentOrderResult, TrackResult } from '../helpers/model';
+import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../helpers/model';
 import { ResultError } from "../helpers/constants";
 import kld from "./kld/kld";
 
@@ -11,7 +11,7 @@ interface Partner {
   submitOrder({ credential, channel, order })
   schedulePickup(credential, pickup, order, orderId, orderDetailId)
 
-  listChannel({ credential }): Promise<string[]>
+  listChannel({ credential }): Promise<Channel[]>
   isSupported(order): boolean
 }
 

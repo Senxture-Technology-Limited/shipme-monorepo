@@ -4,6 +4,7 @@
 
 export interface CredentialRating {
   credential: Credential,
+  channel?: Channel,
   rate: Rating,
   billing: RatingBilling,
   now: Date,
@@ -15,8 +16,11 @@ export interface Credential {
   partner_version: string
   display_name: string
   account_no: string
+}
 
-  channel: any // mainly for KLD, since there are several channels under 1 credential
+export interface Channel {
+  code: string
+  companyName: string
 }
 
 /* Rating */
@@ -51,7 +55,7 @@ export interface RatingBilling {
 export interface ShipmentOrderResult {
   orderId: string,
   trackNo: string,
-  prn: string, // pickup request number
+  prn?: string, // pickup request number
 
   billingWeight?: Weight,
   negotiatedCharge?: Amount,
@@ -62,7 +66,8 @@ export interface ShipmentOrderResult {
 export interface ShipmentOrderDocument {
   type: string,
   format: string,
-  url: string,
+  url?: string,
+  file?: any,
 }
 
 /* Tracking */

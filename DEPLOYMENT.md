@@ -497,4 +497,5 @@ UPDATE credentials SET partner = vendor, partner_version = vendor_version;
 ```
 KLD_OMS_URL=https://demo.i-oms.cn
 KLD_OMS_DEVICE_ID=tester
+KLD_OIS_BASE_URL=https://ois.intelink.net.cn
 ```

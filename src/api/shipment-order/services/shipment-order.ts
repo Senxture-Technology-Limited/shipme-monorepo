@@ -7,6 +7,7 @@ import { getPartner, getVendor } from '../../../partner/partner';
 import { ERRORS, FINALIZED_TRACKING_STATUS_CODE_LIST, PARTNER, TRACKING_STATUS } from '../../../helpers/constants';
 import random from '../../../helpers/random';
 import ShipmentOrderDAO from '../../dao/services/ShipmentOrderDAO';
+import amount from '../../../helpers/amount';
 const BigNumber = require('bignumber.js')
 
 const UPS_DEMAND_SURCHARGE = {
@@ -308,7 +309,7 @@ async function submitReview({ order, reviewResult, reviewReason, priceCcy, userT
     await submitOrder({ credential: credential, channel: channel, order: order })
     updated = strapi.entityService.findOne("api::shipment-order.shipment-order", order.id)
   }
-
+ 
   return updated
 }
 
@@ -332,21 +333,32 @@ async function quoteOrderFromVendor(order) {
   }
 
   let quotation = await credentialRatingList.reduce((prev, curr) => {
-    return new BigNumber(prev?.rateAmount).isGreaterThan(new BigNumber(curr?.rateAmount)) ? curr : prev;
+    const result = amount.compare({
+      a: { amount: prev?.rateAmount, currency: prev?.rateCurrency },
+      b: { amount: curr?.rateAmount, currency: curr?.rateCurrency },
+    })
+    return result == amount.RESULT.GREATER ? curr : prev;
   })
 
-  quotation.fuel_charge = await getLatestFuelCharge(new Date())
+  quotation.fuel_charge = await getLatestFuelCharge({ vendor: order.vendor, justBefore: new Date() })
   return quotation
 }
 
-async function getLatestFuelCharge(justBefore) {
-  const surchargeList = await strapi.entityService.findMany("api::ups-fuel-surcharge.ups-fuel-surcharge", {
-    filters: {
-      date: { $lte: parseInt(moment(justBefore).format('YYYYMMDD')) }
-    },
-    sort: { date: 'desc' },
-    limit: 1,
-  })
+async function getLatestFuelCharge({ vendor, justBefore }: { vendor: string, justBefore: Date }) {
+  let surchargeList = []
+
+  switch (vendor) {
+    // TODO: OMG implement other vendor (e.g. dhl, fedex)
+    case 'ups':
+    default:
+      surchargeList = await strapi.entityService.findMany("api::ups-fuel-surcharge.ups-fuel-surcharge", {
+        filters: {
+          date: { $lte: parseInt(moment(justBefore).format('YYYYMMDD')) }
+        },
+        sort: { date: 'desc' },
+        limit: 1,
+      })
+  }
 
   return surchargeList[0]
 }

@@ -8,7 +8,7 @@ const mkdirAsync = promisify(fs.mkdir);
 
 export default {
   async uploadBase64Txt(base64: string) {
-    const filePath = `./tmp/${uuid()}.txt`;
+    const filePath = `./.tmp/${uuid()}.txt`;
     const dirPath = path.dirname(filePath);
     await mkdirAsync(dirPath, { recursive: true });
 
@@ -16,11 +16,10 @@ export default {
     const writeFileAsync = promisify(fs.writeFile);
     await writeFileAsync(filePath, buffer);
 
-    const uploadedFile = await this.upload(filePath, 'upload')
-    await this.deleteFile(filePath)
-    return uploadedFile;
+    return await this.upload(filePath, 'upload')
   },
   async upload(filePath, saveAs) {
+    console.log("OMG", filePath)
     const stats = await this.getFileDetails(filePath)
     const fileName = path.parse(filePath).base
 
@@ -34,7 +33,9 @@ export default {
       },
     })
 
-    return _.first(res)
+    const result = _.first(res)
+    await this.deleteFile(filePath)
+    return result
   },
 
   /* Internal */

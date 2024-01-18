@@ -14,7 +14,7 @@ export default {
       responseType: 'stream'
     });
 
-    const filePath = `./tmp/download/${uuid()}.pdf`;
+    const filePath = `./.tmp/download/${uuid()}.pdf`;
     const dirPath = path.dirname(filePath);
     await mkdirAsync(dirPath, { recursive: true });
     const writer = fs.createWriteStream(filePath);

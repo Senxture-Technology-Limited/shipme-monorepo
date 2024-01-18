@@ -12,6 +12,7 @@ import BigNumber from 'bignumber.js';
 import PartnerRequestResponseDAO from '../../api/dao/services/PartnerRequestResponseDAO';
 import uploader from '../../helpers/uploader';
 import ShipmentOrderDAO from '../../api/dao/services/ShipmentOrderDAO';
+import downloader from '../../helpers/downloader';
 
 // Reference: https://help.intelink.net.cn/#/help?systemCode=POS.OIS.C
 export default () => ({
@@ -162,23 +163,34 @@ async function shipping({ credential, channel, order }: { credential: any, chann
   const trackNo = kldRespBody?.airwayBillNumber
 
   // TODO: should download and save those pdf instead
-  let respDocumentList: ShipmentOrderDocument[] = []
+  let documentList: ShipmentOrderDocument[] = []
   if (!!kldRespBody.copyLabel && kldRespBody.copyLabel.length >= 1) {
-    respDocumentList.push({ type: 'copy', format: 'pdf', url: kldRespBody.copyLabel[0] })
+    documentList.push({ type: 'copy', format: 'pdf', url: kldRespBody.copyLabel[0] })
   }
   if (!!kldRespBody.mergeLabelUrl) {
-    respDocumentList.push({ type: 'label', format: 'pdf', url: kldRespBody.mergeLabelUrl })
+    documentList.push({ type: 'label', format: 'pdf', url: kldRespBody.mergeLabelUrl })
   } else if (!!kldRespBody.labelUrl) {
-    respDocumentList.push({ type: 'label', format: 'pdf', url: kldRespBody.labelUrl })
+    documentList.push({ type: 'label', format: 'pdf', url: kldRespBody.labelUrl })
   }
   if (!!kldRespBody.invoiceUrl) {
-    respDocumentList.push({ type: 'invoice', format: 'pdf', url: kldRespBody.invoiceUrl })
+    documentList.push({ type: 'invoice', format: 'pdf', url: kldRespBody.invoiceUrl })
+  }
+  if (documentList.length > 0) {
+    documentList = await Promise.all(documentList?.map(async (document): Promise<ShipmentOrderDocument> => {
+      const tempPath = await downloader.downloadPdf(document.url)
+      const uploadedFile = await uploader.upload(tempPath, "upload")
+      return {
+        type: document.type?.toLowerCase(),
+        format: document.format?.toLowerCase(),
+        file: uploadedFile,
+      }
+    }))
   }
 
   return {
     orderId: order.order_id,
     trackNo: trackNo,
-    documentList: respDocumentList,
+    documentList: documentList,
   }
 }
 

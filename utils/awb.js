@@ -58,6 +58,17 @@ export default {
     return await mergedPdf.save();
   },
   base64PngOptimize,
+
+  pdfBufferListToPdf: async (pdfBufferList) => {
+    const mergedPdf = await PDFDocument.create();
+    for (const pdfBuffer of pdfBufferList) {
+      const pdf = await PDFDocument.load(pdfBuffer);
+      const copiedPages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
+      copiedPages.forEach((page) => mergedPdf.addPage(page));
+    }
+
+    return await mergedPdf.save();
+  },
 }
 
 

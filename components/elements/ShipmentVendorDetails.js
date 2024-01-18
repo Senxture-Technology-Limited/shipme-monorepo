@@ -96,17 +96,42 @@ async function dhlGetShipmentDetails(order, userType) {
 }
 
 async function kldGetShipmentDetails(order, userType) {
-  function downloadUpsCopy() { window.open(order?.vendor_resp?.body?.copyPrintPath, '_blank') }
-  function downloadLabel() { window.open(order?.vendor_resp?.body?.transNoPrintPath, '_blank'); }
-  function downloadInvoice() { window.open(order?.vendor_resp?.body?.invoicePrintPath, '_blank'); }
+  async function downloadZip() {
+    const name = `order-${order.order_id}`;
+    var zip = new JSZip();
+    var z = zip.folder(name);
+
+    let awbPdfList = []
+    let invoice = null
+    for (const document of order?.document_list || []) {
+      const file = await fileService.downloadByUrl(document?.url)
+      if (document?.type == 'copy') awbPdfList.push(file)
+      if (document?.type == 'label') awbPdfList.push(file)
+      if (document?.type == 'invoice') invoice = file
+    }
+
+    if (awbPdfList.length > 0) {
+      z.file(`airwaybill-${order.order_id}.pdf`, await awb.pdfBufferListToPdf(awbPdfList));
+    }
+
+    if (!!invoice) {
+      z.file(`commerical-invoice-${order.order_id}.pdf`, invoice, { base64: true })
+    } else if (!!order?.invoice?.upload_file_id) {
+      const resp = await fileService.download(order?.invoice?.upload_file_id, userType)
+      z.file(`uploaded-invoice-${order.order_id}.pdf`, resp.data, { base64: true })
+    }
+
+    zip.generateAsync({ type: "blob" }).then(function (content) {
+      saveAs(content, `${name}.zip`);
+    });
+  }
 
   const downloadBtnList = <>
-    <a className="btn btn-primary" onClick={downloadUpsCopy} rel="noopener noreferrer">UPS Copy</a>
-    <a className="btn btn-primary" onClick={downloadLabel}>Labels</a>
-    {!!order?.vendor_resp?.body?.invoicePrintPath ? <a className="btn btn-primary" onClick={downloadInvoice}>Invoice</a> : <></>}
+    <a className="btn btn-primary" onClick={downloadZip}>Labels & Invoice</a>
   </>
-  const shipmentId = order?.vendor_resp?.body?.transNo
-  const prn = order?.pickup_resp?.PickupCreationResponse?.PRN;
+  const shipmentId = order?.track_no
+  const prn = order?.prn;
+
   return [downloadBtnList, shipmentId, prn]
 }
 

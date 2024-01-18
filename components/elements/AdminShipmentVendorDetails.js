@@ -22,6 +22,14 @@ function AdminShipmentVendorDetails({ order }) {
           details={vendor_resp}
         />
       </>
+    case "kld":
+      return <>
+        <AdminShipmentKldDetails
+          order={order}
+          order_id={order_id}
+          details={vendor_resp}
+        />
+      </>
     default:
       return <></>;
   }
@@ -57,4 +65,11 @@ function AdminShipmentDhlDetails({ order, order_id, details }) {
     <ShipmentVendorDetails order={order} userType={'admin'} />
   </>
 }
+
+function AdminShipmentKldDetails({ order, order_id, details }) {
+  return <>
+    <ShipmentVendorDetails order={order} userType={'admin'} />
+  </>
+}
+
 

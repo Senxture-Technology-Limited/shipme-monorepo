@@ -11,6 +11,7 @@ const baseUrl = `${publicRuntimeConfig.apiUrl}`;
 export const fileService = {
   upload,
   download,
+  downloadByUrl,
 };
 
 function upload(file, userType) {
@@ -32,7 +33,7 @@ function upload(file, userType) {
 }
 
 function download(id, userType) {
-  let url = `${baseUrl}/file/download?id=${id}`
+  const url = `${baseUrl}/file/download?id=${id}`
 
   return axios.request({
     method: 'get',
@@ -42,5 +43,15 @@ function download(id, userType) {
       ...restClient.authHeader(url, userType),
     },
   })
+}
+
+async function downloadByUrl(url) {
+  const response = await axios.request({
+    method: 'get',
+    maxBodyLength: Infinity,
+    url: url,
+    responseType: 'arraybuffer'
+  });
+  return response.data;
 }
 

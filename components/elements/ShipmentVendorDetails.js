@@ -104,10 +104,10 @@ async function kldGetShipmentDetails(order, userType) {
     let awbPdfList = []
     let invoice = null
     for (const document of order?.document_list || []) {
-      const file = await fileService.downloadByUrl(document?.url)
-      if (document?.type == 'copy') awbPdfList.push(file)
-      if (document?.type == 'label') awbPdfList.push(file)
-      if (document?.type == 'invoice') invoice = file
+      const file = await fileService.download(document?.file?.id, userType)
+      if (document?.type == 'copy') awbPdfList.push(file?.data)
+      if (document?.type == 'label') awbPdfList.push(file?.data)
+      if (document?.type == 'invoice') invoice = file?.data
     }
 
     if (awbPdfList.length > 0) {

@@ -75,20 +75,14 @@ async function shipping({ credential, channel, order }: { credential: any, chann
 
   let body = {
     platformType: "ZYXT", // default platform
-    "businessBigType": 1, // TODO: OMG
     packageType: packageCode,
-    "taxType": 0, // TODO: OMG
     isReturnsign: "", // default N, N_不退回，Y_退回 
-    "referencenoOrigin": "QWE1", // TODO: OMG
-    "cocustomType": "1", // TODO: OMG
-    "referenceno": "TEST20230321x001", // TODO: OMG
+    referenceno: order.order_id,
     refno: order.order_id,
     hubInCode: channel?.code,
     pcs: quantity.toNumber(),
     weig: weight.toNumber(),
     goodsType: "普货", // TODO: TBC
-    "codCharge": 9, // TODO: OMG 代收款?
-    "codChargeCur": "USD", // TODO: OMG 代收币别（如代收款>0时，必填；选项值：USD/EUR/AUD等）?
     remark: "remark", // TODO: OMG mark remark
     reName: order.receiver_name,
     reCompany: order.receiver_company_name,
@@ -112,19 +106,25 @@ async function shipping({ credential, channel, order }: { credential: any, chann
     decValueCur: "HKD",
     pieces: packageList,
     contents: order.spec_good_desc,
-    "taxNoList": [],
-
-    "buyerId": "buyerId",
-    "sellerNick": "sellerNick",
-    "labelUrl": "WWW.BAIDU.COM",
-    "insurance": 0,
-    "insuranceCur": "USD",
-    "ccPayment": "PP",
-    "ccCharge": 1,
-    "ccChargeCur": "USD",
+    ccPayment: "PP", // PP_寄付/CC_到付/TP_第三方付
+    cctaxPayment: "PP" // PP_寄付/CC_到付/TP_第三方付
   }
 
+  // handle commercial invoice
   if (!!oisInvoiceList && oisInvoiceList.length > 0) body["oisInvoices"] = oisInvoiceList
+
+  // handle tax and duty
+  let tnd_pay_by_acct = order.tnd_pay_by_acct?.trim()
+  const isPayByConsignee = order.tnd_pay_by == "consignee"
+  const isPayByThirdParty = order.tnd_pay_by == "third_party"
+  const isTndPayByAcctExists = !!tnd_pay_by_acct && tnd_pay_by_acct != ""
+  if (isPayByConsignee) {
+    body.cctaxPayment = "CC"
+    if (isTndPayByAcctExists) body["cctaxAccountNo"] = tnd_pay_by_acct
+  } else if (isPayByThirdParty) {
+    body.cctaxPayment = "TP"
+    body["cctaxAccountNo"] = tnd_pay_by_acct
+  }
 
   const bodyStr = JSON.stringify(body)
 

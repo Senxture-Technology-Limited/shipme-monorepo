@@ -4,8 +4,9 @@ import ShipmentVendorDetails from "./ShipmentVendorDetails";
 export default AdminShipmentVendorDetails
 
 function AdminShipmentVendorDetails({ order }) {
-  const { order_id, vendor, vendor_req, vendor_resp } = order;
-  switch (vendor) {
+  const { order_id, vendor_resp } = order;
+  const partner = order?.credential_rating?.credential?.partner || order?.vendor;
+  switch (partner) {
     case "ups":
       return <>
         <AdminShipmentUpsDetails

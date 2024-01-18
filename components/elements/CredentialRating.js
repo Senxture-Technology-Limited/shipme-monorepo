@@ -4,13 +4,13 @@ const BigNumber = require('bignumber.js');
 function CredentialRating({ credentialRating }) {
   if (!credentialRating || !credentialRating.credential) return null;
 
-  let { credential, rate, billing, fuel_charge, weight } = credentialRating;
+  let { credential, channel, rate, billing, fuel_charge, weight } = credentialRating;
   if (fuel_charge) {
     fuel_charge.displayDate = moment(fuel_charge.date?.toString(), 'YYYYMMDD').format('YYYY/MM/DD')
     fuel_charge.displayPercentage = new BigNumber(fuel_charge.percentage).times(100).toFixed(2) + '%'
   }
-  let { partner, account_no, display_name, channel } = credential;
-  if (!!channel) display_name += ` (${channel})`
+  let { partner, account_no, display_name } = credential;
+  if (!!channel?.displayName) display_name += ` - ${channel?.displayName}`
 
   let now = moment(new Date(credentialRating.now)).format("YYYY-MM-DD HH:mm:ss");
 

@@ -130,7 +130,7 @@ async function kldGetShipmentDetails(order, userType) {
     <a className="btn btn-primary" onClick={downloadZip}>Labels & Invoice</a>
   </>
   const shipmentId = order?.track_no
-  const prn = order?.prn;
+  const prn = order?.prn || order?.pickup_resp?.PickupCreationResponse?.PRN;
 
   return [downloadBtnList, shipmentId, prn]
 }

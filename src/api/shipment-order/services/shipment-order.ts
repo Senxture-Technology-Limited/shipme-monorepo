@@ -401,7 +401,7 @@ async function prepareRatingReqFromOrder(order) {
       package_list: order.packages,
       signature_type: order.signature_type,
       declared_val: order.declared_val_amt,
-      duty_tax_payer: order.tnd_pay_by,
+      tax_and_duty: order.tax_and_duty,
       is_direct_delivery_only: order.is_direct_delivery_only,
     },
     isNegotiatedRateRequired: true

@@ -24,8 +24,8 @@ export default {
     const signatureServiceCode = getSignatureServiceCode(req?.signature_type)
     if (!!signatureServiceCode) valueAddedServices.push({ serviceCode: signatureServiceCode })
 
-    if (req?.duty_tax_payer == "shipper") {
-      valueAddedServices.push({ serviceCode: DHL_SERVICE_CODE.DUTY_AND_TAX_PAID_BY_SHIPPER })
+    if (req?.tax_and_duty?.pay_by == "shipper") {
+      valueAddedServices.push({ serviceCode: DHL_SERVICE_CODE.TAX_AND_DUTY_PAID_BY_SHIPPER })
     }
 
     let monetaryAmount = [];

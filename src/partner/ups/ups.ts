@@ -265,7 +265,7 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
     }
   }
 
-  if (req.duty_tax_payer == "shipper") {
+  if (req.tax_and_duty?.pay_by == "shipper") {
     reqBody.RateRequest.Shipment.PaymentDetails.ShipmentCharge.push(
       {
         "Type": "02",
@@ -523,50 +523,38 @@ async function submitOrder({ credential, order }) {
     req.ShipmentRequest.Shipment.ShipmentServiceOptions["DirectDeliveryOnlyIndicator"] = "1"
   }
 
-  let tnd_pay_by_acct = order.tnd_pay_by_acct?.trim()
-  if (order.tnd_pay_by == "shipper") {
-    req.ShipmentRequest.Shipment.PaymentInformation.ShipmentCharge.push(
-      {
-        "Type": "02",
-        "BillShipper": {
-          "AccountNumber": credential.account_no
-        },
-        "BillReceiver": null,
-      }
-    )
-  } else if (tnd_pay_by_acct && tnd_pay_by_acct != "") {
-    let charge = {
-      "Type": "02",
-      "BillShipper": null,
-      "BillReceiver": null,
-      "BillThirdParty": null,
-    }
-    switch (order.tnd_pay_by) {
-      case "consignee":
-        charge["BillReceiver"] = {
-          "AccountNumber": tnd_pay_by_acct,
-          "Address": {
-            "PostalCode": order.receiver_postcode,
-          }
-        }
-        break
-      case "third_party":
-        charge["BillThirdParty"] = {
-          "AccountNumber": tnd_pay_by_acct,
-          "Address": {
-            "PostalCode": order.receiver_postcode,
-            "CountryCode": order.receiver_country_a2,
-          }
-        }
-        break
-    }
-
-    req.ShipmentRequest.Shipment.PaymentInformation.ShipmentCharge.push(charge)
+  // Handle Tax & Duty
+  const tnd_pay_by = order.tax_and_duty?.pay_by?.trim()
+  let tnd_pay_by_acct = order.tax_and_duty?.pay_by_acct?.trim()
+  let tnd_charge = {
+    "Type": "02",
+    "BillShipper": null,
+    "BillReceiver": null,
+    "BillThirdParty": null,
   }
+  switch (tnd_pay_by) {
+    case "shipper":
+      tnd_charge.BillShipper = { "AccountNumber": credential.account_no }
+      break;
+    case "consignee":
+      if (!!tnd_pay_by_acct && tnd_pay_by_acct != "") tnd_charge.BillReceiver = { "AccountNumber": tnd_pay_by_acct }
+      break;
+    case "third_party":
+      tnd_charge.BillThirdParty = {
+        "AccountNumber": tnd_pay_by_acct,
+        "Address": {
+          "PostalCode": order.third_party_postcode,
+          "CountryCode": order.third_party_country_a2,
+        }
+      }
+      break;
+  }
+  req.ShipmentRequest.Shipment.PaymentInformation.ShipmentCharge.push(tnd_charge)
+  console.log("OMG", tnd_charge, tnd_pay_by)
 
+  // Handle Commercial Invoice
   if (order.invoice?.type == "required") {
     let forms = req.ShipmentRequest.Shipment.ShipmentServiceOptions["InternationalForms"] || []
-
     forms.push({
       "FormType": "01",
       "InvoiceDate": moment(new Date()).format('YYYYMMDD'),

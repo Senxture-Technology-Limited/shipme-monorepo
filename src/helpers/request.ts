@@ -9,7 +9,7 @@ export interface RatingReq {
   service: string
   signature_type: string
   declared_val: number
-  duty_tax_payer: string
+  tax_and_duty: any
   is_direct_delivery_only: boolean
 }
 

@@ -115,9 +115,10 @@ async function shipping({ credential, channel, order }: { credential: any, chann
   if (!!oisInvoiceList && oisInvoiceList.length > 0) body["oisInvoices"] = oisInvoiceList
 
   // handle tax and duty
-  let tnd_pay_by_acct = order.tnd_pay_by_acct?.trim()
-  const isPayByConsignee = order.tnd_pay_by == "consignee"
-  const isPayByThirdParty = order.tnd_pay_by == "third_party"
+  let tnd_pay_by = order.tax_and_duty?.pay_by?.trim()
+  let tnd_pay_by_acct = order.tax_and_duty?.pay_by_acct?.trim()
+  const isPayByConsignee = tnd_pay_by == "consignee"
+  const isPayByThirdParty = tnd_pay_by == "third_party"
   const isTndPayByAcctExists = !!tnd_pay_by_acct && tnd_pay_by_acct != ""
   if (isPayByConsignee) {
     body.cctaxPayment = "CC"
@@ -125,6 +126,9 @@ async function shipping({ credential, channel, order }: { credential: any, chann
   } else if (isPayByThirdParty) {
     body.cctaxPayment = "TP"
     body["cctaxAccountNo"] = tnd_pay_by_acct
+    body["threecctaxcompany"] = order.tax_and_duty?.third_party_company
+    body["threecctaxcountrycode"] = order.tax_and_duty?.third_party_country_a2
+    body["threecctaxzip"] = order.tax_and_duty?.third_party_postcode
   }
 
   const bodyStr = JSON.stringify(body)
@@ -154,7 +158,7 @@ async function shipping({ credential, channel, order }: { credential: any, chann
 
   // handle error case
   if (resp.result_code != 0) {
-    await ShipmentOrderDAO.updateById({ id: order.id, params: { status: ORDER_STATUS.PENDING_SUBMIT, display_err: resp?.message } })
+    await ShipmentOrderDAO.updateById({ id: order.id, params: { status: ORDER_STATUS.PENDING_SUBMIT, display_err: { order: resp?.message } } })
     throw resp?.message
   }
 

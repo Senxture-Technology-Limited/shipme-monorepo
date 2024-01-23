@@ -24,7 +24,7 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
     <>
       <h4 className="card-title mb-3">Order ({order.order_id})</h4>
 
-      <ShipmentOrderError order={order} />
+      {order.status == 'reviewed' && order.review_result == 'approved' ? <></> : <ShipmentOrderError order={order} />}
 
       <hr className="dropdown-divider my-4" />
       <h4 className="card-title mb-3">Order Details</h4>
@@ -217,7 +217,7 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
         </div>
         <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
           <label className="form-label">Duty & Tax (Pay By)</label>
-          <p> {order.tnd_pay_by || 'N/A'} </p>
+          <p> {order.tax_and_duty?.pay_by || order.tnd_pay_by || 'N/A'} </p>
         </div>
         <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
           <label className="form-label">HS Code</label>

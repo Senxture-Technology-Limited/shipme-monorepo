@@ -97,8 +97,10 @@ const defaultInitialValues = {
   declared_val_amt: 0,
   declared_val_ccy: "HKD",
   ioss_no: "",
-  tnd_pay_by: "consignee",
-  tnd_pay_by_acct: "",
+  tax_and_duty: {
+    pay_by: "consignee",
+    pay_by_acct: "",
+  },
   signature_type: "",
   is_direct_delivery_only: false,
 }
@@ -123,7 +125,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
   const [isExport, setIsExport] = useState(initialValues.shipper_country_a2 ? initialValues.shipper_country_a2 == 'HK' : null)
   const [isDocument, setIsDocument] = useState(false)
-  const [tnd_pay_by, setTndPayBy] = useState(initialValues.tnd_pay_by)
+  const [tnd_pay_by, setTndPayBy] = useState(initialValues.tax_and_duty?.pay_by)
   const [quotation, setQuotation] = useState(null);
   const [isInvoiceNeeded, setIsInvoiceNeeded] = useState(initialValues?.invoice?.type == "required");
   const [isInvoiceSelfUpload, setIsInvoiceSelfUpload] = useState(initialValues?.invoice?.type == "self_upload");
@@ -632,7 +634,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     setIsDocument(v)
 
     if (!!v) {
-      form.setFieldValue("tnd_pay_by", "consignee")
+      form.setFieldValue(["tax_and_duty", "pay_by"], "consignee")
       setTndPayBy("consignee")
 
       const packageList = form.getFieldValue("packages")
@@ -1417,8 +1419,8 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
               <Form.Item
                 label="Tax Paid By (稅金支付)"
-                name="tnd_pay_by"
-                rules={[]}
+                name={["tax_and_duty", "pay_by"]}
+                rules={[ruleRequired]}
                 className='mb-2'
               >
                 <Select
@@ -1435,15 +1437,53 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
               </Form.Item>
 
               {
-                ['consignee', 'third_party'].includes(tnd_pay_by) ?
+                tnd_pay_by == 'consignee' ? <>
                   <Form.Item
-                    label="Tax UPS Account (稅金支付賬號)"
-                    name="tnd_pay_by_acct"
+                    label="Tax Account (稅金支付賬號)"
+                    name={["tax_and_duty", "pay_by_acct"]}
                     rules={[]}
                     className='mb-2'
                   >
                     <Input size='small' />
-                  </Form.Item> : null
+                  </Form.Item>
+                </> : null
+              }
+
+              {
+                tnd_pay_by == 'third_party' ? <>
+                  <Form.Item
+                    label="Tax Account (稅金支付賬號)"
+                    name={["tax_and_duty", "pay_by_acct"]}
+                    rules={[ruleRequired]}
+                    className='mb-2'
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+                  <Form.Item
+                    label="Third Party Company (第三方公司名稱)"
+                    name={["tax_and_duty", "third_party_company"]}
+                    rules={[ruleRequired]}
+                    className='mb-2'
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+                  <Form.Item
+                    label="Third Party Country (第三方公司國家)"
+                    name={["tax_and_duty", "third_party_country_a2"]}
+                    rules={[ruleRequired]}
+                    className='mb-2'
+                  >
+                    <Select showSearch size='small' options={countryOptionList} />
+                  </Form.Item>
+                  <Form.Item
+                    label="Third Party Postal Code (第三方公司郵區)"
+                    name={["tax_and_duty", "third_party_postcode"]}
+                    rules={[ruleRequired]}
+                    className='mb-2'
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+                </> : null
               }
 
               <Form.Item
@@ -1462,9 +1502,9 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   <>
                     <Popover placement="topLeft" content={
                       <p>
-                        'Direct Delivery Only' shipments are only <br/>
-                        delivered to the address on the shipping <br/>
-                        label and may not be rerouted, redirected <br/>
+                        'Direct Delivery Only' shipments are only <br />
+                        delivered to the address on the shipping <br />
+                        label and may not be rerouted, redirected <br />
                         or delivered to an alternate address.
                       </p>
                     }>

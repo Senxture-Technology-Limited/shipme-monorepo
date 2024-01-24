@@ -35,6 +35,11 @@ const rulePositiveInt = {
   validator: (_, value) => Number.isInteger(value) && value > 0 ? Promise.resolve() : Promise.reject(new Error('must greater than 0')),
 }
 const ruleHsCode = { min: 6, max: 15, message: "invalid" }
+const ruleRequiredWhenConsigneeAccountExists = (form) => {
+  return {
+    validator: (_, value) => !form.getFieldValue(['tax_and_duty', 'pay_by_acct']) || !!value ? Promise.resolve() : Promise.reject(new Error('required')),
+  }
+}
 
 const autoCompleteOptionFilter = (inputValue, option) => option.label.toUpperCase().indexOf(inputValue.toUpperCase()) !== -1
 
@@ -1243,44 +1248,56 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                                   name={[field.name, 'unit_measurement']}
                                   rules={[ruleRequired]}
                                 >
-                                  <Select showSearch size='small' options={[
-                                    { "label": "BG (Bag)", "value": "BG" },
-                                    { "label": "BR (Bar)", "value": "BR" },
-                                    { "label": "BT (Bottle)", "value": "BT" },
-                                    { "label": "BX (Box)", "value": "BX" },
-                                    { "label": "BDL (Bundle)", "value": "BDL" },
-                                    { "label": "CN (Can)", "value": "CN" },
-                                    { "label": "CTN (Carton)", "value": "CTN" },
-                                    { "label": "CS (Case)", "value": "CS" },
-                                    { "label": "CSK (Cask)", "value": "CSK" },
-                                    { "label": "CR (Crate)", "value": "CR" },
-                                    { "label": "DZ (Dozen)", "value": "DZ" },
-                                    { "label": "DRM (Drum)", "value": "DRM" },
-                                    { "label": "EA (Each)", "value": "EA" },
-                                    { "label": "GAL (Gallon)", "value": "GAL" },
-                                    { "label": "KG (Kilogram)", "value": "KG" },
-                                    { "label": "L (Liter)", "value": "L" },
-                                    { "label": "M (Meter)", "value": "M" },
-                                    { "label": "M3 (Cubic Meter)", "value": "M3" },
-                                    { "label": "PR (Pair)", "value": "PR" },
-                                    { "label": "PKT (Packet)", "value": "PKT" },
-                                    { "label": "PLT (Pallet)", "value": "PLT" },
-                                    { "label": "PC (Piece)", "value": "PC" },
-                                    { "label": "PL (Plate)", "value": "PL" },
-                                    { "label": "LB (Pound)", "value": "LB" },
-                                    { "label": "RK (Rack)", "value": "RK" },
-                                    { "label": "RM (Ream)", "value": "RM" },
-                                    { "label": "RL (Roll)", "value": "RL" },
-                                    { "label": "SK (Sack)", "value": "SK" },
-                                    { "label": "ST (Set)", "value": "ST" },
-                                    { "label": "SH (Sheet)", "value": "SH" },
-                                    { "label": "SP (Spool)", "value": "SP" },
-                                    { "label": "SQM (Square Meter)", "value": "SQM" },
-                                    { "label": "TB (Tube)", "value": "TB" },
-                                    { "label": "TON (Ton)", "value": "TON" },
-                                    { "label": "UT (Unit)", "value": "UT" },
-                                    { "label": "YD (Yard)", "value": "YD" }
-                                  ]} />
+                                  <Select
+                                    showSearch
+                                    size='small'
+                                    filterOption={(input, option) =>
+                                      option.value.toLowerCase().includes(input.toLowerCase()) ||
+                                      option.label.toLowerCase().includes(input.toLowerCase())
+                                    }
+                                    options={[
+                                      { label: "BA (Barrel)", value: "BA" },
+                                      { label: "BE (Bundle)", value: "BE" },
+                                      { label: "BG (Bag)", value: "BG" },
+                                      { label: "BOX (Box)", value: "BOX" },
+                                      { label: "BH (Bunch)", value: "BH" },
+                                      { label: "BT (Bolt)", value: "BT" },
+                                      { label: "BU (Butt)", value: "BU" },
+                                      { label: "CI (Canister)", value: "CI" },
+                                      { label: "CM (Centimeter)", value: "CM" },
+                                      { label: "CON (Container)", value: "CON" },
+                                      { label: "CR (Crate)", value: "CR" },
+                                      { label: "CS (Case)", value: "CS" },
+                                      { label: "CT (Carton)", value: "CT" },
+                                      { label: "CY (Cylinder)", value: "CY" },
+                                      { label: "EA (Each)", value: "EA" },
+                                      { label: "EN (Envelope)", value: "EN" },
+                                      { label: "DOZ (Dozen)", value: "DOZ" },
+                                      { label: "KG (Kilogram)", value: "KG" },
+                                      { label: "KGS (Kilograms)", value: "KGS" },
+                                      { label: "LB (Pound)", value: "LB" },
+                                      { label: "FT (Feet)", value: "FT" },
+                                      { label: "LBS (Pounds)", value: "LBS" },
+                                      { label: "L (Liter)", value: "L" },
+                                      { label: "M (Meter)", value: "M" },
+                                      { label: "NMB (Number)", value: "NMB" },
+                                      { label: "PA (Packet)", value: "PA" },
+                                      { label: "PAL (Pallet)", value: "PAL" },
+                                      { label: "PC (Piece)", value: "PC" },
+                                      { label: "PCS (Pieces)", value: "PCS" },
+                                      { label: "PF (Proof Liters)", value: "PF" },
+                                      { label: "PKG (Package)", value: "PKG" },
+                                      { label: "PR (Pair)", value: "PR" },
+                                      { label: "PRS (Pairs)", value: "PRS" },
+                                      { label: "SET (Set)", value: "SET" },
+                                      { label: "RL (Roll)", value: "RL" },
+                                      { label: "SME (Square Meters)", value: "SME" },
+                                      { label: "TU (Tube)", value: "TU" },
+                                      { label: "SYD (Square Yards)", value: "SYD" },
+                                      { label: "YD (Yard)", value: "YD" },
+                                      { label: "OTH (Other)", value: "OTH" },
+                                    ]}
+                                  />
                                 </Form.Item>
                               )
                             },
@@ -1442,6 +1459,14 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     label="Tax Account (稅金支付賬號)"
                     name={["tax_and_duty", "pay_by_acct"]}
                     rules={[]}
+                    className='mb-2'
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+                  <Form.Item
+                    label="Postal Code (支付方郵區)"
+                    name={["tax_and_duty", "consignee_postcode"]}
+                    rules={[ruleRequiredWhenConsigneeAccountExists(form)]}
                     className='mb-2'
                   >
                     <Input size='small' />

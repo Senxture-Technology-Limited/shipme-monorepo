@@ -96,7 +96,7 @@ async function shipping({ credential, channel, order }: { credential: any, chann
     reZip: order.receiver_postcode,
     reEmail: order.receiver_email,
     sdName: order.shipper_name,
-    sdCompany: channel?.companyName || order.shipper_company_name,
+    sdCompany: order.shipper_company_name || channel?.companyName,
     sdAddr: shipFromAddress,
     sdTel: shipper_phone_extension + order.shipper_phone_no,
     sdCountry: order.shipper_country_a2,

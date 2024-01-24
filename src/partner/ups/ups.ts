@@ -537,20 +537,32 @@ async function submitOrder({ credential, order }) {
       tnd_charge.BillShipper = { "AccountNumber": credential.account_no }
       break;
     case "consignee":
-      if (!!tnd_pay_by_acct && tnd_pay_by_acct != "") tnd_charge.BillReceiver = { "AccountNumber": tnd_pay_by_acct }
+      if (!!tnd_pay_by_acct && tnd_pay_by_acct != "") {
+        tnd_charge.BillReceiver = {
+          "AccountNumber": tnd_pay_by_acct,
+          "Address": {
+            "PostalCode": order.tax_and_duty?.consignee_postcode,
+            "CountryCode": order.receiver_country_a2,
+          }
+        }
+      } else {
+        tnd_charge = null;
+      }
       break;
     case "third_party":
       tnd_charge.BillThirdParty = {
         "AccountNumber": tnd_pay_by_acct,
         "Address": {
-          "PostalCode": order.third_party_postcode,
-          "CountryCode": order.third_party_country_a2,
+          "PostalCode": order.tax_and_duty?.third_party_postcode,
+          "CountryCode": order.tax_and_duty?.third_party_country_a2,
         }
       }
       break;
+    default:
+      tnd_charge = null;
+      break;
   }
-  req.ShipmentRequest.Shipment.PaymentInformation.ShipmentCharge.push(tnd_charge)
-  console.log("OMG", tnd_charge, tnd_pay_by)
+  if (!!tnd_charge) req.ShipmentRequest.Shipment.PaymentInformation.ShipmentCharge.push(tnd_charge)
 
   // Handle Commercial Invoice
   if (order.invoice?.type == "required") {

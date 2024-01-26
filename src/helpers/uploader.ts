@@ -19,7 +19,6 @@ export default {
     return await this.upload(filePath, 'upload')
   },
   async upload(filePath, saveAs) {
-    console.log("OMG", filePath)
     const stats = await this.getFileDetails(filePath)
     const fileName = path.parse(filePath).base
 

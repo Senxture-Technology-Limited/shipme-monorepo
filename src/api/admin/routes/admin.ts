@@ -17,5 +17,16 @@ export default {
         middlewares: [],
       },
     },
+
+    /* Error */
+    {
+      method: 'GET',
+      path: '/admin/error/all',
+      handler: 'error.all',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
   ],
 }

@@ -115,19 +115,19 @@ export interface ResultError {
 
 export const ERRORS = {
   // Common (00)
-  UNEXPECTED_ERROR: { code: "0001", message: "[0001] Unexpected Error" },
+  UNEXPECTED_ERROR: { code: "0001", message: "[0001] Please contact admin.", explaination: "unexpected error happens, please find developer" },
 
   // Credential (01)
-  MISSING_CREDENTIAL_WITHOUT_DISCOUNT: { code: "0101", message: "[0101] Unexpected Error" },
-  CREDENTIAL_MISSING_PARTNER: { code: "0102", message: "[0102] Unexpected Error" },
-  CREDENTIAL_INVALID: { code: '0103', message: "[0103] Invalid Credential" },
-  CREDENTIAL_NOT_FOUND: { code: '0104', message: "[0104] Credential Not Found" },
+  MISSING_CREDENTIAL_WITHOUT_DISCOUNT: { code: "0101", message: "[0101] Please contact admin.", explaination: "missing credential without discount" },
+  CREDENTIAL_MISSING_PARTNER: { code: "0102", message: "[0102] Please contact admin.", explaination: "credential is missing 'partner'" },
+  CREDENTIAL_INVALID: { code: '0103', message: "[0103] Please contact admin.", explaination: "credential is invalid" },
+  CREDENTIAL_NOT_FOUND: { code: '0104', message: "[0104] Please contact admin.", explaination: "credential not found" },
 
   // Vendor (02)
-  VENDOR_INVALID_RESP: { code: "0201", message: "[0201] Invalid Vendor Response" },
-  OIS_TOKEN_ACK_FALSE: { code: "0202", message: "[0202] Unexpected Error" },
-  OIS_INVALID_RESP: { code: "0203", message: "[0203] Unexpected Error" },
+  VENDOR_INVALID_RESP: { code: "0201", message: "[0201] Please contact admin.", explaination: "vendor returned invalid response" },
+  OIS_TOKEN_ACK_FALSE: { code: "0202", message: "[0202] Please contact admin.", explaination: "OIS auth token return ack false" },
+  OIS_INVALID_RESP: { code: "0203", message: "[0203] Please contact admin.", explaination: "OIS invalid response" },
 
   // Tracking (03)
-  TRACKING_NOT_FOUND: { code: "0301", message: "[0301] Tracking Not Found" },
+  TRACKING_NOT_FOUND: { code: "0301", message: "[0301] Tracking Not Found", explaination: "tracking not found" },
 }

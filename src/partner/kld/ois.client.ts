@@ -202,7 +202,6 @@ async function listOptions({ credential, tableNameList }: { credential: any, tab
   const url = _getBaseUrl() + "/ois/order/getOptionsList";
   const bodyStr = JSON.stringify(tableNameList);
   const result = await _post({ credential: credential, bodyStr: bodyStr, url: url })
-  console.log("OMG list options", tableNameList, JSON.stringify(result.data))
 }
 
 /* Internal */

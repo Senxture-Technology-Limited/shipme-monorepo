@@ -31,6 +31,7 @@ async function shipping({ credential, channel, order }: { credential: any, chann
 
   const shipFromAddress = [order.shipper_addr, order.shipper_addr_2, order.shipper_street].filter(line => line).join(", ")
   const shipToAddress = [order.receiver_addr, order.receiver_addr_2, order.receiver_street].filter(line => line).join(", ")
+  const refNo = (order.shipme_acct_no || "") + " - " + order.billing_weight;
 
   let packageCode = SERVICE_PACKAGE.has(order.service) ? SERVICE_PACKAGE.get(order.service) : "02"; // default 02 package
   switch (packageCode) {
@@ -78,8 +79,8 @@ async function shipping({ credential, channel, order }: { credential: any, chann
     platformType: "ZYXT", // default platform
     packageType: packageCode,
     isReturnsign: "", // default N, N_不退回，Y_退回 
-    referenceno: order.order_id,
-    refno: order.order_id,
+    referenceno: refNo,
+    refno: refNo,
     hubInCode: channel?.code,
     pcs: quantity.toNumber(),
     weig: weight.toNumber(),

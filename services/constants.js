@@ -691,4 +691,58 @@ module.exports = {
       '10': 'Zone 10',
     },
   },
+
+  /* Functionalities */
+  ADMIN_PAGE_LIST: [
+    {
+      icon: "ri-account-circle-line",
+      name: "Account",
+      path: "/account",
+    },
+    {
+      icon: "ri-user-5-line",
+      name: "Customer",
+      path: "/customer",
+    },
+    {
+      icon: "ri-links-line",
+      name: "Credential",
+      path: "/credential",
+    },
+    {
+      icon: "ri-global-line",
+      name: "Zone",
+      path: "/zone",
+    },
+    {
+      icon: "ri-slideshow-line",
+      name: "Rate Card",
+      path: "/rate-card",
+    },
+    {
+      icon: "ri-flag-fill",
+      name: "Rating",
+      path: "/rating",
+    },
+    {
+      icon: "ri-honour-line",
+      name: "Invoice",
+      path: "/invoice",
+    },
+    {
+      icon: "ri-briefcase-line",
+      name: "Shipment Order",
+      path: "/shipment-order",
+    },
+    {
+      icon: "ri-settings-4-line",
+      name: "Settings",
+      path: "/settings",
+    },
+    {
+      icon: "ri-logout-circle-line",
+      name: "Logout",
+      path: "/login",
+    },
+  ]
 }

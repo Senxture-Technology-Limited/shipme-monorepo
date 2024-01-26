@@ -127,8 +127,8 @@ export default {
           "weight": billingWeight,
           "weightUnit": WEIGHT_UNITS.has(billingWeightUnit) ? WEIGHT_UNITS.get(billingWeightUnit) : billingWeightUnit,
         },
-        rateAmount: totalCharges.MonetaryValue,
-        rateCurrency: totalCharges.CurrencyCode,
+        rateAmount: totalCharges.price,
+        rateCurrency: totalCharges.priceCurrency,
         'now': new Date(),
       }
 

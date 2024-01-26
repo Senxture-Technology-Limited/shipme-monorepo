@@ -23,6 +23,7 @@ export default {
       bAmount = this.convert({ amount: bAmount, fromCurrency: b.currency, toCurrency: a.currency })
     }
 
+    // TODO: OMG consider non number amount
     if (aAmount.isGreaterThan(bAmount)) return RESULT.GREATER
     if (aAmount.isLessThan(bAmount)) return RESULT.LESS
     return RESULT.EQUAL

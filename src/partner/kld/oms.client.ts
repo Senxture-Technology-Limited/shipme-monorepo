@@ -104,8 +104,6 @@ async function rating({ credential, req }: { credential: any, req: RatingReq }):
       amount: rate.extraCharge,
     })
 
-    const exportRate = credential?.details?.rmb_to_hkd || 1.09
-
     return {
       credential: {
         id: credential.id,
@@ -138,8 +136,8 @@ async function rating({ credential, req }: { credential: any, req: RatingReq }):
         weight: rate.weight,
         weightUnit: "KG",
       },
-      rateAmount: total.multipliedBy(exportRate),
-      rateCurrency: 'HKD', // TODO: consider import case
+      rateAmount: total,
+      rateCurrency: rate.currency, // TODO: consider import case
       now: new Date(),
     }
   })

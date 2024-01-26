@@ -14,4 +14,7 @@ export default ({ env }) => ({
       url: env('KLD_OIS_URL'),
     },
   },
+  fedex: {
+    base_url: env('FEDEX_BASE_URL'),
+  },
 });

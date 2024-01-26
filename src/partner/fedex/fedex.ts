@@ -61,7 +61,7 @@ async function getClientByCredential({ credential }): Promise<Client> {
     if (!client) {
       switch (credential?.partner_version) {
         default:
-          client = new FedexOAuthClient({ baseUrl: strapi.config.get('url.fedex.v1_oauth.base', '') })
+          client = new FedexOAuthClient({ baseUrl: strapi.config.get('vendor.fedex.base_url', '') })
       }
 
       CLIENT_MAP[credential?.partner_version] = client

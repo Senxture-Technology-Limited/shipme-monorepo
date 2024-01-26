@@ -83,7 +83,7 @@ export class FedexOAuthClient {
           }
         },
         "shipDateStamp": moment().add(1, "days").format('YYYY-MM-DD'),
-        "pickupType": "CONTACT_FEDEX_TO_SCHEDULE", // 表示將聯絡 FedEx 要求收件。
+        "pickupType": "USE_SCHEDULED_PICKUP",
         "serviceType": req.service,
         "rateRequestType": [
           "LIST", // Official price

@@ -12,7 +12,7 @@ import { fileService } from "../../services/file.service";
 import customerClient from "../../helpers/customer-client";
 
 import { useState, useEffect } from 'react';
-import { GO_RESP_CODE } from '../../services/constants';
+import { COMMERCIAL_INVOICE_UNIT_OPTION_MAP, GO_RESP_CODE } from '../../services/constants';
 import { VENDOR_SERVICE_MAP } from '../constants/vendor';
 
 const countryCodeList = require('country-codes-list').all()
@@ -128,6 +128,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const [isQuoting, setIsQuoting] = useState(false)
   const [isCreatingOrder, setIsCreatingOrder] = useState(false)
 
+  const [vendor, setVendor] = useState(initialValues.vendor_service.split(';')[0])
   const [isExport, setIsExport] = useState(initialValues.shipper_country_a2 ? initialValues.shipper_country_a2 == 'HK' : null)
   const [isDocument, setIsDocument] = useState(false)
   const [tnd_pay_by, setTndPayBy] = useState(initialValues.tax_and_duty?.pay_by)
@@ -1255,48 +1256,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                                       option.value.toLowerCase().includes(input.toLowerCase()) ||
                                       option.label.toLowerCase().includes(input.toLowerCase())
                                     }
-                                    options={[
-                                      { label: "BA (Barrel)", value: "BA" },
-                                      { label: "BE (Bundle)", value: "BE" },
-                                      { label: "BG (Bag)", value: "BG" },
-                                      { label: "BOX (Box)", value: "BOX" },
-                                      { label: "BH (Bunch)", value: "BH" },
-                                      { label: "BT (Bolt)", value: "BT" },
-                                      { label: "BU (Butt)", value: "BU" },
-                                      { label: "CI (Canister)", value: "CI" },
-                                      { label: "CM (Centimeter)", value: "CM" },
-                                      { label: "CON (Container)", value: "CON" },
-                                      { label: "CR (Crate)", value: "CR" },
-                                      { label: "CS (Case)", value: "CS" },
-                                      { label: "CT (Carton)", value: "CT" },
-                                      { label: "CY (Cylinder)", value: "CY" },
-                                      { label: "EA (Each)", value: "EA" },
-                                      { label: "EN (Envelope)", value: "EN" },
-                                      { label: "DOZ (Dozen)", value: "DOZ" },
-                                      { label: "KG (Kilogram)", value: "KG" },
-                                      { label: "KGS (Kilograms)", value: "KGS" },
-                                      { label: "LB (Pound)", value: "LB" },
-                                      { label: "FT (Feet)", value: "FT" },
-                                      { label: "LBS (Pounds)", value: "LBS" },
-                                      { label: "L (Liter)", value: "L" },
-                                      { label: "M (Meter)", value: "M" },
-                                      { label: "NMB (Number)", value: "NMB" },
-                                      { label: "PA (Packet)", value: "PA" },
-                                      { label: "PAL (Pallet)", value: "PAL" },
-                                      { label: "PC (Piece)", value: "PC" },
-                                      { label: "PCS (Pieces)", value: "PCS" },
-                                      { label: "PF (Proof Liters)", value: "PF" },
-                                      { label: "PKG (Package)", value: "PKG" },
-                                      { label: "PR (Pair)", value: "PR" },
-                                      { label: "PRS (Pairs)", value: "PRS" },
-                                      { label: "SET (Set)", value: "SET" },
-                                      { label: "RL (Roll)", value: "RL" },
-                                      { label: "SME (Square Meters)", value: "SME" },
-                                      { label: "TU (Tube)", value: "TU" },
-                                      { label: "SYD (Square Yards)", value: "SYD" },
-                                      { label: "YD (Yard)", value: "YD" },
-                                      { label: "OTH (Other)", value: "OTH" },
-                                    ]}
+                                    options={COMMERCIAL_INVOICE_UNIT_OPTION_MAP[vendor]}
                                   />
                                 </Form.Item>
                               )
@@ -1431,7 +1391,16 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                 rules={[ruleRequired]}
                 className='mb-2'
               >
-                <Select showSearch size='small' options={allowedVendorServiceOptionList} />
+                <Select
+                  showSearch
+                  size='small'
+                  options={allowedVendorServiceOptionList}
+                  onChange={(value) => {
+                    setVendor(value.split(';')[0]);
+                    const products = form.getFieldValue(['invoice', 'products']) || [];
+                    const updatedProducts = products.map(product => ({ ...product, unit_measurement: undefined }));
+                    form.setFieldsValue({ invoice: { products: updatedProducts } });
+                  }} />
               </Form.Item>
 
               <Form.Item

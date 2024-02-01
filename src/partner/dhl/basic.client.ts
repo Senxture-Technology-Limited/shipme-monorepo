@@ -3,10 +3,11 @@ import moment from 'moment';
 import { countries } from 'countries-list';
 
 import { RatingReq } from "../../helpers/request";
-import { DHL_SERVICE_CODE, PARTNER, PARTNER_VERSION, ResultError, SIGNATURE_TYPE, SOURCE_TYPE, VENDOR, ERRORS } from '../../helpers/constants';
+import { DHL_SERVICE_CODE, PARTNER, PARTNER_VERSION, ResultError, SIGNATURE_TYPE, SOURCE_TYPE, VENDOR, ERRORS, ORDER_STATUS } from '../../helpers/constants';
 import { CredentialRating, ShipmentOrderDocument, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import PartnerRequestResponseDAO from '../../api/dao/services/PartnerRequestResponseDAO';
 import uploader from '../../helpers/uploader';
+import ShipmentOrderDAO from '../../api/dao/services/ShipmentOrderDAO';
 
 const WEIGHT_UNITS = new Map<string, string>([
   ["metric", "KG"],
@@ -196,6 +197,30 @@ export default {
       }
     }
 
+    // Handle invoice
+    let invoiceItemList = []
+    for (let product of order.invoice?.products) {
+      let item = {
+        "number": invoiceItemList.length + 1,
+        "description": product.desc,
+        "price": product.unit_value,
+        "quantity": {
+          "value": product.no_of_unit,
+          "unitOfMeasurement": product.unit_measurement
+        },
+        "exportReasonType": "permanent",
+        "manufacturerCountry": product.origin_country_a2,
+        "weight": {
+          "netValue": product.weight, 
+          "grossValue": product.weight,
+        },
+      }
+      if (!!product.hs_code && product.hs_code != '') {
+        item["commodityCodes"] = [{ "typeCode": "outbound", "value": product.hs_code }, { "typeCode": "inbound", "value": product.hs_code }];
+      }
+      invoiceItemList.push(item)
+    }
+
     // Handle value added services
     let valueAddedServiceList = []
 
@@ -206,7 +231,6 @@ export default {
     if (!!signatureServiceCode) valueAddedServiceList.push({ serviceCode: signatureServiceCode })
 
     // TODO: OMG handle duty and tax (consignee, shipper, assigned dhl account)
-    // TODO: OMG handle commercial invoice
     // TODO: OMG declared value
 
     // Handle pickup
@@ -276,119 +300,10 @@ export default {
         "declaredValue": 120,
         "declaredValueCurrency": "USD",
         "exportDeclaration": {
-          "lineItems": [
-            {
-              "number": 1,
-              "description": "Harry Steward biography first edition",
-              "price": 15,
-              "quantity": {
-                "value": 4,
-                "unitOfMeasurement": "GM"
-              },
-              "commodityCodes": [
-                {
-                  "typeCode": "outbound",
-                  "value": "84713000"
-                },
-                {
-                  "typeCode": "inbound",
-                  "value": "5109101110"
-                }
-              ],
-              "exportReasonType": "permanent",
-              "manufacturerCountry": "US",
-              "exportControlClassificationNumber": "US123456789",
-              "weight": {
-                "netValue": 0.1,
-                "grossValue": 0.7
-              },
-              "isTaxesPaid": true,
-              "additionalInformation": [
-                "450pages"
-              ],
-              "customerReferences": [
-                {
-                  "typeCode": "AFE",
-                  "value": "1299210"
-                }
-              ],
-              "customsDocuments": [
-                {
-                  "typeCode": "COO",
-                  "value": "MyDHLAPI - LN#1-CUSDOC-001"
-                }
-              ]
-            },
-            {
-              "number": 2,
-              "description": "Andromeda Chapter 394 - Revenge of Brook",
-              "price": 15,
-              "quantity": {
-                "value": 4,
-                "unitOfMeasurement": "GM"
-              },
-              "commodityCodes": [
-                {
-                  "typeCode": "outbound",
-                  "value": "6109100011"
-                },
-                {
-                  "typeCode": "inbound",
-                  "value": "5109101111"
-                }
-              ],
-              "exportReasonType": "permanent",
-              "manufacturerCountry": "US",
-              "exportControlClassificationNumber": "US123456789",
-              "weight": {
-                "netValue": 0.1,
-                "grossValue": 0.7
-              },
-              "isTaxesPaid": true,
-              "additionalInformation": [
-                "36pages"
-              ],
-              "customerReferences": [
-                {
-                  "typeCode": "AFE",
-                  "value": "1299211"
-                }
-              ],
-              "customsDocuments": [
-                {
-                  "typeCode": "COO",
-                  "value": "MyDHLAPI - LN#1-CUSDOC-001"
-                }
-              ]
-            }
-          ],
+          "lineItems": invoiceItemList,
           "invoice": {
-            "number": "2667168671",
-            "date": "2022-10-22",
-            "instructions": [
-              "Handle with care"
-            ],
-            "totalNetWeight": 0.4,
-            "totalGrossWeight": 0.5,
-            "customerReferences": [
-              {
-                "typeCode": "UCN",
-                "value": "UCN-783974937"
-              },
-              {
-                "typeCode": "CN",
-                "value": "CUN-76498376498"
-              },
-              {
-                "typeCode": "RMA",
-                "value": "MyDHLAPI-TESTREF-001"
-              }
-            ],
-            "termsOfPayment": "100 days",
-            "indicativeCustomsValues": {
-              "importCustomsDutyValue": 150.57,
-              "importTaxesValue": 49.43
-            }
+            "number": order.invoice?.invoice_number,
+            "date": moment(new Date()).format('YYYY-MM-DD'),
           },
           "remarks": [{ "value": "Right side up only" }], // TODO: OMG confirm if we need this
           "recipientReference": "01291344", // TODO: OMG confirm if we need this
@@ -399,7 +314,7 @@ export default {
             }
           ],
           "exportReference": "export reference",
-          "exportReason": "export reason",
+          "exportReason": order.invoice?.export_reason,
           "exportReasonType": "permanent",
           "shipmentType": "personal",
           "customsDocuments": [
@@ -500,7 +415,10 @@ export default {
 
     // Handle response
     const response = partnerRequestResponseDO.response
-    if (response.status != successStatus) throw response // TODO: OMG handle error
+    if (response.status != successStatus) {
+      await ShipmentOrderDAO.updateById({ id: order.id, params: { status: ORDER_STATUS.PENDING_SUBMIT, display_err: { order: response.data?.message } } })
+      throw response
+    }
 
     // TODO: OMG format result
     const resp = response.data

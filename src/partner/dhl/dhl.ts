@@ -1,5 +1,5 @@
 import { Channel, CredentialRating, TrackResult } from '../../helpers/model';
-import { ResultError } from '../../helpers/constants';
+import { ResultError, VENDOR } from '../../helpers/constants';
 import dhlBasicClient from "./basic.client";
 import { RatingReq } from "../../helpers/request";
 
@@ -41,7 +41,7 @@ async function listChannel({ credential }): Promise<Channel[]> {
 }
 
 function isSupported({ vendor }): boolean {
-  return vendor == 'dhl'
+  return vendor == VENDOR.DHL
 }
 
 /* Internal */

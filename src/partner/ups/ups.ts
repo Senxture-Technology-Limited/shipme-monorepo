@@ -6,7 +6,7 @@ import CredentialDAO from "../../api/dao/services/CredentialDAO"
 import upsBasicClient from "./basic.client";
 import upsOAuthClient from "./oauth.client";
 
-import { TRACKING_STATUS, UPS_TRACKING_STATUS } from '../../helpers/constants';
+import { TND_PAY_BY, TRACKING_STATUS, UPS_TRACKING_STATUS } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
 import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import { VENDOR, ERRORS, ResultError } from '../../helpers/constants';
@@ -533,10 +533,10 @@ async function submitOrder({ credential, order }) {
     "BillThirdParty": null,
   }
   switch (tnd_pay_by) {
-    case "shipper":
+    case TND_PAY_BY.SHIPPER:
       tnd_charge.BillShipper = { "AccountNumber": credential.account_no }
       break;
-    case "consignee":
+    case TND_PAY_BY.CONSIGNEE:
       if (!!tnd_pay_by_acct && tnd_pay_by_acct != "") {
         tnd_charge.BillReceiver = {
           "AccountNumber": tnd_pay_by_acct,
@@ -549,7 +549,7 @@ async function submitOrder({ credential, order }) {
         tnd_charge = null;
       }
       break;
-    case "third_party":
+    case TND_PAY_BY.THIRD_PARTY:
       tnd_charge.BillThirdParty = {
         "AccountNumber": tnd_pay_by_acct,
         "Address": {

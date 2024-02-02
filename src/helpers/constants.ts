@@ -62,6 +62,12 @@ export const SOURCE_TYPE = {
   ORDER: "order",
 }
 
+export const TND_PAY_BY = {
+  SHIPPER: "shipper",
+  CONSIGNEE: "consignee",
+  THIRD_PARTY: "third_party",
+}
+
 /* UPS */
 export const UPS_TRACKING_STATUS = {
   DELIVERED: 'D',

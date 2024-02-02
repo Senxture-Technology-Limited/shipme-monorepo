@@ -3,7 +3,7 @@ import moment from 'moment';
 import { countries } from 'countries-list';
 
 import { RatingReq } from "../../helpers/request";
-import { DHL_SERVICE_CODE, PARTNER, PARTNER_VERSION, ResultError, SIGNATURE_TYPE, SOURCE_TYPE, VENDOR, ERRORS, ORDER_STATUS } from '../../helpers/constants';
+import { DHL_SERVICE_CODE, PARTNER, PARTNER_VERSION, ResultError, SIGNATURE_TYPE, SOURCE_TYPE, VENDOR, ERRORS, ORDER_STATUS, TND_PAY_BY } from '../../helpers/constants';
 import { CredentialRating, ShipmentOrderDocument, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import PartnerRequestResponseDAO from '../../api/dao/services/PartnerRequestResponseDAO';
 import uploader from '../../helpers/uploader';
@@ -142,7 +142,7 @@ export default {
     }
   },
   async submitOrder({ credential, order }: { credential: any, order: any }): Promise<ShipmentOrderResult> {
-    const url = strapi.config.get('url.dhl.base', '') + '/shipments'
+    const url = await getUrl('/shipments')
 
     const measureUnitService = await strapi.service('api::measure-unit.measure-unit')
     const isMetric = await measureUnitService.isMetric(order?.shipper_country_a2)
@@ -211,7 +211,7 @@ export default {
         "exportReasonType": "permanent",
         "manufacturerCountry": product.origin_country_a2,
         "weight": {
-          "netValue": product.weight, 
+          "netValue": product.weight,
           "grossValue": product.weight,
         },
       }
@@ -222,6 +222,7 @@ export default {
     }
 
     // Handle value added services
+    let accountList = [{ "typeCode": "shipper", "number": credential.account_no }]
     let valueAddedServiceList = []
 
     // TODO: OMG confirm if shipper is residential
@@ -231,6 +232,19 @@ export default {
     if (!!signatureServiceCode) valueAddedServiceList.push({ serviceCode: signatureServiceCode })
 
     // TODO: OMG handle duty and tax (consignee, shipper, assigned dhl account)
+    const tnd_pay_by = order.tax_and_duty?.pay_by?.trim()
+    let tnd_pay_by_acct = order.tax_and_duty?.pay_by_acct?.trim()
+    if (!!tnd_pay_by_acct && tnd_pay_by_acct != "") accountList.push({ typeCode: "duties-taxes", number: tnd_pay_by_acct })
+    switch (tnd_pay_by) {
+      case TND_PAY_BY.SHIPPER:
+        valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.TAX_AND_DUTY_PAID_BY_SHIPPER })
+        break;
+      case TND_PAY_BY.CONSIGNEE:
+        break;
+      case TND_PAY_BY.THIRD_PARTY:
+        break;
+    }
+
     // TODO: OMG declared value
 
     // Handle pickup
@@ -282,7 +296,7 @@ export default {
       "productCode": order.service,
       "localProductCode": order.service,
       "getRateEstimates": false,
-      "accounts": [{ "typeCode": "shipper", "number": credential.account_no }],
+      "accounts": accountList,
       "customerDetails": {
         "shipperDetails": {
           "postalAddress": shipperAddress,

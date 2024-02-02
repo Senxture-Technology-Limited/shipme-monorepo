@@ -5,7 +5,7 @@ import axios from 'axios';
 import crypto from 'crypto';
 import moment from "moment";
 import qs from 'qs';
-import { ERRORS, ORDER_STATUS, PARTNER, PARTNER_VERSION, SOURCE_TYPE, TRACKING_STATUS } from '../../helpers/constants';
+import { ERRORS, ORDER_STATUS, PARTNER, PARTNER_VERSION, SOURCE_TYPE, TND_PAY_BY, TRACKING_STATUS } from '../../helpers/constants';
 import { Channel, ShipmentOrderDocument, ShipmentOrderResult } from '../../helpers/model';
 import { SERVICE_PACKAGE } from '../ups/ups';
 import BigNumber from 'bignumber.js';
@@ -118,8 +118,8 @@ async function shipping({ credential, channel, order }: { credential: any, chann
   // handle tax and duty
   let tnd_pay_by = order.tax_and_duty?.pay_by?.trim()
   let tnd_pay_by_acct = order.tax_and_duty?.pay_by_acct?.trim()
-  const isPayByConsignee = tnd_pay_by == "consignee"
-  const isPayByThirdParty = tnd_pay_by == "third_party"
+  const isPayByConsignee = tnd_pay_by == TND_PAY_BY.CONSIGNEE
+  const isPayByThirdParty = tnd_pay_by == TND_PAY_BY.THIRD_PARTY
   const isTndPayByAcctExists = !!tnd_pay_by_acct && tnd_pay_by_acct != ""
   if (isPayByConsignee) {
     body.cctaxPayment = "CC"

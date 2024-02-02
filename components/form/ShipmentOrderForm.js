@@ -649,7 +649,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
       }
       let pkg = packageList[0]
       const metric = isMetric()
-      if (!pkg.weight) pkg.weight = metric ? 0.5 : 1.1 // KG, TODO: consider LB
+      if (!pkg.weight) pkg.weight = metric ? 0.5 : 1.1
       if (!pkg.height) pkg.height = metric ? 10 : 3.9
       if (!pkg.length) pkg.length = metric ? 10 : 3.9
       if (!pkg.width) pkg.width = metric ? 10 : 3.9
@@ -664,12 +664,14 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
       let invoiceProductList = form.getFieldValue(["invoice", "products"])
       if (!invoiceProductList || invoiceProductList.length <= 0) invoiceProductList = [{}]
       invoiceProductList[0] = {
+        ...invoiceProductList[0],
         unit: 1,
-        unit_measurement: 'PC',
+        unit_measurement: 'PCS',
         desc: 'Document',
         unit_value: 1,
-        ...invoiceProductList[0],
+        weight: 10,
       }
+      console.log("OMG", invoiceProductList)
       form.setFieldValue(["invoice", "products"], invoiceProductList)
     } else {
       form.setFieldValue("spec_good_desc", "")

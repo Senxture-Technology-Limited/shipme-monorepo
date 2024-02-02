@@ -3,7 +3,7 @@ import moment from 'moment';
 import { countries } from 'countries-list';
 
 import { RatingReq } from "../../helpers/request";
-import { DHL_SERVICE_CODE, PARTNER, PARTNER_VERSION, ResultError, SIGNATURE_TYPE, SOURCE_TYPE, VENDOR, ERRORS, ORDER_STATUS, TND_PAY_BY } from '../../helpers/constants';
+import { DHL_SERVICE_CODE, PARTNER, PARTNER_VERSION, ResultError, SIGNATURE_TYPE, SOURCE_TYPE, VENDOR, ERRORS, ORDER_STATUS, TND_PAY_BY, TRACKING_STATUS } from '../../helpers/constants';
 import { CredentialRating, ShipmentOrderDocument, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import PartnerRequestResponseDAO from '../../api/dao/services/PartnerRequestResponseDAO';
 import uploader from '../../helpers/uploader';
@@ -448,30 +448,32 @@ export default {
     }
   },
   async track({ credential, trackNo }): Promise<[TrackResult, ResultError]> {
-    return [{ trackNo: '', status: '', description: '', packageCount: -1, activityList: [], raw: {} }, null]
-    // TODO: OMG, cause don't know why not found in testnet
+    try {
+      const url = strapi.config.get('url.dhl.base', '') + '/tracking?shipmentTrackingNumber=' + encodeURI(trackNo) // TODO: consider batch tracking
+      const result = await get({ credential, url })
+      if (result.status != 200) throw result // TODO: OMG handle error
 
-    const url = strapi.config.get('url.dhl.base', '') + '/tracking?shipmentTrackingNumber=' + encodeURI(trackNo) // TODO: consider batch tracking
-    const result = await get({ credential, url })
-    if (result.status != 200) throw result // TODO: OMG handle error
+      const shipmentList = result.data?.shipments || []
+      if (shipmentList.length <= 0) {
+        // handle invalid response from ups
+        console.error("UPS response missing shipment", result.data)
+        return [null, { ...ERRORS.VENDOR_INVALID_RESP, meta: result.data }]
+      }
 
-    const shipmentList = result.data?.shipments || []
-    if (shipmentList.length <= 0) {
-      // handle invalid response from ups
-      console.error("UPS response missing shipment", result.data)
-      return [null, { ...ERRORS.VENDOR_INVALID_RESP, meta: result.data }]
+      const shipment = shipmentList[0]
+      const trackResult = {
+        trackNo: shipment.shipmentTrackingNumber,
+        status: '', // TODO: OMG
+        description: shipment.description,
+        packageCount: shipment.numberOfPieces,
+        activityList: [],  // TODO: OMG
+        raw: result.data // raw result from vendor
+      }
+      return [trackResult, null]
+    } catch (e) {
+      // TODO: OMG, cause don't know why not found in testnet
+      return [{ trackNo: trackNo, status: TRACKING_STATUS.ERROR.code, description: '', packageCount: -1, activityList: [], raw: {} }, null]
     }
-
-    const shipment = shipmentList[0]
-    const trackResult = {
-      trackNo: shipment.shipmentTrackingNumber,
-      status: '', // TODO: OMG
-      description: shipment.description,
-      packageCount: shipment.numberOfPieces,
-      activityList: [],  // TODO: OMG
-      raw: result.data // raw result from vendor
-    }
-    return [trackResult, null]
   },
 }
 

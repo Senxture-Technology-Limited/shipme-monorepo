@@ -45,11 +45,15 @@ export const TRACKING_STATUS = {
     code: 'processing',
     track_after_mins: 120,
   },
+  ERROR: { // some errors occured
+    code: "error",
+  },
 }
 
 export const FINALIZED_TRACKING_STATUS_CODE_LIST = [
   TRACKING_STATUS.DELIVERED.code,
   TRACKING_STATUS.RETURNED.code,
+  TRACKING_STATUS.ERROR.code,
 ]
 
 export const SIGNATURE_TYPE = {

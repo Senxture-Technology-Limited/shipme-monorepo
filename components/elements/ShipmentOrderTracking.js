@@ -3,6 +3,11 @@ import { Timeline } from "antd";
 
 // Tracking = order.tracking 
 export default function ShipmentOrderTracking({ tracking }) {
+  console.log("OMG", tracking)
+  if (tracking.status == "error") {
+    return <>ERROR, Please find admin</>
+  }
+
   return <Timeline
     mode="left"
     items={(tracking.activityList || []).map((activity, k) => {

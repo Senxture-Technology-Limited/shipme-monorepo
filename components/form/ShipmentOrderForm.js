@@ -1262,6 +1262,19 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                               )
                             },
                             {
+                              title: 'Weight (重) /KG',
+                              key: 'weight',
+                              render: (_, field) => (
+                                <Form.Item
+                                  {...field}
+                                  name={[field.name, 'weight']}
+                                  rules={[rulePositiveNum]}
+                                >
+                                  <InputNumber size='small' />
+                                </Form.Item>
+                              )
+                            },
+                            {
                               title: 'Description (產品描述)',
                               key: 'desc',
                               render: (_, field) => (

@@ -1,4 +1,4 @@
-import { AutoComplete, Button, Card, Checkbox, Col, DatePicker, Descriptions, Form, Input, InputNumber, message, Popconfirm, Popover, Radio, Row, Select, Table, TimePicker, Upload } from 'antd';
+import { AutoComplete, Button, Card, Checkbox, Col, DatePicker, Descriptions, Form, Input, InputNumber, message, Popconfirm, Popover, Radio, Row, Select, Table, TimePicker, Upload, Modal } from 'antd';
 import { InboxOutlined, InfoCircleOutlined, MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
 
 import countries from "countries-list";
@@ -14,6 +14,7 @@ import customerClient from "../../helpers/customer-client";
 import { useState, useEffect } from 'react';
 import { COMMERCIAL_INVOICE_UNIT_OPTION_MAP, GO_RESP_CODE } from '../../services/constants';
 import { VENDOR_SERVICE_MAP } from '../constants/vendor';
+import Confirm from '../elements/Confirm';
 
 const countryCodeList = require('country-codes-list').all()
 const phoneCountryMap = countryCodeList.reduce((m, code) => { m[code.countryCode] = code.countryCallingCode; return m }, {})
@@ -121,7 +122,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   }
   if (!initialValues.vendor_service) initialValues.vendor_service = userConfig?.vendor_service?.default || 'ups;65';
 
-
+  const [modal, contextHolder] = Modal.useModal();
 
   /* Form */
   const [form] = Form.useForm();
@@ -671,7 +672,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
         unit_value: 1,
         weight: 10,
       }
-      console.log("OMG", invoiceProductList)
       form.setFieldValue(["invoice", "products"], invoiceProductList)
     } else {
       form.setFieldValue("spec_good_desc", "")
@@ -1159,12 +1159,13 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       >
                         <Radio.Group onChange={(e) => { updateInvoiceType(e.target.value) }}>
                           <Radio.Button value="" disabled={isDocument}>No Need</Radio.Button>
-                          <Radio.Button value="required">UPS Official</Radio.Button>
+                          <Radio.Button value="required">Official</Radio.Button>
                           <Radio.Button value="self_upload" disabled={isDocument}>Upload</Radio.Button>
                         </Radio.Group>
                       </Form.Item>
                     </div>
                   </div>
+
                   {isInvoiceSelfUpload ? <>
                     <Form.Item name={["invoice", "file"]} rules={[ruleRequired]}>
                       <Upload.Dragger
@@ -1194,7 +1195,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                         </p>
                       </Upload.Dragger>
                     </Form.Item>
-                    <br/>
+                    <br />
                   </> : <></>}
 
                   {isInvoiceNeeded || vendor == 'dhl' ? <>
@@ -1649,11 +1650,24 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                 setIsQuoting(true);
 
                 try {
+                  // check form is valid
                   const isValid = await validateForm()
-                  if (isValid) {
-                    const resp = await shipmentOrderService.quote(form.getFieldsValue(), 'user');
-                    setQuotation(resp)
+                  if (!isValid) return;
+
+                  // confirm unit value sum
+                  if (vendor == 'dhl') {
+                    const confirmed = !isInvoiceNeeded ? await Confirm({ 
+                      title: 'Confirm Unit Value!', 
+                      content: <>Please confirm the sum of unit values filled as same as the hardcopy you are going to submit.</> 
+                    }) : isInvoiceSelfUpload ? await Confirm({ 
+                      title: 'Confirm Unit Value!', 
+                      content: <>Please confirm the sum of unit values filled as same as you uploaded.</> 
+                    }) : true;
+                    if (!confirmed) return
                   }
+
+                  const resp = await shipmentOrderService.quote(form.getFieldsValue(), 'user');
+                  setQuotation(resp)
                 } finally {
                   setIsQuoting(false)
                 }
@@ -1695,6 +1709,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       const isValid = await validateForm()
                       if (isValid) {
                         let v = { ...form.getFieldsValue(), pickup: preparePickup() };
+                        if (!!v.invoice?.file) delete v.invoice.file;
                         v.quotationPriceAmt = quotation?.priceAmt
 
                         v.invoice = await safeUploadInvoice()

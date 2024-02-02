@@ -103,7 +103,7 @@ const defaultInitialValues = {
   declared_val_ccy: "HKD",
   ioss_no: "",
   tax_and_duty: {
-    pay_by: "consignee",
+    pay_by: "",
     pay_by_acct: "",
   },
   signature_type: "",
@@ -1165,8 +1165,39 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       </Form.Item>
                     </div>
                   </div>
+                  {isInvoiceSelfUpload ? <>
+                    <Form.Item name={["invoice", "file"]} rules={[ruleRequired]}>
+                      <Upload.Dragger
+                        accept='.pdf'
+                        maxCount={1}
+                        onChange={(info) => {
+                          const { status } = info.file;
+                          if (status === 'error') message.error(`${info.file.name} file upload failed.`);
+                        }}
+                        beforeUpload={(file) => {
+                          // only allow max 10mb file
+                          const isFileSizeAllowed = file.size / 1024 / 1024 < 10;
+                          if (!isFileSizeAllowed) {
+                            message.error('File must smaller than 10MB');
+                            return Upload.LIST_IGNORE;
+                          }
 
-                  {isInvoiceNeeded ? <>
+                          setSelfUploadInvoice(file)
+                        }}
+                      >
+                        <p className="ant-upload-drag-icon">
+                          <InboxOutlined />
+                        </p>
+                        <p className="ant-upload-text">Click or drag file to this area to upload</p>
+                        <p className="ant-upload-hint">
+                          Upload your commercial invoice PDF here
+                        </p>
+                      </Upload.Dragger>
+                    </Form.Item>
+                    <br/>
+                  </> : <></>}
+
+                  {isInvoiceNeeded || vendor == 'dhl' ? <>
                     <Form.Item
                       label="Inovice No. (發票號)"
                       name={["invoice", "invoice_number"]}
@@ -1339,36 +1370,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                         </Form.Item>
                       </>)}
                     </Form.List>
-                  </> : isInvoiceSelfUpload ? <>
-                    <Form.Item>
-                      <Upload.Dragger
-                        accept='.pdf'
-                        maxCount={1}
-                        onChange={(info) => {
-                          const { status } = info.file;
-                          if (status === 'error') message.error(`${info.file.name} file upload failed.`);
-                        }}
-                        beforeUpload={(file) => {
-                          // only allow max 10mb file
-                          const isFileSizeAllowed = file.size / 1024 / 1024 < 10;
-                          if (!isFileSizeAllowed) {
-                            message.error('File must smaller than 10MB');
-                            return Upload.LIST_IGNORE;
-                          }
-
-                          setSelfUploadInvoice(file)
-                        }}
-                      >
-                        <p className="ant-upload-drag-icon">
-                          <InboxOutlined />
-                        </p>
-                        <p className="ant-upload-text">Click or drag file to this area to upload</p>
-                        <p className="ant-upload-hint">
-                          Upload your commercial invoice PDF here
-                        </p>
-                      </Upload.Dragger>
-                    </Form.Item>
-                  </> : null}
+                  </> : <></>}
                 </Card>
               </Col>
             </Row>

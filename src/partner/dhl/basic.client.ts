@@ -197,30 +197,6 @@ export default {
       }
     }
 
-    // Handle invoice
-    let invoiceItemList = []
-    for (let product of order.invoice?.products) {
-      let item = {
-        "number": invoiceItemList.length + 1,
-        "description": product.desc,
-        "price": product.unit_value,
-        "quantity": {
-          "value": product.no_of_unit,
-          "unitOfMeasurement": product.unit_measurement
-        },
-        "exportReasonType": "permanent",
-        "manufacturerCountry": product.origin_country_a2,
-        "weight": {
-          "netValue": product.weight,
-          "grossValue": product.weight,
-        },
-      }
-      if (!!product.hs_code && product.hs_code != '') {
-        item["commodityCodes"] = [{ "typeCode": "outbound", "value": product.hs_code }, { "typeCode": "inbound", "value": product.hs_code }];
-      }
-      invoiceItemList.push(item)
-    }
-
     // Handle value added services
     let accountList = [{ "typeCode": "shipper", "number": credential.account_no }]
     let valueAddedServiceList = []
@@ -285,9 +261,30 @@ export default {
       if (addressLineList.length >= 3) pickupReq.pickupDetails.postalAddress.addressLine3 = addressLineList[2]
     }
 
-    // TODO: OMG track
-
     // TODO: OMG handle direct delivery
+
+    let invoiceItemList = []
+    for (let product of order.invoice?.products) {
+      let item = {
+        "number": invoiceItemList.length + 1,
+        "description": product.desc,
+        "price": product.unit_value,
+        "quantity": {
+          "value": product.no_of_unit,
+          "unitOfMeasurement": product.unit_measurement
+        },
+        "exportReasonType": "permanent",
+        "manufacturerCountry": product.origin_country_a2,
+        "weight": {
+          "netValue": product.weight,
+          "grossValue": product.weight,
+        },
+      }
+      if (!!product.hs_code && product.hs_code != '') {
+        item["commodityCodes"] = [{ "typeCode": "outbound", "value": product.hs_code }, { "typeCode": "inbound", "value": product.hs_code }];
+      }
+      invoiceItemList.push(item)
+    }
 
     const now = moment()
     const req = {
@@ -319,9 +316,9 @@ export default {
             "number": order.invoice?.invoice_number,
             "date": moment(new Date()).format('YYYY-MM-DD'),
           },
-          "remarks": [{ "value": "Right side up only" }], // TODO: OMG confirm if we need this
-          "recipientReference": "01291344", // TODO: OMG confirm if we need this
-          "packageMarks": "Fragile glass bottle",
+          "remarks": [],
+          "recipientReference": "", // TODO: OMG confirm if we need this
+          "packageMarks": "",
           "declarationNotes": [
             {
               "value": "up to three declaration notes"
@@ -331,44 +328,17 @@ export default {
           "exportReason": order.invoice?.export_reason,
           "exportReasonType": "permanent",
           "shipmentType": "personal",
-          "customsDocuments": [
-            {
-              "typeCode": "INV",
-              "value": "MyDHLAPI - CUSDOC-001"
-            }
-          ]
         },
         "description": "Shipment",
         "USFilingTypeValue": "12345",
         "incoterm": "DAP",
         "unitOfMeasurement": isMetric ? "metric" : "imperial",
       },
+      "documentImages": [],
       "outputImageProperties": {
         "printerDPI": 300,
         "encodingFormat": "pdf",
-        "imageOptions": [
-          {
-            "typeCode": "invoice",
-            "templateName": "COMMERCIAL_INVOICE_P_10",
-            "isRequested": true,
-            "invoiceType": "commercial",
-            "languageCode": "eng",
-            "languageCountryCode": "US"
-          },
-          {
-            "typeCode": "waybillDoc",
-            "templateName": "ARCH_8x4",
-            "isRequested": true,
-            "hideAccountNumber": false,
-            "numberOfCopies": 1
-          },
-          {
-            "typeCode": "label",
-            "templateName": "ECOM26_84_001",
-            "renderDHLLogo": true,
-            "fitLabelsToA4": false
-          }
-        ],
+        "imageOptions": [],
         "splitTransportAndWaybillDocLabels": true,
         "allDocumentsInOneImage": false,
         "splitDocumentsByPages": false,
@@ -386,6 +356,30 @@ export default {
           "isRequested": true
         }
       ],
+    }
+
+    req.outputImageProperties.imageOptions.push(
+      { "typeCode": "waybillDoc", "templateName": "ARCH_8x4", "isRequested": true, "hideAccountNumber": false, "numberOfCopies": 1 },
+      { "typeCode": "label", "templateName": "ECOM26_84_001", "renderDHLLogo": true, "fitLabelsToA4": false }
+    )
+
+    // handle commercial invoice
+    switch (order.invoice?.type) {
+      case "required":
+        req.outputImageProperties.imageOptions.push({
+          "typeCode": "invoice",
+          "templateName": "COMMERCIAL_INVOICE_P_10",
+          "isRequested": true,
+          "invoiceType": "commercial",
+          "languageCode": "eng",
+          "languageCountryCode": "US"
+        })
+        break;
+      case "self_upload":
+        let fileB64 = await strapi.service("api::file.file").downloadFileById(order.invoice?.upload_file_id)
+        // put into document?
+        req.documentImages.push({ typeCode: "INV", imageFormat: "PDF", content: fileB64 })
+        break;
     }
 
     // Send request to partner

@@ -421,12 +421,16 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
   if (order?.credential_rating?.credential?.partner == PARTNER.KLD) {
     deprecatedTrackNo = detail.vendor_resp?.body?.transNo
   }
-
   const currentTrackNo = order.track_no
+  const trackNo = currentTrackNo || deprecatedTrackNo
+  if (!trackNo) { // no track no to track
+    await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: { to_track_at: null } })
+    return [order, detail]
+  }
+
   if (!currentTrackNo) {
     await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: { track_no: deprecatedTrackNo } })
   }
-  const trackNo = currentTrackNo || deprecatedTrackNo
 
   if (!credential) {
     const credentialId = order.credential_rating.credential.id

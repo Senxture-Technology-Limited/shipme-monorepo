@@ -1,6 +1,7 @@
 import axios from 'axios';
 import moment from 'moment';
 import { countries } from 'countries-list';
+import BigNumber from 'bignumber.js';
 
 import { RatingReq } from "../../helpers/request";
 import { DHL_SERVICE_CODE, PARTNER, PARTNER_VERSION, ResultError, SIGNATURE_TYPE, SOURCE_TYPE, VENDOR, ERRORS, ORDER_STATUS, TND_PAY_BY, TRACKING_STATUS } from '../../helpers/constants';
@@ -264,7 +265,9 @@ export default {
     // TODO: OMG handle direct delivery
 
     let invoiceItemList = []
-    for (let product of order.invoice?.products) {
+    let declaredValue = new BigNumber(0)
+    for (let product of (order.invoice?.products || [])) {
+      declaredValue = declaredValue.plus(product.unit_value)
       let item = {
         "number": invoiceItemList.length + 1,
         "description": product.desc,
@@ -308,8 +311,8 @@ export default {
       "content": {
         "packages": packageList,
         "isCustomsDeclarable": true,
-        "declaredValue": 120,
-        "declaredValueCurrency": "USD",
+        "declaredValue": declaredValue.toNumber(),
+        "declaredValueCurrency": order.invoice?.ccy,
         "exportDeclaration": {
           "lineItems": invoiceItemList,
           "invoice": {

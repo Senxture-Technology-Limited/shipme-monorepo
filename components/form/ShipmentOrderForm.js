@@ -41,6 +41,12 @@ const ruleRequiredWhenConsigneeAccountExists = (form) => {
     validator: (_, value) => !form.getFieldValue(['tax_and_duty', 'pay_by_acct']) || !!value ? Promise.resolve() : Promise.reject(new Error('required')),
   }
 }
+const ruleVatRequired = (form) => {
+  return { validator: (_, value) => !form.getFieldValue(['invoice', 'vat']) || !!value ? Promise.resolve() : Promise.reject(new Error('required')), }
+}
+const ruleEoriRequired = (form) => {
+  return { validator: (_, value) => !form.getFieldValue(['invoice', 'eori']) || !!value ? Promise.resolve() : Promise.reject(new Error('required')), }
+}
 
 const autoCompleteOptionFilter = (inputValue, option) => option.label.toUpperCase().indexOf(inputValue.toUpperCase()) !== -1
 
@@ -1239,6 +1245,38 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                         options={currencyOptionList}
                       />
                     </Form.Item>
+                    <Form.Item
+                      label="VAT No."
+                      name={["invoice", "vat"]}
+                      rules={[]}
+                      className='mb-2'
+                    >
+                      <Input size='small' />
+                    </Form.Item>
+                    <Form.Item
+                      label="VAT No. Country"
+                      name={["invoice", "vat_country"]}
+                      rules={[ruleVatRequired(form)]}
+                      className='mb-2'
+                    >
+                      <Select showSearch size='small' options={countryOptionList} />
+                    </Form.Item>
+                    <Form.Item
+                      label="EORI"
+                      name={["invoice", "eori"]}
+                      rules={[]}
+                      className='mb-2'
+                    >
+                      <Input size='small' />
+                    </Form.Item>
+                    <Form.Item
+                      label="EORI Country"
+                      name={["invoice", "eori_country"]}
+                      rules={[ruleEoriRequired(form)]}
+                      className='mb-2'
+                    >
+                      <Select showSearch size='small' options={countryOptionList} />
+                    </Form.Item>
                     <Form.List
                       name={["invoice", "products"]}
                       rules={[]}
@@ -1656,12 +1694,12 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
                   // confirm unit value sum
                   if (vendor == 'dhl') {
-                    const confirmed = !isInvoiceNeeded ? await Confirm({ 
-                      title: 'Confirm Unit Value!', 
-                      content: <>Please confirm the sum of unit values filled as same as the hardcopy you are going to submit.</> 
-                    }) : isInvoiceSelfUpload ? await Confirm({ 
-                      title: 'Confirm Unit Value!', 
-                      content: <>Please confirm the sum of unit values filled as same as you uploaded.</> 
+                    const confirmed = !isInvoiceNeeded ? await Confirm({
+                      title: 'Confirm Unit Value!',
+                      content: <>Please confirm the sum of unit values filled as same as the hardcopy you are going to submit.</>
+                    }) : isInvoiceSelfUpload ? await Confirm({
+                      title: 'Confirm Unit Value!',
+                      content: <>Please confirm the sum of unit values filled as same as you uploaded.</>
                     }) : true;
                     if (!confirmed) return
                   }

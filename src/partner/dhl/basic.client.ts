@@ -305,6 +305,7 @@ export default {
         "receiverDetails": {
           "postalAddress": receiverAddress,
           "contactInformation": receiverContact,
+          "registrationNumbers": [],
         }
       },
       "valueAddedServices": valueAddedServiceList,
@@ -316,7 +317,7 @@ export default {
         "exportDeclaration": {
           "lineItems": invoiceItemList,
           "invoice": {
-            "number": order.invoice?.invoice_number,
+            "number": order.invoice?.invoice_number || `${moment().unix().toString(36).toUpperCase()}`,
             "date": moment(new Date()).format('YYYY-MM-DD'),
           },
           "remarks": [],
@@ -383,6 +384,24 @@ export default {
         // put into document?
         req.documentImages.push({ typeCode: "INV", imageFormat: "PDF", content: fileB64 })
         break;
+    }
+
+    // handle vat no.
+    if (!!order.invoice?.vat && order.invoice?.vat != "") {
+      req.customerDetails.receiverDetails.registrationNumbers.push({
+        typeCode: "VAT",
+        number: order.invoice.vat,
+        issuerCountryCode: order.invoice.vat_country,
+      })
+    }
+
+    // handle EORI
+    if (!!order.invoice?.eori && order.invoice?.eori != "") {
+      req.customerDetails.receiverDetails.registrationNumbers.push({
+        typeCode: "EOR",
+        number: order.invoice.eori,
+        issuerCountryCode: order.invoice.eori_country,
+      })
     }
 
     // Send request to partner

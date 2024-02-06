@@ -320,20 +320,17 @@ export default {
             "number": order.invoice?.invoice_number || `${moment().unix().toString(36).toUpperCase()}`,
             "date": moment(new Date()).format('YYYY-MM-DD'),
           },
-          "remarks": [],
-          "recipientReference": "", // TODO: OMG confirm if we need this
           "packageMarks": "",
           "declarationNotes": [
             {
               "value": "up to three declaration notes"
             }
           ],
-          "exportReference": "export reference",
+          "exportReference": `${order.shipme_acct_no || ""} - ${order.billing_weight}`,
           "exportReason": order.invoice?.export_reason,
           "exportReasonType": "permanent",
           "shipmentType": "personal",
         },
-        "description": "Shipment",
         "USFilingTypeValue": "12345",
         "incoterm": "DAP",
         "unitOfMeasurement": isMetric ? "metric" : "imperial",
@@ -349,6 +346,7 @@ export default {
         "splitInvoiceAndReceipt": true,
         "receiptAndLabelsInOneImage": false
       },
+      "customerReferences": [],
       "getTransliteratedResponse": false,
       "estimatedDeliveryDate": {
         "isRequested": true,
@@ -402,6 +400,11 @@ export default {
         number: order.invoice.eori,
         issuerCountryCode: order.invoice.eori_country,
       })
+    }
+
+    // handle shipper reference number
+    if (!!order.shipper_ref_no) {
+      req.customerReferences.push({ "value": order.shipper_ref_no })
     }
 
     // Send request to partner

@@ -5,7 +5,7 @@ import axios from 'axios';
 import crypto from 'crypto';
 import moment from "moment";
 import qs from 'qs';
-import { ERRORS, ORDER_STATUS, PARTNER, PARTNER_VERSION, SOURCE_TYPE, TND_PAY_BY, TRACKING_STATUS } from '../../helpers/constants';
+import { ERRORS, ORDER_STATUS, PARTNER, PARTNER_VERSION, SOURCE_TYPE, TND_PAY_BY, TRACKING_STATUS, VENDOR } from '../../helpers/constants';
 import { Channel, ShipmentOrderDocument, ShipmentOrderResult } from '../../helpers/model';
 import { SERVICE_PACKAGE } from '../ups/ups';
 import BigNumber from 'bignumber.js';
@@ -61,19 +61,21 @@ async function shipping({ credential, channel, order }: { credential: any, chann
   })
 
   let oisInvoiceList = []
-  order.invoice?.type == "required" && order.invoice?.products?.forEach((product) => {
-    oisInvoiceList.push({
-      descrName: product.desc,
-      eDescrNamee: product.desc,
-      qty: product.no_of_unit,
-      price: product.unit_value,
-      unit: product.unit_measurement,
-      importHsCode: product.hs_code,
-      hsCode: product.hs_code,
-      origin: product.origin_country_a2,
-      uses: order.invoice?.export_reason,
+  if (order.invoice?.type == "required" || order.vendor == VENDOR.DHL) {
+    order.invoice?.products?.forEach((product) => {
+      oisInvoiceList.push({
+        descrName: product.desc,
+        eDescrNamee: product.desc,
+        qty: product.no_of_unit,
+        price: product.unit_value,
+        unit: product.unit_measurement,
+        importHsCode: product.hs_code,
+        hsCode: product.hs_code,
+        origin: product.origin_country_a2,
+        uses: order.invoice?.export_reason,
+      })
     })
-  })
+  }
 
   let body = {
     platformType: "ZYXT", // default platform

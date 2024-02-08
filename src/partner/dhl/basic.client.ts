@@ -334,6 +334,7 @@ export default {
         "USFilingTypeValue": "12345",
         "incoterm": "DAP",
         "unitOfMeasurement": isMetric ? "metric" : "imperial",
+        "description": "Shipment"
       },
       "documentImages": [],
       "outputImageProperties": {

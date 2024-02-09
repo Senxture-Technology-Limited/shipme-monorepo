@@ -381,7 +381,7 @@ export default {
       case "self_upload":
         let fileB64 = await strapi.service("api::file.file").downloadFileById(order.invoice?.upload_file_id)
         // put into document?
-        req.documentImages.push({ typeCode: "INV", imageFormat: "PDF", content: fileB64 })
+        req.documentImages.push({ typeCode: "CIN", imageFormat: "PDF", content: fileB64 })
         break;
     }
 

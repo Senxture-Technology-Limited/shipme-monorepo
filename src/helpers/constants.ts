@@ -102,6 +102,10 @@ export const DHL_SERVICE_CODE = {
   DECLARED_VALUE: 'WO',
 }
 
+export const DHL_TRACKING_STATUS = {
+  SUCCESS: 'Success',
+}
+
 
 /* Result */
 

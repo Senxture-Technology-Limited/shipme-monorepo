@@ -4,7 +4,7 @@ import { countries } from 'countries-list';
 import BigNumber from 'bignumber.js';
 
 import { RatingReq } from "../../helpers/request";
-import { DHL_SERVICE_CODE, PARTNER, PARTNER_VERSION, ResultError, SIGNATURE_TYPE, SOURCE_TYPE, VENDOR, ERRORS, ORDER_STATUS, TND_PAY_BY, TRACKING_STATUS } from '../../helpers/constants';
+import { DHL_SERVICE_CODE, PARTNER, PARTNER_VERSION, ResultError, SIGNATURE_TYPE, SOURCE_TYPE, VENDOR, ERRORS, ORDER_STATUS, TND_PAY_BY, TRACKING_STATUS, DHL_TRACKING_STATUS } from '../../helpers/constants';
 import { CredentialRating, ShipmentOrderDocument, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import PartnerRequestResponseDAO from '../../api/dao/services/PartnerRequestResponseDAO';
 import uploader from '../../helpers/uploader';
@@ -480,13 +480,35 @@ export default {
         return [null, { ...ERRORS.VENDOR_INVALID_RESP, meta: result.data }]
       }
 
-      const shipment = shipmentList[0]
+      let status = TRACKING_STATUS.PROCESSING.code
+      const latestShipment = shipmentList[0] || {}
+      switch (latestShipment.status?.toLowerCase()) {
+        case DHL_TRACKING_STATUS.SUCCESS.toLowerCase():
+          status = TRACKING_STATUS.DELIVERED.code;
+          break;
+      }
+
+      let activityList = []
+      for (const shipment of shipmentList) {
+        for (const event of (shipment.events || [])) {
+          const dateTime = moment(event.date + event.time, "YYYY-MM-DDHH:mm:ss");
+          const address = { countryA3: event.serviceArea?.code };
+          const vendorStatus = { typeCode: event.typeCode };
+          activityList.push({
+            unixMillis: dateTime.valueOf(),
+            description: event.description,
+            vendorStatus: vendorStatus,
+            address: address,
+          });
+        }
+      }
+
       const trackResult = {
-        trackNo: shipment.shipmentTrackingNumber,
-        status: '', // TODO: OMG
-        description: shipment.description,
-        packageCount: shipment.numberOfPieces,
-        activityList: [],  // TODO: OMG
+        trackNo: latestShipment.shipmentTrackingNumber,
+        status: status,
+        description: latestShipment.description,
+        packageCount: latestShipment.numberOfPieces,
+        activityList: activityList,
         raw: result.data // raw result from vendor
       }
       return [trackResult, null]

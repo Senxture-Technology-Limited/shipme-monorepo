@@ -1,6 +1,7 @@
 import { useRouter } from "next/router";
 
 import getConfig from 'next/config';
+import { ADMIN_PAGE_LIST } from "../../services/constants";
 function AdminSidebar({ urlPrefix }) {
   const { publicRuntimeConfig } = getConfig();
   const { env } = publicRuntimeConfig;
@@ -16,86 +17,18 @@ function AdminSidebar({ urlPrefix }) {
         </div>
         <div className="menu">
           <ul>
-            <li className={router.pathname == "/account" ? "active" : ""}>
-              <a href={`${urlPrefix}/account`}>
-                <span>
-                  <i className="ri-account-circle-line"></i>
-                </span>
-                <span className="nav-text">Account</span>
-              </a>
-            </li>
-            <li className={router.pathname == "/customer" ? "active" : ""}>
-              <a href={`${urlPrefix}/customer`}>
-                <span>
-                  <i className="ri-user-5-line"></i>
-                </span>
-                <span className="nav-text">Customer</span>
-              </a>
-            </li>
-            <li className={router.pathname == "/user-tier" ? "active" : ""}>
-              <a href={`${urlPrefix}/user-tier`}>
-                <span>
-                  <i className="ri-file-user-line"></i>
-                </span>
-                <span className="nav-text">User Tier</span>
-              </a>
-            </li>
-            <li className={router.pathname == "/credential" ? "active" : ""}>
-              <a href={`${urlPrefix}/credential`}>
-                <span>
-                  <i className="ri-links-line"></i>
-                </span>
-                <span className="nav-text">Credential</span>
-              </a>
-            </li>
-            <li className={router.pathname == "/zone" ? "active" : ""}>
-              <a href={`${urlPrefix}/zone`}>
-                <span>
-                  <i className="ri-global-line"></i>
-                </span>
-                <span className="nav-text">Zone</span>
-              </a>
-            </li>
-            <li className={router.pathname == "/rate-card" ? "active" : ""}>
-              <a href={`${urlPrefix}/rate-card`}>
-                <span>
-                  <i className="ri-slideshow-line"></i>
-                </span>
-                <span className="nav-text">Rate Card</span>
-              </a>
-            </li>
-            <li className={router.pathname == "/rating" ? "active" : ""}>
-              <a href={`${urlPrefix}/rating`}>
-                <span>
-                  <i className="ri-flag-fill"></i>
-                </span>
-                <span className="nav-text">Rating</span>
-              </a>
-            </li>
-            <li className={router.pathname == "/invoice" ? "active" : ""}>
-              <a href={`${urlPrefix}/invoice`}>
-                <span>
-                  <i className="ri-honour-line"></i>
-                </span>
-                <span className="nav-text">Invoice</span>
-              </a>
-            </li>
-            <li className={router.pathname == "/shipment-order" ? "active" : ""}>
-              <a href={`${urlPrefix}/shipment-order`}>
-                <span>
-                  <i className="ri-briefcase-line"></i>
-                </span>
-                <span className="nav-text">Shipment Order</span>
-              </a>
-            </li>
-            <li className={router.pathname == "/login" ? "active" : ""}>
-              <a href={`${urlPrefix}/login`}>
-                <span>
-                  <i className="ri-logout-circle-line"></i>
-                </span>
-                <span className="nav-text">Logout</span>
-              </a>
-            </li>
+            {
+              ADMIN_PAGE_LIST.map(page => {
+                return <li className={router.pathname == page.path ? "active" : ""}>
+                  <a href={`${urlPrefix}${page.path}`}>
+                    <span>
+                      <i className={page.icon}></i>
+                    </span>
+                    <span className="nav-text">{page.name}</span>
+                  </a>
+                </li>
+              })
+            }
           </ul>
         </div>
       </div>

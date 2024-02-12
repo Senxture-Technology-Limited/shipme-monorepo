@@ -1,6 +1,9 @@
 # Deployment Guide
 
 ## Deployment Todo
+20240126
+1. Allow admin API, error all.
+
 20231027
 1. Allow API to user (address.validate) on strapi
 

@@ -1,9 +1,9 @@
 import { ErrorMessage, Field, Form, Formik } from "formik";
 import * as Yup from "yup";
-import { vendorService } from "../../services/vendor.service";
 import { addressService } from "../../services/address.service";
 import { useEffect, useState } from "react";
 import { Collapse, Row, Col, Divider, List, Typography, Button, Table } from "antd";
+import { VENDOR_SERVICE_MAP } from "../constants/vendor";
 
 const { Panel } = Collapse;
 
@@ -16,7 +16,7 @@ const validationSchema = Yup.object().shape({
 });
 
 export default function AccountUpdateForm({ account, userTierList, onUpdate, onDelete, onCancel }) {
-  const vendorServiceMap = vendorService.getVendorServiceMap()
+  const vendorServiceMap = VENDOR_SERVICE_MAP
   if (!account.order_auto_approve) account.order_auto_approve = false;
   if (!account.config) account.config = {}
   if (!account.config.vendor_service) account.config.vendor_service = {}
@@ -243,7 +243,7 @@ export default function AccountUpdateForm({ account, userTierList, onUpdate, onD
                               title: 'Service',
                               key: 'service',
                               render: (_, [key, value]) => {
-                                return value
+                                return value.vendor?.toUpperCase() + ' - ' + value.name;
                               }
                             },
                             {

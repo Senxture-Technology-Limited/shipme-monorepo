@@ -15,8 +15,7 @@ function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit }) 
     reader.onload = (e) => {
       let rateCardList = [];
       let [vendor, _] = form.getFieldValue("vendor_service").split(";")
-      let delivery_type = form.getFieldValue("delivery_type")
-      let zoneMap = zoneService.getZoneMap(vendor, delivery_type);
+      let zoneMap = zoneService.getZoneMap(vendor);
 
       const rows = csv.csvToJSON({ csv: e.target.result });
       try {

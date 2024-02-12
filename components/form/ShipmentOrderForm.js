@@ -1,4 +1,4 @@
-import { AutoComplete, Button, Card, Checkbox, Col, DatePicker, Descriptions, Form, Input, InputNumber, message, Popconfirm, Popover, Radio, Row, Select, Table, TimePicker, Upload } from 'antd';
+import { AutoComplete, Button, Card, Checkbox, Col, DatePicker, Descriptions, Form, Input, InputNumber, message, Popconfirm, Popover, Radio, Row, Select, Table, TimePicker, Upload, Modal } from 'antd';
 import { InboxOutlined, InfoCircleOutlined, MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
 
 import countries from "countries-list";
@@ -6,14 +6,15 @@ import moment from "moment";
 import dayjs from 'dayjs';
 import BigNumber from "bignumber.js";
 
-import { vendorService } from "../../services/vendor.service";
 import { addressService } from "../../services/address.service";
 import { shipmentOrderService } from "../../services/shipment.order.service";
 import { fileService } from "../../services/file.service";
 import customerClient from "../../helpers/customer-client";
 
 import { useState, useEffect } from 'react';
-import { GO_RESP_CODE } from '../../services/constants';
+import { COMMERCIAL_INVOICE_UNIT_OPTION_MAP, GO_RESP_CODE } from '../../services/constants';
+import { VENDOR_SERVICE_MAP } from '../constants/vendor';
+import Confirm from '../elements/Confirm';
 
 const countryCodeList = require('country-codes-list').all()
 const phoneCountryMap = countryCodeList.reduce((m, code) => { m[code.countryCode] = code.countryCallingCode; return m }, {})
@@ -35,6 +36,17 @@ const rulePositiveInt = {
   validator: (_, value) => Number.isInteger(value) && value > 0 ? Promise.resolve() : Promise.reject(new Error('must greater than 0')),
 }
 const ruleHsCode = { min: 6, max: 15, message: "invalid" }
+const ruleRequiredWhenConsigneeAccountExists = (form) => {
+  return {
+    validator: (_, value) => !form.getFieldValue(['tax_and_duty', 'pay_by_acct']) || !!value ? Promise.resolve() : Promise.reject(new Error('required')),
+  }
+}
+const ruleVatRequired = (form) => {
+  return { validator: (_, value) => !form.getFieldValue(['invoice', 'vat']) || !!value ? Promise.resolve() : Promise.reject(new Error('required')), }
+}
+const ruleEoriRequired = (form) => {
+  return { validator: (_, value) => !form.getFieldValue(['invoice', 'eori']) || !!value ? Promise.resolve() : Promise.reject(new Error('required')), }
+}
 
 const autoCompleteOptionFilter = (inputValue, option) => option.label.toUpperCase().indexOf(inputValue.toUpperCase()) !== -1
 
@@ -97,8 +109,10 @@ const defaultInitialValues = {
   declared_val_amt: 0,
   declared_val_ccy: "HKD",
   ioss_no: "",
-  tnd_pay_by: "consignee",
-  tnd_pay_by_acct: "",
+  tax_and_duty: {
+    pay_by: "",
+    pay_by_acct: "",
+  },
   signature_type: "",
   is_direct_delivery_only: false,
 }
@@ -114,16 +128,17 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   }
   if (!initialValues.vendor_service) initialValues.vendor_service = userConfig?.vendor_service?.default || 'ups;65';
 
-
+  const [modal, contextHolder] = Modal.useModal();
 
   /* Form */
   const [form] = Form.useForm();
   const [isQuoting, setIsQuoting] = useState(false)
   const [isCreatingOrder, setIsCreatingOrder] = useState(false)
 
+  const [vendor, setVendor] = useState(initialValues.vendor_service.split(';')[0])
   const [isExport, setIsExport] = useState(initialValues.shipper_country_a2 ? initialValues.shipper_country_a2 == 'HK' : null)
   const [isDocument, setIsDocument] = useState(false)
-  const [tnd_pay_by, setTndPayBy] = useState(initialValues.tnd_pay_by)
+  const [tnd_pay_by, setTndPayBy] = useState(initialValues.tax_and_duty?.pay_by)
   const [quotation, setQuotation] = useState(null);
   const [isInvoiceNeeded, setIsInvoiceNeeded] = useState(initialValues?.invoice?.type == "required");
   const [isInvoiceSelfUpload, setIsInvoiceSelfUpload] = useState(initialValues?.invoice?.type == "self_upload");
@@ -164,13 +179,12 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
   userConfig = userConfig || {};
   const userVendorServiceConfig = userConfig.vendor_service || {};
-  const vendorServiceMap = vendorService.getVendorServiceMap();
-  const allowedVendorServiceList = Object.entries(vendorServiceMap).filter(([key, value]) => { return userVendorServiceConfig[key] == true });
+  const allowedVendorServiceList = Object.entries(VENDOR_SERVICE_MAP).filter(([key, value]) => { return userVendorServiceConfig[key] == true });
   if (!allowedVendorServiceList || allowedVendorServiceList.length <= 0) {
     message.error("No service available");
     return null;
   }
-  const allowedVendorServiceOptionList = allowedVendorServiceList.map(([key, value]) => { return { value: key, label: value } })
+  const allowedVendorServiceOptionList = allowedVendorServiceList.map(([key, m]) => { return { value: key, label: m.vendor?.toUpperCase() + ' - ' + m.name } })
   if (!userVendorServiceConfig[initialValues.vendor_service]) initialValues.vendor_service = allowedVendorServiceList[0][0]
 
   const spCodeMap = addressService.getSpCodeMap()
@@ -633,7 +647,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     setIsDocument(v)
 
     if (!!v) {
-      form.setFieldValue("tnd_pay_by", "consignee")
+      form.setFieldValue(["tax_and_duty", "pay_by"], "consignee")
       setTndPayBy("consignee")
 
       const packageList = form.getFieldValue("packages")
@@ -642,7 +656,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
       }
       let pkg = packageList[0]
       const metric = isMetric()
-      if (!pkg.weight) pkg.weight = metric ? 0.5 : 1.1 // KG, TODO: consider LB
+      if (!pkg.weight) pkg.weight = metric ? 0.5 : 1.1
       if (!pkg.height) pkg.height = metric ? 10 : 3.9
       if (!pkg.length) pkg.length = metric ? 10 : 3.9
       if (!pkg.width) pkg.width = metric ? 10 : 3.9
@@ -657,11 +671,12 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
       let invoiceProductList = form.getFieldValue(["invoice", "products"])
       if (!invoiceProductList || invoiceProductList.length <= 0) invoiceProductList = [{}]
       invoiceProductList[0] = {
+        ...invoiceProductList[0],
         unit: 1,
-        unit_measurement: 'PC',
+        unit_measurement: 'PCS',
         desc: 'Document',
         unit_value: 1,
-        ...invoiceProductList[0],
+        weight: 10,
       }
       form.setFieldValue(["invoice", "products"], invoiceProductList)
     } else {
@@ -1150,14 +1165,46 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       >
                         <Radio.Group onChange={(e) => { updateInvoiceType(e.target.value) }}>
                           <Radio.Button value="" disabled={isDocument}>No Need</Radio.Button>
-                          <Radio.Button value="required">UPS Official</Radio.Button>
+                          <Radio.Button value="required">Official</Radio.Button>
                           <Radio.Button value="self_upload" disabled={isDocument}>Upload</Radio.Button>
                         </Radio.Group>
                       </Form.Item>
                     </div>
                   </div>
 
-                  {isInvoiceNeeded ? <>
+                  {isInvoiceSelfUpload ? <>
+                    <Form.Item name={["invoice", "file"]} rules={[ruleRequired]}>
+                      <Upload.Dragger
+                        accept='.pdf'
+                        maxCount={1}
+                        onChange={(info) => {
+                          const { status } = info.file;
+                          if (status === 'error') message.error(`${info.file.name} file upload failed.`);
+                        }}
+                        beforeUpload={(file) => {
+                          // only allow max 10mb file
+                          const isFileSizeAllowed = file.size / 1024 / 1024 < 10;
+                          if (!isFileSizeAllowed) {
+                            message.error('File must smaller than 10MB');
+                            return Upload.LIST_IGNORE;
+                          }
+
+                          setSelfUploadInvoice(file)
+                        }}
+                      >
+                        <p className="ant-upload-drag-icon">
+                          <InboxOutlined />
+                        </p>
+                        <p className="ant-upload-text">Click or drag file to this area to upload</p>
+                        <p className="ant-upload-hint">
+                          Upload your commercial invoice PDF here
+                        </p>
+                      </Upload.Dragger>
+                    </Form.Item>
+                    <br />
+                  </> : <></>}
+
+                  {isInvoiceNeeded || vendor == 'dhl' ? <>
                     <Form.Item
                       label="Inovice No. (發票號)"
                       name={["invoice", "invoice_number"]}
@@ -1197,6 +1244,38 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                         size='small'
                         options={currencyOptionList}
                       />
+                    </Form.Item>
+                    <Form.Item
+                      label="VAT No."
+                      name={["invoice", "vat"]}
+                      rules={[]}
+                      className='mb-2'
+                    >
+                      <Input size='small' />
+                    </Form.Item>
+                    <Form.Item
+                      label="VAT No. Country"
+                      name={["invoice", "vat_country"]}
+                      rules={[ruleVatRequired(form)]}
+                      className='mb-2'
+                    >
+                      <Select showSearch size='small' options={countryOptionList} />
+                    </Form.Item>
+                    <Form.Item
+                      label="EORI"
+                      name={["invoice", "eori"]}
+                      rules={[]}
+                      className='mb-2'
+                    >
+                      <Input size='small' />
+                    </Form.Item>
+                    <Form.Item
+                      label="EORI Country"
+                      name={["invoice", "eori_country"]}
+                      rules={[ruleEoriRequired(form)]}
+                      className='mb-2'
+                    >
+                      <Select showSearch size='small' options={countryOptionList} />
                     </Form.Item>
                     <Form.List
                       name={["invoice", "products"]}
@@ -1242,44 +1321,28 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                                   name={[field.name, 'unit_measurement']}
                                   rules={[ruleRequired]}
                                 >
-                                  <Select showSearch size='small' options={[
-                                    { "label": "BG (Bag)", "value": "BG" },
-                                    { "label": "BR (Bar)", "value": "BR" },
-                                    { "label": "BT (Bottle)", "value": "BT" },
-                                    { "label": "BX (Box)", "value": "BX" },
-                                    { "label": "BDL (Bundle)", "value": "BDL" },
-                                    { "label": "CN (Can)", "value": "CN" },
-                                    { "label": "CTN (Carton)", "value": "CTN" },
-                                    { "label": "CS (Case)", "value": "CS" },
-                                    { "label": "CSK (Cask)", "value": "CSK" },
-                                    { "label": "CR (Crate)", "value": "CR" },
-                                    { "label": "DZ (Dozen)", "value": "DZ" },
-                                    { "label": "DRM (Drum)", "value": "DRM" },
-                                    { "label": "EA (Each)", "value": "EA" },
-                                    { "label": "GAL (Gallon)", "value": "GAL" },
-                                    { "label": "KG (Kilogram)", "value": "KG" },
-                                    { "label": "L (Liter)", "value": "L" },
-                                    { "label": "M (Meter)", "value": "M" },
-                                    { "label": "M3 (Cubic Meter)", "value": "M3" },
-                                    { "label": "PR (Pair)", "value": "PR" },
-                                    { "label": "PKT (Packet)", "value": "PKT" },
-                                    { "label": "PLT (Pallet)", "value": "PLT" },
-                                    { "label": "PC (Piece)", "value": "PC" },
-                                    { "label": "PL (Plate)", "value": "PL" },
-                                    { "label": "LB (Pound)", "value": "LB" },
-                                    { "label": "RK (Rack)", "value": "RK" },
-                                    { "label": "RM (Ream)", "value": "RM" },
-                                    { "label": "RL (Roll)", "value": "RL" },
-                                    { "label": "SK (Sack)", "value": "SK" },
-                                    { "label": "ST (Set)", "value": "ST" },
-                                    { "label": "SH (Sheet)", "value": "SH" },
-                                    { "label": "SP (Spool)", "value": "SP" },
-                                    { "label": "SQM (Square Meter)", "value": "SQM" },
-                                    { "label": "TB (Tube)", "value": "TB" },
-                                    { "label": "TON (Ton)", "value": "TON" },
-                                    { "label": "UT (Unit)", "value": "UT" },
-                                    { "label": "YD (Yard)", "value": "YD" }
-                                  ]} />
+                                  <Select
+                                    showSearch
+                                    size='small'
+                                    filterOption={(input, option) =>
+                                      option.value.toLowerCase().includes(input.toLowerCase()) ||
+                                      option.label.toLowerCase().includes(input.toLowerCase())
+                                    }
+                                    options={COMMERCIAL_INVOICE_UNIT_OPTION_MAP[vendor]}
+                                  />
+                                </Form.Item>
+                              )
+                            },
+                            {
+                              title: 'Total Weight (總重) /KG',
+                              key: 'weight',
+                              render: (_, field) => (
+                                <Form.Item
+                                  {...field}
+                                  name={[field.name, 'weight']}
+                                  rules={[rulePositiveNum]}
+                                >
+                                  <InputNumber size='small' />
                                 </Form.Item>
                               )
                             },
@@ -1346,36 +1409,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                         </Form.Item>
                       </>)}
                     </Form.List>
-                  </> : isInvoiceSelfUpload ? <>
-                    <Form.Item>
-                      <Upload.Dragger
-                        accept='.pdf'
-                        maxCount={1}
-                        onChange={(info) => {
-                          const { status } = info.file;
-                          if (status === 'error') message.error(`${info.file.name} file upload failed.`);
-                        }}
-                        beforeUpload={(file) => {
-                          // only allow max 10mb file
-                          const isFileSizeAllowed = file.size / 1024 / 1024 < 10;
-                          if (!isFileSizeAllowed) {
-                            message.error('File must smaller than 10MB');
-                            return Upload.LIST_IGNORE;
-                          }
-
-                          setSelfUploadInvoice(file)
-                        }}
-                      >
-                        <p className="ant-upload-drag-icon">
-                          <InboxOutlined />
-                        </p>
-                        <p className="ant-upload-text">Click or drag file to this area to upload</p>
-                        <p className="ant-upload-hint">
-                          Upload your commercial invoice PDF here
-                        </p>
-                      </Upload.Dragger>
-                    </Form.Item>
-                  </> : null}
+                  </> : <></>}
                 </Card>
               </Col>
             </Row>
@@ -1413,13 +1447,22 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                 rules={[ruleRequired]}
                 className='mb-2'
               >
-                <Select showSearch size='small' options={allowedVendorServiceOptionList} />
+                <Select
+                  showSearch
+                  size='small'
+                  options={allowedVendorServiceOptionList}
+                  onChange={(value) => {
+                    setVendor(value.split(';')[0]);
+                    const products = form.getFieldValue(['invoice', 'products']) || [];
+                    const updatedProducts = products.map(product => ({ ...product, unit_measurement: undefined }));
+                    form.setFieldsValue({ invoice: { products: updatedProducts } });
+                  }} />
               </Form.Item>
 
               <Form.Item
                 label="Tax Paid By (稅金支付)"
-                name="tnd_pay_by"
-                rules={[]}
+                name={["tax_and_duty", "pay_by"]}
+                rules={[ruleRequired]}
                 className='mb-2'
               >
                 <Select
@@ -1436,15 +1479,61 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
               </Form.Item>
 
               {
-                ['consignee', 'third_party'].includes(tnd_pay_by) ?
+                tnd_pay_by == 'consignee' ? <>
                   <Form.Item
-                    label="Tax UPS Account (稅金支付賬號)"
-                    name="tnd_pay_by_acct"
+                    label="Tax Account (稅金支付賬號)"
+                    name={["tax_and_duty", "pay_by_acct"]}
                     rules={[]}
                     className='mb-2'
                   >
                     <Input size='small' />
-                  </Form.Item> : null
+                  </Form.Item>
+                  <Form.Item
+                    label="Postal Code (支付方郵區)"
+                    name={["tax_and_duty", "consignee_postcode"]}
+                    rules={[ruleRequiredWhenConsigneeAccountExists(form)]}
+                    className='mb-2'
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+                </> : null
+              }
+
+              {
+                tnd_pay_by == 'third_party' ? <>
+                  <Form.Item
+                    label="Tax Account (稅金支付賬號)"
+                    name={["tax_and_duty", "pay_by_acct"]}
+                    rules={[ruleRequired]}
+                    className='mb-2'
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+                  <Form.Item
+                    label="Third Party Company (第三方公司名稱)"
+                    name={["tax_and_duty", "third_party_company"]}
+                    rules={[ruleRequired]}
+                    className='mb-2'
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+                  <Form.Item
+                    label="Third Party Country (第三方公司國家)"
+                    name={["tax_and_duty", "third_party_country_a2"]}
+                    rules={[ruleRequired]}
+                    className='mb-2'
+                  >
+                    <Select showSearch size='small' options={countryOptionList} />
+                  </Form.Item>
+                  <Form.Item
+                    label="Third Party Postal Code (第三方公司郵區)"
+                    name={["tax_and_duty", "third_party_postcode"]}
+                    rules={[ruleRequired]}
+                    className='mb-2'
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+                </> : null
               }
 
               <Form.Item
@@ -1458,29 +1547,31 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
               </Form.Item>
 
 
-              <Form.Item
-                label={
-                  <>
-                    <Popover placement="topLeft" content={
-                      <p>
-                        'Direct Delivery Only' shipments are only <br/>
-                        delivered to the address on the shipping <br/>
-                        label and may not be rerouted, redirected <br/>
-                        or delivered to an alternate address.
-                      </p>
-                    }>
-                      <InfoCircleOutlined />
-                    </Popover>&nbsp;
-                    Direct Delivery Only
-                  </>
-                }
-                name="is_direct_delivery_only"
-                rules={[]}
-                className='mb-2'
-                valuePropName="checked"
-              >
-                <Checkbox size='small' />
-              </Form.Item>
+              {
+                ["ups"].includes(vendor) ? <Form.Item
+                  label={
+                    <>
+                      <Popover placement="topLeft" content={
+                        <p>
+                          'Direct Delivery Only' shipments are only <br />
+                          delivered to the address on the shipping <br />
+                          label and may not be rerouted, redirected <br />
+                          or delivered to an alternate address.
+                        </p>
+                      }>
+                        <InfoCircleOutlined />
+                      </Popover>&nbsp;
+                      Direct Delivery Only
+                    </>
+                  }
+                  name="is_direct_delivery_only"
+                  rules={[]}
+                  className='mb-2'
+                  valuePropName="checked"
+                >
+                  <Checkbox size='small' />
+                </Form.Item> : <></>
+              }
 
               <Form.Item
                 label="Signature (簽收)"
@@ -1599,11 +1690,24 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                 setIsQuoting(true);
 
                 try {
+                  // check form is valid
                   const isValid = await validateForm()
-                  if (isValid) {
-                    const resp = await shipmentOrderService.quote(form.getFieldsValue(), 'user');
-                    setQuotation(resp)
+                  if (!isValid) return;
+
+                  // confirm unit value sum
+                  if (vendor == 'dhl') {
+                    const confirmed = !isInvoiceNeeded ? await Confirm({
+                      title: 'Confirm Unit Value!',
+                      content: <>Please confirm the sum of unit values filled as same as the hardcopy you are going to submit.</>
+                    }) : isInvoiceSelfUpload ? await Confirm({
+                      title: 'Confirm Unit Value!',
+                      content: <>Please confirm the sum of unit values filled as same as you uploaded.</>
+                    }) : true;
+                    if (!confirmed) return
                   }
+
+                  const resp = await shipmentOrderService.quote(form.getFieldsValue(), 'user');
+                  setQuotation(resp)
                 } finally {
                   setIsQuoting(false)
                 }
@@ -1645,6 +1749,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       const isValid = await validateForm()
                       if (isValid) {
                         let v = { ...form.getFieldsValue(), pickup: preparePickup() };
+                        if (!!v.invoice?.file) delete v.invoice.file;
                         v.quotationPriceAmt = quotation?.priceAmt
 
                         v.invoice = await safeUploadInvoice()

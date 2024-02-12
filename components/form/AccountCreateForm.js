@@ -5,6 +5,7 @@ import { ErrorMessage, Field, Form, Formik } from "formik";
 import * as Yup from "yup";
 
 import getConfig from 'next/config';
+import { VENDOR_SERVICE_MAP } from "../constants/vendor";
 const { publicRuntimeConfig } = getConfig();
 const defaultIsCompanyNameEditable = publicRuntimeConfig.defaultIsCompanyNameEditable;
 
@@ -33,7 +34,7 @@ const validationSchema = Yup.object().shape({
 });
 
 function AccountCreateForm({ userTierList, onSubmit }) {
-  const vendorServiceMap = vendorService.getVendorServiceMap()
+  const vendorServiceMap = VENDOR_SERVICE_MAP
   const vendorServiceList = Object.entries(vendorServiceMap)
   let initialValues = { ...defaultInitialValues }
   initialValues.config = {
@@ -235,7 +236,7 @@ function AccountCreateForm({ userTierList, onSubmit }) {
                       title: 'Service',
                       key: 'service',
                       render: (_, [key, value]) => {
-                        return value
+                        return value.vendor?.toUpperCase() + ' - ' + value.name
                       }
                     },
                     {

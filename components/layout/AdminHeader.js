@@ -2,6 +2,7 @@ import { DropdownMenu, DropdownToggle, UncontrolledDropdown } from "reactstrap";
 import dynamic from 'next/dynamic'
 
 import getConfig from 'next/config';
+import { ADMIN_PAGE_LIST } from "../../services/constants";
 
 const ThemeSwitch = dynamic(() => import('../elements/ThemeSwitch'), {
   ssr: false
@@ -64,64 +65,16 @@ function AdminHeader({ urlPrefix, name }) {
                       right
                       className="dropdown-menu"
                     >
-                      <a href={`${urlPrefix}/account`} className="dropdown-item">
-                        <span>
-                          <i className="ri-account-circle-line"></i>
-                        </span>
-                        Account
-                      </a>
-                      <a href={`${urlPrefix}/customer`} className="dropdown-item">
-                        <span>
-                          <i className="ri-user-5-line"></i>
-                        </span>
-                        Customer
-                      </a>
-                      <a href={`${urlPrefix}/user-tier`} className="dropdown-item">
-                        <span>
-                          <i className="ri-file-user-line"></i>
-                        </span>
-                        User Tier
-                      </a>
-                      <a href={`${urlPrefix}/credential`} className="dropdown-item">
-                        <span>
-                          <i className="ri-links-line"></i>
-                        </span>
-                        Credential
-                      </a>
-                      <a href={`${urlPrefix}/zone`} className="dropdown-item">
-                        <span>
-                          <i className="ri-global-line"></i>
-                        </span>
-                        Zone
-                      </a>
-                      <a href={`${urlPrefix}/rate-card`} className="dropdown-item">
-                        <span>
-                          <i className="ri-slideshow-line"></i>
-                        </span>
-                        Rate Card
-                      </a>
-                      <a href={`${urlPrefix}/rating`} className="dropdown-item">
-                        <span>
-                          <i className="ri-flag-fill"></i>
-                        </span>
-                        Rating
-                      </a>
-                      <a href={`${urlPrefix}/settings`} className="dropdown-item">
-                        <span>
-                          <i className="ri-settings-3-line"></i>
-                        </span>
-                        Settings
-                      </a>
-                      <a href={`${urlPrefix}/shipment-order`} className="dropdown-item">
-                        <span>
-                          <i className="ri-briefcase-line"></i>
-                        </span>
-                        Shipment Order
-                      </a>
-                      <a href={`${urlPrefix}/login`} className="dropdown-item logout">
-                        <i className="ri-logout-circle-line"></i>
-                        Logout
-                      </a>
+                      {
+                        ADMIN_PAGE_LIST.map(page => {
+                          return <a href={`${urlPrefix}${page.path}`} className="dropdown-item">
+                            <span>
+                              <i className={page.icon}></i>
+                            </span>
+                            {page.name}
+                          </a>
+                        })
+                      }
                     </DropdownMenu>
                   </UncontrolledDropdown>
                 </div>

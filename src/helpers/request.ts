@@ -9,7 +9,7 @@ export interface RatingReq {
   service: string
   signature_type: string
   declared_val: number
-  duty_tax_payer: string
+  tax_and_duty: any
   is_direct_delivery_only: boolean
 }
 
@@ -18,6 +18,7 @@ export interface RatingAddressReq {
   postal_code: string,
   sp_code: string,
   city: string,
+  is_residential?: boolean,
 }
 
 export interface RatingPackageReq {

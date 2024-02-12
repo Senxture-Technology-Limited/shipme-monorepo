@@ -2,6 +2,8 @@
  * rate-card-collection controller
  */
 
+import RateCardCollectionDAO from "../../dao/services/RateCardCollectionDAO"
+
 const BigNumber = require('bignumber.js')
 
 export default {
@@ -21,7 +23,7 @@ async function listAssigned(ctx, next) {
     })
 
     const collectionIdList = assignmentList.map(assignment => assignment.rate_card_collection_id)
-    const collectionList = await strapi.db.query("api::rate-card-collection.rate-card-collection").findMany({
+    const collectionList = await strapi.db.query("api::dao.rate-card-collection").findMany({
       where: {
         collection_id: { $in: collectionIdList },
       },
@@ -49,7 +51,7 @@ async function listAssigned(ctx, next) {
 async function listAll(ctx, next) {
   try {
     const { query } = ctx.request.body
-    const collectionList = await strapi.entityService.findMany("api::rate-card-collection.rate-card-collection", {
+    const collectionList = await strapi.entityService.findMany("api::dao.rate-card-collection", {
       where: query,
       orderBy: { createdAt: 'desc' },
     })
@@ -77,7 +79,7 @@ async function assign(ctx, next) {
     }
 
     // validate collection exists
-    const collectionList = await strapi.entityService.findMany("api::rate-card-collection.rate-card-collection", {
+    const collectionList = await strapi.entityService.findMany("api::dao.rate-card-collection", {
       filters: { collection_id: collectionId }
     })
     if (!collectionList || collectionList.length <= 0) {
@@ -132,23 +134,9 @@ async function unassign(ctx, next) {
 
 async function list(ctx, next) {
   try {
-    const { query, pagination } = ctx.request.body
-    const [collectionList, total] = await strapi.db.query("api::rate-card-collection.rate-card-collection").findWithCount({
-      where: query,
-      orderBy: { createdAt: 'desc' },
-      limit: pagination.size,
-      offset: new BigNumber(pagination.page).minus(1).times(pagination.size).toNumber(),
-    })
-    ctx.body = {
-      data: {
-        pagination: {
-          page: pagination.page,
-          size: pagination.size,
-          total: total,
-        },
-        list: collectionList,
-      }
-    };
+    const { query, pagination } = ctx.request.body;
+    const result = await RateCardCollectionDAO.list({ query: query, pagination: pagination });
+    ctx.body = { data: result };
   } catch (err) {
     console.log(err)
     ctx.badRequest(err);

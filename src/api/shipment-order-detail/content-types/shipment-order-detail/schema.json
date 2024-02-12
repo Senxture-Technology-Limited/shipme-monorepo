@@ -56,6 +56,9 @@
     },
     "tracking_warning": {
       "type": "json"
+    },
+    "tax_and_duty": {
+      "type": "json"
     }
   }
 }

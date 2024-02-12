@@ -1,0 +1,55 @@
+import { Channel, CredentialRating, TrackResult } from '../../helpers/model';
+import { ResultError, VENDOR } from '../../helpers/constants';
+import dhlBasicClient from "./basic.client";
+import { RatingReq } from "../../helpers/request";
+
+export default () => ({
+  quote,
+  submitOrder,
+  schedulePickup,
+
+  listChannel,
+  isSupported,
+  track,
+});
+
+/**
+ * rating service
+ */
+
+async function quote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
+  const client = await getClientByCredential(credential)
+  return client.rating({ credential: credential, req: req })
+}
+
+async function submitOrder({ credential, order }: { credential: any, order: any }) {
+  const client = await getClientByCredential(credential)
+  return client.submitOrder({ credential: credential, order: order })
+}
+
+async function track({ credential, trackNo }): Promise<[TrackResult, ResultError]> {
+  const client = await getClientByCredential(credential)
+  return client.track({ credential: credential, trackNo: trackNo })
+}
+
+async function schedulePickup(credential, pickup, order, orderId, orderDetailId) {
+  throw Error("DHL track & update order not yet supported")
+}
+
+async function listChannel({ credential }): Promise<Channel[]> {
+  return [];
+}
+
+function isSupported({ vendor }): boolean {
+  return vendor == VENDOR.DHL
+}
+
+/* Internal */
+
+
+async function getClientByCredential(credential) {
+  switch (credential?.partner_version) {
+    default:
+      return dhlBasicClient
+  }
+}

@@ -11,6 +11,25 @@ export const VENDOR = {
   FEDEX: 'fedex',
 }
 
+export const PARTNER_VERSION = {
+  UPS: {
+    V1_BASIC: 'v1_basic',
+    V2_OAUTH: 'v2_oauth',
+  },
+  DHL: {
+    V1_BASIC: 'v1_basic',
+  },
+  KLD: {
+    V1: 'v1',
+  },
+}
+
+export const ORDER_STATUS = {
+  PENDING_SUBMIT: 'pending_submit',
+  PENDING: 'pending',
+  REVIEWED: 'reviewed',
+}
+
 export const TRACKING_STATUS = {
   PENDING_PICKUP: { // waiting for pickup
     code: "pending_pickup",
@@ -26,14 +45,34 @@ export const TRACKING_STATUS = {
     code: 'processing',
     track_after_mins: 120,
   },
+  ERROR: { // some errors occured
+    code: "error",
+  },
 }
 
 export const FINALIZED_TRACKING_STATUS_CODE_LIST = [
   TRACKING_STATUS.DELIVERED.code,
   TRACKING_STATUS.RETURNED.code,
+  TRACKING_STATUS.ERROR.code,
 ]
 
-// UPS
+export const SIGNATURE_TYPE = {
+  NOT_REQUIRED: "",
+  REQUIRED: "1",
+  ADULT_REQUIRED: "2",
+}
+
+export const SOURCE_TYPE = {
+  ORDER: "order",
+}
+
+export const TND_PAY_BY = {
+  SHIPPER: "shipper",
+  CONSIGNEE: "consignee",
+  THIRD_PARTY: "third_party",
+}
+
+/* UPS */
 export const UPS_TRACKING_STATUS = {
   DELIVERED: 'D',
   IN_TRANSIT: 'I',
@@ -52,24 +91,57 @@ export const UPS_TRACKING_STATUS = {
   FINALIZED_LIST: ['D', 'RS', 'DD']
 }
 
+/* DHL */
+export const DHL_SERVICE_CODE = {
+  SIGNATURE: 'SA',
+  ADULT_SIGNATURE: 'SD',
+  RESIDENTIAL_DELIVERY: 'TK',
+  FUEL_SURCHARGE: 'FE',
+  TAX_AND_DUTY_PAID_BY_SHIPPER: 'DD',
+  RECEIVER_PAID: 'DE',
+  DECLARED_VALUE: 'WO',
+}
+
+export const DHL_TRACKING_STATUS = {
+  SUCCESS: 'Success',
+}
+
+
+/* Result */
+
+export class Result<T> {
+  data: T;
+  error: ResultError;
+
+  constructor({ data, error }: { data: T, error: ResultError }) {
+    this.data = data
+    this.error = error
+  }
+}
+
 /* Errors */
 
 export interface ResultError {
-  code: string
-  message: string
-  meta: any
+  code: string,
+  message: string,
+  meta: any,
 }
 
 export const ERRORS = {
   // Common (00)
+  UNEXPECTED_ERROR: { code: "0001", message: "[0001] Please contact admin.", explaination: "unexpected error happens, please find developer" },
 
   // Credential (01)
-  MISSING_CREDENTIAL_WITHOUT_DISCOUNT: { code: "0101", message: "[0101] Unexpected Error" },
-  CREDENTIAL_MISSING_PARTNER: { code: "0102", message: "[0102] Unexpected Error" },
+  MISSING_CREDENTIAL_WITHOUT_DISCOUNT: { code: "0101", message: "[0101] Please contact admin.", explaination: "missing credential without discount" },
+  CREDENTIAL_MISSING_PARTNER: { code: "0102", message: "[0102] Please contact admin.", explaination: "credential is missing 'partner'" },
+  CREDENTIAL_INVALID: { code: '0103', message: "[0103] Please contact admin.", explaination: "credential is invalid" },
+  CREDENTIAL_NOT_FOUND: { code: '0104', message: "[0104] Please contact admin.", explaination: "credential not found" },
 
   // Vendor (02)
-  VENDOR_INVALID_RESP: { code: "0201", message: "[0201] Invalid Vendor Response" },
+  VENDOR_INVALID_RESP: { code: "0201", message: "[0201] Please contact admin.", explaination: "vendor returned invalid response" },
+  OIS_TOKEN_ACK_FALSE: { code: "0202", message: "[0202] Please contact admin.", explaination: "OIS auth token return ack false" },
+  OIS_INVALID_RESP: { code: "0203", message: "[0203] Please contact admin.", explaination: "OIS invalid response" },
 
   // Tracking (03)
-  TRACKING_NOT_FOUND: { code: "0301", message: "[0301] Tracking Not Found" },
+  TRACKING_NOT_FOUND: { code: "0301", message: "[0301] Tracking Not Found", explaination: "tracking not found" },
 }

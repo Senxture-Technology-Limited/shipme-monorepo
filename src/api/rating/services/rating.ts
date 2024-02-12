@@ -1,4 +1,5 @@
 import { ERRORS } from "../../../helpers/constants";
+import { CredentialRating } from "../../../helpers/model";
 import { RatingReq } from "../../../helpers/request";
 import { getPartner } from "../../../partner/partner"
 
@@ -33,7 +34,7 @@ export default () => ({
   * }
   * @returns [ credential rating ]
   */
-async function quote({ req, isNegotiatedRateRequired }: { req: RatingReq, isNegotiatedRateRequired: boolean }) {
+async function quote({ req, isNegotiatedRateRequired }: { req: RatingReq, isNegotiatedRateRequired: boolean }): Promise<CredentialRating[]> {
   let filters = {
     blocked: false,
   }
@@ -73,7 +74,10 @@ async function quote({ req, isNegotiatedRateRequired }: { req: RatingReq, isNego
     return []
   }
 
-  const rateList = await Promise.all(credentialList.map((credential) => { return quoteByCredential(credential, req) }))
+  const rateList = await Promise.all(credentialList.map((credential) => {
+    return quoteByCredential(credential, req)
+    // TODO: handle invalid credential / expire jwt
+  }))
   const result = (rateList || []).flat().filter(rate => {
     return !!rate && (!isNegotiatedRateRequired || rate.rate?.total?.negotiatedAmount > 0)
   });
@@ -95,11 +99,9 @@ async function quoteServiceRating(req: RatingReq) {
   }
 
   const credential = credentialList[0]
-  let rate = await getPartner(credential.partner).quote({ credential, req })
-  if (Array.isArray(rate)) {
-    if (rate.length <= 0) throw new Error(ERRORS.CREDENTIAL_MISSING_PARTNER.message)
-    rate = rate[0]
-  }
+  const rateList = await getPartner(credential.partner).quote({ credential, req }).then(rateList => Array.isArray(rateList) ? rateList : [rateList])
+  if (rateList.length <= 0) throw new Error(ERRORS.CREDENTIAL_MISSING_PARTNER.message)
+  const rate = rateList[0]
 
   let serviceRating = []
   rate?.rate?.items?.forEach((item) => {

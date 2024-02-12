@@ -23,7 +23,7 @@ async function get(meta) {
 
 async function matchRateCardCollection({ vendor, service, isExport, collectionIdList }) {
   const deliveryType = isExport ? "export" : "import"
-  const collectionList = await strapi.db.query("api::rate-card-collection.rate-card-collection").findMany({
+  const collectionList = await strapi.db.query("api::dao.rate-card-collection").findMany({
     where: {
       vendor: vendor,
       vendor_service: service,

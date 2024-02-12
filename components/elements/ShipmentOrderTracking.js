@@ -7,25 +7,28 @@ export default function ShipmentOrderTracking({ tracking }) {
     return <>ERROR, Please find admin</>
   }
 
-  return <Timeline
-    mode="left"
-    items={(tracking.activityList || []).map((activity, k) => {
-      const address = activity.address || {}
-      let display = address.countryA2
-      if (!!address.city) display = `${address.city}, ${display}`
+  return <>
+    {tracking.status?.toUpperCase()}
+    <Timeline
+      mode="left"
+      items={(tracking.activityList || []).map((activity, k) => {
+        const address = activity.address || {}
+        let display = address.countryA2 || address.countryA3
+        if (!!address.city) display = `${address.city}, ${display}`
 
-      var dateTime = moment(activity.unixMillis);
+        var dateTime = moment(activity.unixMillis);
 
-      return {
-        label: <>
-          <strong>{dateTime.format('YYYY-MM-DD')}</strong><br />
-          <p>{dateTime.format('hh:mm A')}</p>
-        </>,
-        children: <>
-          <strong>{activity.description}</strong><br />
-          <p>{display}</p>
-        </>
-      }
-    })}
-  />
+        return {
+          label: <>
+            <strong>{dateTime.format('YYYY-MM-DD')}</strong><br />
+            <p>{dateTime.format('hh:mm A')}</p>
+          </>,
+          children: <>
+            <strong>{activity.description}</strong><br />
+            <p>{display}</p>
+          </>
+        }
+      })}
+    />
+  </>
 }

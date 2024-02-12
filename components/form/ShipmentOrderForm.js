@@ -1334,7 +1334,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                               )
                             },
                             {
-                              title: 'Weight (重) /KG',
+                              title: 'Total Weight (總重) /KG',
                               key: 'weight',
                               render: (_, field) => (
                                 <Form.Item
@@ -1547,29 +1547,31 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
               </Form.Item>
 
 
-              <Form.Item
-                label={
-                  <>
-                    <Popover placement="topLeft" content={
-                      <p>
-                        'Direct Delivery Only' shipments are only <br />
-                        delivered to the address on the shipping <br />
-                        label and may not be rerouted, redirected <br />
-                        or delivered to an alternate address.
-                      </p>
-                    }>
-                      <InfoCircleOutlined />
-                    </Popover>&nbsp;
-                    Direct Delivery Only
-                  </>
-                }
-                name="is_direct_delivery_only"
-                rules={[]}
-                className='mb-2'
-                valuePropName="checked"
-              >
-                <Checkbox size='small' />
-              </Form.Item>
+              {
+                ["ups"].includes(vendor) ? <Form.Item
+                  label={
+                    <>
+                      <Popover placement="topLeft" content={
+                        <p>
+                          'Direct Delivery Only' shipments are only <br />
+                          delivered to the address on the shipping <br />
+                          label and may not be rerouted, redirected <br />
+                          or delivered to an alternate address.
+                        </p>
+                      }>
+                        <InfoCircleOutlined />
+                      </Popover>&nbsp;
+                      Direct Delivery Only
+                    </>
+                  }
+                  name="is_direct_delivery_only"
+                  rules={[]}
+                  className='mb-2'
+                  valuePropName="checked"
+                >
+                  <Checkbox size='small' />
+                </Form.Item> : <></>
+              }
 
               <Form.Item
                 label="Signature (簽收)"

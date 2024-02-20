@@ -241,7 +241,7 @@ export default {
         "isRequested": true,
         "closeTime": pickup.close_time?.slice(0, 2) + ':' + pickup.close_time?.slice(2),
         "location": pickup.pickup_point,
-        "specialInstructions": { "value": pickup.instructions },
+        "specialInstructions": [{ "value": pickup.instructions }],
         "pickupDetails": {
           "postalAddress": {
             "postalCode": pickup.shipper_postcode,

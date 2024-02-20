@@ -676,7 +676,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
         unit_measurement: 'PCS',
         desc: 'Document',
         unit_value: 1,
-        weight: 10,
+        weight: 0.5,
       }
       form.setFieldValue(["invoice", "products"], invoiceProductList)
     } else {

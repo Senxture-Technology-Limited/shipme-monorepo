@@ -163,7 +163,7 @@ export default {
       if (i == 1) shipperAddress["addressLine2"] = line
       if (i == 2) shipperAddress["addressLine3"] = line
     });
-    let shipperContact = { companyName: order.shipper_company_name, fullName: order.shipper_name }
+    let shipperContact = { companyName: credential.display_name, fullName: order.shipper_name }
     if (!!order.shipper_email) shipperContact["email"] = order.shipper_email
     if (!!order.shipper_phone_no) {
       const phone = `${shipper_phone_extension}${order.shipper_phone_no}`

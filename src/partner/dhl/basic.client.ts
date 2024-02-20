@@ -482,34 +482,31 @@ export default {
         return [null, { ...ERRORS.VENDOR_INVALID_RESP, meta: result.data }]
       }
 
-      let status = TRACKING_STATUS.PROCESSING.code
-      const latestShipment = shipmentList[0] || {}
-      switch (latestShipment.status?.toLowerCase()) {
-        case DHL_TRACKING_STATUS.SUCCESS.toLowerCase():
-          status = TRACKING_STATUS.DELIVERED.code;
-          break;
-      }
-
+      let status = TRACKING_STATUS.PENDING_PICKUP.code
+      const shipment = shipmentList[0] || {}
       let activityList = []
-      for (const shipment of shipmentList) {
-        for (const event of (shipment.events || [])) {
-          const dateTime = moment(event.date + event.time, "YYYY-MM-DDHH:mm:ss");
-          const address = { countryA3: event.serviceArea?.code };
-          const vendorStatus = { typeCode: event.typeCode };
-          activityList.push({
-            unixMillis: dateTime.valueOf(),
-            description: event.description,
-            vendorStatus: vendorStatus,
-            address: address,
-          });
-        }
+
+      for (const event of (shipment.events || [])) {
+        const dateTime = moment(event.date + event.time, "YYYY-MM-DDHH:mm:ss");
+        const address = { countryA3: event.serviceArea?.code };
+        const vendorStatus = { typeCode: event.typeCode };
+
+        if (event.typeCode == "PU") status = TRACKING_STATUS.PROCESSING.code;
+        if (event.typeCode == "OK") status = TRACKING_STATUS.DELIVERED.code;
+
+        activityList.push({
+          unixMillis: dateTime.valueOf(),
+          description: event.description,
+          vendorStatus: vendorStatus,
+          address: address,
+        });
       }
 
       const trackResult = {
-        trackNo: latestShipment.shipmentTrackingNumber,
+        trackNo: shipment.shipmentTrackingNumber,
         status: status,
-        description: latestShipment.description,
-        packageCount: latestShipment.numberOfPieces,
+        description: shipment.description,
+        packageCount: shipment.numberOfPieces,
         activityList: activityList,
         raw: result.data // raw result from vendor
       }

@@ -452,7 +452,7 @@ export default {
     // Handle response
     const response = partnerRequestResponseDO.response
     if (response.status != successStatus) {
-      await ShipmentOrderDAO.updateById({ id: order.id, params: { status: ORDER_STATUS.PENDING_SUBMIT, display_err: { order: response.data?.message } } })
+      await ShipmentOrderDAO.updateById({ id: order.id, params: { status: ORDER_STATUS.PENDING_SUBMIT, display_err: { order: response.data?.detail || response.data?.message } } })
       throw response
     }
 

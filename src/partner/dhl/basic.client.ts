@@ -211,12 +211,15 @@ export default {
     // TODO: OMG handle duty and tax (consignee, shipper, assigned dhl account)
     const tnd_pay_by = order.tax_and_duty?.pay_by?.trim()
     let tnd_pay_by_acct = order.tax_and_duty?.pay_by_acct?.trim()
+    let incoterm = "DDU"
     if (!!tnd_pay_by_acct && tnd_pay_by_acct != "") accountList.push({ typeCode: "duties-taxes", number: tnd_pay_by_acct })
     switch (tnd_pay_by) {
       case TND_PAY_BY.SHIPPER:
         valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.TAX_AND_DUTY_PAID_BY_SHIPPER })
+        incoterm = "DDP"
         break;
       case TND_PAY_BY.CONSIGNEE:
+        incoterm = "DDU"
         break;
       case TND_PAY_BY.THIRD_PARTY:
         break;
@@ -331,8 +334,7 @@ export default {
           "exportReasonType": "permanent",
           "shipmentType": "personal",
         },
-        "USFilingTypeValue": "12345",
-        "incoterm": "DAP",
+        "incoterm": incoterm,
         "unitOfMeasurement": isMetric ? "metric" : "imperial",
         "description": "Shipment"
       },

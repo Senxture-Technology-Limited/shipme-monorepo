@@ -729,13 +729,13 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   <Form.Item
                     label="Company (公司)"
                     name="shipper_company_name"
-                    rules={[{ required: isExport != true || userConfig?.is_company_name_editable, message: "required" }, ruleMax35]}
+                    rules={[{ required: isExport != true || (userConfig?.is_company_name_editable && !['dhl'].includes(vendor)), message: "required" }, ruleMax35]}
                     className='mb-2'
                   >
                     <AutoComplete
                       size='small'
-                      disabled={isExport == true && !userConfig?.is_company_name_editable}
-                      placeholder={isExport == true && !userConfig?.is_company_name_editable ? 'Will be auto filled' : ''}
+                      disabled={isExport == true && (!userConfig?.is_company_name_editable || ['dhl'].includes(vendor))}
+                      placeholder={isExport == true && (!userConfig?.is_company_name_editable || ['dhl'].includes(vendor)) ? 'Will be auto filled' : ''}
                       options={addressCompanyOptionList}
                       onSelect={autoFillShipperAddress}
                     />
@@ -1452,7 +1452,9 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   size='small'
                   options={allowedVendorServiceOptionList}
                   onChange={(value) => {
+                    const _vendor = value.split(';')[0]
                     setVendor(value.split(';')[0]);
+                    if (['dhl'].includes(_vendor)) form.setFieldsValue({ shipper_company_name: null });
                     const products = form.getFieldValue(['invoice', 'products']) || [];
                     const updatedProducts = products.map(product => ({ ...product, unit_measurement: undefined }));
                     form.setFieldsValue({ invoice: { products: updatedProducts } });

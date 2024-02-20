@@ -336,7 +336,7 @@ export default {
         },
         "incoterm": incoterm,
         "unitOfMeasurement": isMetric ? "metric" : "imperial",
-        "description": "Shipment"
+        "description": order.spec_good_desc,
       },
       "documentImages": [],
       "outputImageProperties": {

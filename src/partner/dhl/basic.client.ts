@@ -163,7 +163,7 @@ export default {
       if (i == 1) shipperAddress["addressLine2"] = line
       if (i == 2) shipperAddress["addressLine3"] = line
     });
-    let shipperContact = { companyName: order.shipper_company_name, fullName: order.shipper_name }
+    let shipperContact = { companyName: credential.display_name, fullName: order.shipper_name }
     if (!!order.shipper_email) shipperContact["email"] = order.shipper_email
     if (!!order.shipper_phone_no) {
       const phone = `${shipper_phone_extension}${order.shipper_phone_no}`
@@ -211,12 +211,15 @@ export default {
     // TODO: OMG handle duty and tax (consignee, shipper, assigned dhl account)
     const tnd_pay_by = order.tax_and_duty?.pay_by?.trim()
     let tnd_pay_by_acct = order.tax_and_duty?.pay_by_acct?.trim()
+    let incoterm = "DDU"
     if (!!tnd_pay_by_acct && tnd_pay_by_acct != "") accountList.push({ typeCode: "duties-taxes", number: tnd_pay_by_acct })
     switch (tnd_pay_by) {
       case TND_PAY_BY.SHIPPER:
         valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.TAX_AND_DUTY_PAID_BY_SHIPPER })
+        incoterm = "DDP"
         break;
       case TND_PAY_BY.CONSIGNEE:
+        incoterm = "DDU"
         break;
       case TND_PAY_BY.THIRD_PARTY:
         break;
@@ -241,7 +244,7 @@ export default {
         "isRequested": true,
         "closeTime": pickup.close_time?.slice(0, 2) + ':' + pickup.close_time?.slice(2),
         "location": pickup.pickup_point,
-        "specialInstructions": { "value": pickup.instructions },
+        "specialInstructions": [{ "value": pickup.instructions }],
         "pickupDetails": {
           "postalAddress": {
             "postalCode": pickup.shipper_postcode,
@@ -331,10 +334,9 @@ export default {
           "exportReasonType": "permanent",
           "shipmentType": "personal",
         },
-        "USFilingTypeValue": "12345",
-        "incoterm": "DAP",
+        "incoterm": incoterm,
         "unitOfMeasurement": isMetric ? "metric" : "imperial",
-        "description": "Shipment"
+        "description": order.spec_good_desc,
       },
       "documentImages": [],
       "outputImageProperties": {
@@ -450,7 +452,7 @@ export default {
     // Handle response
     const response = partnerRequestResponseDO.response
     if (response.status != successStatus) {
-      await ShipmentOrderDAO.updateById({ id: order.id, params: { status: ORDER_STATUS.PENDING_SUBMIT, display_err: { order: response.data?.message } } })
+      await ShipmentOrderDAO.updateById({ id: order.id, params: { status: ORDER_STATUS.PENDING_SUBMIT, display_err: { order: response.data?.detail || response.data?.message } } })
       throw response
     }
 
@@ -480,34 +482,31 @@ export default {
         return [null, { ...ERRORS.VENDOR_INVALID_RESP, meta: result.data }]
       }
 
-      let status = TRACKING_STATUS.PROCESSING.code
-      const latestShipment = shipmentList[0] || {}
-      switch (latestShipment.status?.toLowerCase()) {
-        case DHL_TRACKING_STATUS.SUCCESS.toLowerCase():
-          status = TRACKING_STATUS.DELIVERED.code;
-          break;
-      }
-
+      let status = TRACKING_STATUS.PENDING_PICKUP.code
+      const shipment = shipmentList[0] || {}
       let activityList = []
-      for (const shipment of shipmentList) {
-        for (const event of (shipment.events || [])) {
-          const dateTime = moment(event.date + event.time, "YYYY-MM-DDHH:mm:ss");
-          const address = { countryA3: event.serviceArea?.code };
-          const vendorStatus = { typeCode: event.typeCode };
-          activityList.push({
-            unixMillis: dateTime.valueOf(),
-            description: event.description,
-            vendorStatus: vendorStatus,
-            address: address,
-          });
-        }
+
+      for (const event of (shipment.events || [])) {
+        const dateTime = moment(event.date + event.time, "YYYY-MM-DDHH:mm:ss");
+        const address = { countryA3: event.serviceArea?.code };
+        const vendorStatus = { typeCode: event.typeCode };
+
+        if (event.typeCode == "PU") status = TRACKING_STATUS.PROCESSING.code;
+        if (event.typeCode == "OK") status = TRACKING_STATUS.DELIVERED.code;
+
+        activityList.push({
+          unixMillis: dateTime.valueOf(),
+          description: event.description,
+          vendorStatus: vendorStatus,
+          address: address,
+        });
       }
 
       const trackResult = {
-        trackNo: latestShipment.shipmentTrackingNumber,
+        trackNo: shipment.shipmentTrackingNumber,
         status: status,
-        description: latestShipment.description,
-        packageCount: latestShipment.numberOfPieces,
+        description: shipment.description,
+        packageCount: shipment.numberOfPieces,
         activityList: activityList,
         raw: result.data // raw result from vendor
       }

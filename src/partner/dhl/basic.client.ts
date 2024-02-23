@@ -369,6 +369,7 @@ export default {
     )
 
     // handle commercial invoice
+    let documentImageListForLog = []
     switch (order.invoice?.type) {
       case "required":
         req.outputImageProperties.imageOptions.push({
@@ -384,6 +385,7 @@ export default {
         let fileB64 = await strapi.service("api::file.file").downloadFileById(order.invoice?.upload_file_id)
         // put into document?
         req.documentImages.push({ typeCode: "CIN", imageFormat: "PDF", content: fileB64 })
+        documentImageListForLog.push({ typeCode: "CIN", imageFormat: "PDF", content: `// masked by file id: ${order.invoice?.upload_file_id}` })
         break;
     }
 
@@ -415,7 +417,7 @@ export default {
       partner: PARTNER.DHL,
       partner_version: PARTNER_VERSION.DHL.V1_BASIC,
       url: url,
-      request: req,
+      request: { ...req, documentImages: documentImageListForLog },
       response: null,
       source_type: SOURCE_TYPE.ORDER,
       source_id: order.order_id,

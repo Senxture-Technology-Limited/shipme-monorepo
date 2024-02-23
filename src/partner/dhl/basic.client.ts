@@ -514,6 +514,7 @@ export default {
       }
       return [trackResult, null]
     } catch (e) {
+      console.error(e)
       // TODO: OMG, cause don't know why not found in testnet
       return [{ trackNo: trackNo, status: TRACKING_STATUS.ERROR.code, description: '', packageCount: -1, activityList: [], raw: {} }, null]
     }

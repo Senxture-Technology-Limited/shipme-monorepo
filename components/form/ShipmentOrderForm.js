@@ -861,9 +861,9 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   </Form.Item>
 
                   <Form.Item
-                    label="Street (街道)"
+                    label="Line 3 (地址 3)"
                     name="shipper_street"
-                    rules={[ruleRequired, ruleMax35]}
+                    rules={[ruleMax35]}
                     className='mb-2'
                   >
                     <Input size='small' />
@@ -1024,9 +1024,9 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   </Form.Item>
 
                   <Form.Item
-                    label="Street (街道)"
+                    label="Line 3 (地址 3)"
                     name="receiver_street"
-                    rules={[ruleRequired, ruleMax35]}
+                    rules={[ruleMax35]}
                     className='mb-2'
                   >
                     <Input size='small' />

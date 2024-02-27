@@ -453,7 +453,7 @@ async function submitOrder({ credential, order }) {
       "Shipment": {
         "ReferenceNumber": [
           {
-            "Code": "TN",
+            "Code": "01",
             "Value": (order.shipme_acct_no || "") + " - " + order.billing_weight,
           },
         ],
@@ -499,7 +499,7 @@ async function submitOrder({ credential, order }) {
 
   if (order.shipper_ref_no) {
     req.ShipmentRequest.Shipment.ReferenceNumber.push({
-      "Code": "PO",
+      "Code": "02",
       "Value": order.shipper_ref_no,
     })
   }

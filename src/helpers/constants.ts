@@ -106,6 +106,13 @@ export const DHL_TRACKING_STATUS = {
   SUCCESS: 'Success',
 }
 
+/* Fedex */
+export const FEDEX = {
+  RATE_REQUEST_TYPE: {
+    OFFICIAL: 'LIST',
+    ACCT_DISCOUNT: 'ACCOUNT',
+  },
+}
 
 /* Result */
 

@@ -3,8 +3,8 @@ import moment from 'moment';
 const qs = require('qs');
 
 import { RatingReq } from "../../helpers/request";
-import { SIGNATURE_TYPE } from '../../helpers/constants';
-import { CredentialRating } from '../../helpers/model';
+import { FEDEX, SIGNATURE_TYPE } from '../../helpers/constants';
+import { CredentialRating, ShipmentOrderResult } from '../../helpers/model';
 
 const WEIGHT_UNITS = new Map<string, string>([
   ["metric", "KG"],
@@ -38,7 +38,7 @@ export class FedexOAuthClient {
       for (let i = 0; i < pkg.quantity; i++) {
         package_list.push({
           weight: { value: pkg.weight, units: weightUnit },
-          // TODO: OMG (TBC) dimensions: { length: pkg.length, width: pkg.width, height: pkg.height, units: dimensionUnit }
+          dimensions: { length: pkg.length, width: pkg.width, height: pkg.height, units: dimensionUnit }, // did not work with this for FedEx testnet
         })
       }
 
@@ -86,8 +86,8 @@ export class FedexOAuthClient {
         "pickupType": "USE_SCHEDULED_PICKUP",
         "serviceType": req.service,
         "rateRequestType": [
-          "LIST", // Official price
-          "ACCOUNT", // Discount
+          FEDEX.RATE_REQUEST_TYPE.OFFICIAL,
+          FEDEX.RATE_REQUEST_TYPE.ACCT_DISCOUNT,
         ],
         "shipmentSpecialServices": {
           "specialServiceTypes": specialServiceTypes,
@@ -168,7 +168,6 @@ export class FedexOAuthClient {
         now: new Date(),
       }
 
-      // TODO: OMG, handle dimensions
       // TODO: OMG, handle duty and tax
       // TODO: OMG, handle direct delivery only
       // TODO: OMG, handle residential
@@ -181,6 +180,7 @@ export class FedexOAuthClient {
     }
   }
 
+  /* Shipment */
 
   /* Internal Functions */
 
@@ -262,5 +262,178 @@ export class FedexOAuthClient {
     this.JWT_MAP[credential.id] = jwtObj
 
     return jwtObj
+  }
+}
+
+class FedexShipmentOAuthClient {
+  async Shipment({ credential, order }: { credential: any, order: any }): Promise<ShipmentOrderResult> {
+    let req = await this.getDefaultReq()
+
+    // TODO: OMG unit measurement: metric (KG/CM) vs imperial (LB/IN)
+
+    await this.addAddressToReq({ credential, order, req })
+    await this.addPackagesToReq({ credential, order, req })
+    await this.addCommercialInvoiceToReq({ credential, order, req })
+    await this.addSignatureToReq({ credential, order, req })
+    await this.addTaxAndDutyToReq({ credential, order, req })
+    // TODO: OMG vat no.
+    // TODO: OMG eori
+    // TODO: OMG shipper reference number
+    // TODO: OMG direct delivery
+    // TODO: OMG pickup
+
+    const result = await this.sendReq({ credential, order, req })
+    return result
+  }
+
+  protected async addAddressToReq({ credential, order, req }) {
+    // TODO: OMG export, import
+    // TODO: OMG shipper company, email : use credential or user’s input
+    // TODO: OMG handle residential address
+  }
+
+  async addPackagesToReq({ credential, order, req }) {
+    // TODO: OMG handle packages by quantity
+  }
+
+  async addCommercialInvoiceToReq({ credential, order, req }) {
+    // TODO: OMG Commercial Invoice (not required, official, upload)
+  }
+
+  async addSignatureToReq({ credential, order, req }) {
+    // TODO: OMG signature (no, required, adult)
+  }
+
+  async addTaxAndDutyToReq({ credential, order, req }) {
+    // TODO: OMG tax and duty (shipper, consignee, consignee with account, third party with account)
+  }
+
+  async sendReq({ credential, order, req }): Promise<ShipmentOrderResult> {
+    // TODO: OMG send request to fedex
+    // TODO: OMG save partner request & resposne
+    // TODO: OMG parse response and return result
+    return null
+  }
+
+  async getDefaultReq() {
+    return {
+      "requestedShipment": {
+        "shipDatestamp": moment().format("YYYY-MM-DD"),
+        "shipper": {
+          "address": {
+            "streetLines": [],
+            "city": " Kowloon Bay",
+            "stateOrProvinceCode": "",
+            "postalCode": "0000",
+            "countryCode": "HK"
+          },
+          "contact": {
+            "personName": "Mr. Bean",
+            "phoneNumber": "53213214",
+            "companyName": "WahSangHong"
+          }
+        },
+        "recipients": [
+          {
+            "address": {
+              "streetLines": [],
+              "city": "Roby",
+              "stateOrProvinceCode": "",
+              "postalCode": "L367PN",
+              "countryCode": "GB",
+              "residential": false
+            },
+            "contact": {
+              "personName": "Some One",
+              "phoneNumber": "07762772042",
+              "companyName": "Some Company"
+            }
+          }
+        ],
+        "pickupType": "CONTACT_FEDEX_TO_SCHEDULE",
+        "serviceType": "INTERNATIONAL_ECONOMY",
+        "packagingType": "YOUR_PACKAGING",
+        "shippingChargesPayment": { "paymentType": "SENDER" },
+        "shipmentSpecialServices": { "specialServiceTypes": [] },
+        "expressFreightDetail": {
+          "bookingConfirmationNumber": "",
+          "shippersLoadAndCount": 2,
+          "packingListEnclosed": true
+        },
+        "labelSpecification": {
+          "labelFormatType": "COMMON2D",
+          "imageType": "ZPLII",
+          "labelStockType": "STOCK_4X6"
+        },
+        "customsClearanceDetail": {
+          "commercialInvoice": {
+            "freightCharge": { "amount": 0, "currency": "USD" },
+            "taxesOrMiscellaneousCharge": { "amount": 0, "currency": "USD" },
+            "termsOfSale": "DAP"
+          },
+          "dutiesPayment": { "paymentType": "RECIPIENT" },
+          "commodities": [
+            {
+              "unitPrice": { "amount": "24.000000", "currency": "USD" },
+              "numberOfPieces": 120,
+              "quantity": "120",
+              "quantityUnits": "PCS",
+              "customsValue": { "amount": 2880, "currency": "USD" },
+              "countryOfManufacture": "CN",
+              "harmonizedCode": "85176910",
+              "description": "Calling Receiver ",
+              "name": "Calling Receiver",
+              "weight": { "units": "KG", "value": 1.2 }
+            },
+            {
+              "unitPrice": { "amount": "905.000000", "currency": "USD" },
+              "numberOfPieces": 1,
+              "quantity": "1",
+              "quantityUnits": "PCS",
+              "customsValue": { "amount": 905, "currency": "USD" },
+              "countryOfManufacture": "CN",
+              "harmonizedCode": "",
+              "description": "shipping cost ",
+              "name": "shipping cost",
+              "weight": { "units": "KG", "value": 2 }
+            }
+          ],
+          "totalCustomsValue": { "amount": 3785, "currency": "USD" },
+          "insuranceCharge": { "amount": 0, "currency": "USD" }
+        },
+        "shippingDocumentSpecification": {
+          "shippingDocumentTypes": ["COMMERCIAL_INVOICE"],
+          "commercialInvoiceDetail": {
+            "documentFormat": { "docType": "PDF", "stockType": "PAPER_LETTER" }
+          }
+        },
+        "requestedPackageLineItems": [
+          {
+            "sequenceNumber": "1",
+            "customerReferences": [
+              { "customerReferenceType": "CUSTOMER_REFERENCE", "value": "testing" },
+              { "customerReferenceType": "P_O_NUMBER", "value": "" }
+            ],
+            "weight": { "units": "KG", "value": 10.4 },
+            "dimensions": { "length": "1", "width": "1", "height": "1", "units": "CM" },
+            "groupPackageCount": 1
+          },
+          {
+            "sequenceNumber": "2",
+            "customerReferences": [
+              { "customerReferenceType": "CUSTOMER_REFERENCE", "value": "test12346" },
+              { "customerReferenceType": "P_O_NUMBER", "value": "" }
+            ],
+            "weight": { "units": "KG", "value": 10.4 },
+            "dimensions": { "length": "1", "width": "1", "height": "1", "units": "CM" },
+            "groupPackageCount": 1
+          }
+        ]
+      },
+      "labelResponseOptions": "URL_ONLY",
+      "accountNumber": { "value": "{{fedex.acct.no}}" },
+      "shipAction": "CONFIRM",
+      "processingOptionType": "ALLOW_ASYNCHRONOUS"
+    }
   }
 }

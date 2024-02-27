@@ -3,8 +3,8 @@ import BigNumber from 'bignumber.js';
 
 const RESULT = {
   GREATER: 1,
-  LESS: -1,
   EQUAL: 0,
+  LESS: -1,
 }
 
 const RATE = {
@@ -15,6 +15,7 @@ export default {
   RESULT: RESULT,
   RATE: RATE,
 
+  // Assume a & b get valid amounts
   compare({ a, b }: { a: Amount, b: Amount }): number {
     let aAmount = new BigNumber(a.amount)
     let bAmount = new BigNumber(b.amount)
@@ -23,7 +24,6 @@ export default {
       bAmount = this.convert({ amount: bAmount, fromCurrency: b.currency, toCurrency: a.currency })
     }
 
-    // TODO: OMG consider non number amount
     if (aAmount.isGreaterThan(bAmount)) return RESULT.GREATER
     if (aAmount.isLessThan(bAmount)) return RESULT.LESS
     return RESULT.EQUAL

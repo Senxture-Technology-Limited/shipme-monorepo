@@ -202,13 +202,12 @@ export default {
     let accountList = [{ "typeCode": "shipper", "number": credential.account_no }]
     let valueAddedServiceList = []
 
-    // TODO: OMG confirm if shipper is residential
     if (!!order.receiver_is_residential) valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.RESIDENTIAL_DELIVERY })
 
     const signatureServiceCode = getSignatureServiceCode(order.signature_type)
     if (!!signatureServiceCode) valueAddedServiceList.push({ serviceCode: signatureServiceCode })
 
-    // TODO: OMG handle duty and tax (consignee, shipper, assigned dhl account)
+    // Handle Tax & Duty
     const tnd_pay_by = order.tax_and_duty?.pay_by?.trim()
     let tnd_pay_by_acct = order.tax_and_duty?.pay_by_acct?.trim()
     let incoterm = "DDU"
@@ -225,7 +224,7 @@ export default {
         break;
     }
 
-    // TODO: OMG declared value
+    // TODO: declared value
 
     // Handle pickup
     let pickupReq: any = { "isRequested": false }
@@ -265,7 +264,7 @@ export default {
       if (addressLineList.length >= 3) pickupReq.pickupDetails.postalAddress.addressLine3 = addressLineList[2]
     }
 
-    // TODO: OMG handle direct delivery
+    // TODO: handle direct delivery
 
     let invoiceItemList = []
     let declaredValue = new BigNumber(0)
@@ -458,7 +457,6 @@ export default {
       throw response
     }
 
-    // TODO: OMG format result
     const resp = response.data
     const trackNo = resp?.shipmentTrackingNumber
     const prn = resp?.dispatchConfirmationNumber
@@ -475,7 +473,7 @@ export default {
     try {
       const url = strapi.config.get('url.dhl.base', '') + '/tracking?shipmentTrackingNumber=' + encodeURI(trackNo) // TODO: consider batch tracking
       const result = await get({ credential, url })
-      if (result.status != 200) throw result // TODO: OMG handle error
+      if (result.status != 200) throw result // TODO: handle error
 
       const shipmentList = result.data?.shipments || []
       if (shipmentList.length <= 0) {

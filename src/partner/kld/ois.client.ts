@@ -82,6 +82,7 @@ async function shipping({ credential, channel, order }: { credential: any, chann
     packageType: packageCode,
     isReturnsign: "", // default N, N_不退回，Y_退回 
     referenceno: refNo,
+    referenceno2: order.shipper_ref_no,
     refno: refNo,
     hubInCode: channel?.code,
     pcs: quantity.toNumber(),

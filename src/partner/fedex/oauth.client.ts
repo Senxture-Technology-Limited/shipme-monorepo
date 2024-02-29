@@ -5,21 +5,44 @@ const qs = require('qs');
 import { RatingReq } from "../../helpers/request";
 import { FEDEX, SIGNATURE_TYPE } from '../../helpers/constants';
 import { CredentialRating, ShipmentOrderResult } from '../../helpers/model';
+import credential from '../../api/admin/controllers/credential';
 
 const WEIGHT_UNITS = new Map<string, string>([
   ["metric", "KG"],
   ["imperial", "LBS"],
 ])
 
-export class FedexOAuthClient {
-  baseUrl: string
+class FedexOAuthClient {
+  baseClient: BaseClient;
+  ratingClient: RatingClient;
+  shipmentClient: ShipmentClient;
 
-  constructor({ baseUrl }: { baseUrl: string }) {
-    this.baseUrl = baseUrl
+  constructor() {
+    this.baseClient = new BaseClient()
+    this.ratingClient = new RatingClient({ baseClient: this.baseClient });
+    this.shipmentClient = new ShipmentClient({ baseClient: this.baseClient });
   }
 
-  async rating({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
-    let url = this.baseUrl + "/rate/v1/rates/quotes"
+  async rate(params: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
+    return this.ratingClient.rate({ credential: params.credential, req: params.req })
+  }
+
+  async ship({ credential, order }: { credential: any, order: any }): Promise<ShipmentOrderResult> {
+    return this.shipmentClient.ship({ credential: credential, order: order })
+  }
+}
+
+export default new FedexOAuthClient();
+
+class RatingClient {
+  baseClient: BaseClient;
+
+  constructor(params: { baseClient: BaseClient }) {
+    this.baseClient = params.baseClient;
+  }
+
+  async rate(params: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
+    const { credential, req } = params;
 
     const from = req.from
     const to = req.to
@@ -106,7 +129,7 @@ export class FedexOAuthClient {
     }
 
     try {
-      const resp = await this.post({ credential: credential, url: url, reqBody: reqBody });
+      const resp = await this.baseClient.post({ credential: credential, path: "/rate/v1/rates/quotes", reqBody: reqBody });
       const dataList = resp.data?.output?.rateReplyDetails || []
       const data = dataList.length > 0 ? dataList[0] : {}
 
@@ -179,95 +202,17 @@ export class FedexOAuthClient {
       throw e
     }
   }
-
-  /* Shipment */
-
-  /* Internal Functions */
-
-  async get({ credential, url }) {
-    const token = await this.getJWTToken(credential)
-
-    // set content-type header and data as json in args parameter
-    let config = {
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`,
-        "transId": `${Date.now()}`, // TODO : TBC, An identifier unique to the request.
-        "transactionSrc": `${Date.now()}`, // TODO : TBC, Identifies the client/source application that is calling
-      }
-    }
-
-    return axios.get(url, config)
-  }
-
-  async post({ credential, reqBody, url }) {
-    const token = await this.getJWTToken(credential)
-
-    // set content-type header and data as json in args parameter
-    let config = {
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`,
-      }
-    }
-
-    return axios.post(url, reqBody, config)
-  }
-
-  JWT_MAP = {}
-
-  async getJWTToken(credential) {
-    const jwtObj = await this.getJWT(credential)
-    return jwtObj.token
-  }
-
-  async getJWT(credential) {
-    const now = moment()
-    let jwtObj = this.JWT_MAP[credential.id]
-
-    // return if jwt is not needed to refresh
-    if (!!jwtObj && jwtObj.refreshAt?.isAfter(now)) {
-      return jwtObj
-    }
-
-    // TODO: get jwt from ups if not existed, or expired
-    let url = this.baseUrl + '/oauth/token';
-    const credentialDetails = credential.details
-
-    const body = {
-      grant_type: 'client_credentials',
-      client_id: credentialDetails.client_id,
-      client_secret: credentialDetails.client_secret,
-    }
-    const config = { headers: { "Content-Type": "application/x-www-form-urlencoded" } }
-    const resp = await axios.post(url, decodeURIComponent(qs.stringify(body)), config)
-
-    // TODO: validate resp
-
-    let data = resp.data
-    let refreshAt = moment().add(10800, 'seconds') // default 3 hours
-    try {
-      const issuedAt = moment()
-      if (issuedAt.isAfter(moment().add(5, 'minutes'))) throw new Error("invalid issued_at")
-      const expiresIn = parseInt(data['expires_in']) - 30 * 60 // 30 minutes earlier
-      refreshAt = issuedAt.add(expiresIn, 'seconds')
-    } catch (e) {
-      console.error("invalid response from ups oauth", data, moment())
-    }
-
-    jwtObj = {
-      token: data['access_token'],
-      refreshAt: refreshAt,
-    }
-    this.JWT_MAP[credential.id] = jwtObj
-
-    return jwtObj
-  }
 }
 
-class FedexShipmentOAuthClient {
-  async Shipment({ credential, order }: { credential: any, order: any }): Promise<ShipmentOrderResult> {
-    let req = await this.getDefaultReq()
+class ShipmentClient {
+  baseClient: BaseClient;
+
+  constructor(params: { baseClient: BaseClient }) {
+    this.baseClient = params.baseClient;
+  }
+
+  async ship({ credential, order }: { credential: any, order: any }): Promise<ShipmentOrderResult> {
+    let req = this.getDefaultReq()
 
     // TODO: OMG unit measurement: metric (KG/CM) vs imperial (LB/IN)
 
@@ -286,70 +231,118 @@ class FedexShipmentOAuthClient {
     return result
   }
 
-  protected async addAddressToReq({ credential, order, req }) {
-    // TODO: OMG export, import
+  /* Internal */
+
+  protected async addAddressToReq(params: { credential: any, order: any, req: ShipmentReq }) {
+    const { credential, order, req } = params;
+
+    const shipper_phone_extension = order.shipper_phone_country_code || ""
+    const receiver_phone_extension = order.receiver_phone_country_code || ""
+
+    req.requestedShipment.shipper = {
+      address: {
+        streetLines: [order.shipper_addr, order.shipper_addr_2, order.shipper_street].filter(line => line),
+        city: order.shipper_city || order.shipper_country_a2,
+        stateOrProvinceCode: order.shipper_spcode,
+        postalCode: order.shipper_postcode,
+        countryCode: order.shipper_country_a2,
+        residential: !!order.shipper_is_residential,
+      },
+      contact: {
+        personName: order.shipper_name,
+        phoneNumber: shipper_phone_extension + order.shipper_phone_no,
+        companyName: order.shipper_company_name,
+        emailAddress: order.shipper_email,
+      }
+    }
+
+    req.requestedShipment.recipients.push({
+      address: {
+        streetLines: [order.receiver_addr, order.receiver_addr_2, order.receiver_street].filter(line => line),
+        city: order.receiver_city,
+        stateOrProvinceCode: order.receiver_spcode,
+        postalCode: order.receiver_postcode,
+        countryCode: order.receiver_country_a2,
+        residential: !!order.receiver_is_residential,
+      },
+      contact: {
+        personName: order.receiver_name,
+        phoneNumber: receiver_phone_extension + order.receiver_phone_no,
+        companyName: order.receiver_company_name,
+        emailAddress: order.shipper_email,
+      }
+    })
+
     // TODO: OMG shipper company, email : use credential or user’s input
-    // TODO: OMG handle residential address
   }
 
-  async addPackagesToReq({ credential, order, req }) {
+  protected async addPackagesToReq(params: { credential: any, order: any, req: ShipmentReq }) {
+    const { credential, order, req } = params;
+    
     // TODO: OMG handle packages by quantity
+    let packages: PackageLineItem[] = []
+    for (let pkg of order.packages) {
+        packages.push({
+
+            "sequenceNumber": `${i}`,
+            "weight": { "units": "KG", "value": 10.4 },
+            "dimensions": { "length": "1", "width": "1", "height": "1", "units": "CM" },
+            "groupPackageCount": pkg.quantity,
+
+
+          "Description": order.spec_good_desc,
+          "Packaging": {
+            "Code": `${packageCode}`,
+          },
+          "PackageWeight": {
+            "UnitOfMeasurement": {
+              "Code": `${weightUnit}`,
+            },
+            "Weight": `${pkg.weight}`,
+          },
+          "Dimensions": {
+            "Length": `${pkg.length}`,
+            "Width": `${pkg.width}`,
+            "Height": `${pkg.height}`,
+            "UnitOfMeasurement": {
+              "Code": `${dimensionUnit}`,
+            }
+          },
+          // "PackageServiceOptions": "" // TODO : declare amount
+        })
+      }
+    }
+    req.requestedShipment.requestedPackageLineItems = packages;
   }
 
-  async addCommercialInvoiceToReq({ credential, order, req }) {
+  protected async addCommercialInvoiceToReq(params: { credential: any, order: any, req: ShipmentReq }) {
     // TODO: OMG Commercial Invoice (not required, official, upload)
   }
 
-  async addSignatureToReq({ credential, order, req }) {
+  protected async addSignatureToReq(params: { credential: any, order: any, req: ShipmentReq }) {
     // TODO: OMG signature (no, required, adult)
   }
 
-  async addTaxAndDutyToReq({ credential, order, req }) {
+  protected async addTaxAndDutyToReq(params: { credential: any, order: any, req: ShipmentReq }) {
     // TODO: OMG tax and duty (shipper, consignee, consignee with account, third party with account)
   }
 
-  async sendReq({ credential, order, req }): Promise<ShipmentOrderResult> {
+  protected async sendReq(params: { credential: any, order: any, req: ShipmentReq }): Promise<ShipmentOrderResult> {
     // TODO: OMG send request to fedex
     // TODO: OMG save partner request & resposne
     // TODO: OMG parse response and return result
     return null
   }
 
-  async getDefaultReq() {
+  protected getDefaultReq(): ShipmentReq {
     return {
       "requestedShipment": {
         "shipDatestamp": moment().format("YYYY-MM-DD"),
         "shipper": {
-          "address": {
-            "streetLines": [],
-            "city": " Kowloon Bay",
-            "stateOrProvinceCode": "",
-            "postalCode": "0000",
-            "countryCode": "HK"
-          },
-          "contact": {
-            "personName": "Mr. Bean",
-            "phoneNumber": "53213214",
-            "companyName": "WahSangHong"
-          }
+          "address": { "streetLines": [], "city": "", "stateOrProvinceCode": "", "postalCode": "", "countryCode": "", "residential": false },
+          "contact": { "personName": "", "phoneNumber": "", "companyName": "" }
         },
-        "recipients": [
-          {
-            "address": {
-              "streetLines": [],
-              "city": "Roby",
-              "stateOrProvinceCode": "",
-              "postalCode": "L367PN",
-              "countryCode": "GB",
-              "residential": false
-            },
-            "contact": {
-              "personName": "Some One",
-              "phoneNumber": "07762772042",
-              "companyName": "Some Company"
-            }
-          }
-        ],
+        "recipients": [],
         "pickupType": "CONTACT_FEDEX_TO_SCHEDULE",
         "serviceType": "INTERNATIONAL_ECONOMY",
         "packagingType": "YOUR_PACKAGING",
@@ -435,5 +428,99 @@ class FedexShipmentOAuthClient {
       "shipAction": "CONFIRM",
       "processingOptionType": "ALLOW_ASYNCHRONOUS"
     }
+  }
+}
+
+class BaseClient {
+  baseUrl: string;
+
+  constructor() {
+    this.baseUrl = strapi.config.get("url.v1_oauth.base")
+  }
+
+  async get(params: { credential: any, path: string }) {
+    const { credential, path } = params
+    const token = await this.getJWTToken(credential)
+
+    // set content-type header and data as json in args parameter
+    const config = {
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+        "transId": `${Date.now()}`, // TODO : TBC, An identifier unique to the request.
+        "transactionSrc": `${Date.now()}`, // TODO : TBC, Identifies the client/source application that is calling
+      }
+    }
+
+    const url = `${this.baseUrl}${path}`
+    return axios.get(url, config)
+  }
+
+  async post(params: { credential: any, reqBody: any, path: string }) {
+    const { credential, reqBody, path } = params;
+    const token = await this.getJWTToken(credential)
+
+    // set content-type header and data as json in args parameter
+    const config = {
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+        "transId": `${Date.now()}`, // TODO : TBC, An identifier unique to the request.
+        "transactionSrc": `${Date.now()}`, // TODO : TBC, Identifies the client/source application that is calling
+      }
+    }
+
+    const url = `${this.baseUrl}${path}`
+    return axios.post(url, reqBody, config)
+  }
+
+  JWT_MAP = {}
+
+  async getJWTToken(credential) {
+    const jwtObj = await this.getJWT(credential)
+    return jwtObj.token
+  }
+
+  async getJWT(credential) {
+    const now = moment()
+    let jwtObj = this.JWT_MAP[credential.id]
+
+    // return if jwt is not needed to refresh
+    if (!!jwtObj && jwtObj.refreshAt?.isAfter(now)) {
+      return jwtObj
+    }
+
+    // TODO: get jwt from ups if not existed, or expired
+    let url = this.baseUrl + '/oauth/token';
+    const credentialDetails = credential.details
+
+    const body = {
+      grant_type: 'client_credentials',
+      client_id: credentialDetails.client_id,
+      client_secret: credentialDetails.client_secret,
+    }
+    const config = { headers: { "Content-Type": "application/x-www-form-urlencoded" } }
+    const resp = await axios.post(url, decodeURIComponent(qs.stringify(body)), config)
+
+    // TODO: validate resp
+
+    let data = resp.data
+    let refreshAt = moment().add(10800, 'seconds') // default 3 hours
+    try {
+      const issuedAt = moment()
+      if (issuedAt.isAfter(moment().add(5, 'minutes'))) throw new Error("invalid issued_at")
+      const expiresIn = parseInt(data['expires_in']) - 30 * 60 // 30 minutes earlier
+      refreshAt = issuedAt.add(expiresIn, 'seconds')
+    } catch (e) {
+      console.error("invalid response from ups oauth", data, moment())
+    }
+
+    jwtObj = {
+      token: data['access_token'],
+      refreshAt: refreshAt,
+    }
+    this.JWT_MAP[credential.id] = jwtObj
+
+    return jwtObj
   }
 }

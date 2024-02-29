@@ -19,6 +19,9 @@ export const PARTNER_VERSION = {
   DHL: {
     V1_BASIC: 'v1_basic',
   },
+  FEDEX: {
+    V1_OAUTH: 'v1_oauth',
+  },
   KLD: {
     V1: 'v1',
   },

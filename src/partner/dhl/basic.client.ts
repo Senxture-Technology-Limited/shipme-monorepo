@@ -58,7 +58,7 @@ export default {
         }
       ],
       "payerCountryCode": "HK",
-      "plannedShippingDateAndTime": moment().utc().format('YYYY-MM-DDTHH:mm:ss[Z]'),
+      "plannedShippingDateAndTime": moment().utcOffset("+08:00").format('YYYY-MM-DDTHH:mm:ss[Z]'),
       "unitOfMeasurement": isMetric ? "metric" : "imperial",
       "isCustomsDeclarable": true, // TODO: TBC
       "getAdditionalInformation": [{ "typeCode": "allValueAddedServices", "isRequested": true }], // TODO: TBC
@@ -78,7 +78,6 @@ export default {
 
     try {
       const resp = await post({ credential: credential, url: url, reqBody: reqBody })
-
       let products = resp.data.products;
       if (!products) {
         return null
@@ -294,7 +293,7 @@ export default {
 
     const now = moment()
     const req = {
-      "plannedShippingDateAndTime": now.add(10, 'minutes').format("YYYY-MM-DDTHH:mm:ss [GMT]Z"),
+      "plannedShippingDateAndTime": now.add(10, 'minutes').utcOffset("+08:00").format("YYYY-MM-DDTHH:mm:ss [GMT]Z"),
       "pickup": pickupReq,
       "productCode": order.service,
       "localProductCode": order.service,

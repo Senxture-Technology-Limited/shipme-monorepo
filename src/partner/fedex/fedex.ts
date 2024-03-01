@@ -2,7 +2,7 @@ import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../
 import { FEDEX, PARTNER_VERSION, ResultError } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
 import { Mutex } from 'async-mutex';
-import oauthClient from './oauth.client';
+import v1Client from './v1/client';
 
 export default () => ({
   quote,
@@ -54,8 +54,8 @@ interface Client {
 async function getClientByCredential({ credential }): Promise<Client> {
   switch (credential?.partner_version) {
     case PARTNER_VERSION.FEDEX.V1_OAUTH:
-      return oauthClient;
+      return v1Client;
     default:
-      return oauthClient;
+      return v1Client;
   }
 }

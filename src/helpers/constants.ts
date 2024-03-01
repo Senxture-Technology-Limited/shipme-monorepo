@@ -75,6 +75,11 @@ export const TND_PAY_BY = {
   THIRD_PARTY: "third_party",
 }
 
+export const COMMERCIAL_INVOICE_TYPE = {
+  REQUIRED: "required",
+  SELF_UPLOAD: "self_upload",
+}
+
 /* UPS */
 export const UPS_TRACKING_STATUS = {
   DELIVERED: 'D',

@@ -74,6 +74,12 @@ export const VENDOR_MAP = {
       },
     },
   },
+  kld: {
+    name: 'KLD',
+    api_version_map: {
+      v1: 'v1 - OMS (Quote), OIS (Order)',
+    },
+  },
 }
 
 const getVendorServiceMapFromVendorMap = () => {

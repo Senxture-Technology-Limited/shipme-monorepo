@@ -42,7 +42,23 @@ export class FedexV1BaseClient {
     }
 
     const url = `${this.baseUrl}${path}`
-    return axios.post(url, reqBody, config)
+    try {
+      return axios.post(url, reqBody, config)
+    } catch (e) {
+      return e.response
+    }
+  }
+
+  async postMultipartForm(params: { credential: any, formData: any, path: string }) {
+    const { credential, formData, path } = params;
+    const token = await this.getJWTToken(credential)
+
+    const config = {
+      headers: { ...formData.getHeaders(), "Authorization": `Bearer ${token}` }
+    }
+
+    const url = `${this.baseUrl}${path}`
+    return await axios.post(url, formData, config);
   }
 
   JWT_MAP = {}

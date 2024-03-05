@@ -1,11 +1,13 @@
 
 import measureUnit from "../../../api/measure-unit/services/measure-unit";
-import { COMMERCIAL_INVOICE_TYPE } from "../../../helpers/constants";
+import { COMMERCIAL_INVOICE_TYPE, ORDER_STATUS, PARTNER, PARTNER_VERSION, SIGNATURE_TYPE, SOURCE_TYPE, TND_PAY_BY } from "../../../helpers/constants";
 import { ShipmentOrderResult } from "../../../helpers/model";
 import { FedexV1BaseClient } from "./base";
 import moment from "moment";
 import { FedexV1DocumentClient } from "./document";
 import BigNumber from "bignumber.js";
+import PartnerRequestResponseDAO from "../../../api/dao/services/PartnerRequestResponseDAO";
+import ShipmentOrderDAO from "../../../api/dao/services/ShipmentOrderDAO";
 
 const WEIGHT_UNITS = new Map<string, string>([
   ["metric", "KG"],
@@ -13,8 +15,8 @@ const WEIGHT_UNITS = new Map<string, string>([
 ])
 
 export class FedexV1ShipmentClient {
-  baseClient: FedexV1BaseClient;
-  documentClient: FedexV1DocumentClient;
+  protected baseClient: FedexV1BaseClient;
+  protected documentClient: FedexV1DocumentClient;
 
   constructor(params: { baseClient: FedexV1BaseClient }) {
     this.baseClient = params.baseClient;
@@ -28,16 +30,20 @@ export class FedexV1ShipmentClient {
 
     await this.addAddressToReq({ credential, order, req })
     await this.addPackagesToReq({ order, req })
-    await this.addCommercialInvoiceToReq({ credential, order, req })
-    await this.addSignatureToReq({ credential, order, req })
+    await this.addCommercialInvoiceToReq({ order, req })
+    await this.addSignatureToReq({ order, req })
     await this.addTaxAndDutyToReq({ credential, order, req })
     // TODO: OMG vat no.
     // TODO: OMG eori
     // TODO: OMG shipper reference number
     // TODO: OMG direct delivery
-    // TODO: OMG pickup
+    // TODO: OMG label format
+    // TODO: OMG confirm where is the fedex copy
 
     const result = await this.sendReq({ credential, order, req })
+
+    // TODO: OMG pickup, and set prn into result
+    // TODO: OMG update track?
     return result
   }
 
@@ -82,8 +88,6 @@ export class FedexV1ShipmentClient {
         emailAddress: order.shipper_email,
       }
     })
-
-    // TODO: OMG shipper company, email : use credential or user’s input
   }
 
   protected async addPackagesToReq(params: { order: any, req: ShipmentReq }) {
@@ -106,10 +110,11 @@ export class FedexV1ShipmentClient {
     req.requestedShipment.requestedPackageLineItems = packages;
   }
 
-  protected async addCommercialInvoiceToReq(params: { credential: any, order: any, req: ShipmentReq }) {
+  protected async addCommercialInvoiceToReq(params: { order: any, req: ShipmentReq }) {
     const { order, req } = params;
     const invoice = order.invoice || {}
 
+    // set customs clearance even not required commercial invoice
     let commodityList = []
     for (let product of (invoice.products || [])) {
       const totalValue = new BigNumber(product.unit_value).times(product.no_of_unit).toNumber();
@@ -127,10 +132,16 @@ export class FedexV1ShipmentClient {
       })
     }
 
-    // TODO: OMG field custom clearance detail
-    // req.requestedShipment.customsClearanceDetail = {
-    //   commodities: commodityList,
-    // }
+    req.requestedShipment.customsClearanceDetail = {
+      "dutiesPayment": {
+        "paymentType": "RECIPIENT"
+      },
+      "totalCustomsValue": {
+        "amount": 3785,
+        "currency": "USD"
+      },
+      commodities: commodityList,
+    }
 
     switch (order.invoice?.type) {
       case COMMERCIAL_INVOICE_TYPE.REQUIRED:
@@ -140,28 +151,104 @@ export class FedexV1ShipmentClient {
         }
         break;
       case COMMERCIAL_INVOICE_TYPE.SELF_UPLOAD:
-        // TODO: OMG upload by document client
-        // TODO: OMG add document id to request
+        const document = await this.documentClient.upload(order.invoice?.upload_file_id)
+        req.requestedShipment.shipmentSpecialServices.etdDetail.attachedDocuments.push({
+          "documentType": "COMMERCIAL_INVOICE",
+          "documentId": document.id,
+        })
+        req.requestedShipment.shipmentSpecialServices.etdDetail.requestedDocumentTypes.push("COMMERCIAL_INVOICE")
         break;
     }
-
-    // TODO: OMG Commercial Invoice (not required, official, upload)
-
   }
 
-  protected async addSignatureToReq(params: { credential: any, order: any, req: ShipmentReq }) {
-    // TODO: OMG signature (no, required, adult)
+  protected async addSignatureToReq(params: { order: any, req: ShipmentReq }) {
+    const { order, req } = params;
+
+    switch (order.signature_type) {
+      case SIGNATURE_TYPE.REQUIRED:
+        req.requestedShipment.shipmentSpecialServices.specialServiceTypes.push("SIGNATURE_OPTION")
+        break;
+      case SIGNATURE_TYPE.ADULT_REQUIRED:
+        req.requestedShipment.shipmentSpecialServices.specialServiceTypes.push("ADULT_SIGNATURE_REQUIRED")
+        break;
+    }
   }
 
   protected async addTaxAndDutyToReq(params: { credential: any, order: any, req: ShipmentReq }) {
-    // TODO: OMG tax and duty (shipper, consignee, consignee with account, third party with account)
+    const { order, req } = params;
+
+    const tnd_pay_by = order.tax_and_duty?.pay_by?.trim()
+    const tnd_pay_by_acct = order.tax_and_duty?.pay_by_acct?.trim()
+
+    if (!!tnd_pay_by_acct && tnd_pay_by_acct != "") {
+      req.requestedShipment.customsClearanceDetail.dutiesPayment.payor = {
+        responsibleParty: { accountNumber: { value: tnd_pay_by_acct } },
+      }
+    }
+
+    switch (tnd_pay_by) {
+      case TND_PAY_BY.SHIPPER:
+        req.requestedShipment.customsClearanceDetail.dutiesPayment.paymentType = "SENDER"
+        break;
+      case TND_PAY_BY.CONSIGNEE:
+        req.requestedShipment.customsClearanceDetail.dutiesPayment.paymentType = "RECIPIENT"
+        break;
+      case TND_PAY_BY.THIRD_PARTY:
+        req.requestedShipment.customsClearanceDetail.dutiesPayment.paymentType = "THIRD_PARTY"
+        break;
+    }
   }
 
   protected async sendReq(params: { credential: any, order: any, req: ShipmentReq }): Promise<ShipmentOrderResult> {
-    // TODO: OMG send request to fedex
-    // TODO: OMG save partner request & resposne
-    // TODO: OMG parse response and return result
-    return null
+    const { credential, order, req } = params;
+    const path = "/ship/v1/shipments"
+
+    // save request
+    let partnerRequestResponseDO = await PartnerRequestResponseDAO.create({
+      partner: PARTNER.FEDEX,
+      partner_version: PARTNER_VERSION.FEDEX.V1_OAUTH,
+      url: this.baseClient.baseUrl + path,
+      request: req,
+      response: null,
+      source_type: SOURCE_TYPE.ORDER,
+      source_id: order.order_id,
+    })
+
+    // send request
+    const resp = await this.baseClient.post({ credential: credential, reqBody: req, path: path })
+
+    // save response
+    partnerRequestResponseDO = await PartnerRequestResponseDAO.updateById({
+      id: partnerRequestResponseDO.id,
+      params: { response: { status: resp?.status, headers: resp?.headers, data: resp } }
+    })
+    if (resp.status != 200) {
+      await ShipmentOrderDAO.updateById({
+        id: order.id, params: {
+          status: ORDER_STATUS.PENDING_SUBMIT,
+          display_err: { order: resp.data?.detail || resp.data?.message },
+        }
+      })
+      throw resp
+    }
+
+    // parse response and return result
+    const shipment = (resp?.data?.output?.transactionShipments || [])[0];
+    const trackNo = shipment.masterTrackingNumber
+
+    let documentList = []
+    const documentTypeMap = { "COMMERCIAL_INVOICE": "invoice", "MERGED_LABEL_DOCUMENTS": "label" }
+    for (const document of (shipment.shipmentDocuments || [])) {
+      let documentType = documentTypeMap[document.contentType];
+      if (!!documentType) documentList.push({ type: documentType, format: document.docType, url: document.url });
+    }
+
+    return {
+      orderId: order.order_id,
+      trackNo: trackNo,
+
+      documentList: resp?.data?.documents,
+    }
   }
 
   protected getDefaultReq(): ShipmentReq {
@@ -177,7 +264,10 @@ export class FedexV1ShipmentClient {
         "serviceType": "INTERNATIONAL_ECONOMY",
         "packagingType": "YOUR_PACKAGING",
         "shippingChargesPayment": { "paymentType": "SENDER" },
-        "shipmentSpecialServices": { "specialServiceTypes": [] },
+        "shipmentSpecialServices": {
+          "etdDetail": { "attachedDocuments": [], "requestedDocumentTypes": [] },
+          "specialServiceTypes": [],
+        },
         "expressFreightDetail": {
           "bookingConfirmationNumber": "",
           "shippersLoadAndCount": 2,
@@ -189,40 +279,9 @@ export class FedexV1ShipmentClient {
           "labelStockType": "STOCK_4X6"
         },
         "customsClearanceDetail": {
-          "commercialInvoice": {
-            "freightCharge": { "amount": 0, "currency": "USD" },
-            "taxesOrMiscellaneousCharge": { "amount": 0, "currency": "USD" },
-            "termsOfSale": "DAP"
-          },
           "dutiesPayment": { "paymentType": "RECIPIENT" },
-          "commodities": [
-            {
-              "unitPrice": { "amount": "24.000000", "currency": "USD" },
-              "numberOfPieces": 120,
-              "quantity": "120",
-              "quantityUnits": "PCS",
-              "customsValue": { "amount": 2880, "currency": "USD" },
-              "countryOfManufacture": "CN",
-              "harmonizedCode": "85176910",
-              "description": "Calling Receiver ",
-              "name": "Calling Receiver",
-              "weight": { "units": "KG", "value": 1.2 }
-            },
-            {
-              "unitPrice": { "amount": "905.000000", "currency": "USD" },
-              "numberOfPieces": 1,
-              "quantity": "1",
-              "quantityUnits": "PCS",
-              "customsValue": { "amount": 905, "currency": "USD" },
-              "countryOfManufacture": "CN",
-              "harmonizedCode": "",
-              "description": "shipping cost ",
-              "name": "shipping cost",
-              "weight": { "units": "KG", "value": 2 }
-            }
-          ],
-          "totalCustomsValue": { "amount": 3785, "currency": "USD" },
-          "insuranceCharge": { "amount": 0, "currency": "USD" }
+          "commodities": [],
+          "totalCustomsValue": { "amount": 0, "currency": "USD" },
         },
         "shippingDocumentSpecification": { "shippingDocumentTypes": [] },
         "requestedPackageLineItems": [
@@ -314,6 +373,17 @@ interface PaymentType {
 
 interface SpecialServices {
   specialServiceTypes: string[];
+  etdDetail: EtdDetail;
+}
+
+interface EtdDetail {
+  attachedDocuments: EtdAttachedDocument[];
+  requestedDocumentTypes: string[];
+}
+
+interface EtdAttachedDocument {
+  documentType: string;
+  documentId: string;
 }
 
 interface ExpressFreightDetail {
@@ -329,35 +399,42 @@ interface LabelSpecification {
 }
 
 interface CustomsClearanceDetail {
-  commercialInvoice: CommercialInvoice;
-  dutiesPayment: PaymentType;
+  dutiesPayment: DutiesPayment;
   commodities: Commodity[];
-  totalCustomsValue: ValueWrapper<number>;
-  insuranceCharge: ValueWrapper<number>;
+  totalCustomsValue: AmountWrapper<number>;
+  commercialInvoice?: CommercialInvoice;
+}
+
+interface DutiesPayment {
+  payor?: Payor;
+  paymentType: string;
+}
+
+interface Payor {
+  responsibleParty: ResponsibleParty;
+}
+
+interface ResponsibleParty {
+  accountNumber: ValueWrapper<string>
 }
 
 interface CommercialInvoice {
-  freightCharge: ValueWrapper<number>;
-  taxesOrMiscellaneousCharge: ValueWrapper<number>;
+  freightCharge: AmountWrapper<number>;
+  taxesOrMiscellaneousCharge: AmountWrapper<number>;
   termsOfSale: string;
 }
 
 interface Commodity {
-  unitPrice: ValueWrapper<string>;
+  unitPrice: AmountWrapper<string>;
   numberOfPieces: number;
   quantity: string;
   quantityUnits: string;
-  customsValue: ValueWrapper<number>;
+  customsValue: AmountWrapper<number>;
   countryOfManufacture: string;
   harmonizedCode: string;
   description: string;
   name: string;
   weight: Weight;
-}
-
-interface ValueWrapper<T> {
-  amount: T;
-  currency: string;
 }
 
 interface Weight {
@@ -397,4 +474,15 @@ interface Dimensions {
   width: string;
   height: string;
   units: string;
+}
+
+// Wrapper
+
+interface ValueWrapper<T> {
+  value: T;
+}
+
+interface AmountWrapper<T> {
+  amount: T;
+  currency: string;
 }

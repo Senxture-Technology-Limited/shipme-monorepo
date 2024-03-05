@@ -7,9 +7,9 @@ import { FedexV1RatingClient } from "./rating";
 import { FedexV1ShipmentClient } from "./shipment";
 
 class FedexV1Client {
-  baseClient: FedexV1BaseClient;
-  ratingClient: FedexV1RatingClient;
-  shipmentClient: FedexV1ShipmentClient;
+  protected baseClient: FedexV1BaseClient;
+  protected ratingClient: FedexV1RatingClient;
+  protected shipmentClient: FedexV1ShipmentClient;
 
   constructor() {
     this.baseClient = new FedexV1BaseClient()

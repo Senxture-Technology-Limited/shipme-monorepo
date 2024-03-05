@@ -9,6 +9,7 @@ import { CredentialRating, ShipmentOrderDocument, ShipmentOrderResult, TrackResu
 import PartnerRequestResponseDAO from '../../api/dao/services/PartnerRequestResponseDAO';
 import uploader from '../../helpers/uploader';
 import ShipmentOrderDAO from '../../api/dao/services/ShipmentOrderDAO';
+import file from '../../api/file/services/file';
 
 const WEIGHT_UNITS = new Map<string, string>([
   ["metric", "KG"],
@@ -380,7 +381,7 @@ export default {
         })
         break;
       case "self_upload":
-        let fileB64 = await strapi.service("api::file.file").downloadFileById(order.invoice?.upload_file_id)
+        let fileB64 = await file.downloadFileB64ById(order.invoice?.upload_file_id)
         // put into document?
         req.documentImages.push({ typeCode: "CIN", imageFormat: "PDF", content: fileB64 })
         documentImageListForLog.push({ typeCode: "CIN", imageFormat: "PDF", content: `// masked by file id: ${order.invoice?.upload_file_id}` })

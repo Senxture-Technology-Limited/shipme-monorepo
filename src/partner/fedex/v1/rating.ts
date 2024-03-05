@@ -10,7 +10,7 @@ const WEIGHT_UNITS = new Map<string, string>([
 ])
 
 export class FedexV1RatingClient {
-  baseClient: FedexV1BaseClient;
+  protected baseClient: FedexV1BaseClient;
 
   constructor(params: { baseClient: FedexV1BaseClient }) {
     this.baseClient = params.baseClient;

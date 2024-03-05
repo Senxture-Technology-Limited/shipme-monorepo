@@ -12,7 +12,7 @@ import { fileService } from "../../services/file.service";
 import customerClient from "../../helpers/customer-client";
 
 import { useState, useEffect } from 'react';
-import { COMMERCIAL_INVOICE_UNIT_OPTION_MAP, GO_RESP_CODE } from '../../services/constants';
+import { COMMERCIAL_INVOICE_UNIT_OPTION_MAP, GO_RESP_CODE, VENDOR } from '../../services/constants';
 import { VENDOR_SERVICE_MAP } from '../constants/vendor';
 import Confirm from '../elements/Confirm';
 
@@ -1204,7 +1204,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     <br />
                   </> : <></>}
 
-                  {isInvoiceNeeded || vendor == 'dhl' ? <>
+                  {isInvoiceNeeded || !!VENDOR[vendor].isCommercialInvoiceRequired ? <>
                     <Form.Item
                       label="Inovice No. (發票號)"
                       name={["invoice", "invoice_number"]}
@@ -1697,7 +1697,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   if (!isValid) return;
 
                   // confirm unit value sum
-                  if (vendor == 'dhl') {
+                  if (!!VENDOR[vendor].isCommercialInvoiceRequired) {
                     const confirmed = !isInvoiceNeeded ? await Confirm({
                       title: 'Confirm Unit Value!',
                       content: <>Please confirm the sum of unit values filled as same as the hardcopy you are going to submit.</>

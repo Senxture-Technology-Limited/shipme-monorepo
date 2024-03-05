@@ -774,7 +774,20 @@ module.exports = {
       { label: "SET (Set)", value: "SET" },
       { label: "TU (Time Unit)", value: "TU" },
       { label: "YDS (Yard)", value: "YDS" },
-    ]
+    ],
+    fedex: [], // TODO: OMG
+  },
+
+  VENDOR: {
+    ups: {
+      isCommercialInvoiceRequired: false, 
+    },
+    dhl: {
+      isCommercialInvoiceRequired: true, 
+    },
+    fedex: {
+      isCommercialInvoiceRequired: true, 
+    },
   },
 
   /* Functionalities */

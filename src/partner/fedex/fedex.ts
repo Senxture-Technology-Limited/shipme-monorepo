@@ -1,5 +1,5 @@
 import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
-import { FEDEX, PARTNER_VERSION, ResultError } from '../../helpers/constants';
+import { FEDEX, PARTNER_VERSION, ResultError, TRACKING_STATUS } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
 import { Mutex } from 'async-mutex';
 import v1Client from './v1/client';
@@ -25,11 +25,13 @@ async function quote({ credential, req }: { credential: any, req: RatingReq }): 
 }
 
 async function submitOrder({ credential, order }): Promise<ShipmentOrderResult> {
-  throw Error("FedEx submit order not yet supported")
+  const client = await getClientByCredential({ credential: credential })
+  return client.ship({ credential: credential, order: order })
 }
 
 async function track({ credential, trackNo }): Promise<[TrackResult, ResultError]> {
-  throw Error("FedEx track not yet supported")
+  // TODO: OMG
+  return [{ trackNo: trackNo, status: TRACKING_STATUS.ERROR.code, description: '', packageCount: -1, activityList: [], raw: {} }, null]
 }
 
 async function schedulePickup(credential, pickup, order, orderId, orderDetailId) {

@@ -105,6 +105,10 @@ export class FedexV1RatingClient {
 
     try {
       const resp = await this.baseClient.post({ credential: credential, path: "/rate/v1/rates/quotes", reqBody: reqBody });
+      if (resp?.status != 200) {
+        console.log()
+      }
+
       const dataList = resp.data?.output?.rateReplyDetails || []
       const data = dataList.length > 0 ? dataList[0] : {}
 
@@ -171,6 +175,7 @@ export class FedexV1RatingClient {
       // TODO: OMG, handle residential
       // TODO: OMG, handle declared value
       // TODO: OMG, handle more than 1 package not working
+
       return [result];
     } catch (e) {
       // TODO: OMG handle error

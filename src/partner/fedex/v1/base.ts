@@ -6,7 +6,7 @@ export class FedexV1BaseClient {
   baseUrl: string;
 
   constructor() {
-    this.baseUrl = strapi.config.get("url.v1_oauth.base")
+    this.baseUrl = strapi.config.get("url.fedex.v1_oauth.base")
   }
 
   async get(params: { credential: any, path: string }) {
@@ -43,7 +43,7 @@ export class FedexV1BaseClient {
 
     const url = `${this.baseUrl}${path}`
     try {
-      return axios.post(url, reqBody, config)
+      return await axios.post(url, reqBody, config)
     } catch (e) {
       return e.response
     }

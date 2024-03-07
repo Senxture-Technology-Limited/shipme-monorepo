@@ -89,7 +89,9 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
     });
   if (!zone) throw new Error("Unsupported Country Code: " + countryAlpha2)
 
-  // find rate card
+  /* Match Rate Card */
+
+  // find assigned rate card collection
   let collectionIdList = []
   const assignmentList = await strapi.entityService.findMany("api::rate-card-assignment.rate-card-assignment", {
     filters: {
@@ -97,35 +99,38 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
       source_id: req.shipme_acct_no,
     },
   })
-  if (!assignmentList || assignmentList.length <= 0) {
-    let collectionList = await strapi.entityService.findMany("api::dao.rate-card-collection", {
-      filters: { public: true },
-    })
-    if (!!collectionList && collectionList.length > 0) {
-      collectionIdList = collectionList.map((collection) => collection.collection_id)
-    }
-  } else {
-    collectionIdList = assignmentList.map((collection) => collection.rate_card_collection_id)
-  }
-  if (!collectionIdList || collectionIdList.length <= 0) throw new Error("Unsupported Order")
 
   const rateCardService = strapi.service("api::rate-card.rate-card")
-  const collection = await rateCardService.matchRateCardCollection({
-    vendor: vendor,
-    service: service,
-    isExport: isExport,
-    collectionIdList: collectionIdList,
-  })
-  if (!collection) throw new Error("Unsupported Order")
+  let collection = null;
+  if (!assignmentList || assignmentList.length <= 0) { 
+    // find public rate card collection if not assigned
+    collection = await rateCardService.matchPublicRateCardCollection({
+      vendor: vendor,
+      service: service,
+      isExport: isExport,
+    })
+  } else {
+    // get the matched rate card if collection is assigned
+    collectionIdList = assignmentList.map((collection) => collection.rate_card_collection_id)
+    collection = await rateCardService.matchRateCardCollection({
+      vendor: vendor,
+      service: service,
+      isExport: isExport,
+      collectionIdList: collectionIdList,
+    })
+  }
 
-  const rateCard = await strapi.service("api::rate-card.rate-card").matchRateCard({
+  // no matched rate card collection
+  if (!collection) throw ERRORS.ORDER_UNSUPPORTED_NO_COLLECTION.message
+
+  const rateCard = await rateCardService.matchRateCard({
     collectionId: collection.collection_id,
     deliveryType: deliveryType,
     countryAlpha2: countryAlpha2,
     zone: zone,
     rateCardWeight: billableWeight,
   });
-  if (!rateCard) throw new Error("Unsupported Order")
+  if (!rateCard) throw ERRORS.ORDER_UNSUPPORTED_NO_RATECARD.message
 
   // check if weight < than rate card minimum
   let base = BigNumber(rateCard.price_amt)
@@ -143,7 +148,7 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
     },
     limit: 1
   })
-  if (!pssList || pssList.length <= 0) throw new Error("Unsupported Zone Code (Without Demand Surcharge)")
+  if (!pssList || pssList.length <= 0) throw ERRORS.ORDER_UNSUPPORTED_MISSING_PSS.message
   let demandSurcharge = BigNumber(pssList[0].pss).multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
 
   // get pss discount
@@ -309,7 +314,7 @@ async function submitReview({ order, reviewResult, reviewReason, priceCcy, userT
     await submitOrder({ credential: credential, channel: channel, order: order })
     updated = strapi.entityService.findOne("api::shipment-order.shipment-order", order.id)
   }
- 
+
   return updated
 }
 
@@ -329,7 +334,7 @@ async function quoteOrderFromVendor(order) {
   const credentialRatingList = await strapi.service("api::rating.rating").quote(req)
 
   if (!credentialRatingList || credentialRatingList.length <= 0) {
-    throw new Error('No rating found') // TODO review throw error
+    throw ERRORS.ORDER_UNSUPPORTED_NO_RATING.message
   }
 
   let quotation = await credentialRatingList.reduce((prev, curr) => {

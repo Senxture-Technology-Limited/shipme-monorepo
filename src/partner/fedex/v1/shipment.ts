@@ -1,13 +1,15 @@
 
 import measureUnit from "../../../api/measure-unit/services/measure-unit";
 import { COMMERCIAL_INVOICE_TYPE, ORDER_STATUS, PARTNER, PARTNER_VERSION, SIGNATURE_TYPE, SOURCE_TYPE, TND_PAY_BY } from "../../../helpers/constants";
-import { ShipmentOrderResult } from "../../../helpers/model";
+import { ShipmentOrderDocument, ShipmentOrderResult } from "../../../helpers/model";
 import { FedexV1BaseClient } from "./base";
 import moment from "moment";
 import { FedexV1DocumentClient } from "./document";
 import BigNumber from "bignumber.js";
 import PartnerRequestResponseDAO from "../../../api/dao/services/PartnerRequestResponseDAO";
 import ShipmentOrderDAO from "../../../api/dao/services/ShipmentOrderDAO";
+import downloader from "../../../helpers/downloader";
+import uploader from "../../../helpers/uploader";
 
 const WEIGHT_UNITS = new Map<string, string>([
   ["metric", "KG"],
@@ -28,7 +30,9 @@ export class FedexV1ShipmentClient {
 
     // TODO: OMG unit measurement: metric (KG/CM) vs imperial (LB/IN)
 
-    await this.addAddressToReq({ credential, order, req })
+    await this.addAccountToReq({ credential, req });
+    await this.addServiceToReq({ order, req });
+    await this.addAddressToReq({ order, req })
     await this.addPackagesToReq({ order, req })
     await this.addCommercialInvoiceToReq({ order, req })
     await this.addSignatureToReq({ order, req })
@@ -49,8 +53,18 @@ export class FedexV1ShipmentClient {
 
   /* Internal */
 
-  protected async addAddressToReq(params: { credential: any, order: any, req: ShipmentReq }) {
-    const { credential, order, req } = params;
+  protected async addAccountToReq(params: { credential: any, req: ShipmentReq }) {
+    const { credential, req } = params;
+    req.accountNumber.value = credential.account_no;
+  }
+
+  protected async addServiceToReq(params: { order: any, req: ShipmentReq }) {
+    const { order, req } = params;
+    req.requestedShipment.serviceType = order.service;
+  }
+
+  protected async addAddressToReq(params: { order: any, req: ShipmentReq }) {
+    const { order, req } = params;
 
     const shipper_phone_extension = order.shipper_phone_country_code || ""
     const receiver_phone_extension = order.receiver_phone_country_code || ""
@@ -138,7 +152,7 @@ export class FedexV1ShipmentClient {
       },
       "totalCustomsValue": {
         "amount": 3785,
-        "currency": "USD"
+        "currency": invoice.ccy,
       },
       commodities: commodityList,
     }
@@ -216,17 +230,18 @@ export class FedexV1ShipmentClient {
 
     // send request
     const resp = await this.baseClient.post({ credential: credential, reqBody: req, path: path })
+    console.log("OMG resp", resp)
 
     // save response
     partnerRequestResponseDO = await PartnerRequestResponseDAO.updateById({
       id: partnerRequestResponseDO.id,
-      params: { response: { status: resp?.status, headers: resp?.headers, data: resp } }
+      params: { response: { status: resp?.status, headers: resp?.headers, data: resp.data } }
     })
     if (resp.status != 200) {
       await ShipmentOrderDAO.updateById({
         id: order.id, params: {
           status: ORDER_STATUS.PENDING_SUBMIT,
-          display_err: { order: resp.data?.detail || resp.data?.message },
+          display_err: { order: resp.data?.detail || resp.data?.message || resp.data?.errors[0]?.message },
         }
       })
       throw resp
@@ -234,20 +249,40 @@ export class FedexV1ShipmentClient {
 
     // parse response and return result
     const shipment = (resp?.data?.output?.transactionShipments || [])[0];
-    const trackNo = shipment.masterTrackingNumber
+    const trackNo = shipment.masterTrackingNumber;
+    console.log("OMG track", trackNo)
 
     let documentList = []
-    const documentTypeMap = { "COMMERCIAL_INVOICE": "invoice", "MERGED_LABEL_DOCUMENTS": "label" }
+    const documentTypeMap = { "COMMERCIAL_INVOICE": "invoice", "MERGED_LABEL_DOCUMENTS": "label", "LABEL": "label" }
     for (const document of (shipment.shipmentDocuments || [])) {
       let documentType = documentTypeMap[document.contentType];
       if (!!documentType) documentList.push({ type: documentType, format: document.docType, url: document.url });
+    }
+    if (documentList.length < 2) {
+      for (const piece of (shipment.pieceResponses || [])) {
+        for (const document of (piece.packageDocuments || [])) {
+          let documentType = documentTypeMap[document.contentType];
+          if (!!documentType) documentList.push({ type: documentType, format: document.docType, url: document.url });
+        }
+      }
+    }
+    if (documentList.length > 0) {
+      documentList = await Promise.all(documentList?.map(async (document): Promise<ShipmentOrderDocument> => {
+        const tempPath = await downloader.downloadPdf(document.url)
+        const uploadedFile = await uploader.upload(tempPath, "upload")
+        return {
+          type: document.type?.toLowerCase(),
+          format: document.format?.toLowerCase(),
+          file: uploadedFile,
+        }
+      }))
     }
 
     return {
       orderId: order.order_id,
       trackNo: trackNo,
 
-      documentList: resp?.data?.documents,
+      documentList: documentList,
     }
   }
 
@@ -261,7 +296,7 @@ export class FedexV1ShipmentClient {
         },
         "recipients": [],
         "pickupType": "CONTACT_FEDEX_TO_SCHEDULE",
-        "serviceType": "INTERNATIONAL_ECONOMY",
+        "serviceType": "",
         "packagingType": "YOUR_PACKAGING",
         "shippingChargesPayment": { "paymentType": "SENDER" },
         "shipmentSpecialServices": {
@@ -275,13 +310,13 @@ export class FedexV1ShipmentClient {
         },
         "labelSpecification": {
           "labelFormatType": "COMMON2D",
-          "imageType": "ZPLII",
+          "imageType": "PDF",
           "labelStockType": "STOCK_4X6"
         },
         "customsClearanceDetail": {
           "dutiesPayment": { "paymentType": "RECIPIENT" },
           "commodities": [],
-          "totalCustomsValue": { "amount": 0, "currency": "USD" },
+          "totalCustomsValue": { "amount": 0, "currency": "" },
         },
         "shippingDocumentSpecification": { "shippingDocumentTypes": [] },
         "requestedPackageLineItems": [
@@ -308,7 +343,7 @@ export class FedexV1ShipmentClient {
         ]
       },
       "labelResponseOptions": "URL_ONLY",
-      "accountNumber": { "value": "{{fedex.acct.no}}" },
+      "accountNumber": { "value": "" },
       "shipAction": "CONFIRM",
       "processingOptionType": "ALLOW_ASYNCHRONOUS"
     }
@@ -320,7 +355,7 @@ export class FedexV1ShipmentClient {
 interface ShipmentReq {
   requestedShipment: RequestedShipment;
   labelResponseOptions: string;
-  accountNumber: object; // TODO: OMG
+  accountNumber: ValueWrapper<string>;
   shipAction: string;
   processingOptionType: string;
 }

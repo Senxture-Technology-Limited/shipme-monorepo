@@ -159,4 +159,10 @@ export const ERRORS = {
 
   // Tracking (03)
   TRACKING_NOT_FOUND: { code: "0301", message: "[0301] Tracking Not Found", explaination: "tracking not found" },
+
+  // Order (04)
+  ORDER_UNSUPPORTED_NO_COLLECTION: { code: "0401", message: "[0401] Unsupported Order", explaination: "missing public / assigned rate card" },
+  ORDER_UNSUPPORTED_NO_RATECARD: { code: "0402", message: "[0402] Unsupported Order", explaination: "order weight / zone is not supported by rate card" },
+  ORDER_UNSUPPORTED_MISSING_PSS: { code: "0403", message: "[0403] Unsupported Order", explaination: "missing PSS" },
+  ORDER_UNSUPPORTED_NO_RATING: { code: "0404", message: "[0404] Unsupported Order", explaination: "no valid credential rating" },
 }

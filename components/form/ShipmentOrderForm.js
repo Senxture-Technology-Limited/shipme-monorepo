@@ -663,7 +663,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
       packageList[0] = pkg
       form.setFieldValue("packages", packageList)
 
-      form.setFieldValue("spec_good_desc", "Document")
+      form.setFieldValue("spec_good_desc", "Document for international business transaction")
 
       updateInvoiceType("required")
       form.setFieldValue(["invoice", "invoice_number"], `${form.getFieldValue("shipme_acct_no")}${moment().unix().toString(36).toUpperCase()}`)
@@ -674,7 +674,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
         ...invoiceProductList[0],
         unit: 1,
         unit_measurement: 'PCS',
-        desc: 'Document',
+        desc: 'Document for international business transaction',
         unit_value: 1,
         weight: 0.5,
       }

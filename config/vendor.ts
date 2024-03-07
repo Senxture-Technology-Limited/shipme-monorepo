@@ -10,5 +10,11 @@ export default ({ env }) => ({
       url: env('KLD_OMS_URL'),
       device_id: env('KLD_OMS_DEVICE_ID'),
     },
+    ois: {
+      url: env('KLD_OIS_URL'),
+    },
+  },
+  fedex: {
+    base_url: env('FEDEX_BASE_URL'),
   },
 });

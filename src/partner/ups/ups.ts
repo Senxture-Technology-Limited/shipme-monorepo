@@ -1,14 +1,14 @@
 import axios from 'axios';
 import moment from "moment";
 import { countries } from 'countries-list';
-import credentialSvc from "../../dao/credential"
+import CredentialDAO from "../../api/dao/services/CredentialDAO"
 
 import upsBasicClient from "./basic.client";
 import upsOAuthClient from "./oauth.client";
 
-import { TRACKING_STATUS, UPS_TRACKING_STATUS } from '../../helpers/constants';
+import { TND_PAY_BY, TRACKING_STATUS, UPS_TRACKING_STATUS } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
-import { CredentialRating, TrackResult } from '../../helpers/model';
+import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import { VENDOR, ERRORS, ResultError } from '../../helpers/constants';
 
 export const SERVICE_PACKAGE = new Map<string, string>([
@@ -110,6 +110,7 @@ export default () => ({
   submitOrder,
   schedulePickup,
 
+  listChannel,
   isSupported,
   track,
 });
@@ -141,7 +142,7 @@ export default () => ({
  * }
  * @returns 
  */
-const quote = async ({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating> => {
+const quote = async ({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> => {
   const client = getClientByCredential(credential)
 
   let packageCode = SERVICE_PACKAGE.has(req.service) ? SERVICE_PACKAGE.get(req.service) : "02"; // default 02 package
@@ -246,6 +247,8 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
       }
     }
   }
+  if (!!req.from.is_residential) reqBody.RateRequest.Shipment.ShipFrom.Address["ResidentialAddressIndicator"] = "1"
+  if (!!req.to.is_residential) reqBody.RateRequest.Shipment.ShipTo.Address["ResidentialAddressIndicator"] = "1"
 
   if (req.signature_type != "") {
     reqBody.RateRequest.Shipment.ShipmentServiceOptions["DeliveryConfirmation"] = {
@@ -262,7 +265,7 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
     }
   }
 
-  if (req.duty_tax_payer == "shipper") {
+  if (req.tax_and_duty?.pay_by == "shipper") {
     reqBody.RateRequest.Shipment.PaymentDetails.ShipmentCharge.push(
       {
         "Type": "02",
@@ -277,7 +280,7 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
     reqBody.RateRequest.Shipment.ShipmentServiceOptions["DirectDeliveryOnlyIndicator"] = "1"
   }
 
-  return client.rating(credential, reqBody).then(resp => {
+  return [await client.rating(credential, reqBody).then(resp => {
     let rate = resp.data.RateResponse.RatedShipment;
 
     let totalCharges = rate.TotalCharges;
@@ -353,14 +356,14 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
       throw err.response.headers?.apierrormsg
     }
     throw err
-  })
+  })]
 }
 
 function getFuelCharges() {
   return axios.get("https://www.ups.com/assets/resources/fuel-surcharge/hk.json").then(resp => resp.data)
 }
 
-async function submitOrder(credential, order) {
+async function submitOrder({ credential, order }) {
   const client = getClientByCredential(credential)
 
   let packageCode = SERVICE_PACKAGE.has(order.service) ? SERVICE_PACKAGE.get(order.service) : "02"; // default 02 package
@@ -393,6 +396,8 @@ async function submitOrder(credential, order) {
     },
     "EMailAddress": order.shipper_email,
   }
+  if (!!order.shipper_is_residential) shipFrom.Address["ResidentialAddressIndicator"] = "1"
+
   let shipTo = {
     "Name": order.receiver_company_name,
     "AttentionName": order.receiver_name,
@@ -408,6 +413,7 @@ async function submitOrder(credential, order) {
     },
     "EMailAddress": order.receiver_email,
   }
+  if (!!order.receiver_is_residential) shipTo.Address["ResidentialAddressIndicator"] = "1"
 
   let shipper = { ...(isExport ? shipFrom : shipTo), "ShipperNumber": credential.account_no }
 
@@ -447,7 +453,7 @@ async function submitOrder(credential, order) {
       "Shipment": {
         "ReferenceNumber": [
           {
-            "Code": "TN",
+            "Code": "01",
             "Value": (order.shipme_acct_no || "") + " - " + order.billing_weight,
           },
         ],
@@ -493,7 +499,7 @@ async function submitOrder(credential, order) {
 
   if (order.shipper_ref_no) {
     req.ShipmentRequest.Shipment.ReferenceNumber.push({
-      "Code": "PO",
+      "Code": "02",
       "Value": order.shipper_ref_no,
     })
   }
@@ -517,50 +523,50 @@ async function submitOrder(credential, order) {
     req.ShipmentRequest.Shipment.ShipmentServiceOptions["DirectDeliveryOnlyIndicator"] = "1"
   }
 
-  let tnd_pay_by_acct = order.tnd_pay_by_acct?.trim()
-  if (order.tnd_pay_by == "shipper") {
-    req.ShipmentRequest.Shipment.PaymentInformation.ShipmentCharge.push(
-      {
-        "Type": "02",
-        "BillShipper": {
-          "AccountNumber": credential.account_no
-        },
-        "BillReceiver": null,
-      }
-    )
-  } else if (tnd_pay_by_acct && tnd_pay_by_acct != "") {
-    let charge = {
-      "Type": "02",
-      "BillShipper": null,
-      "BillReceiver": null,
-      "BillThirdParty": null,
-    }
-    switch (order.tnd_pay_by) {
-      case "consignee":
-        charge["BillReceiver"] = {
+  // Handle Tax & Duty
+  const tnd_pay_by = order.tax_and_duty?.pay_by?.trim()
+  let tnd_pay_by_acct = order.tax_and_duty?.pay_by_acct?.trim()
+  let tnd_charge = {
+    "Type": "02",
+    "BillShipper": null,
+    "BillReceiver": null,
+    "BillThirdParty": null,
+  }
+  switch (tnd_pay_by) {
+    case TND_PAY_BY.SHIPPER:
+      tnd_charge.BillShipper = { "AccountNumber": credential.account_no }
+      break;
+    case TND_PAY_BY.CONSIGNEE:
+      if (!!tnd_pay_by_acct && tnd_pay_by_acct != "") {
+        tnd_charge.BillReceiver = {
           "AccountNumber": tnd_pay_by_acct,
           "Address": {
-            "PostalCode": order.receiver_postcode,
-          }
-        }
-        break
-      case "third_party":
-        charge["BillThirdParty"] = {
-          "AccountNumber": tnd_pay_by_acct,
-          "Address": {
-            "PostalCode": order.receiver_postcode,
+            "PostalCode": order.tax_and_duty?.consignee_postcode,
             "CountryCode": order.receiver_country_a2,
           }
         }
-        break
-    }
-
-    req.ShipmentRequest.Shipment.PaymentInformation.ShipmentCharge.push(charge)
+      } else {
+        tnd_charge = null;
+      }
+      break;
+    case TND_PAY_BY.THIRD_PARTY:
+      tnd_charge.BillThirdParty = {
+        "AccountNumber": tnd_pay_by_acct,
+        "Address": {
+          "PostalCode": order.tax_and_duty?.third_party_postcode,
+          "CountryCode": order.tax_and_duty?.third_party_country_a2,
+        }
+      }
+      break;
+    default:
+      tnd_charge = null;
+      break;
   }
+  if (!!tnd_charge) req.ShipmentRequest.Shipment.PaymentInformation.ShipmentCharge.push(tnd_charge)
 
+  // Handle Commercial Invoice
   if (order.invoice?.type == "required") {
     let forms = req.ShipmentRequest.Shipment.ShipmentServiceOptions["InternationalForms"] || []
-
     forms.push({
       "FormType": "01",
       "InvoiceDate": moment(new Date()).format('YYYYMMDD'),
@@ -641,7 +647,7 @@ async function submitOrder(credential, order) {
 }
 
 async function track({ credential, trackNo }): Promise<[TrackResult, ResultError]> {
-  if (!credential || credential.partner != VENDOR.UPS) credential = await credentialSvc.getCredentialByVendor(VENDOR.UPS)
+  if (!credential || credential.partner != VENDOR.UPS) credential = await CredentialDAO.getCredentialByVendor(VENDOR.UPS)
   const client = getClientByCredential(credential)
 
   try {
@@ -650,7 +656,7 @@ async function track({ credential, trackNo }): Promise<[TrackResult, ResultError
     if (!shipmentList || shipmentList.length <= 0) {
       // handle invalid response from ups
       console.error("UPS response missing shipment", resp.data)
-      return [null, {...ERRORS.VENDOR_INVALID_RESP, meta: resp.data}]
+      return [null, { ...ERRORS.VENDOR_INVALID_RESP, meta: resp.data }]
     }
 
     // Handle UPS warnings
@@ -658,15 +664,15 @@ async function track({ credential, trackNo }): Promise<[TrackResult, ResultError
     if (!!shipment.warnings && shipment.warnings.length > 0) {
       if (shipment.warnings[0].code == "TW0001") {
         // Tracking Information Not Found (may be invalid track number, or tracking is too far ago)
-        return [null, {...ERRORS.TRACKING_NOT_FOUND, meta: resp.data}]
+        return [null, { ...ERRORS.TRACKING_NOT_FOUND, meta: resp.data }]
       }
       console.error("UPS response shipment warnings", resp.data)
-      return [null, {...ERRORS.VENDOR_INVALID_RESP, meta: resp.data}]
+      return [null, { ...ERRORS.VENDOR_INVALID_RESP, meta: resp.data }]
     }
 
     if (!shipment?.package || shipment.package.length <= 0) {
       console.error("UPS response shipment missing package", resp.data)
-      return [null, {...ERRORS.VENDOR_INVALID_RESP, meta: resp.data}]
+      return [null, { ...ERRORS.VENDOR_INVALID_RESP, meta: resp.data }]
     }
     const tracking = shipment.package[0]
     const activityList = tracking.activity || []
@@ -954,6 +960,10 @@ async function linkUploaded(credential, orderDetailId, transactionId, documentId
     }
     throw err
   })
+}
+
+async function listChannel({ credential }): Promise<Channel[]> {
+  return [];
 }
 
 function isSupported({ vendor }): boolean {

@@ -3,7 +3,7 @@
  */
 
 import axios from 'axios';
-import { VENDOR } from '../../../helpers/constants';
+import { PARTNER, PARTNER_VERSION, VENDOR } from '../../../helpers/constants';
 
 export default () => ({
   validate: async (ctx) => {
@@ -12,9 +12,9 @@ export default () => ({
     const credentialList = await strapi.entityService.findMany(
       "api::credential.credential",
       {
-        fields: ["id", "display_name", "vendor", "username", "password", "access_key", "account_no"],
         filters: {
-          vendor: VENDOR.UPS,
+          partner: PARTNER.UPS,
+          partner_version: PARTNER_VERSION.UPS.V1_BASIC, 
           blocked: false,
         },
         limit: 1,
@@ -30,7 +30,7 @@ export default () => ({
 });
 
 const validateAddress = async (credential, data): Promise<Object> => {
-  switch (credential.vendor) {
+  switch (credential.partner) {
     case "ups":
       return upsValidateAddress(credential, data);
   }

@@ -1,12 +1,10 @@
 
-export interface Pagination {
+export class Pagination {
   page: number
   size: number
   sortBy: string
   sortOrder: string
-}
 
-export class Pagination {
   constructor({ page, size, sortBy, sortOrder }: { page: number, size: number, sortBy: string, sortOrder: string }) {
     this.page = page
     this.size = size

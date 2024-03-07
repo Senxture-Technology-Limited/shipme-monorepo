@@ -4,59 +4,61 @@ import moment from 'moment';
 export default {
   async paperlessPushImage(credential, reqBody) {
     let url = strapi.config.get('url.ups.base', '') + "/paperlessdocuments/v1/image";
-    return this.post(credential, reqBody, url);
+    return post(credential, reqBody, url);
   },
   async uploadPaperlessDocument(credential, reqBody) {
     let url = strapi.config.get('url.ups.base', '') + "/api/paperlessdocuments/v1/upload";
-    return this.post(credential, reqBody, url);
+    return post(credential, reqBody, url);
   },
   async pickup(credential, reqBody) {
     let url = strapi.config.get('url.ups.base', '') + "/api/pickupcreation/v1/pickup";
-    return this.post(credential, reqBody, url);;
+    return post(credential, reqBody, url);;
   },
   async shipping(credential, reqBody) {
     let url = strapi.config.get('url.ups.base', '') + "/api/shipments/v1/ship";
-    return this.post(credential, reqBody, url);;
+    return post(credential, reqBody, url);;
   },
   async rating(credential, reqBody) {
-    let url = strapi.config.get('url.ups.base', '') + "/api/rating/v1/Rate";
-    return this.post(credential, reqBody, url)
+    let url = strapi.config.get('url.ups.rating.v2_oauth', '')
+    return post(credential, reqBody, url)
   },
   async track(credential, upsOrderID) {
     let url = strapi.config.get('url.ups.base', '') + `/api/track/v1/details/${upsOrderID}`;
-    return this.get(credential, url);
+    return get(credential, url);
   },
+}
 
-  async get(credential, url) {
-    const token = await getJWTToken(credential)
-  
-    // set content-type header and data as json in args parameter
-    let config = {
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`,
-        "transId": `${Date.now()}`, // TODO : TBC, An identifier unique to the request.
-        "transactionSrc": `${Date.now()}`, // TODO : TBC, Identifies the client/source application that is calling
-      }
+
+async function get(credential, url) {
+  const token = await getJWTToken(credential)
+
+  // set content-type header and data as json in args parameter
+  let config = {
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${token}`,
+      "transId": `${Date.now()}`, // TODO : TBC, An identifier unique to the request.
+      "transactionSrc": `${Date.now()}`, // TODO : TBC, Identifies the client/source application that is calling
     }
+  }
 
-    return axios.get(url, config)
-  },
-  async post(credential, reqBody, url) {
-    const token = await getJWTToken(credential)
+  return axios.get(url, config)
+}
 
-    // set content-type header and data as json in args parameter
-    let config = {
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`,
-        "transId": `${Date.now()}`, // TODO : TBC, An identifier unique to the request.
-        "transactionSrc": `${Date.now()}`, // TODO : TBC, Identifies the client/source application that is calling
-      }
+async function post(credential, reqBody, url) {
+  const token = await getJWTToken(credential)
+
+  // set content-type header and data as json in args parameter
+  let config = {
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${token}`,
+      "transId": `${Date.now()}`, // TODO : TBC, An identifier unique to the request.
+      "transactionSrc": `${Date.now()}`, // TODO : TBC, Identifies the client/source application that is calling
     }
+  }
 
-    return axios.post(url, reqBody, config)
-  },
+  return axios.post(url, reqBody, config)
 }
 
 let JWT_MAP = {}

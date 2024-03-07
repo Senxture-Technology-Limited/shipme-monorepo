@@ -2,6 +2,7 @@
  * rate-card controller
  */
 
+
 const { v4: uuid } = require('uuid')
 
 export default {
@@ -39,7 +40,7 @@ async function createOrUpdate(ctx, next) {
 
     // create or update collection
     if (!isReqHasCollectionId) {
-      await strapi.entityService.create('api::rate-card-collection.rate-card-collection', {
+      await strapi.entityService.create('api::dao.rate-card-collection', {
         data: {
           collection_id: collection_id,
           name: req.name,
@@ -58,7 +59,7 @@ async function createOrUpdate(ctx, next) {
     }
 
     if (isReqHasCollectionId) {
-      await strapi.entityService.update("api::rate-card-collection.rate-card-collection", collection.id, {
+      await strapi.entityService.update("api::dao.rate-card-collection", collection.id, {
         data: {
           name: req.name,
           vendor: vendor,

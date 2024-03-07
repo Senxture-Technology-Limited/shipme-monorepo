@@ -6,6 +6,8 @@ import moment from 'moment';
 import { getPartner, getVendor } from '../../../partner/partner';
 import { ERRORS, FINALIZED_TRACKING_STATUS_CODE_LIST, PARTNER, TRACKING_STATUS } from '../../../helpers/constants';
 import random from '../../../helpers/random';
+import ShipmentOrderDAO from '../../dao/services/ShipmentOrderDAO';
+import amount from '../../../helpers/amount';
 const BigNumber = require('bignumber.js')
 
 const UPS_DEMAND_SURCHARGE = {
@@ -96,7 +98,7 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
     },
   })
   if (!assignmentList || assignmentList.length <= 0) {
-    let collectionList = await strapi.entityService.findMany("api::rate-card-collection.rate-card-collection", {
+    let collectionList = await strapi.entityService.findMany("api::dao.rate-card-collection", {
       filters: { public: true },
     })
     if (!!collectionList && collectionList.length > 0) {
@@ -285,6 +287,7 @@ async function update(order, updateParams, userType, userId, userTier) {
 
 async function submitReview({ order, reviewResult, reviewReason, priceCcy, userType, userId }) {
   let credential = order?.credential_rating?.credential || {}
+  const channel = order?.credential_rating?.channel
   if (reviewResult === 'approved') {
     const credentialId = order.credential_rating.credential.id
     credential = { ...credential, ...(await strapi.entityService.findOne("api::credential.credential", credentialId)) }
@@ -303,10 +306,10 @@ async function submitReview({ order, reviewResult, reviewReason, priceCcy, userT
   })
 
   if (reviewResult === 'approved') {
-    await submitOrder(credential, order)
+    await submitOrder({ credential: credential, channel: channel, order: order })
     updated = strapi.entityService.findOne("api::shipment-order.shipment-order", order.id)
   }
-
+ 
   return updated
 }
 
@@ -330,31 +333,49 @@ async function quoteOrderFromVendor(order) {
   }
 
   let quotation = await credentialRatingList.reduce((prev, curr) => {
-    return new BigNumber(prev?.rateAmount).isGreaterThan(new BigNumber(curr?.rateAmount)) ? curr : prev;
+    const result = amount.compare({
+      a: { amount: prev?.rateAmount, currency: prev?.rateCurrency },
+      b: { amount: curr?.rateAmount, currency: curr?.rateCurrency },
+    })
+    return result == amount.RESULT.GREATER ? curr : prev;
   })
 
-  quotation.fuel_charge = await getLatestFuelCharge(new Date())
+  quotation.fuel_charge = await getLatestFuelCharge({ vendor: order.vendor, justBefore: new Date() })
   return quotation
 }
 
-async function getLatestFuelCharge(justBefore) {
-  const surchargeList = await strapi.entityService.findMany("api::ups-fuel-surcharge.ups-fuel-surcharge", {
-    filters: {
-      date: { $lte: parseInt(moment(justBefore).format('YYYYMMDD')) }
-    },
-    sort: { date: 'desc' },
-    limit: 1,
-  })
+async function getLatestFuelCharge({ vendor, justBefore }: { vendor: string, justBefore: Date }) {
+  let surchargeList = []
+
+  switch (vendor) {
+    // TODO: OMG implement other vendor (e.g. dhl, fedex)
+    case 'ups':
+    default:
+      surchargeList = await strapi.entityService.findMany("api::ups-fuel-surcharge.ups-fuel-surcharge", {
+        filters: {
+          date: { $lte: parseInt(moment(justBefore).format('YYYYMMDD')) }
+        },
+        sort: { date: 'desc' },
+        limit: 1,
+      })
+  }
 
   return surchargeList[0]
 }
 
-async function submitOrder(credential, order) {
+async function submitOrder({ credential, channel, order }) {
   let o = { ...order }
   if (o.shipper_postcode.toUpperCase().includes('N/A')) o.shipper_postcode = null
   if (o.receiver_postcode.toUpperCase().includes('N/A')) o.receiver_postcode = null
 
-  await getPartner(credential.partner).submitOrder(credential, o)
+  const shipmentOrderResult = await getPartner(credential.partner).submitOrder({ credential: credential, channel: channel, order: o })
+  ShipmentOrderDAO.updateById({
+    id: order.id, params: {
+      track_no: shipmentOrderResult.trackNo,
+      prn: shipmentOrderResult.prn,
+      document_list: shipmentOrderResult.documentList,
+    }
+  })
 }
 
 async function prepareRatingReqFromOrder(order) {
@@ -368,17 +389,19 @@ async function prepareRatingReqFromOrder(order) {
         postal_code: order.shipper_postcode,
         sp_code: order.shipper_spcode,
         city: order.shipper_city,
+        is_residential: order.shipper_is_residential,
       },
       to: {
         country_a2: order.receiver_country_a2,
         postal_code: order.receiver_postcode,
         sp_code: order.receiver_spcode,
         city: order.receiver_city,
+        is_residential: order.receiver_is_residential,
       },
       package_list: order.packages,
       signature_type: order.signature_type,
       declared_val: order.declared_val_amt,
-      duty_tax_payer: order.tnd_pay_by,
+      tax_and_duty: order.tax_and_duty,
       is_direct_delivery_only: order.is_direct_delivery_only,
     },
     isNegotiatedRateRequired: true
@@ -398,12 +421,16 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
   if (order?.credential_rating?.credential?.partner == PARTNER.KLD) {
     deprecatedTrackNo = detail.vendor_resp?.body?.transNo
   }
-
   const currentTrackNo = order.track_no
+  const trackNo = currentTrackNo || deprecatedTrackNo
+  if (!trackNo) { // no track no to track
+    await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: { to_track_at: null } })
+    return [order, detail]
+  }
+
   if (!currentTrackNo) {
     await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: { track_no: deprecatedTrackNo } })
   }
-  const trackNo = currentTrackNo || deprecatedTrackNo
 
   if (!credential) {
     const credentialId = order.credential_rating.credential.id

@@ -194,6 +194,18 @@
     },
     "track_no": {
       "type": "string"
+    },
+    "prn": {
+      "type": "string"
+    },
+    "document_list": {
+      "type": "json"
+    },
+    "tax_and_duty": {
+      "type": "json"
+    },
+    "display_err": {
+      "type": "json"
     }
   }
 }

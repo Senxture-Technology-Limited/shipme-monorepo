@@ -278,7 +278,7 @@ async function _post({ credential, bodyStr, url, isRetry = false }: { credential
   await _sign({ credential: credential, headers: headers, bodyStr: bodyStr })
 
   const config = { headers: headers }
-  const data = decodeURIComponent(qs.stringify({ body1: bodyStr }))
+  const data = qs.stringify({ body1: bodyStr })
 
   const result = await axios.post(url, data, config).catch(e => e.response)
   const resp = result.data

@@ -237,7 +237,7 @@ const _tokenMap = new TokenMapWithLock({
       throw new Error(ERRORS.OIS_TOKEN_ACK_FALSE.message)
     }
 
-    return { token: resp?.token }
+    return { token: resp?.token, expiredAt: moment().add(5, "minutes") }
   },
 })
 

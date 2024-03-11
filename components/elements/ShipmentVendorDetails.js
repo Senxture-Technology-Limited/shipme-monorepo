@@ -143,15 +143,20 @@ async function kldGetShipmentDetails(order, userType) {
     var zip = new JSZip();
     var z = zip.folder(name);
 
+    let copyPdfList = []
     let awbPdfList = []
     let invoice = null
     for (const document of order?.document_list || []) {
       const file = await fileService.download(document?.file?.id, userType)
-      if (document?.type == 'copy') awbPdfList.push(file?.data)
+      if (document?.type == 'copy') copyPdfList.push(file?.data)
       if (document?.type == 'label') awbPdfList.push(file?.data)
       if (document?.type == 'invoice') invoice = file?.data
     }
 
+    if (copyPdfList.length > 0) {
+      z.file(`copy-${order.order_id}.pdf`, await awb.pdfBufferListToPdf(copyPdfList));
+    }
+  
     if (awbPdfList.length > 0) {
       z.file(`airwaybill-${order.order_id}.pdf`, await awb.pdfBufferListToPdf(awbPdfList));
     }

@@ -47,6 +47,12 @@ const ruleVatRequired = (form) => {
 const ruleEoriRequired = (form) => {
   return { validator: (_, value) => !form.getFieldValue(['invoice', 'eori']) || !!value ? Promise.resolve() : Promise.reject(new Error('required')), }
 }
+const ruleFedexShipperCityMin3 = (vendor) => {
+  return { validator: (_, value) => vendor != "fedex" || value?.length >= 3 ? Promise.resolve() : Promise.reject(new Error('minimum 3 characters')), }
+}
+const ruleFedexReceiverCityMin3 = (vendor) => {
+  return { validator: (_, value) => vendor != "fedex" || value?.length >= 3 ? Promise.resolve() : Promise.reject(new Error('minimum 3 characters')), }
+}
 
 const autoCompleteOptionFilter = (inputValue, option) => option.label.toUpperCase().indexOf(inputValue.toUpperCase()) !== -1
 
@@ -833,7 +839,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   <Form.Item
                     label="City (城市)"
                     name="shipper_city"
-                    rules={[ruleMax30, ruleOnlyAlphabetSpace]}
+                    rules={[ruleMax30, ruleOnlyAlphabetSpace, ruleFedexShipperCityMin3(vendor)]}
                     className='mb-2'
                   >
                     <AutoComplete
@@ -996,7 +1002,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   <Form.Item
                     label="City (城市)"
                     name="receiver_city"
-                    rules={[ruleMax30, ruleOnlyAlphabetSpace]}
+                    rules={[ruleMax30, ruleOnlyAlphabetSpace, ruleFedexReceiverCityMin3(vendor)]}
                     className='mb-2'
                   >
                     <AutoComplete

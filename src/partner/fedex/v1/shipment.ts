@@ -42,7 +42,8 @@ export class FedexV1ShipmentClient {
     // TODO: OMG shipper reference number
     // TODO: OMG direct delivery
     // TODO: OMG label format
-    // TODO: OMG confirm where is the fedex copy
+    // TODO: OMG confirm where is the fedex copy, seems only have copy with pdf but nope for zpl
+    // TODO: OMG 電池
 
     const result = await this.sendReq({ credential, order, req })
 
@@ -119,6 +120,7 @@ export class FedexV1ShipmentClient {
         "weight": { "units": weightUnit, "value": pkg.weight },
         "dimensions": { "length": pkg.length, "width": pkg.width, "height": pkg.height, "units": dimensionUnit },
         "groupPackageCount": pkg.quantity,
+        "packageSpecialServices": { "specialServiceTypes": [] },
       })
     })
     req.requestedShipment.requestedPackageLineItems = packages;
@@ -177,15 +179,22 @@ export class FedexV1ShipmentClient {
 
   protected async addSignatureToReq(params: { order: any, req: ShipmentReq }) {
     const { order, req } = params;
+    let signatureOption = "NO_SIGNATURE_REQUIRED"
 
     switch (order.signature_type) {
       case SIGNATURE_TYPE.REQUIRED:
-        req.requestedShipment.shipmentSpecialServices.specialServiceTypes.push("SIGNATURE_OPTION")
+        signatureOption = "DIRECT"
         break;
       case SIGNATURE_TYPE.ADULT_REQUIRED:
-        req.requestedShipment.shipmentSpecialServices.specialServiceTypes.push("ADULT_SIGNATURE_REQUIRED")
+        signatureOption = "ADULT"
         break;
     }
+
+    req.requestedShipment.requestedPackageLineItems = (req.requestedShipment.requestedPackageLineItems || []).map(pkg => {
+      pkg.packageSpecialServices.specialServiceTypes.push("SIGNATURE_OPTION");
+      pkg.packageSpecialServices.signatureOptionType = signatureOption;
+      return pkg
+    })
   }
 
   protected async addTaxAndDutyToReq(params: { credential: any, order: any, req: ShipmentReq }) {
@@ -319,28 +328,7 @@ export class FedexV1ShipmentClient {
           "totalCustomsValue": { "amount": 0, "currency": "" },
         },
         "shippingDocumentSpecification": { "shippingDocumentTypes": [] },
-        "requestedPackageLineItems": [
-          {
-            "sequenceNumber": "1",
-            "customerReferences": [
-              { "customerReferenceType": "CUSTOMER_REFERENCE", "value": "testing" },
-              { "customerReferenceType": "P_O_NUMBER", "value": "" }
-            ],
-            "weight": { "units": "KG", "value": 10.4 },
-            "dimensions": { "length": "1", "width": "1", "height": "1", "units": "CM" },
-            "groupPackageCount": 1
-          },
-          {
-            "sequenceNumber": "2",
-            "customerReferences": [
-              { "customerReferenceType": "CUSTOMER_REFERENCE", "value": "test12346" },
-              { "customerReferenceType": "P_O_NUMBER", "value": "" }
-            ],
-            "weight": { "units": "KG", "value": 10.4 },
-            "dimensions": { "length": "1", "width": "1", "height": "1", "units": "CM" },
-            "groupPackageCount": 1
-          }
-        ]
+        "requestedPackageLineItems": []
       },
       "labelResponseOptions": "URL_ONLY",
       "accountNumber": { "value": "" },
@@ -497,6 +485,7 @@ interface PackageLineItem {
   weight: Weight;
   dimensions: Dimensions;
   groupPackageCount: number;
+  packageSpecialServices: PackageSpecialServices;
 }
 
 interface CustomerReference {
@@ -509,6 +498,11 @@ interface Dimensions {
   width: string;
   height: string;
   units: string;
+}
+
+interface PackageSpecialServices {
+  specialServiceTypes: string[];
+  signatureOptionType?: string;
 }
 
 // Wrapper

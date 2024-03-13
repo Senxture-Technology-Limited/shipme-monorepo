@@ -31,12 +31,25 @@ export class FedexV1RatingClient {
     let package_list = []
     let commodity_list = []
 
+    let packageSpecialServices = {
+      specialServiceTypes: ["SIGNATURE_OPTION"],
+      signatureOptionType: "NO_SIGNATURE_REQUIRED",
+    }
+
+    // Handle signature
+    if (req.signature_type == SIGNATURE_TYPE.REQUIRED) {
+      packageSpecialServices.signatureOptionType = "DIRECT"
+    } else if (req.signature_type == SIGNATURE_TYPE.ADULT_REQUIRED) {
+      packageSpecialServices.signatureOptionType = "ADULT"
+    }
+
     // Handle packages
     for (const pkg of req.package_list) {
       for (let i = 0; i < pkg.quantity; i++) {
         package_list.push({
           weight: { value: pkg.weight, units: weightUnit },
           dimensions: { length: pkg.length, width: pkg.width, height: pkg.height, units: dimensionUnit }, // did not work with this for FedEx testnet
+          packageSpecialServices: packageSpecialServices,
         })
       }
 
@@ -53,13 +66,6 @@ export class FedexV1RatingClient {
           currency: "HKD"
         },
       })
-    }
-
-    // Handle signature
-    if (req.signature_type == SIGNATURE_TYPE.REQUIRED) {
-      specialServiceTypes.push("SIGNATURE_OPTION")
-    } else if (req.signature_type == SIGNATURE_TYPE.ADULT_REQUIRED) {
-      specialServiceTypes.push("ADULT_SIGNATURE_REQUIRED")
     }
 
     // Build request body
@@ -89,6 +95,9 @@ export class FedexV1RatingClient {
         ],
         "shipmentSpecialServices": {
           "specialServiceTypes": specialServiceTypes,
+          "SignatureOptionDetail": {
+            "OptionType": "DIRECT_SIGNATURE_REQUIRED"
+          }
         },
         "customsClearanceDetail": {
           "dutiesPayment": { // TODO: OMG
@@ -106,7 +115,8 @@ export class FedexV1RatingClient {
     try {
       const resp = await this.baseClient.post({ credential: credential, path: "/rate/v1/rates/quotes", reqBody: reqBody });
       if (resp?.status != 200) {
-        console.log()
+        console.error(resp, resp?.data?.errors)
+        return []
       }
 
       const dataList = resp.data?.output?.rateReplyDetails || []
@@ -175,6 +185,7 @@ export class FedexV1RatingClient {
       // TODO: OMG, handle residential
       // TODO: OMG, handle declared value
       // TODO: OMG, handle more than 1 package not working
+      console.log("OMG rate list", result)
 
       return [result];
     } catch (e) {

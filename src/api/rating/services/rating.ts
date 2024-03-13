@@ -99,8 +99,10 @@ async function quoteServiceRating(req: RatingReq) {
   }
 
   const credential = credentialList[0]
+  if (!credential.partner) throw new Error(ERRORS.CREDENTIAL_MISSING_PARTNER.message)
+
   const rateList = await getPartner(credential.partner).quote({ credential, req }).then(rateList => Array.isArray(rateList) ? rateList : [rateList])
-  if (rateList.length <= 0) throw new Error(ERRORS.CREDENTIAL_MISSING_PARTNER.message)
+  if (rateList.length <= 0) throw new Error(ERRORS.ORDER_UNSUPPORTED_NO_RATING.message)
   const rate = rateList[0]
 
   let serviceRating = []

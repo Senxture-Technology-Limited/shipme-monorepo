@@ -179,9 +179,11 @@ export class FedexV1ShipmentClient {
 
   protected async addSignatureToReq(params: { order: any, req: ShipmentReq }) {
     const { order, req } = params;
-    let signatureOption = "NO_SIGNATURE_REQUIRED"
+    let signatureOption = ""
 
     switch (order.signature_type) {
+      case SIGNATURE_TYPE.NOT_REQUIRED:
+        return;
       case SIGNATURE_TYPE.REQUIRED:
         signatureOption = "DIRECT"
         break;

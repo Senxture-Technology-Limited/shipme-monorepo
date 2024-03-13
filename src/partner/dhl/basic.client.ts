@@ -79,7 +79,7 @@ export default {
 
     try {
       const resp = await post({ credential: credential, url: url, reqBody: reqBody })
-      let products = resp.data.products;
+      let products = resp.data?.products;
       if (!products) {
         return null
       }

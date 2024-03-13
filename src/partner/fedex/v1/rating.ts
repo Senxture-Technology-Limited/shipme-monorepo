@@ -31,16 +31,13 @@ export class FedexV1RatingClient {
     let package_list = []
     let commodity_list = []
 
-    let packageSpecialServices = {
-      specialServiceTypes: ["SIGNATURE_OPTION"],
-      signatureOptionType: "NO_SIGNATURE_REQUIRED",
-    }
+    let packageSpecialServices = { specialServiceTypes: [] }
 
     // Handle signature
     if (req.signature_type == SIGNATURE_TYPE.REQUIRED) {
-      packageSpecialServices.signatureOptionType = "DIRECT"
+      packageSpecialServices["signatureOptionType"] = "DIRECT"
     } else if (req.signature_type == SIGNATURE_TYPE.ADULT_REQUIRED) {
-      packageSpecialServices.signatureOptionType = "ADULT"
+      packageSpecialServices["signatureOptionType"] = "ADULT"
     }
 
     // Handle packages
@@ -185,7 +182,6 @@ export class FedexV1RatingClient {
       // TODO: OMG, handle residential
       // TODO: OMG, handle declared value
       // TODO: OMG, handle more than 1 package not working
-      console.log("OMG rate list", result)
 
       return [result];
     } catch (e) {

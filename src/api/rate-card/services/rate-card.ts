@@ -7,6 +7,7 @@ import { factories } from '@strapi/strapi';
 export default {
   ...factories.createCoreService('api::rate-card.rate-card'),
 
+  matchPublicRateCardCollection,
   matchRateCardCollection,
   matchRateCard,
 }
@@ -19,6 +20,20 @@ async function get(meta) {
       limit: 1,
     },
   ))[0];
+}
+
+async function matchPublicRateCardCollection({ vendor, service, isExport }) {
+  const deliveryType = isExport ? "export" : "import"
+  const collectionList = await strapi.db.query("api::dao.rate-card-collection").findMany({
+    where: {
+      vendor: vendor,
+      vendor_service: service,
+      delivery_type: deliveryType,
+      public: true,
+    },
+    limit: 1
+  }) || []
+  return collectionList[0]
 }
 
 async function matchRateCardCollection({ vendor, service, isExport, collectionIdList }) {

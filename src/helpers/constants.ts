@@ -19,6 +19,9 @@ export const PARTNER_VERSION = {
   DHL: {
     V1_BASIC: 'v1_basic',
   },
+  FEDEX: {
+    V1_OAUTH: 'v1_oauth',
+  },
   KLD: {
     V1: 'v1',
   },
@@ -72,6 +75,11 @@ export const TND_PAY_BY = {
   THIRD_PARTY: "third_party",
 }
 
+export const COMMERCIAL_INVOICE_TYPE = {
+  REQUIRED: "required",
+  SELF_UPLOAD: "self_upload",
+}
+
 /* UPS */
 export const UPS_TRACKING_STATUS = {
   DELIVERED: 'D',
@@ -106,6 +114,13 @@ export const DHL_TRACKING_STATUS = {
   SUCCESS: 'Success',
 }
 
+/* Fedex */
+export const FEDEX = {
+  RATE_REQUEST_TYPE: {
+    OFFICIAL: 'LIST',
+    ACCT_DISCOUNT: 'ACCOUNT',
+  },
+}
 
 /* Result */
 
@@ -144,4 +159,10 @@ export const ERRORS = {
 
   // Tracking (03)
   TRACKING_NOT_FOUND: { code: "0301", message: "[0301] Tracking Not Found", explaination: "tracking not found" },
+
+  // Order (04)
+  ORDER_UNSUPPORTED_NO_COLLECTION: { code: "0401", message: "[0401] Unsupported Order", explaination: "missing public / assigned rate card" },
+  ORDER_UNSUPPORTED_NO_RATECARD: { code: "0402", message: "[0402] Unsupported Order", explaination: "order weight / zone is not supported by rate card" },
+  ORDER_UNSUPPORTED_MISSING_PSS: { code: "0403", message: "[0403] Unsupported Order", explaination: "missing PSS" },
+  ORDER_UNSUPPORTED_NO_RATING: { code: "0404", message: "[0404] Unsupported Order", explaination: "no valid credential rating" },
 }

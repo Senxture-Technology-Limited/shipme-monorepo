@@ -6,7 +6,7 @@ export class FedexV1BaseClient {
   baseUrl: string;
 
   constructor() {
-    this.baseUrl = strapi.config.get("url.fedex.v1_oauth.base")
+    this.baseUrl = strapi.config.get("vendor.fedex.base_url")
   }
 
   async get(params: { credential: any, path: string }) {
@@ -49,15 +49,15 @@ export class FedexV1BaseClient {
     }
   }
 
-  async postMultipartForm(params: { credential: any, formData: any, path: string }) {
-    const { credential, formData, path } = params;
+  async postMultipartForm(params: { credential: any, formData: any, path: string, baseUrl?: string }) {
+    const { credential, formData, path, baseUrl } = params;
     const token = await this.getJWTToken(credential)
 
     const config = {
       headers: { ...formData.getHeaders(), "Authorization": `Bearer ${token}` }
     }
 
-    const url = `${this.baseUrl}${path}`
+    const url = `${baseUrl || this.baseUrl}${path}`
     return await axios.post(url, formData, config);
   }
 

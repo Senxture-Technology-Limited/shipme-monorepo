@@ -14,7 +14,8 @@ UPS_V2_OAUTH_RATING_URL=https://onlinetools.ups.com/api/rating/v1/Rate
 
 DHL_V1_BASIC_RATING_URL=https://express.api.dhl.com/mydhlapi/rates?strictValidation=false
 
-FEDEX_V1_OAUTH_BASE_URL=https://apis-sandbox.fedex.com
+FEDEX_BASE_URL=https://apis-sandbox.fedex.com
+FEDEX_DOC_BASE_URL=https://documentapi.prod.fedex.com
 ```
 1. Set Vendor Zone for DHL (migration/dhl.zone.sql)
 2. Set Vendor PSS (migration/dhl.pss.sql)

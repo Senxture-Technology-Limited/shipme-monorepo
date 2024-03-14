@@ -16,5 +16,6 @@ export default ({ env }) => ({
   },
   fedex: {
     base_url: env('FEDEX_BASE_URL'),
+    doc_base_url: env('FEDEX_DOC_BASE_URL'),
   },
 });

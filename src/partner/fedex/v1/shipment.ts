@@ -34,7 +34,7 @@ export class FedexV1ShipmentClient {
     await this.addServiceToReq({ order, req });
     await this.addAddressToReq({ order, req })
     await this.addPackagesToReq({ order, req })
-    await this.addCommercialInvoiceToReq({ order, req })
+    await this.addCommercialInvoiceToReq({ credential, order, req })
     await this.addSignatureToReq({ order, req })
     await this.addTaxAndDutyToReq({ credential, order, req })
     // TODO: OMG vat no.
@@ -126,8 +126,8 @@ export class FedexV1ShipmentClient {
     req.requestedShipment.requestedPackageLineItems = packages;
   }
 
-  protected async addCommercialInvoiceToReq(params: { order: any, req: ShipmentReq }) {
-    const { order, req } = params;
+  protected async addCommercialInvoiceToReq(params: { credential: any, order: any, req: ShipmentReq }) {
+    const { credential, order, req } = params;
     const invoice = order.invoice || {}
 
     // set customs clearance even not required commercial invoice
@@ -167,7 +167,7 @@ export class FedexV1ShipmentClient {
         }
         break;
       case COMMERCIAL_INVOICE_TYPE.SELF_UPLOAD:
-        const document = await this.documentClient.upload(order.invoice?.upload_file_id)
+        const document = await this.documentClient.upload({ credential: credential, fileId: order.invoice?.upload_file_id })
         req.requestedShipment.shipmentSpecialServices.etdDetail.attachedDocuments.push({
           "documentType": "COMMERCIAL_INVOICE",
           "documentId": document.id,
@@ -241,7 +241,6 @@ export class FedexV1ShipmentClient {
 
     // send request
     const resp = await this.baseClient.post({ credential: credential, reqBody: req, path: path })
-    console.log("OMG resp", resp)
 
     // save response
     partnerRequestResponseDO = await PartnerRequestResponseDAO.updateById({

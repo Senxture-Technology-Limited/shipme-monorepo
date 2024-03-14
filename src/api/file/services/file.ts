@@ -21,12 +21,14 @@ async function downloadAndWriteFileById(fileId) {
   const s3File = await downloadFileFromS3(file)
 
   // Write the file to a temporary location
-  const path = `./.tmp/file/${uuid()}/${file.name}.pdf`;
-  fs.writeFileSync(path, s3File.Body as Buffer);
+  const dirPath = `./.tmp/file/${uuid()}`;
+  const filePath = `${dirPath}/${file.name}.pdf`;
+  if (!fs.existsSync(dirPath)) fs.mkdirSync(dirPath, { recursive: true });
+  fs.writeFileSync(filePath, s3File.Body as Buffer);
 
   return {
-    reader: fs.createReadStream(path),
-    cleaner: () => { fs.unlinkSync(path) },
+    reader: fs.createReadStream(filePath),
+    cleaner: () => { fs.unlinkSync(filePath) },
   }
 }
 

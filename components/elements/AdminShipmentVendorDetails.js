@@ -23,6 +23,14 @@ function AdminShipmentVendorDetails({ order }) {
           details={vendor_resp}
         />
       </>
+    case "fedex":
+      return <>
+        <AdminShipmentFedexDetails
+          order={order}
+          order_id={order_id}
+          details={vendor_resp}
+        />
+      </>
     case "kld":
       return <>
         <AdminShipmentKldDetails
@@ -62,6 +70,12 @@ function AdminShipmentUpsDetails({ order, order_id, details }) {
 }
 
 function AdminShipmentDhlDetails({ order, order_id, details }) {
+  return <>
+    <ShipmentVendorDetails order={order} userType={'admin'} />
+  </>
+}
+
+function AdminShipmentFedexDetails({ order, order_id, details }) {
   return <>
     <ShipmentVendorDetails order={order} userType={'admin'} />
   </>

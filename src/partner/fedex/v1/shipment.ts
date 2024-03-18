@@ -33,13 +33,12 @@ export class FedexV1ShipmentClient {
     await this.addAccountToReq({ credential, req });
     await this.addServiceToReq({ order, req });
     await this.addAddressToReq({ order, req })
-    await this.addPackagesToReq({ order, req })
+    await this.addPackagesAndReferenceToReq({ order, req })
     await this.addCommercialInvoiceToReq({ credential, order, req })
     await this.addSignatureToReq({ order, req })
     await this.addTaxAndDutyToReq({ credential, order, req })
     // TODO: OMG vat no.
     // TODO: OMG eori
-    // TODO: OMG shipper reference number
     // TODO: OMG direct delivery
     // TODO: OMG label format
     // TODO: OMG confirm where is the fedex copy, seems only have copy with pdf but nope for zpl
@@ -105,18 +104,25 @@ export class FedexV1ShipmentClient {
     })
   }
 
-  protected async addPackagesToReq(params: { order: any, req: ShipmentReq }) {
+  protected async addPackagesAndReferenceToReq(params: { order: any, req: ShipmentReq }) {
     const { order, req } = params;
 
     const isMetric = await measureUnit.isMetric(order.shipper_country_a2)
     const weightUnit = isMetric ? 'KG' : 'LB'
     const dimensionUnit = isMetric ? 'CM' : 'IN'
 
+    let referenceList: CustomerReference[] = [];
+    if (!!order.shipper_ref_no) referenceList.push({ customerReferenceType: "CUSTOMER_REFERENCE", value: order.shipper_ref_no });
+    referenceList.push({
+      customerReferenceType: "INVOICE_NUMBER",
+      value: `${order.shipme_acct_no || ""} - ${order.billing_weight}`,
+    })
+
     let packages: PackageLineItem[] = []
     order.packages.forEach((pkg, i) => {
       packages.push({
         "sequenceNumber": `${i}`,
-        "customerReferences": [], // TODO: OMG
+        "customerReferences": referenceList,
         "weight": { "units": weightUnit, "value": pkg.weight },
         "dimensions": { "length": pkg.length, "width": pkg.width, "height": pkg.height, "units": dimensionUnit },
         "groupPackageCount": pkg.quantity,
@@ -131,9 +137,11 @@ export class FedexV1ShipmentClient {
     const invoice = order.invoice || {}
 
     // set customs clearance even not required commercial invoice
+    let totalCustomsValue = new BigNumber(0)
     let commodityList = []
     for (let product of (invoice.products || [])) {
       const totalValue = new BigNumber(product.unit_value).times(product.no_of_unit).toNumber();
+      totalCustomsValue = totalCustomsValue.plus(totalValue);
       commodityList.push({
         "unitPrice": { "amount": product.unit_value, "currency": invoice.ccy },
         "numberOfPieces": product.no_of_unit,
@@ -153,7 +161,7 @@ export class FedexV1ShipmentClient {
         "paymentType": "RECIPIENT"
       },
       "totalCustomsValue": {
-        "amount": 3785,
+        "amount": totalCustomsValue.toNumber(),
         "currency": invoice.ccy,
       },
       commodities: commodityList,
@@ -276,11 +284,15 @@ export class FedexV1ShipmentClient {
 
     let documentList = []
     const documentTypeMap = { "COMMERCIAL_INVOICE": "invoice", "MERGED_LABEL_DOCUMENTS": "label", "LABEL": "label" }
+    let isLabelDocumentExisted = false
     for (const document of (shipment.shipmentDocuments || [])) {
       let documentType = documentTypeMap[document.contentType];
-      if (!!documentType) documentList.push({ type: documentType, format: document.docType, url: document.url });
+      if (!documentType) continue
+
+      documentList.push({ type: documentType, format: document.docType, url: document.url });
+      if (documentType == "label") isLabelDocumentExisted = true
     }
-    if (documentList.length < 2) {
+    if (!isLabelDocumentExisted) {
       for (const piece of (shipment.pieceResponses || [])) {
         for (const document of (piece.packageDocuments || [])) {
           let documentType = documentTypeMap[document.contentType];

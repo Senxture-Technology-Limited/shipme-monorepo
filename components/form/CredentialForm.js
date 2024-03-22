@@ -161,6 +161,11 @@ const renderCredentialDetailsForm = (partner, partnerVersion) => {
         case 'v2_oauth':
           return renderUpsV2CredentialDetailsForm()
       }
+    case 'dhl':
+      switch(partnerVersion) {
+        case 'v1_basic':
+          return renderDhlV1CredentialDetailsForm()
+      }
     case 'fedex':
       switch (partnerVersion) {
         case 'v1_oauth':
@@ -199,6 +204,17 @@ const renderUpsV2CredentialDetailsForm = () => {
       <Form.Item name={["details", "client_secret"]} rules={[ruleRequired]}><Input /></Form.Item>
     </Descriptions.Item>
   </>
+}
+
+const renderDhlV1CredentialDetailsForm = () => {
+  return <>
+  <Descriptions.Item label="Username">
+    <Form.Item name={"username"} rules={[ruleRequired]}><Input /></Form.Item>
+  </Descriptions.Item>
+  <Descriptions.Item label="Password">
+    <Form.Item name={"password"} rules={[ruleRequired]}><Input /></Form.Item>
+  </Descriptions.Item>
+</>
 }
 
 const renderFedexV1CredentialDetailsForm = () => {

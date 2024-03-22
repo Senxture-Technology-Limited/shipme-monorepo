@@ -12,7 +12,7 @@ import { fileService } from "../../services/file.service";
 import customerClient from "../../helpers/customer-client";
 
 import { useState, useEffect } from 'react';
-import { COMMERCIAL_INVOICE_UNIT_OPTION_MAP, GO_RESP_CODE } from '../../services/constants';
+import { COMMERCIAL_INVOICE_UNIT_OPTION_MAP, GO_RESP_CODE, VENDOR } from '../../services/constants';
 import { VENDOR_SERVICE_MAP } from '../constants/vendor';
 import Confirm from '../elements/Confirm';
 
@@ -46,6 +46,12 @@ const ruleVatRequired = (form) => {
 }
 const ruleEoriRequired = (form) => {
   return { validator: (_, value) => !form.getFieldValue(['invoice', 'eori']) || !!value ? Promise.resolve() : Promise.reject(new Error('required')), }
+}
+const ruleFedexShipperCityMin3 = (vendor) => {
+  return { validator: (_, value) => vendor != "fedex" || value?.length >= 3 ? Promise.resolve() : Promise.reject(new Error('minimum 3 characters')), }
+}
+const ruleFedexReceiverCityMin3 = (vendor) => {
+  return { validator: (_, value) => vendor != "fedex" || value?.length >= 3 ? Promise.resolve() : Promise.reject(new Error('minimum 3 characters')), }
 }
 
 const autoCompleteOptionFilter = (inputValue, option) => option.label.toUpperCase().indexOf(inputValue.toUpperCase()) !== -1
@@ -663,7 +669,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
       packageList[0] = pkg
       form.setFieldValue("packages", packageList)
 
-      form.setFieldValue("spec_good_desc", "Document")
+      form.setFieldValue("spec_good_desc", "Document for international business transaction")
 
       updateInvoiceType("required")
       form.setFieldValue(["invoice", "invoice_number"], `${form.getFieldValue("shipme_acct_no")}${moment().unix().toString(36).toUpperCase()}`)
@@ -674,7 +680,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
         ...invoiceProductList[0],
         unit: 1,
         unit_measurement: 'PCS',
-        desc: 'Document',
+        desc: 'Document for international business transaction',
         unit_value: 1,
         weight: 0.5,
       }
@@ -833,7 +839,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   <Form.Item
                     label="City (城市)"
                     name="shipper_city"
-                    rules={[ruleMax30, ruleOnlyAlphabetSpace]}
+                    rules={[ruleMax30, ruleOnlyAlphabetSpace, ruleFedexShipperCityMin3(vendor)]}
                     className='mb-2'
                   >
                     <AutoComplete
@@ -861,9 +867,9 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   </Form.Item>
 
                   <Form.Item
-                    label="Street (街道)"
+                    label="Line 3 (地址 3)"
                     name="shipper_street"
-                    rules={[ruleRequired, ruleMax35]}
+                    rules={[ruleMax35]}
                     className='mb-2'
                   >
                     <Input size='small' />
@@ -996,7 +1002,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   <Form.Item
                     label="City (城市)"
                     name="receiver_city"
-                    rules={[ruleMax30, ruleOnlyAlphabetSpace]}
+                    rules={[ruleMax30, ruleOnlyAlphabetSpace, ruleFedexReceiverCityMin3(vendor)]}
                     className='mb-2'
                   >
                     <AutoComplete
@@ -1024,9 +1030,9 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   </Form.Item>
 
                   <Form.Item
-                    label="Street (街道)"
+                    label="Line 3 (地址 3)"
                     name="receiver_street"
-                    rules={[ruleRequired, ruleMax35]}
+                    rules={[ruleMax35]}
                     className='mb-2'
                   >
                     <Input size='small' />
@@ -1204,7 +1210,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     <br />
                   </> : <></>}
 
-                  {isInvoiceNeeded || vendor == 'dhl' ? <>
+                  {isInvoiceNeeded || !!VENDOR[vendor].isCommercialInvoiceRequired ? <>
                     <Form.Item
                       label="Inovice No. (發票號)"
                       name={["invoice", "invoice_number"]}
@@ -1697,7 +1703,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   if (!isValid) return;
 
                   // confirm unit value sum
-                  if (vendor == 'dhl') {
+                  if (!!VENDOR[vendor].isCommercialInvoiceRequired) {
                     const confirmed = !isInvoiceNeeded ? await Confirm({
                       title: 'Confirm Unit Value!',
                       content: <>Please confirm the sum of unit values filled as same as the hardcopy you are going to submit.</>

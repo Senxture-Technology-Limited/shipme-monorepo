@@ -21,6 +21,8 @@ const _VENDOR_SERVICE_MAP = {
   "ups;07": "UPS - Express",
   "ups;96": "UPS - Worldwide Express Freight",
   "dhl;P": "DHL - Express Worldwide nondoc",
+  "fedex;FEDEX_INTERNATIONAL_PRIORITY": "FedEx - 國際優先速遞服務®",
+  "fedex;INTERNATIONAL_ECONOMY": "FedEx - 國際經濟速遞服務®",
 }
 
 function getVendorServiceMap() {

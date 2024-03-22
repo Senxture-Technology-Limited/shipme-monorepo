@@ -19,6 +19,9 @@ export default function ShipmentVendorDetails({ order, userType }) {
     case "dhl":
       getDetails = dhlGetShipmentDetails
       break
+    case "fedex":
+      getDetails = fedexGetShipmentDetails
+      break
     case "kld":
       getDetails = kldGetShipmentDetails
       break
@@ -57,6 +60,45 @@ async function upsGetShipmentDetails(order, userType) {
 }
 
 async function dhlGetShipmentDetails(order, userType) {
+  async function downloadZip() {
+    const name = `order-${order.order_id}`;
+    var zip = new JSZip();
+    var z = zip.folder(name);
+
+    let awbPdfList = []
+    let invoice = null
+    for (const document of order?.document_list || []) {
+      const file = await fileService.download(document?.file?.id, userType)
+      if (document?.type == 'label') awbPdfList.push(file.data)
+      if (document?.type == 'invoice') invoice = file.data
+    }
+
+    if (awbPdfList.length > 0) {
+      z.file(`airwaybill-${order.order_id}.pdf`, await awb.base64PdfListToPdf(awbPdfList));
+    }
+
+    if (!!invoice) {
+      z.file(`commerical-invoice-${order.order_id}.pdf`, invoice, { base64: true })
+    } else if (!!order?.invoice?.upload_file_id) {
+      const resp = await fileService.download(order?.invoice?.upload_file_id, userType)
+      z.file(`uploaded-invoice-${order.order_id}.pdf`, resp.data, { base64: true })
+    }
+
+    zip.generateAsync({ type: "blob" }).then(function (content) {
+      saveAs(content, `${name}.zip`);
+    });
+  }
+
+  const downloadBtnList = <>
+    <a className="btn btn-primary" onClick={downloadZip}>Labels & Invoice</a>
+  </>
+  const shipmentId = order?.track_no
+  const prn = order?.prn;
+
+  return [downloadBtnList, shipmentId, prn]
+}
+
+async function fedexGetShipmentDetails(order, userType) {
   async function downloadZip() {
     const name = `order-${order.order_id}`;
     var zip = new JSZip();

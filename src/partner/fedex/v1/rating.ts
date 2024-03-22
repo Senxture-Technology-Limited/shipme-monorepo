@@ -35,8 +35,10 @@ export class FedexV1RatingClient {
 
     // Handle signature
     if (req.signature_type == SIGNATURE_TYPE.REQUIRED) {
-      packageSpecialServices["signatureOptionType"] = "DIRECT"
+      packageSpecialServices.specialServiceTypes.push("SIGNATURE_OPTION");
+      packageSpecialServices["signatureOptionType"] = "DIRECT";
     } else if (req.signature_type == SIGNATURE_TYPE.ADULT_REQUIRED) {
+      packageSpecialServices.specialServiceTypes.push("SIGNATURE_OPTION");
       packageSpecialServices["signatureOptionType"] = "ADULT"
     }
 

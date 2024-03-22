@@ -1,8 +1,8 @@
 import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
-import { ResultError } from '../../helpers/constants';
-import { FedexOAuthClient } from "./oauth.client";
+import { FEDEX, PARTNER_VERSION, ResultError, TRACKING_STATUS } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
 import { Mutex } from 'async-mutex';
+import v1Client from './v1/client';
 
 export default () => ({
   quote,
@@ -21,15 +21,17 @@ export default () => ({
 
 async function quote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
   const client = await getClientByCredential({ credential: credential })
-  return client.rating({ credential: credential, req: req })
+  return client.rate({ credential: credential, req: req })
 }
 
 async function submitOrder({ credential, order }): Promise<ShipmentOrderResult> {
-  throw Error("FedEx submit order not yet supported")
+  const client = await getClientByCredential({ credential: credential })
+  return client.ship({ credential: credential, order: order })
 }
 
 async function track({ credential, trackNo }): Promise<[TrackResult, ResultError]> {
-  throw Error("FedEx track not yet supported")
+  // TODO: OMG
+  return [{ trackNo: trackNo, status: TRACKING_STATUS.ERROR.code, description: '', packageCount: -1, activityList: [], raw: {} }, null]
 }
 
 async function schedulePickup(credential, pickup, order, orderId, orderDetailId) {
@@ -46,29 +48,16 @@ function isSupported({ vendor }): boolean {
 
 /* Internal */
 
-let CLIENT_MAP = {}
-const lock = new Mutex();
-
 interface Client {
-  rating({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]>
+  rate(params: { credential: any, req: RatingReq }): Promise<CredentialRating[]>
+  ship(params: { credential: any, order: any }): Promise<ShipmentOrderResult>
 }
 
 async function getClientByCredential({ credential }): Promise<Client> {
-  let client = null;
-  const release = await lock.acquire();
-  try {
-    client = CLIENT_MAP[credential?.partner_version]
-    if (!client) {
-      switch (credential?.partner_version) {
-        default:
-          client = new FedexOAuthClient({ baseUrl: strapi.config.get('vendor.fedex.base_url', '') })
-      }
-
-      CLIENT_MAP[credential?.partner_version] = client
-    }
-  } finally {
-    release();
+  switch (credential?.partner_version) {
+    case PARTNER_VERSION.FEDEX.V1_OAUTH:
+      return v1Client;
+    default:
+      return v1Client;
   }
-
-  return client;
 }

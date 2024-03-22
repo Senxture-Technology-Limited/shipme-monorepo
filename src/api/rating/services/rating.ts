@@ -99,13 +99,15 @@ async function quoteServiceRating(req: RatingReq) {
   }
 
   const credential = credentialList[0]
+  if (!credential.partner) throw new Error(ERRORS.CREDENTIAL_MISSING_PARTNER.message)
+
   const rateList = await getPartner(credential.partner).quote({ credential, req }).then(rateList => Array.isArray(rateList) ? rateList : [rateList])
-  if (rateList.length <= 0) throw new Error(ERRORS.CREDENTIAL_MISSING_PARTNER.message)
+  if (rateList.length <= 0) throw new Error(ERRORS.ORDER_UNSUPPORTED_NO_RATING.message)
   const rate = rateList[0]
 
   let serviceRating = []
   rate?.rate?.items?.forEach((item) => {
-    if (["FUEL SURCHARGE", "PEAK/DEMAND SEASON"].includes(item?.item)) return
+    if (["FUEL SURCHARGE", "PEAK/DEMAND SEASON", "Fuel Surcharge", "Demand Surcharge"].includes(item?.item)) return
     if (item?.item == "NO ACCESS POINT") item.item = "DIRECT DELIVERY ONLY"
     serviceRating.push({ name: item?.item, currency: item?.currency, amount: item?.amount })
   })

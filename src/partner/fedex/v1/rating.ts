@@ -1,25 +1,23 @@
-import axios from 'axios';
+import { FEDEX, SIGNATURE_TYPE } from "../../../helpers/constants";
+import { CredentialRating } from "../../../helpers/model";
+import { RatingReq } from "../../../helpers/request";
+import { FedexV1BaseClient } from "./base";
 import moment from 'moment';
-const qs = require('qs');
-
-import { RatingReq } from "../../helpers/request";
-import { SIGNATURE_TYPE } from '../../helpers/constants';
-import { CredentialRating } from '../../helpers/model';
 
 const WEIGHT_UNITS = new Map<string, string>([
   ["metric", "KG"],
   ["imperial", "LBS"],
 ])
 
-export class FedexOAuthClient {
-  baseUrl: string
+export class FedexV1RatingClient {
+  protected baseClient: FedexV1BaseClient;
 
-  constructor({ baseUrl }: { baseUrl: string }) {
-    this.baseUrl = baseUrl
+  constructor(params: { baseClient: FedexV1BaseClient }) {
+    this.baseClient = params.baseClient;
   }
 
-  async rating({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
-    let url = this.baseUrl + "/rate/v1/rates/quotes"
+  async rate(params: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
+    const { credential, req } = params;
 
     const from = req.from
     const to = req.to
@@ -33,12 +31,22 @@ export class FedexOAuthClient {
     let package_list = []
     let commodity_list = []
 
+    let packageSpecialServices = { specialServiceTypes: [] }
+
+    // Handle signature
+    if (req.signature_type == SIGNATURE_TYPE.REQUIRED) {
+      packageSpecialServices["signatureOptionType"] = "DIRECT"
+    } else if (req.signature_type == SIGNATURE_TYPE.ADULT_REQUIRED) {
+      packageSpecialServices["signatureOptionType"] = "ADULT"
+    }
+
     // Handle packages
     for (const pkg of req.package_list) {
       for (let i = 0; i < pkg.quantity; i++) {
         package_list.push({
           weight: { value: pkg.weight, units: weightUnit },
-          // TODO: OMG (TBC) dimensions: { length: pkg.length, width: pkg.width, height: pkg.height, units: dimensionUnit }
+          dimensions: { length: pkg.length, width: pkg.width, height: pkg.height, units: dimensionUnit }, // did not work with this for FedEx testnet
+          packageSpecialServices: packageSpecialServices,
         })
       }
 
@@ -55,13 +63,6 @@ export class FedexOAuthClient {
           currency: "HKD"
         },
       })
-    }
-
-    // Handle signature
-    if (req.signature_type == SIGNATURE_TYPE.REQUIRED) {
-      specialServiceTypes.push("SIGNATURE_OPTION")
-    } else if (req.signature_type == SIGNATURE_TYPE.ADULT_REQUIRED) {
-      specialServiceTypes.push("ADULT_SIGNATURE_REQUIRED")
     }
 
     // Build request body
@@ -86,11 +87,14 @@ export class FedexOAuthClient {
         "pickupType": "USE_SCHEDULED_PICKUP",
         "serviceType": req.service,
         "rateRequestType": [
-          "LIST", // Official price
-          "ACCOUNT", // Discount
+          FEDEX.RATE_REQUEST_TYPE.OFFICIAL,
+          FEDEX.RATE_REQUEST_TYPE.ACCT_DISCOUNT,
         ],
         "shipmentSpecialServices": {
           "specialServiceTypes": specialServiceTypes,
+          "SignatureOptionDetail": {
+            "OptionType": "DIRECT_SIGNATURE_REQUIRED"
+          }
         },
         "customsClearanceDetail": {
           "dutiesPayment": { // TODO: OMG
@@ -106,7 +110,12 @@ export class FedexOAuthClient {
     }
 
     try {
-      const resp = await this.post({ credential: credential, url: url, reqBody: reqBody });
+      const resp = await this.baseClient.post({ credential: credential, path: "/rate/v1/rates/quotes", reqBody: reqBody });
+      if (resp?.status != 200) {
+        console.error(resp, resp?.data?.errors)
+        return []
+      }
+
       const dataList = resp.data?.output?.rateReplyDetails || []
       const data = dataList.length > 0 ? dataList[0] : {}
 
@@ -168,99 +177,16 @@ export class FedexOAuthClient {
         now: new Date(),
       }
 
-      // TODO: OMG, handle dimensions
       // TODO: OMG, handle duty and tax
       // TODO: OMG, handle direct delivery only
       // TODO: OMG, handle residential
       // TODO: OMG, handle declared value
       // TODO: OMG, handle more than 1 package not working
+
       return [result];
     } catch (e) {
       // TODO: OMG handle error
       throw e
     }
-  }
-
-
-  /* Internal Functions */
-
-  async get({ credential, url }) {
-    const token = await this.getJWTToken(credential)
-
-    // set content-type header and data as json in args parameter
-    let config = {
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`,
-        "transId": `${Date.now()}`, // TODO : TBC, An identifier unique to the request.
-        "transactionSrc": `${Date.now()}`, // TODO : TBC, Identifies the client/source application that is calling
-      }
-    }
-
-    return axios.get(url, config)
-  }
-
-  async post({ credential, reqBody, url }) {
-    const token = await this.getJWTToken(credential)
-
-    // set content-type header and data as json in args parameter
-    let config = {
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`,
-      }
-    }
-
-    return axios.post(url, reqBody, config)
-  }
-
-  JWT_MAP = {}
-
-  async getJWTToken(credential) {
-    const jwtObj = await this.getJWT(credential)
-    return jwtObj.token
-  }
-
-  async getJWT(credential) {
-    const now = moment()
-    let jwtObj = this.JWT_MAP[credential.id]
-
-    // return if jwt is not needed to refresh
-    if (!!jwtObj && jwtObj.refreshAt?.isAfter(now)) {
-      return jwtObj
-    }
-
-    // TODO: get jwt from ups if not existed, or expired
-    let url = this.baseUrl + '/oauth/token';
-    const credentialDetails = credential.details
-
-    const body = {
-      grant_type: 'client_credentials',
-      client_id: credentialDetails.client_id,
-      client_secret: credentialDetails.client_secret,
-    }
-    const config = { headers: { "Content-Type": "application/x-www-form-urlencoded" } }
-    const resp = await axios.post(url, decodeURIComponent(qs.stringify(body)), config)
-
-    // TODO: validate resp
-
-    let data = resp.data
-    let refreshAt = moment().add(10800, 'seconds') // default 3 hours
-    try {
-      const issuedAt = moment()
-      if (issuedAt.isAfter(moment().add(5, 'minutes'))) throw new Error("invalid issued_at")
-      const expiresIn = parseInt(data['expires_in']) - 30 * 60 // 30 minutes earlier
-      refreshAt = issuedAt.add(expiresIn, 'seconds')
-    } catch (e) {
-      console.error("invalid response from ups oauth", data, moment())
-    }
-
-    jwtObj = {
-      token: data['access_token'],
-      refreshAt: refreshAt,
-    }
-    this.JWT_MAP[credential.id] = jwtObj
-
-    return jwtObj
   }
 }

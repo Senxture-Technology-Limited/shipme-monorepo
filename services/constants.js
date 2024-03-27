@@ -829,6 +829,8 @@ module.exports = {
       { label: 'M2 (Square Meter)', value: 'M2' },
       { label: 'SYD (Square Yard)', value: 'SYD' },
       { label: 'YD (Yard)', value: 'YD' },
+      { label: 'BAG (Bag)', value: 'BAG' },
+      { label: 'BOX (Box)', value: 'BOX' },
     ],
   },
 

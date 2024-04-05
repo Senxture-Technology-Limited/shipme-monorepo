@@ -56,8 +56,8 @@ export class FedexV1PickupClient {
             addressClassification: "UNKNOWN",
           },
         },
-        readyDateTimestamp: moment(`${pickup.pickup_date}${pickup.ready_time}`, "YYYYMMDDHHmm").format("YYYY-MM-DDTHH:MM:SSZ"),
-        customerCloseTime: moment(pickup.close_time, "HHmm").format("HH:MM:SS"),
+        readyDateTimestamp: moment(`${pickup.pickup_date}${pickup.ready_time}+0800`, "YYYYMMDDHHmmZ").format("YYYY-MM-DDTHH:mm:SSZ"),
+        customerCloseTime: moment(pickup.close_time, "HHmm").format("HH:mm:SS"),
         pickupDateType: "SAME_DAY",
       },
       totalWeight: {
@@ -68,7 +68,6 @@ export class FedexV1PickupClient {
       carrierCode: "FDXE",
       remarks: pickup.instructions,
     }
-    console.log("OMG unit", WEIGHT_UNITS[pickup.weight_unit], pickup.weight_unit, WEIGHT_UNITS)
 
     // send request
     const resp = await this.baseClient.post({

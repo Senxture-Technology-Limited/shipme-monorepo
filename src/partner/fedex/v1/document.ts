@@ -1,5 +1,5 @@
 import file from "../../../api/file/services/file";
-import { FedexV1BaseClient } from "./base";
+import { FedexV1BaseClient, getFedexCredential } from "./base";
 import FormData from 'form-data';
 
 
@@ -21,8 +21,9 @@ export class FedexV1DocumentClient {
       formData.append('attachment', reader);
       formData.append('document', JSON.stringify(document));
 
+      const fedexCredential = getFedexCredential(credential, false)
       const resp = await this.baseClient.postMultipartForm({
-        credential: credential,
+        credential: fedexCredential,
         formData: formData,
         baseUrl: this.baseUrl,
         path: "/documents/v1/etds/upload",

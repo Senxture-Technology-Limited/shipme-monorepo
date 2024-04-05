@@ -4,7 +4,7 @@ import { countries } from 'countries-list';
 import BigNumber from 'bignumber.js';
 
 import { RatingReq } from "../../helpers/request";
-import { DHL_SERVICE_CODE, PARTNER, PARTNER_VERSION, ResultError, SIGNATURE_TYPE, SOURCE_TYPE, VENDOR, ERRORS, ORDER_STATUS, TND_PAY_BY, TRACKING_STATUS, DHL_TRACKING_STATUS } from '../../helpers/constants';
+import { DHL_SERVICE_CODE, PARTNER, PARTNER_VERSION, ResultError, SIGNATURE_TYPE, SOURCE_TYPE, VENDOR, ERRORS, ORDER_STATUS, TND_PAY_BY, TRACKING_STATUS, DHL_TRACKING_STATUS, SOURCE } from '../../helpers/constants';
 import { CredentialRating, ShipmentOrderDocument, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import PartnerRequestResponseDAO from '../../api/dao/services/PartnerRequestResponseDAO';
 import uploader from '../../helpers/uploader';
@@ -418,6 +418,7 @@ export default {
       url: url,
       request: { ...req, documentImages: documentImageListForLog },
       response: null,
+      source: SOURCE.ORDER,
       source_type: SOURCE_TYPE.ORDER,
       source_id: order.order_id,
     })

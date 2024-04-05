@@ -100,6 +100,7 @@ async function quote(ctx, next) {
     ctx.body = quotation
   } catch (err) {
     console.error("quote shipment order", err)
+    console.error(err.response?.data)
     ctx.badRequest(err);
   }
 }

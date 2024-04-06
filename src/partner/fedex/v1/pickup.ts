@@ -56,7 +56,7 @@ export class FedexV1PickupClient {
             addressClassification: "UNKNOWN",
           },
         },
-        readyDateTimestamp: moment(`${pickup.pickup_date}${pickup.ready_time}+0800`, "YYYYMMDDHHmmZ").format("YYYY-MM-DDTHH:mm:SSZ"),
+        readyDateTimestamp: moment(`${pickup.pickup_date}${pickup.ready_time}`, "YYYYMMDDHHmm").format("YYYY-MM-DDTHH:mm:SS+0800"),
         customerCloseTime: moment(pickup.close_time, "HHmm").format("HH:mm:SS"),
         pickupDateType: "SAME_DAY",
       },

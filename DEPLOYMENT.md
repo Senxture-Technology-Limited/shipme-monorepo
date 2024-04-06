@@ -1,6 +1,13 @@
 # Deployment Guide
 
 ## Deployment Todo
+### 20240406
+1. Add environment variable:
+```
+FEDEX_TEST_BASE_URL=https://apis-sandbox.fedex.com
+FEDEX_IS_TEST=false // depends on environment
+```
+
 ### 20240301
 1. Database Migration:
    1. Add PSS for FedEx (migration/fedex.pss.sql)

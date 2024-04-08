@@ -1,8 +1,8 @@
 
 import measureUnit from "../../../api/measure-unit/services/measure-unit";
-import { COMMERCIAL_INVOICE_TYPE, ORDER_STATUS, PARTNER, PARTNER_VERSION, SIGNATURE_TYPE, SOURCE_TYPE, TND_PAY_BY } from "../../../helpers/constants";
+import { COMMERCIAL_INVOICE_TYPE, ORDER_STATUS, PARTNER, PARTNER_VERSION, SIGNATURE_TYPE, SOURCE, SOURCE_TYPE, TND_PAY_BY } from "../../../helpers/constants";
 import { ShipmentOrderDocument, ShipmentOrderResult } from "../../../helpers/model";
-import { FedexV1BaseClient } from "./base";
+import { FedexV1BaseClient, getFedexCredential } from "./base";
 import moment from "moment";
 import { FedexV1DocumentClient } from "./document";
 import BigNumber from "bignumber.js";
@@ -255,12 +255,14 @@ export class FedexV1ShipmentClient {
       url: this.baseClient.baseUrl + path,
       request: req,
       response: null,
+      source: SOURCE.ORDER,
       source_type: SOURCE_TYPE.ORDER,
       source_id: order.order_id,
     })
 
     // send request
-    const resp = await this.baseClient.post({ credential: credential, reqBody: req, path: path })
+    const fedexCredential = getFedexCredential(credential, false)
+    const resp = await this.baseClient.post({ credential: fedexCredential, reqBody: req, path: path })
 
     // save response
     partnerRequestResponseDO = await PartnerRequestResponseDAO.updateById({
@@ -280,7 +282,6 @@ export class FedexV1ShipmentClient {
     // parse response and return result
     const shipment = (resp?.data?.output?.transactionShipments || [])[0];
     const trackNo = shipment.masterTrackingNumber;
-    console.log("OMG track", trackNo)
 
     let documentList = []
     const documentTypeMap = { "COMMERCIAL_INVOICE": "invoice", "MERGED_LABEL_DOCUMENTS": "label", "LABEL": "label" }

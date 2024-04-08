@@ -1,7 +1,7 @@
 import { FEDEX, SIGNATURE_TYPE } from "../../../helpers/constants";
 import { CredentialRating } from "../../../helpers/model";
 import { RatingReq } from "../../../helpers/request";
-import { FedexV1BaseClient } from "./base";
+import { FedexV1BaseClient, getFedexCredential } from "./base";
 import moment from 'moment';
 
 const WEIGHT_UNITS = new Map<string, string>([
@@ -35,8 +35,10 @@ export class FedexV1RatingClient {
 
     // Handle signature
     if (req.signature_type == SIGNATURE_TYPE.REQUIRED) {
-      packageSpecialServices["signatureOptionType"] = "DIRECT"
+      packageSpecialServices.specialServiceTypes.push("SIGNATURE_OPTION");
+      packageSpecialServices["signatureOptionType"] = "DIRECT";
     } else if (req.signature_type == SIGNATURE_TYPE.ADULT_REQUIRED) {
+      packageSpecialServices.specialServiceTypes.push("SIGNATURE_OPTION");
       packageSpecialServices["signatureOptionType"] = "ADULT"
     }
 
@@ -110,7 +112,8 @@ export class FedexV1RatingClient {
     }
 
     try {
-      const resp = await this.baseClient.post({ credential: credential, path: "/rate/v1/rates/quotes", reqBody: reqBody });
+      const fedexCredential = getFedexCredential(credential, false)
+      const resp = await this.baseClient.post({ credential: fedexCredential, path: "/rate/v1/rates/quotes", reqBody: reqBody });
       if (resp?.status != 200) {
         console.error(resp, resp?.data?.errors)
         return []

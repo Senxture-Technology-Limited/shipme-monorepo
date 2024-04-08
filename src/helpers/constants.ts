@@ -65,8 +65,13 @@ export const SIGNATURE_TYPE = {
   ADULT_REQUIRED: "2",
 }
 
+export const SOURCE = {
+  ORDER: "order",
+}
+
 export const SOURCE_TYPE = {
   ORDER: "order",
+  PICKUP: "pickup",
 }
 
 export const TND_PAY_BY = {

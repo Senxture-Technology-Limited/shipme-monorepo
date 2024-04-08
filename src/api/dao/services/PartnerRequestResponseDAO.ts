@@ -5,6 +5,7 @@ interface CreatePartnerRequestResponseParams {
   url: string,
   request: any,
   response: any,
+  source: string,
   source_type: string,
   source_id: string
 }
@@ -22,13 +23,14 @@ interface UpdatePartnerRequestResponseParams {
 const MODEL = "api::dao.partner-request-response"
 
 export default {
-  async create({ partner, partner_version, url, request, response, source_type, source_id }: CreatePartnerRequestResponseParams) {
+  async create({ partner, partner_version, url, request, response, source, source_type, source_id }: CreatePartnerRequestResponseParams) {
     const result = await strapi.entityService.create(MODEL, {
       data: {
         partner: partner,
         partner_version: partner_version,
         url: url,
         request: request,
+        source: source,
         source_type: source_type,
         source_id: source_id,
       },

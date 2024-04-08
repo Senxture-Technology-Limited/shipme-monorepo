@@ -1,4 +1,4 @@
-import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
+import { Channel, CredentialRating, PickupResult, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import { FEDEX, PARTNER_VERSION, ResultError, TRACKING_STATUS } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
 import { Mutex } from 'async-mutex';
@@ -26,7 +26,15 @@ async function quote({ credential, req }: { credential: any, req: RatingReq }): 
 
 async function submitOrder({ credential, order }): Promise<ShipmentOrderResult> {
   const client = await getClientByCredential({ credential: credential })
-  return client.ship({ credential: credential, order: order })
+  const result = await client.ship({ credential: credential, order: order })
+  try {
+    const pickup = await client.pickup({ credential, order });
+    result.prn = pickup.prn;
+  } catch (e) {
+    console.error('Failed to schedule pickup', e)
+  }
+
+  return result
 }
 
 async function track({ credential, trackNo }): Promise<[TrackResult, ResultError]> {
@@ -35,7 +43,8 @@ async function track({ credential, trackNo }): Promise<[TrackResult, ResultError
 }
 
 async function schedulePickup(credential, pickup, order, orderId, orderDetailId) {
-  throw Error("FedEx track & update order not yet supported")
+  const client = await getClientByCredential({ credential: credential })
+  return client.pickup({ credential, order })
 }
 
 async function listChannel({ credential }): Promise<Channel[]> {
@@ -51,6 +60,7 @@ function isSupported({ vendor }): boolean {
 interface Client {
   rate(params: { credential: any, req: RatingReq }): Promise<CredentialRating[]>
   ship(params: { credential: any, order: any }): Promise<ShipmentOrderResult>
+  pickup(params: { credential: any, order: any }): Promise<PickupResult>
 }
 
 async function getClientByCredential({ credential }): Promise<Client> {

@@ -51,6 +51,12 @@ export interface RatingBilling {
   weightUnit: string,
 }
 
+/* Pickup */
+
+export interface PickupResult {
+  prn: string
+}
+
 /* Shipment Order */
 
 export interface ShipmentOrderResult {

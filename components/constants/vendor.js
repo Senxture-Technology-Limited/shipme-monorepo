@@ -67,10 +67,10 @@ export const VENDOR_MAP = {
     },
     service_map: {
       'FEDEX_INTERNATIONAL_PRIORITY': {
-        name: 'FedEx 國際優先速遞服務®',
+        name: 'FedEx International Priority®',
       },
       'INTERNATIONAL_ECONOMY': {
-        name: 'FedEx 國際經濟速遞服務®',
+        name: 'FedEx International Economy®',
       },
     },
   },

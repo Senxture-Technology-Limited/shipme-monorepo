@@ -231,8 +231,17 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   }
 
   const validateInvoice = async () => {
+    if (!VENDOR[vendor].isCommercialInvoiceRequired && !isInvoiceNeeded && !isInvoiceSelfUpload) {
+      return true;
+    }
+
+    if (form.getFieldValue(["invoice", "products"])?.length <= 0) {
+      message.error("Commercial Invoice: minmum 1 products")
+      return false;
+    }
+
     return true;
-  }
+}
 
   const validatePickup = async () => {
     if (!isPickupNeeded) {
@@ -1287,7 +1296,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       name={["invoice", "products"]}
                       rules={[]}
                     >
-                      {(fields, { add, remove }) => (<>
+                      {(fields, { add, remove }, { errors }) => (<>
                         <Table
                           className='mb-3'
                           scroll={{ x: true }}

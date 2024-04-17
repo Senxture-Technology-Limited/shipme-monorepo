@@ -328,7 +328,6 @@ export default {
               "value": "up to three declaration notes"
             }
           ],
-          "exportReference": `${order.shipme_acct_no || ""} - ${order.billing_weight}`,
           "exportReason": order.invoice?.export_reason,
           "exportReasonType": "permanent",
           "shipmentType": "personal",
@@ -410,6 +409,9 @@ export default {
     if (!!order.shipper_ref_no) {
       req.customerReferences.push({ "value": order.shipper_ref_no })
     }
+    req.customerReferences.push(
+      { "value": `${order.shipme_acct_no || ""} - ${order.billing_weight}` }
+    );
 
     // Send request to partner
     let partnerRequestResponseDO = await PartnerRequestResponseDAO.create({

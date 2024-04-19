@@ -4,7 +4,7 @@
 
 import moment from 'moment';
 import { getPartner, getVendor } from '../../../partner/partner';
-import { ERRORS, FINALIZED_TRACKING_STATUS_CODE_LIST, PARTNER, TRACKING_STATUS } from '../../../helpers/constants';
+import { ERRORS, FINALIZED_TRACKING_STATUS_CODE_LIST, ONGOING_TRACKING_STATUS_CODE_LIST, PARTNER, TRACKING_STATUS } from '../../../helpers/constants';
 import random from '../../../helpers/random';
 import ShipmentOrderDAO from '../../dao/services/ShipmentOrderDAO';
 import amount from '../../../helpers/amount';
@@ -470,7 +470,7 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
   }
   order.tracking_status = toUpdate["tracking_status"]
   order.tracking_latest_desc = toUpdate["tracking_latest_desc"]
-  if (err?.code == ERRORS.TRACKING_NOT_FOUND.code || FINALIZED_TRACKING_STATUS_CODE_LIST.includes(toUpdate.tracking_status)) {
+  if (err?.code == ERRORS.TRACKING_NOT_FOUND.code || !ONGOING_TRACKING_STATUS_CODE_LIST.includes(toUpdate.tracking_status)) {
     // tracking not exists / already finalized, no need to automatically track
     toUpdate["to_track_at"] = null
   } else if (toUpdate.tracking_status == TRACKING_STATUS.PENDING_PICKUP.code) {

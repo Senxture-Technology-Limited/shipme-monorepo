@@ -1610,22 +1610,26 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                 label="IOSS No."
                 name="ioss_no"
                 rules={[]}
+                className='mb-2'
               >
                 <Input size='small' placeholder='e.g. IMDE123456789' />
               </Form.Item>
 
-              <Form.Item
-                label="Lithium Cells/Batteries"
-                name={["additional", "lithium_cells"]}
-                rules={[]}
-                className='mb-2'
-              >
-                <Select showSearch size='small' options={[
-                  { value: "", label: "N/A" },
-                  { value: "pi966_2", label: "PI966 - Sec II: packed with equipment" },
-                  { value: "pi967_2", label: "PI967 - Sec II: contained in equipment" },
-                ]} />
-              </Form.Item>
+              {
+                !["fedex"].includes(vendor) ?
+                  <Form.Item
+                    label="Lithium Cells/Batteries"
+                    name={["additional", "lithium_cells"]}
+                    rules={[]}
+                    className='mb-2'
+                  >
+                    <Select showSearch size='small' options={[
+                      { value: "", label: "N/A" },
+                      { value: "pi966_2", label: "PI966 - Sec II: packed with equipment" },
+                      { value: "pi967_2", label: "PI967 - Sec II: contained in equipment" },
+                    ]} />
+                  </Form.Item> : null
+              }
             </Card>
 
             {isPickupAvailable ?

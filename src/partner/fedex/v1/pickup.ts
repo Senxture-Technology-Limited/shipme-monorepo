@@ -1,6 +1,6 @@
 import { countries } from "countries-list";
 import { cutString, splitStringByLength } from "../../../helpers/utils";
-import { FedexV1BaseClient, getFedexCredential } from "./base";
+import { CREDENTIAL_TYPE, FedexV1BaseClient, getFedexCredential } from "./base";
 import moment from "moment";
 import { PARTNER, PARTNER_VERSION, SOURCE, SOURCE_TYPE } from "../../../helpers/constants";
 import PartnerRequestResponseDAO from "../../../api/dao/services/PartnerRequestResponseDAO";
@@ -74,7 +74,8 @@ export class FedexV1PickupClient {
       credential: credential,
       reqBody: req,
       path: "/pickup/v1/pickups",
-      shouldSave: { source: SOURCE.ORDER, source_type: SOURCE_TYPE.PICKUP, source_id: order.order_id, }
+      shouldSave: { source: SOURCE.ORDER, source_type: SOURCE_TYPE.PICKUP, source_id: order.order_id },
+      credentialType: CREDENTIAL_TYPE.GENERAL,
     })
 
     return {

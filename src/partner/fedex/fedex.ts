@@ -38,8 +38,8 @@ async function submitOrder({ credential, order }): Promise<ShipmentOrderResult> 
 }
 
 async function track({ credential, trackNo }): Promise<[TrackResult, ResultError]> {
-  // TODO: OMG
-  return [{ trackNo: trackNo, status: TRACKING_STATUS.ERROR.code, description: '', packageCount: -1, activityList: [], raw: {} }, null]
+  const client = await getClientByCredential({ credential: credential })
+  return client.track({ credential, trackNo })
 }
 
 async function schedulePickup(credential, pickup, order, orderId, orderDetailId) {
@@ -61,6 +61,7 @@ interface Client {
   rate(params: { credential: any, req: RatingReq }): Promise<CredentialRating[]>
   ship(params: { credential: any, order: any }): Promise<ShipmentOrderResult>
   pickup(params: { credential: any, order: any }): Promise<PickupResult>
+  track(params: { credential: any, trackNo: string }): Promise<[TrackResult, ResultError]>
 }
 
 async function getClientByCredential({ credential }): Promise<Client> {

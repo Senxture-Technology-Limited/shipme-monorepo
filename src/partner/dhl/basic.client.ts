@@ -85,7 +85,6 @@ export default {
       ),
       "monetaryAmount": monetaryAmount,
     }
-    console.log("OMG", valueAddedServiceList)
 
     try {
       const resp = await post({ credential: credential, url: url, reqBody: reqBody })

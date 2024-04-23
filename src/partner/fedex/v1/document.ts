@@ -1,5 +1,5 @@
 import file from "../../../api/file/services/file";
-import { FedexV1BaseClient, getFedexCredential } from "./base";
+import { CREDENTIAL_TYPE, FedexV1BaseClient, getFedexCredential } from "./base";
 import FormData from 'form-data';
 
 
@@ -27,6 +27,7 @@ export class FedexV1DocumentClient {
         formData: formData,
         baseUrl: this.baseUrl,
         path: "/documents/v1/etds/upload",
+        credentialType: CREDENTIAL_TYPE.GENERAL,
       })
 
       return { id: resp.data?.output?.meta?.docId }

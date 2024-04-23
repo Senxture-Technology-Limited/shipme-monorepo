@@ -2,7 +2,7 @@
 import measureUnit from "../../../api/measure-unit/services/measure-unit";
 import { COMMERCIAL_INVOICE_TYPE, ORDER_STATUS, PARTNER, PARTNER_VERSION, SIGNATURE_TYPE, SOURCE, SOURCE_TYPE, TND_PAY_BY } from "../../../helpers/constants";
 import { ShipmentOrderDocument, ShipmentOrderResult } from "../../../helpers/model";
-import { FedexV1BaseClient, getFedexCredential } from "./base";
+import { CREDENTIAL_TYPE, FedexV1BaseClient, getFedexCredential } from "./base";
 import moment from "moment";
 import { FedexV1DocumentClient } from "./document";
 import BigNumber from "bignumber.js";
@@ -220,7 +220,7 @@ export class FedexV1ShipmentClient {
   }
 
   protected async addAdditionalLithiumCellsToReq(params: {order: any, req: ShipmentReq}) {
-    
+    // TODO: OMG
   }
 
   protected async addTaxAndDutyToReq(params: { credential: any, order: any, req: ShipmentReq }) {
@@ -266,7 +266,7 @@ export class FedexV1ShipmentClient {
 
     // send request
     const fedexCredential = getFedexCredential(credential, false)
-    const resp = await this.baseClient.post({ credential: fedexCredential, reqBody: req, path: path })
+    const resp = await this.baseClient.post({ credential: fedexCredential, reqBody: req, path: path, credentialType: CREDENTIAL_TYPE.GENERAL })
 
     // save response
     partnerRequestResponseDO = await PartnerRequestResponseDAO.updateById({

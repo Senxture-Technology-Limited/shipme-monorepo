@@ -692,7 +692,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
         ...invoiceProductList[0],
         unit: 1,
         unit_measurement: 'PCS',
-        desc: 'Document for international business transaction',
+        desc: vendor == "ups" ? 'Document' : 'Document for international business transaction',
         unit_value: 1,
         weight: 0.5,
       }

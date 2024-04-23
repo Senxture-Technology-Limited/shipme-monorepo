@@ -12,7 +12,7 @@ interface Partner {
   schedulePickup(credential, pickup, order, orderId, orderDetailId)
 
   listChannel({ credential }): Promise<Channel[]>
-  isSupported(order): boolean
+  isSupported(req: RatingReq): boolean
 }
 
 interface PartnerMap {

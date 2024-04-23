@@ -89,6 +89,14 @@ export const COMMERCIAL_INVOICE_TYPE = {
   SELF_UPLOAD: "self_upload",
 }
 
+export const ADDITIONAL_SERVICE = {
+  LITHIUM_CELLS: {
+    NOT_APPLICABLE: "",
+    PI966_SECTION_II: "pi966_2",
+    PI967_SECTION_II: "pi967_2",
+  }
+}
+
 /* UPS */
 export const UPS_TRACKING_STATUS = {
   DELIVERED: 'D',
@@ -117,6 +125,8 @@ export const DHL_SERVICE_CODE = {
   TAX_AND_DUTY_PAID_BY_SHIPPER: 'DD',
   RECEIVER_PAID: 'DE',
   DECLARED_VALUE: 'WO',
+  PI966_SECTION_II: 'HD',
+  PI967_SECTION_II: 'HV',
 }
 
 export const DHL_TRACKING_STATUS = {

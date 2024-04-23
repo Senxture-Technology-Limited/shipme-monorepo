@@ -4,7 +4,7 @@ import { countries } from 'countries-list';
 import BigNumber from 'bignumber.js';
 
 import { RatingReq } from "../../helpers/request";
-import { DHL_SERVICE_CODE, PARTNER, PARTNER_VERSION, ResultError, SIGNATURE_TYPE, SOURCE_TYPE, VENDOR, ERRORS, ORDER_STATUS, TND_PAY_BY, TRACKING_STATUS, DHL_TRACKING_STATUS, SOURCE } from '../../helpers/constants';
+import { DHL_SERVICE_CODE, PARTNER, PARTNER_VERSION, ResultError, SIGNATURE_TYPE, SOURCE_TYPE, VENDOR, ERRORS, ORDER_STATUS, TND_PAY_BY, TRACKING_STATUS, DHL_TRACKING_STATUS, SOURCE, ADDITIONAL_SERVICE } from '../../helpers/constants';
 import { CredentialRating, ShipmentOrderDocument, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import PartnerRequestResponseDAO from '../../api/dao/services/PartnerRequestResponseDAO';
 import uploader from '../../helpers/uploader';
@@ -22,19 +22,28 @@ export default {
     const measureUnitService = await strapi.service('api::measure-unit.measure-unit')
     const isMetric = await measureUnitService.isMetric(req?.from?.country_a2)
 
-    let valueAddedServices = []
+    let valueAddedServiceList = []
 
     const signatureServiceCode = getSignatureServiceCode(req?.signature_type)
-    if (!!signatureServiceCode) valueAddedServices.push({ serviceCode: signatureServiceCode })
+    if (!!signatureServiceCode) valueAddedServiceList.push({ serviceCode: signatureServiceCode })
+
+    switch (req.additional?.lithium_cells) {
+      case ADDITIONAL_SERVICE.LITHIUM_CELLS.PI966_SECTION_II:
+        valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.PI966_SECTION_II })
+        break;
+      case ADDITIONAL_SERVICE.LITHIUM_CELLS.PI967_SECTION_II:
+        valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.PI967_SECTION_II })
+        break;
+    }
 
     if (req?.tax_and_duty?.pay_by == "shipper") {
-      valueAddedServices.push({ serviceCode: DHL_SERVICE_CODE.TAX_AND_DUTY_PAID_BY_SHIPPER })
+      valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.TAX_AND_DUTY_PAID_BY_SHIPPER })
     }
 
     let monetaryAmount = [];
     if (req?.declared_val > 0) {
       monetaryAmount.push({ "typeCode": "declaredValue", "value": req.declared_val, "currency": "HKD" })
-      valueAddedServices.push({ "serviceCode": "WO", "localServiceCode": "WO" })
+      valueAddedServiceList.push({ "serviceCode": "WO", "localServiceCode": "WO" })
     }
 
     let reqBody = {
@@ -55,7 +64,7 @@ export default {
         {
           "productCode": req.service,
           "localProductCode": req.service,
-          "valueAddedServices": valueAddedServices,
+          "valueAddedServices": valueAddedServiceList,
         }
       ],
       "payerCountryCode": "HK",
@@ -76,6 +85,7 @@ export default {
       ),
       "monetaryAmount": monetaryAmount,
     }
+    console.log("OMG", valueAddedServiceList)
 
     try {
       const resp = await post({ credential: credential, url: url, reqBody: reqBody })
@@ -206,6 +216,15 @@ export default {
 
     const signatureServiceCode = getSignatureServiceCode(order.signature_type)
     if (!!signatureServiceCode) valueAddedServiceList.push({ serviceCode: signatureServiceCode })
+
+    switch (order.additional?.lithium_cells) {
+      case ADDITIONAL_SERVICE.LITHIUM_CELLS.PI966_SECTION_II:
+        valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.PI966_SECTION_II })
+        break;
+      case ADDITIONAL_SERVICE.LITHIUM_CELLS.PI967_SECTION_II:
+        valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.PI967_SECTION_II })
+        break;
+    }
 
     // Handle Tax & Duty
     const tnd_pay_by = order.tax_and_duty?.pay_by?.trim()

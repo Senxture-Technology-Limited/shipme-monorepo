@@ -29,7 +29,7 @@ async function submitOrder({ credential, order }): Promise<ShipmentOrderResult> 
   const result = await client.ship({ credential: credential, order: order })
   try {
     const pickup = await client.pickup({ credential, order });
-    result.prn = pickup.prn;
+    result.prn = pickup?.prn;
   } catch (e) {
     console.error('Failed to schedule pickup', e)
   }

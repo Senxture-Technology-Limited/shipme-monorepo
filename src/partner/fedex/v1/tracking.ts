@@ -69,7 +69,7 @@ export class FedexV1TrackingClient {
       }
 
       let activityList = []
-      for (const event of shipment.scanEvents) {
+      for (const event of (shipment.scanEvents || [])) {
         const dateTime = moment(event.date);
         const address = event.scanLocation || {}
         activityList.push({

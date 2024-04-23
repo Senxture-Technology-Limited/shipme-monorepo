@@ -219,6 +219,10 @@ export class FedexV1ShipmentClient {
     })
   }
 
+  protected async addAdditionalLithiumCellsToReq(params: {order: any, req: ShipmentReq}) {
+    
+  }
+
   protected async addTaxAndDutyToReq(params: { credential: any, order: any, req: ShipmentReq }) {
     const { order, req } = params;
 

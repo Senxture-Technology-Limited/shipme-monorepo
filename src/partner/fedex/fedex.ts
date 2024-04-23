@@ -51,8 +51,8 @@ async function listChannel({ credential }): Promise<Channel[]> {
   return [];
 }
 
-function isSupported({ vendor }): boolean {
-  return vendor == 'fedex'
+function isSupported(req: RatingReq): boolean {
+  return req.vendor == 'fedex'
 }
 
 /* Internal */

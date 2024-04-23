@@ -8,6 +8,7 @@ import { ERRORS, FINALIZED_TRACKING_STATUS_CODE_LIST, ONGOING_TRACKING_STATUS_CO
 import random from '../../../helpers/random';
 import ShipmentOrderDAO from '../../dao/services/ShipmentOrderDAO';
 import amount from '../../../helpers/amount';
+import { RatingReq } from '../../../helpers/request';
 const BigNumber = require('bignumber.js')
 
 const UPS_DEMAND_SURCHARGE = {
@@ -102,7 +103,7 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
 
   const rateCardService = strapi.service("api::rate-card.rate-card")
   let collection = null;
-  if (!assignmentList || assignmentList.length <= 0) { 
+  if (!assignmentList || assignmentList.length <= 0) {
     // find public rate card collection if not assigned
     collection = await rateCardService.matchPublicRateCardCollection({
       vendor: vendor,
@@ -383,7 +384,7 @@ async function submitOrder({ credential, channel, order }) {
   })
 }
 
-async function prepareRatingReqFromOrder(order) {
+async function prepareRatingReqFromOrder(order): Promise<{ req: RatingReq, isNegotiatedRateRequired: boolean }> {
   return {
     req: {
       shipme_acct_no: order.shipme_acct_no,
@@ -408,6 +409,12 @@ async function prepareRatingReqFromOrder(order) {
       declared_val: order.declared_val_amt,
       tax_and_duty: order.tax_and_duty,
       is_direct_delivery_only: order.is_direct_delivery_only,
+      invoice: {
+        type: order.invoice?.type,
+      },
+      additional: {
+        lithium_cells: order.additional?.lithium_cells,
+      },
     },
     isNegotiatedRateRequired: true
   }
@@ -476,7 +483,7 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
     if (trackCount >= 3) {
       toUpdate["to_track_at"] = null
     } else {
-      toUpdate["to_track_at"] = moment().add(15 * Math.pow(8, trackCount) + random.int(1, 5), 'minutes').valueOf() 
+      toUpdate["to_track_at"] = moment().add(15 * Math.pow(8, trackCount) + random.int(1, 5), 'minutes').valueOf()
       toUpdate["track_count"] = trackCount + 1
     }
   } else if (!ONGOING_TRACKING_STATUS_CODE_LIST.includes(toUpdate.tracking_status)) {

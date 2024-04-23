@@ -40,8 +40,8 @@ async function listChannel({ credential }): Promise<Channel[]> {
   return [];
 }
 
-function isSupported({ vendor }): boolean {
-  return vendor == VENDOR.DHL
+function isSupported(req: RatingReq): boolean {
+  return req.vendor == VENDOR.DHL
 }
 
 /* Internal */

@@ -60,10 +60,12 @@ function listChannel({ credential }): Promise<Channel[]> {
   return _omsClient.listChannel({ credential: credential })
 }
 
-function isSupported({ vendor, from_country_a2, invoice_type }): boolean {
-  if (![VENDOR.UPS, VENDOR.DHL, VENDOR.FEDEX].includes(vendor)) return false // only support UPS
-  if (from_country_a2 != 'HK') return false // only support export
-  if (invoice_type == "self_upload") return false // not yet support self upload
+function isSupported(req: RatingReq): boolean {
+  if (![VENDOR.UPS, VENDOR.DHL, VENDOR.FEDEX].includes(req.vendor)) return false // only support UPS
+  if (req.from?.country_a2 != 'HK') return false // only support export
+  if (req.invoice?.type == "self_upload") return false // not yet support self upload
+  const lithium_cells = req.additional?.lithium_cells
+  if (!!lithium_cells && lithium_cells != "") return false
   return true
 }
 

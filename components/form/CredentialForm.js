@@ -225,6 +225,12 @@ const renderFedexV1CredentialDetailsForm = () => {
     <Descriptions.Item label="Client Secret">
       <Form.Item name={["details", "client_secret"]} rules={[ruleRequired]}><Input /></Form.Item>
     </Descriptions.Item>
+    <Descriptions.Item label="Client ID (Track)">
+      <Form.Item name={["details", "track_client_id"]} rules={[ruleRequired]}><Input /></Form.Item>
+    </Descriptions.Item>
+    <Descriptions.Item label="Client Secret (Track)">
+      <Form.Item name={["details", "track_client_secret"]} rules={[ruleRequired]}><Input /></Form.Item>
+    </Descriptions.Item>
     <Descriptions.Item label="Acct No. (TEST)">
       <Form.Item name={["details", "test_account_no"]} rules={[ruleRequired]}><Input /></Form.Item>
     </Descriptions.Item>

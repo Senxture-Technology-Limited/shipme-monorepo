@@ -120,6 +120,9 @@ const defaultInitialValues = {
     pay_by_acct: "",
   },
   signature_type: "",
+  additional: {
+    lithium_cells: "",
+  },
   is_direct_delivery_only: false,
 }
 
@@ -241,7 +244,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     }
 
     return true;
-}
+  }
 
   const validatePickup = async () => {
     if (!isPickupNeeded) {
@@ -1609,6 +1612,19 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                 rules={[]}
               >
                 <Input size='small' placeholder='e.g. IMDE123456789' />
+              </Form.Item>
+
+              <Form.Item
+                label="Lithium Cells/Batteries"
+                name={["additional", "lithium_cells"]}
+                rules={[]}
+                className='mb-2'
+              >
+                <Select showSearch size='small' options={[
+                  { value: "", label: "N/A" },
+                  { value: "pi966_2", label: "PI966 - Sec II: packed with equipment" },
+                  { value: "pi967_2", label: "PI967 - Sec II: contained in equipment" },
+                ]} />
               </Form.Item>
             </Card>
 

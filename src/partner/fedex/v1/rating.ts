@@ -1,7 +1,7 @@
 import { FEDEX, SIGNATURE_TYPE } from "../../../helpers/constants";
 import { CredentialRating } from "../../../helpers/model";
 import { RatingReq } from "../../../helpers/request";
-import { FedexV1BaseClient, getFedexCredential } from "./base";
+import { CREDENTIAL_TYPE, FedexV1BaseClient, getFedexCredential } from "./base";
 import moment from 'moment';
 
 const WEIGHT_UNITS = new Map<string, string>([
@@ -113,7 +113,7 @@ export class FedexV1RatingClient {
 
     try {
       const fedexCredential = getFedexCredential(credential, false)
-      const resp = await this.baseClient.post({ credential: fedexCredential, path: "/rate/v1/rates/quotes", reqBody: reqBody });
+      const resp = await this.baseClient.post({ credential: fedexCredential, path: "/rate/v1/rates/quotes", reqBody: reqBody, credentialType: CREDENTIAL_TYPE.GENERAL });
       if (resp?.status != 200) {
         console.error(resp, resp?.data?.errors)
         return []

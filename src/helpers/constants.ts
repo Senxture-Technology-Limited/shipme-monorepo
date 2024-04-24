@@ -141,6 +141,19 @@ export const FEDEX = {
   },
 }
 
+export const FEDEX_TRACKING_STATUS = {
+  ORDER_CREATED: "OC",
+  PICKED_UP: "PU",
+  ARRIVED_AT_FEDEX_LOCATION: "AR",
+  DEPARTED_FEDEX_LOCATION: "DP",
+  IN_TRANSIT: "IT",
+  DELIVERED: "DL",
+  AT_FEDEX_FACILITY: "AF",
+  NET_HOLIDAY: "NH",
+  SHIPMENT_CANCELLED: "CA",
+  DELIVERY_EXCEPTION: "DE",
+}
+
 /* Result */
 
 export class Result<T> {

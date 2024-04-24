@@ -4,6 +4,11 @@ import qs from 'qs';
 import PartnerRequestResponseDAO from '../../../api/dao/services/PartnerRequestResponseDAO';
 import { PARTNER, PARTNER_VERSION } from '../../../helpers/constants';
 
+export const CREDENTIAL_TYPE = {
+  GENERAL: "",
+  TRACK: "track",
+}
+
 export interface FedexCredential {
   key: string,
   acctNo: string,
@@ -11,6 +16,8 @@ export interface FedexCredential {
   clientSecret: string,
   isTest: boolean,
   company: string,
+  trackClientId: string,
+  trackClientSecret: string,
 }
 
 export function getFedexCredential(credential: any, isTest: boolean): FedexCredential {
@@ -31,6 +38,8 @@ export function getFedexCredential(credential: any, isTest: boolean): FedexCrede
     ...c,
     isTest: isTest,
     company: details.display_name,
+    trackClientId: details.track_client_id,
+    trackClientSecret: details.track_client_secret,
   }
 }
 
@@ -43,9 +52,9 @@ export class FedexV1BaseClient {
     this.testBaseUrl = strapi.config.get("vendor.fedex.test_base_url")
   }
 
-  async get(params: { credential: FedexCredential, path: string }) {
-    const { credential, path } = params
-    const token = await this.getJWTToken(credential)
+  async get(params: { credential: FedexCredential, path: string, credentialType: string }) {
+    const { credential, path, credentialType } = params
+    const token = await this.getJWTToken(credential, credentialType)
 
     // set content-type header and data as json in args parameter
     const config = {
@@ -61,9 +70,9 @@ export class FedexV1BaseClient {
     return axios.get(url, config)
   }
 
-  async post(params: { credential: FedexCredential, reqBody: any, path: string, shouldSave?: any }) {
-    let { credential, reqBody, path, shouldSave } = params;
-    const token = await this.getJWTToken(credential)
+  async post(params: { credential: FedexCredential, reqBody: any, path: string, credentialType: string, shouldSave?: any }) {
+    let { credential, reqBody, path, shouldSave, credentialType } = params;
+    const token = await this.getJWTToken(credential, credentialType)
 
     // set content-type header and data as json in args parameter
     const config = {
@@ -114,9 +123,9 @@ export class FedexV1BaseClient {
     return resp
   }
 
-  async postMultipartForm(params: { credential: FedexCredential, formData: any, path: string, baseUrl?: string }) {
-    const { credential, formData, path, baseUrl } = params;
-    const token = await this.getJWTToken(credential)
+  async postMultipartForm(params: { credential: FedexCredential, formData: any, path: string, credentialType: string, baseUrl?: string }) {
+    const { credential, formData, path, baseUrl, credentialType } = params;
+    const token = await this.getJWTToken(credential, credentialType)
 
     const config = {
       headers: { ...formData.getHeaders(), "Authorization": `Bearer ${token}` }
@@ -134,31 +143,40 @@ export class FedexV1BaseClient {
 
   JWT_MAP = {}
 
-  async getJWTToken(credential: FedexCredential) {
-    const jwtObj = await this.getJWT(credential)
+  async getJWTToken(credential: FedexCredential, credentialType: string) {
+    const jwtObj = await this.getJWT(credential, credentialType)
     return jwtObj.token
   }
 
-  async getJWT(credential: FedexCredential) {
+  async getJWT(credential: FedexCredential, credentialType: string) {
     const now = moment()
-    let jwtObj = this.JWT_MAP[credential.key]
+    let jwtObj = this.JWT_MAP[`${credentialType};${credential.key}`]
 
     // return if jwt is not needed to refresh
     if (!!jwtObj && jwtObj.refreshAt?.isAfter(now)) {
       return jwtObj
     }
 
-    return await this.refreshJWT(credential)
+    return await this.refreshJWT(credential, credentialType)
   }
 
-  async refreshJWT(credential: FedexCredential) {
+  async refreshJWT(credential: FedexCredential, credentialType: string) {
     // TODO: get jwt from ups if not existed, or expired
     let url = this.getBaseUrl(credential.isTest) + '/oauth/token';
+    let clientId = credential.clientId;
+    let clientSecret = credential.clientSecret;
+
+    switch (credentialType) {
+      case CREDENTIAL_TYPE.TRACK:
+        clientId = credential.trackClientId;
+        clientSecret = credential.trackClientSecret;
+        break;
+    }
 
     const body = {
       grant_type: 'client_credentials',
-      client_id: credential.clientId,
-      client_secret: credential.clientSecret,
+      client_id: clientId,
+      client_secret: clientSecret,
     }
     const config = { headers: { "Content-Type": "application/x-www-form-urlencoded" } }
     const resp = await axios.post(url, decodeURIComponent(qs.stringify(body)), config)
@@ -177,7 +195,7 @@ export class FedexV1BaseClient {
     }
 
     const jwtObj = { token: data['access_token'], refreshAt: refreshAt }
-    this.JWT_MAP[credential.key] = jwtObj
+    this.JWT_MAP[`${credentialType};${credential.key}`] = jwtObj
 
     return jwtObj
   }

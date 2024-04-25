@@ -1,11 +1,25 @@
 import LayoutDashboard from "../../../components/layout/LayoutDashboard";
 import ShipmentOrderForm from "../../../components/form/ShipmentOrderForm";
 import { useRouter } from 'next/router';
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { shipmentOrderService } from "../../../services/shipment.order.service";
 
 function Dashboard() {
   const router = useRouter();
+  let { id: orderId } = router.query;
+  if (Array.isArray(orderId) && orderId.length >= 1) orderId = orderId[0]
+
   const [me, setMe] = useState(null);
+  const [order, setOrder] = useState(null)
+
+  useEffect(async () => {
+    if (!router.isReady) return;
+    if (!!orderId) {
+      const resp = await shipmentOrderService.getById(orderId, 'user')
+      console.log("OMG", resp, !orderId || !!order)
+      setOrder(resp)
+    }
+  }, [orderId])
 
   return (
     <>
@@ -26,8 +40,9 @@ function Dashboard() {
               <h4 className=" mb-0">Create Shipment Order</h4>
             </div>
             {
-              me ?
+              !!me && (!orderId || !!order) ?
                 <ShipmentOrderForm
+                  values={order}
                   user={me}
                   userConfig={me.config}
                   onSubmit={(resp) => {

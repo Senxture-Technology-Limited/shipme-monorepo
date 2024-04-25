@@ -16,12 +16,12 @@ function Dashboard() {
   const [fromDate, setFromDate] = useState(moment().subtract(7, 'days'))
 
   useEffect(() => {
-    refresh({fromDate, tillDate})
+    refresh({ fromDate, tillDate })
   }, [fromDate, tillDate])
 
-  const refresh = ({fromDate, tillDate}) => {
-    shipmentOrderService.list('user', { 
-      fromDate: fromDate.format(dateFormat), 
+  const refresh = ({ fromDate, tillDate }) => {
+    shipmentOrderService.list('user', {
+      fromDate: fromDate.format(dateFormat),
       tillDate: tillDate.add(1, 'day').format(dateFormat),
       isDetailRequired: true
     }).then((orderList) => {
@@ -100,22 +100,16 @@ function Dashboard() {
                               <td>{`${order.shipper_country_a2} > ${order.receiver_country_a2}`}</td>
                               <td>{spec_good_desc}</td>
                               <td>{shipmentOrderService.getStatusDisplayName(order)}</td>
-                              <td>{shipmentOrderService.getTrackingStatusDisplayName(order)}</td> 
+                              <td>{shipmentOrderService.getTrackingStatusDisplayName(order)}</td>
 
-                              <td>{<a className="btn btn-primary" href={`/dashboard/order/details?id=${order.id}`}>DETAILS</a>}</td>
+                              <td>{<>
+                                <a className="btn btn-primary" target="_blank" href={`/dashboard/order/details?id=${order.id}`}>DETAILS</a>
+                                <a className="btn btn-success" target="_blank" href={`/dashboard/order/create?id=${order.id}`}>DUPLICATE</a>
+                              </>}</td>
                             </tr>
                           )
                         })
                       }
-                      {/* <tr>
-                            <td>2023-01-01</td>
-                            <td>completed</td>
-                            <td>US,20358</td>
-                            <td>HK,0000</td>
-                            <td>2301 KG</td>
-                            <td>12 x 12 x 12 (CM)</td>
-                            <td>HKD $1234</td>
-                          </tr> */}
                     </tbody>
                   </table>
                 </div>

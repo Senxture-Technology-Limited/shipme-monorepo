@@ -56,6 +56,17 @@ const ruleFedexReceiverCityMin3 = (vendor) => {
 
 const autoCompleteOptionFilter = (inputValue, option) => option.label.toUpperCase().indexOf(inputValue.toUpperCase()) !== -1
 
+const defaultPickup = {
+  is_needed: true,
+  pickup_point: "",
+  total_weight: 0,
+  instructions: "",
+  date: null,
+  ready_time_dayjs: null,
+  close_time_dayjs: null,
+  pickup_date_dayjs: dayjs(),
+}
+
 const defaultInitialValues = {
   shipper_country_a2: "HK",
   shipper_postcode: "N/A",
@@ -86,16 +97,7 @@ const defaultInitialValues = {
 
   packages: [{ quantity: 1 }],
 
-  pickup: {
-    is_needed: true,
-    pickup_point: "",
-    total_weight: 0,
-    instructions: "",
-    date: null,
-    ready_time_dayjs: null,
-    close_time_dayjs: null,
-    pickup_date_dayjs: dayjs(),
-  },
+  pickup: defaultPickup,
 
   invoice: {
     type: "",
@@ -152,7 +154,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const [isInvoiceNeeded, setIsInvoiceNeeded] = useState(initialValues?.invoice?.type == "required");
   const [isInvoiceSelfUpload, setIsInvoiceSelfUpload] = useState(initialValues?.invoice?.type == "self_upload");
   const [selfUploadInvoice, setSelfUploadInvoice] = useState(null);
-  const [isPickupNeeded, setIsPickupNeeded] = useState(true);
+  const [isPickupNeeded, setIsPickupNeeded] = useState(initialValues?.pickup?.is_needed != false);
   const [isPickupAvailable, setIsPickupAvailable] = useState(true);
 
   const [allowedTime, setAllowedTime] = useState(null);
@@ -712,6 +714,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   /* Initial Values */
   initialValues = initialValues || { ...defaultInitialValues }
   initialValues.shipme_acct_no = initialValues.shipme_acct_no || user.acct_no
+  initialValues.pickup = { ...defaultPickup, is_needed: isPickupNeeded }
 
   const [lastShipperPostcode, setLastShipperPostcode] = useState(initialValues.shipper_postcode)
   const [lastReceiverPostcode, setLastReceiverPostcode] = useState(initialValues.receiver_postcode)
@@ -725,6 +728,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     if (!userCustomer && !values) refreshCustomer(user.acct_no)
   }, [])
 
+  console.log("OMG initialValues", initialValues)
   return (
     <>
       <Form

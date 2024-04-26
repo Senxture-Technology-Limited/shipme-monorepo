@@ -128,7 +128,7 @@ const defaultInitialValues = {
   is_direct_delivery_only: false,
 }
 
-export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, lang = 'en' }) {
+export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, lang = 'en', forceCreate = false }) {
   let initialValues = { ...(values || {}) }
   if (!!initialValues.vendor && !!initialValues.service) initialValues.vendor_service = `${initialValues.vendor};${initialValues.service}`
   initialValues = {
@@ -1794,7 +1794,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                         v.quotationPriceAmt = quotation?.priceAmt
 
                         v.invoice = await safeUploadInvoice()
-                        let resp = !values ? await shipmentOrderService.create(v, 'user') : await shipmentOrderService.update(values.id, v, 'user')
+                        let resp = !values || !!forceCreate ? await shipmentOrderService.create(v, 'user') : await shipmentOrderService.update(values.id, v, 'user')
 
                         let toCreate = []
                         let shipperAddress = v.shipper_company_name ? `${v.shipper_country_a2},${v.shipper_postcode},${v.shipper_spcode},${v.shipper_city},${v.shipper_street},${v.shipper_addr},${v.shipper_addr_2},${v.shipper_is_residential},${v.shipper_name},${v.shipper_email},${v.shipper_phone_country_code},${v.shipper_phone_no}` : null

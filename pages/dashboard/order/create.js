@@ -48,6 +48,7 @@ function Dashboard() {
                   onSubmit={(resp) => {
                     if (resp) router.push("/dashboard/order/details?id=" + resp.id)
                   }}
+                  forceCreate={true}
                 /> : null
             }
           </div>

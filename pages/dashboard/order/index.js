@@ -104,7 +104,7 @@ function Dashboard() {
 
                               <td>{<>
                                 <a className="btn btn-primary" target="_blank" href={`/dashboard/order/details?id=${order.id}`}>DETAILS</a>
-                                <a className="btn btn-success" target="_blank" href={`/dashboard/order/create?id=${order.id}`}>DUPLICATE</a>
+                                <a className="btn btn-success" target="_blank" href={`/dashboard/order/create?id=${order.id}`}>RECALL</a>
                               </>}</td>
                             </tr>
                           )

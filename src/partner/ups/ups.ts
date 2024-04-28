@@ -10,6 +10,7 @@ import { TND_PAY_BY, TRACKING_STATUS, UPS_TRACKING_STATUS } from '../../helpers/
 import { RatingReq } from "../../helpers/request";
 import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import { VENDOR, ERRORS, ResultError } from '../../helpers/constants';
+import file from '../../api/file/services/file';
 
 export const SERVICE_PACKAGE = new Map<string, string>([
   ["65", "02"], // 65 UPS Saver, 02 Package
@@ -834,7 +835,7 @@ async function uploadCommercialInvoice(credential, invoice, orderDetailId, trans
   if (!credential || !invoice || invoice.type != "self_upload" || !invoice.upload_file_id) return
   const client = getClientByCredential(credential)
 
-  let fileB64 = await strapi.service("api::file.file").downloadFileById(invoice.upload_file_id)
+  let fileB64 = await file.downloadFileB64ById(invoice.upload_file_id)
   let req = {
     "UPSSecurity": {
       "UsernameToken": {
@@ -966,6 +967,6 @@ async function listChannel({ credential }): Promise<Channel[]> {
   return [];
 }
 
-function isSupported({ vendor }): boolean {
-  return vendor == 'ups'
+function isSupported(req: RatingReq): boolean {
+  return req.vendor == 'ups'
 }

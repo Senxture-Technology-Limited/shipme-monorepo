@@ -1,13 +1,44 @@
 
-const AWS = require('aws-sdk');
-const url = require('url');
+import AWS from 'aws-sdk';
+import url from 'url';
+import path from 'path';
+import fs from 'fs';
+import { v4 as uuid } from 'uuid';
 
 export default {
-  downloadFileById,
+  downloadFileB64ById,
+  downloadAndWriteFileById,
 }
 
-async function downloadFileById(fileId) {
-  const fileRecord = await strapi.entityService.findOne("plugin::upload.file", fileId);
+async function downloadFileB64ById(fileId) {
+  const file = await getFileById(fileId)
+  const s3File = await downloadFileFromS3(file)
+  return s3File.Body.toString('base64');
+}
+
+async function downloadAndWriteFileById(fileId) {
+  const file = await getFileById(fileId)
+  const s3File = await downloadFileFromS3(file)
+
+  // Write the file to a temporary location
+  const dirPath = `./.tmp/file/${uuid()}`;
+  const filePath = `${dirPath}/${file.name}.pdf`;
+  if (!fs.existsSync(dirPath)) fs.mkdirSync(dirPath, { recursive: true });
+  fs.writeFileSync(filePath, s3File.Body as Buffer);
+
+  return {
+    reader: fs.createReadStream(filePath),
+    cleaner: () => { fs.unlinkSync(filePath) },
+  }
+}
+
+/* Internal */
+
+async function getFileById(fileId) {
+  return await strapi.entityService.findOne("plugin::upload.file", fileId);
+}
+
+async function downloadFileFromS3(file) {
   const awsConfig = strapi.config.get('aws', {})
 
   // Initialize the Amazon S3 service
@@ -18,7 +49,7 @@ async function downloadFileById(fileId) {
   });
 
   // Specify the parameters for the S3 getObject call
-  let parsedUrl = url.parse(fileRecord.url);
+  let parsedUrl = url.parse(file.url);
   let key = parsedUrl.pathname.slice(1);
   let params = {
     Bucket: awsConfig.s3.bucket,
@@ -26,6 +57,5 @@ async function downloadFileById(fileId) {
   };
 
   // Create a read stream from the S3 object
-  let file = await s3.getObject(params).promise();
-  return file.Body.toString('base64');
+  return await s3.getObject(params).promise()
 }

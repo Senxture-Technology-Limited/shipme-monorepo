@@ -19,6 +19,9 @@ export const PARTNER_VERSION = {
   DHL: {
     V1_BASIC: 'v1_basic',
   },
+  FEDEX: {
+    V1_OAUTH: 'v1_oauth',
+  },
   KLD: {
     V1: 'v1',
   },
@@ -50,10 +53,14 @@ export const TRACKING_STATUS = {
   },
 }
 
+export const ONGOING_TRACKING_STATUS_CODE_LIST = [
+  TRACKING_STATUS.PENDING_PICKUP.code,
+  TRACKING_STATUS.PROCESSING.code,
+]
+
 export const FINALIZED_TRACKING_STATUS_CODE_LIST = [
   TRACKING_STATUS.DELIVERED.code,
   TRACKING_STATUS.RETURNED.code,
-  TRACKING_STATUS.ERROR.code,
 ]
 
 export const SIGNATURE_TYPE = {
@@ -62,14 +69,32 @@ export const SIGNATURE_TYPE = {
   ADULT_REQUIRED: "2",
 }
 
+export const SOURCE = {
+  ORDER: "order",
+}
+
 export const SOURCE_TYPE = {
   ORDER: "order",
+  PICKUP: "pickup",
 }
 
 export const TND_PAY_BY = {
   SHIPPER: "shipper",
   CONSIGNEE: "consignee",
   THIRD_PARTY: "third_party",
+}
+
+export const COMMERCIAL_INVOICE_TYPE = {
+  REQUIRED: "required",
+  SELF_UPLOAD: "self_upload",
+}
+
+export const ADDITIONAL_SERVICE = {
+  LITHIUM_CELLS: {
+    NOT_APPLICABLE: "",
+    PI966_SECTION_II: "pi966_2",
+    PI967_SECTION_II: "pi967_2",
+  }
 }
 
 /* UPS */
@@ -100,12 +125,34 @@ export const DHL_SERVICE_CODE = {
   TAX_AND_DUTY_PAID_BY_SHIPPER: 'DD',
   RECEIVER_PAID: 'DE',
   DECLARED_VALUE: 'WO',
+  PI966_SECTION_II: 'HD',
+  PI967_SECTION_II: 'HV',
 }
 
 export const DHL_TRACKING_STATUS = {
   SUCCESS: 'Success',
 }
 
+/* Fedex */
+export const FEDEX = {
+  RATE_REQUEST_TYPE: {
+    OFFICIAL: 'LIST',
+    ACCT_DISCOUNT: 'ACCOUNT',
+  },
+}
+
+export const FEDEX_TRACKING_STATUS = {
+  ORDER_CREATED: "OC",
+  PICKED_UP: "PU",
+  ARRIVED_AT_FEDEX_LOCATION: "AR",
+  DEPARTED_FEDEX_LOCATION: "DP",
+  IN_TRANSIT: "IT",
+  DELIVERED: "DL",
+  AT_FEDEX_FACILITY: "AF",
+  NET_HOLIDAY: "NH",
+  SHIPMENT_CANCELLED: "CA",
+  DELIVERY_EXCEPTION: "DE",
+}
 
 /* Result */
 
@@ -144,4 +191,10 @@ export const ERRORS = {
 
   // Tracking (03)
   TRACKING_NOT_FOUND: { code: "0301", message: "[0301] Tracking Not Found", explaination: "tracking not found" },
+
+  // Order (04)
+  ORDER_UNSUPPORTED_NO_COLLECTION: { code: "0401", message: "[0401] Unsupported Order", explaination: "missing public / assigned rate card" },
+  ORDER_UNSUPPORTED_NO_RATECARD: { code: "0402", message: "[0402] Unsupported Order", explaination: "order weight / zone is not supported by rate card" },
+  ORDER_UNSUPPORTED_MISSING_PSS: { code: "0403", message: "[0403] Unsupported Order", explaination: "missing PSS" },
+  ORDER_UNSUPPORTED_NO_RATING: { code: "0404", message: "[0404] Unsupported Order", explaination: "no valid credential rating" },
 }

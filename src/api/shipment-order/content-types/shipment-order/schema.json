@@ -206,6 +206,13 @@
     },
     "display_err": {
       "type": "json"
+    },
+    "track_count": {
+      "type": "integer",
+      "default": 0
+    },
+    "additional": {
+      "type": "json"
     }
   }
 }

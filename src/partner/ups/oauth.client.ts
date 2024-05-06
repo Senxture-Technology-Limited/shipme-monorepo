@@ -3,12 +3,14 @@ import moment from 'moment';
 
 export default {
   async paperlessPushImage(credential, reqBody) {
-    let url = strapi.config.get('url.ups.base', '') + "/paperlessdocuments/v1/image";
-    return post(credential, reqBody, url);
+    let url = strapi.config.get('url.ups.base', '') + "/api/paperlessdocuments/v2/image";
+    delete reqBody.UPSSecurity
+    return post(credential, reqBody, url, { "ShipperNumber": credential.account_no });
   },
   async uploadPaperlessDocument(credential, reqBody) {
-    let url = strapi.config.get('url.ups.base', '') + "/api/paperlessdocuments/v1/upload";
-    return post(credential, reqBody, url);
+    let url = strapi.config.get('url.ups.base', '') + "/api/paperlessdocuments/v2/upload";
+    delete reqBody.UPSSecurity
+    return post(credential, reqBody, url, { "ShipperNumber": credential.account_no });
   },
   async pickup(credential, reqBody) {
     let url = strapi.config.get('url.ups.base', '') + "/api/pickupcreation/v1/pickup";
@@ -45,12 +47,13 @@ async function get(credential, url) {
   return axios.get(url, config)
 }
 
-async function post(credential, reqBody, url) {
+async function post(credential, reqBody, url, headers = {}) {
   const token = await getJWTToken(credential)
 
   // set content-type header and data as json in args parameter
   let config = {
     headers: {
+      ...headers,
       "Content-Type": "application/json",
       "Authorization": `Bearer ${token}`,
       "transId": `${Date.now()}`, // TODO : TBC, An identifier unique to the request.
@@ -58,7 +61,8 @@ async function post(credential, reqBody, url) {
     }
   }
 
-  return axios.post(url, reqBody, config)
+  const resp = await axios.post(url, reqBody, config)
+  return resp
 }
 
 let JWT_MAP = {}

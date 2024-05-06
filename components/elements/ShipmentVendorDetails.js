@@ -60,9 +60,10 @@ async function upsGetShipmentDetails(order, userType) {
   const shipmentId = result?.ShipmentIdentificationNumber
   const prn = order?.pickup_resp?.PickupCreationResponse?.PRN;
 
+  const isInvoiceRequiresUpload = !!order?.invoice?.upload_file_id
   const isInvoiceLinkageRespSuccess = order?.invoice_linkage_resp?.PushToImageRepositoryResponse?.Response?.ResponseStatus?.Code == "1"
   const isInvoiceRespSuccess = order?.invoice_resp?.UploadResponse?.Response?.ResponseStatus?.Code == "1"
-  const isInvoiceUploaded = isInvoiceLinkageRespSuccess && isInvoiceRespSuccess
+  const isInvoiceUploaded = isInvoiceRequiresUpload ? isInvoiceLinkageRespSuccess && isInvoiceRespSuccess : null
 
   return [downloadBtnList, shipmentId, prn, isInvoiceUploaded]
 }
@@ -102,7 +103,7 @@ async function dhlGetShipmentDetails(order, userType) {
   </>
   const shipmentId = order?.track_no
   const prn = order?.prn;
-  const isInvoiceUploaded = !!order?.invoice?.upload_file_id
+  const isInvoiceUploaded = !!order?.invoice?.upload_file_id ? true : null
 
   return [downloadBtnList, shipmentId, prn, isInvoiceUploaded]
 }
@@ -142,8 +143,8 @@ async function fedexGetShipmentDetails(order, userType) {
   </>
   const shipmentId = order?.track_no
   const prn = order?.prn;
-  const isInvoiceUploaded = !!order?.invoice?.upload_file_id
-  
+  const isInvoiceUploaded = !!order?.invoice?.upload_file_id ? true : null
+
   return [downloadBtnList, shipmentId, prn, isInvoiceUploaded]
 }
 
@@ -188,7 +189,7 @@ async function kldGetShipmentDetails(order, userType) {
   </>
   const shipmentId = order?.track_no
   const prn = order?.prn || order?.pickup_resp?.PickupCreationResponse?.PRN;
-  const isInvoiceUploaded = !!order?.invoice?.upload_file_id
+  const isInvoiceUploaded = !!order?.invoice?.upload_file_id ? true : null
 
   return [downloadBtnList, shipmentId, prn, isInvoiceUploaded]
 }
@@ -220,10 +221,15 @@ function ShipmentDetails({ downloadBtnList, shipmentId, prn, isInvoiceUploaded }
         </> : <></>
       }
       {
-        isInvoiceUploaded ? <>
+        isInvoiceUploaded == true ? <>
           <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
             <label className="form-label">Commercial Invoice</label>
             <p>Uploaded</p>
+          </div>
+        </> : isInvoiceUploaded == false ? <>
+          <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+            <label className="form-label">Commercial Invoice</label>
+            <p>Failed to Upload</p>
           </div>
         </> : <></>
       }

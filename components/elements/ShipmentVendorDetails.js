@@ -10,6 +10,7 @@ export default function ShipmentVendorDetails({ order, userType }) {
   const [downloadBtnList, setDownloadBtnList] = useState(null)
   const [shipmentId, setShipmentId] = useState(null)
   const [prn, setPrn] = useState(null)
+  const [isInvoiceUploaded, setIsInvoiceUploaded] = useState(false)
 
   let getDetails = async (order, userType) => { return [null, null, null] }
   switch (partner) {
@@ -28,10 +29,11 @@ export default function ShipmentVendorDetails({ order, userType }) {
   }
 
   useEffect(() => {
-    getDetails(order, userType).then(([downloadBtnList, shipmentId, prn]) => {
+    getDetails(order, userType).then(([downloadBtnList, shipmentId, prn, isInvoiceUploaded]) => {
       setDownloadBtnList(downloadBtnList)
       setShipmentId(shipmentId)
       setPrn(prn)
+      setIsInvoiceUploaded(isInvoiceUploaded)
     })
   }, [order, userType])
 
@@ -40,6 +42,7 @@ export default function ShipmentVendorDetails({ order, userType }) {
       downloadBtnList={downloadBtnList}
       shipmentId={shipmentId}
       prn={prn}
+      isInvoiceUploaded={isInvoiceUploaded}
     />
   </>
 }
@@ -56,7 +59,12 @@ async function upsGetShipmentDetails(order, userType) {
   </>
   const shipmentId = result?.ShipmentIdentificationNumber
   const prn = order?.pickup_resp?.PickupCreationResponse?.PRN;
-  return [downloadBtnList, shipmentId, prn]
+
+  const isInvoiceLinkageRespSuccess = order?.invoice_linkage_resp?.PushToImageRepositoryResponse?.Response?.ResponseStatus?.Code == "1"
+  const isInvoiceRespSuccess = order?.invoice_resp?.UploadResponse?.Response?.ResponseStatus?.Code == "1"
+  const isInvoiceUploaded = isInvoiceLinkageRespSuccess && isInvoiceRespSuccess
+
+  return [downloadBtnList, shipmentId, prn, isInvoiceUploaded]
 }
 
 async function dhlGetShipmentDetails(order, userType) {
@@ -94,8 +102,9 @@ async function dhlGetShipmentDetails(order, userType) {
   </>
   const shipmentId = order?.track_no
   const prn = order?.prn;
+  const isInvoiceUploaded = !!order?.invoice?.upload_file_id
 
-  return [downloadBtnList, shipmentId, prn]
+  return [downloadBtnList, shipmentId, prn, isInvoiceUploaded]
 }
 
 async function fedexGetShipmentDetails(order, userType) {
@@ -133,8 +142,9 @@ async function fedexGetShipmentDetails(order, userType) {
   </>
   const shipmentId = order?.track_no
   const prn = order?.prn;
-
-  return [downloadBtnList, shipmentId, prn]
+  const isInvoiceUploaded = !!order?.invoice?.upload_file_id
+  
+  return [downloadBtnList, shipmentId, prn, isInvoiceUploaded]
 }
 
 async function kldGetShipmentDetails(order, userType) {
@@ -156,7 +166,7 @@ async function kldGetShipmentDetails(order, userType) {
     if (copyPdfList.length > 0) {
       z.file(`copy-${order.order_id}.pdf`, await awb.pdfBufferListToPdf(copyPdfList));
     }
-  
+
     if (awbPdfList.length > 0) {
       z.file(`airwaybill-${order.order_id}.pdf`, await awb.pdfBufferListToPdf(awbPdfList));
     }
@@ -178,11 +188,12 @@ async function kldGetShipmentDetails(order, userType) {
   </>
   const shipmentId = order?.track_no
   const prn = order?.prn || order?.pickup_resp?.PickupCreationResponse?.PRN;
+  const isInvoiceUploaded = !!order?.invoice?.upload_file_id
 
-  return [downloadBtnList, shipmentId, prn]
+  return [downloadBtnList, shipmentId, prn, isInvoiceUploaded]
 }
 
-function ShipmentDetails({ downloadBtnList, shipmentId, prn }) {
+function ShipmentDetails({ downloadBtnList, shipmentId, prn, isInvoiceUploaded }) {
   return <>
     <div className="row">
       {
@@ -205,6 +216,14 @@ function ShipmentDetails({ downloadBtnList, shipmentId, prn }) {
           <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
             <label className="form-label">PRN (Pickup Request Number)</label>
             <p>{`${prn}`}</p>
+          </div>
+        </> : <></>
+      }
+      {
+        isInvoiceUploaded ? <>
+          <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+            <label className="form-label">Commercial Invoice</label>
+            <p>Uploaded</p>
           </div>
         </> : <></>
       }

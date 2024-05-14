@@ -614,7 +614,7 @@ async function submitOrder({ credential, order }) {
     data: { vendor_req: req },
   })
   const trackNo = detail.vendor_resp?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber
-  await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
+  await strapi.entityService.update("api::dao.shipment-order", order.id, {
     data: {
       track_no: trackNo,
       tracking_status: TRACKING_STATUS.PENDING_PICKUP.code,
@@ -635,7 +635,7 @@ async function submitOrder({ credential, order }) {
     )
   }).catch(async (err) => {
     if (err.response?.status === 400) {
-      await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
+      await strapi.entityService.update("api::dao.shipment-order", order.id, {
         data: { status: "pending_submit" },
       })
       await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {

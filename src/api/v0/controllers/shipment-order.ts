@@ -3,6 +3,9 @@
  * shipment-order controller
  */
 
+import { VENDOR } from "../../../helpers/constants";
+import ShipmentOrderSvc from "../../svc/services/ShipmentOrderSvc";
+
 export default {
   get,
   list,
@@ -28,8 +31,7 @@ async function get(ctx, next) {
         limit: 1,
       }))[0] || {};
 
-      const orderService = await strapi.service('api::shipment-order.shipment-order');
-      [order, detail] = await orderService.trackAndUpdateOrder({ credential: null, order, detail });
+      [order, detail] = await ShipmentOrderSvc.trackAndUpdateOrder({ credential: null, order, detail });
 
       order = { ...detail, ...order }
     }
@@ -55,7 +57,7 @@ async function list(ctx, next) {
     if (from_date) filters["createdAt"] = { ...(filters["createdAt"] || {}), "$gte": from_date }
     if (till_date) filters["createdAt"] = { ...(filters["createdAt"] || {}), "$lte": till_date }
 
-    const data = await strapi.entityService.findMany("api::shipment-order.shipment-order", {
+    const data = await strapi.entityService.findMany("api::dao.shipment-order", {
       filters: filters,
       sort: { createdAt: 'desc' },
     })
@@ -90,14 +92,10 @@ async function list(ctx, next) {
 async function quote(ctx, next) {
   try {
     const user = ctx.state.user;
-    const orderService = await strapi.service('api::shipment-order.shipment-order')
-    const fuel_charge = await orderService.getLatestFuelCharge(new Date());
+    const fuel_charge = await ShipmentOrderSvc.getLatestFuelCharge({ vendor: VENDOR.UPS, justBefore: new Date()});
 
     const req = ctx.request.body
-    let quotation = await orderService.quoteFromRateCard(req, fuel_charge, user.user_tier);
-    quotation.req = req
-
-    ctx.body = quotation
+    ctx.body = await ShipmentOrderSvc.quoteFromRateCard(req, fuel_charge, user.user_tier);
   } catch (err) {
     console.error("quote shipment order", err)
     console.error(err.response?.data)
@@ -109,7 +107,6 @@ async function create(ctx, next) {
   try {
     const [userType, userId] = getUserTypeAndId(ctx);
     const user = ctx.state.user;
-    const orderService = await strapi.service('api::shipment-order.shipment-order')
 
     let req = { ...ctx.request.body };
     // TODO validate req
@@ -117,7 +114,7 @@ async function create(ctx, next) {
     req.status = 'pending';
     [req.vendor, req.service] = req.vendor_service.split(";");
 
-    ctx.body = await orderService.create(req, userType, userId, user.user_tier);
+    ctx.body = await ShipmentOrderSvc.create(req, userType, userId, user.user_tier);
   } catch (err) {
     console.error("create shipment order", err)
     ctx.badRequest(err);
@@ -145,7 +142,7 @@ async function update(ctx, next) {
       return
     }
 
-    const data = await strapi.service('api::shipment-order.shipment-order').update(
+    const data = await ShipmentOrderSvc.update(
       order, params, userType, userId, user.user_tier,
     )
 
@@ -171,7 +168,7 @@ async function submitReview(ctx, next) {
     }
 
     const [userType, userId] = getUserTypeAndId(ctx);
-    const data = await strapi.service('api::shipment-order.shipment-order').submitReview({
+    const data = await ShipmentOrderSvc.submitReview({
       order, reviewResult, reviewReason, priceCcy, userType, userId
     });
     ctx.body = data;
@@ -197,7 +194,7 @@ async function findOrderById(ctx, orderId, filters) {
   } else {
     filters["user_id"] = ctx.state.user.id.toString()
   }
-  return await strapi.entityService.findOne("api::shipment-order.shipment-order", orderId, {
+  return await strapi.entityService.findOne("api::dao.shipment-order", orderId, {
     filters: filters,
   });
 }

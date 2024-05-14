@@ -9,8 +9,9 @@
          2. discount: listAssigned, assign, unassign
          3. rate-card: createOrUpdate, list
          4. rating: quote
-         5. vendor-country-pss: list
-         6. vendor-country-zone: list
+         5. shipment-order: list, submitReview, get, update
+         6. vendor-country-pss: list
+         7. vendor-country-zone: list
    2. 
 
 ### 20240406

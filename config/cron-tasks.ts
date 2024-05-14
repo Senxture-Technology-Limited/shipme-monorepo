@@ -1,6 +1,5 @@
 import moment from "moment";
 import OrderDAO from "../src/dao/OrderDAO";
-import order from "../src/dao/OrderDAO";
 import { Pagination } from "../src/dao/common";
 import ups from "../src/partner/ups/ups";
 const BigNumber = require("bignumber.js")
@@ -57,11 +56,9 @@ export default {
         filters: { to_track_at: { $lte: moment().valueOf() } },
         pagination: new Pagination({ page: 1, size: 30, sortBy: "createdAt", sortOrder: "desc" }),
         withDetails: true,
-      })
-
-      const orderService = await strapi.service('api::shipment-order.shipment-order');
+      });
       (orderList || []).forEach((order) => {
-        orderService.trackAndUpdateOrder({ credential: null, order: order, detail: order.details })
+        strapi.service('api::svc.ShipmentOrderSvc').trackAndUpdateOrder({ credential: null, order: order, detail: order.details })
       })
       console.log(`[CRON JOB] Track Order -- Completed (${(orderList || [])?.length})`)
     },

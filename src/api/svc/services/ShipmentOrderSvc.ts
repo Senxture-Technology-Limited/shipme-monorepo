@@ -9,21 +9,9 @@ import random from '../../../helpers/random';
 import ShipmentOrderDAO from '../../dao/services/ShipmentOrderDAO';
 import amount from '../../../helpers/amount';
 import { RatingReq } from '../../../helpers/request';
-import RateCardSvc from '../../svc/services/RateCardSvc';
-import RatingSvc from '../../svc/services/RatingSvc';
-const BigNumber = require('bignumber.js')
-
-const UPS_DEMAND_SURCHARGE = {
-  "1": BigNumber(4.8),
-  "2": BigNumber(4.8),
-  "3": BigNumber(27.5),
-  "4": BigNumber(12.6),
-  "5": BigNumber(21.3),
-  "6": BigNumber(12.6),
-  "7": BigNumber(12.6),
-  "8": BigNumber(21.3),
-  "9": BigNumber(21.3),
-}
+import RateCardSvc from './RateCardSvc';
+import RatingSvc from './RatingSvc';
+import BigNumber from 'bignumber.js';
 
 export default {
   quoteFromRateCard,
@@ -63,18 +51,18 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
     }
 
     let pkgBillableWeight = dimensionWeight.isGreaterThan(pkgWeight) ? dimensionWeight : pkgWeight
-    pkgBillableWeight = pkgBillableWeight <= 20
-      ? (Math.ceil(pkgBillableWeight.multipliedBy(2).toNumber()) / 2).toFixed(1)
-      : pkgBillableWeight.integerValue(BigNumber.ROUND_UP).toNumber()
-    pkgBillableWeight = new BigNumber(pkgBillableWeight).multipliedBy(pkg.quantity)
+    pkgBillableWeight = pkgBillableWeight.isLessThanOrEqualTo(20)
+      ? new BigNumber((Math.ceil(pkgBillableWeight.multipliedBy(2).toNumber()) / 2).toFixed(1))
+      : pkgBillableWeight.integerValue(BigNumber.ROUND_UP)
+    pkgBillableWeight = pkgBillableWeight.multipliedBy(pkg.quantity)
 
     billableWeight = billableWeight.plus(pkgBillableWeight)
   })
 
 
-  billableWeight = billableWeight <= 20
-    ? (Math.ceil(billableWeight.multipliedBy(2).toNumber()) / 2).toFixed(1)
-    : billableWeight.integerValue(BigNumber.ROUND_UP).toNumber()
+  billableWeight = billableWeight.isLessThanOrEqualTo(20)
+    ? new BigNumber((Math.ceil(billableWeight.multipliedBy(2).toNumber()) / 2).toFixed(1))
+    : billableWeight.integerValue(BigNumber.ROUND_UP)
 
   const isExport = shipper_country_a2 === "HK"
   const deliveryType = isExport ? 'export' : 'import';
@@ -133,7 +121,7 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
   if (!rateCard) throw ERRORS.ORDER_UNSUPPORTED_NO_RATECARD.message
 
   // check if weight < than rate card minimum
-  let base = BigNumber(rateCard.price_amt)
+  let base = new BigNumber(rateCard.price_amt)
   if (rateCard.weight_from < rateCard.weight_till) {
     base = base.multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
   }
@@ -149,7 +137,7 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
     limit: 1
   })
   if (!pssList || pssList.length <= 0) throw ERRORS.ORDER_UNSUPPORTED_MISSING_PSS.message
-  let demandSurcharge = BigNumber(pssList[0].pss).multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
+  let demandSurcharge = (new BigNumber(pssList[0].pss)).multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
 
   // get pss discount
   const pssDiscountList = await strapi.db.query("api::dao.discount-assignment").findMany({
@@ -163,14 +151,14 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
     orderBy: { target_id: 'asc' },
   })
   if (!!pssDiscountList && pssDiscountList.length > 0) {
-    demandSurcharge = demandSurcharge.multipliedBy(BigNumber(1).minus(pssDiscountList[0].discount)).decimalPlaces(2, BigNumber.ROUND_UP)
+    demandSurcharge = demandSurcharge.multipliedBy((new BigNumber(1)).minus(pssDiscountList[0].discount)).decimalPlaces(2, BigNumber.ROUND_UP)
   }
 
   // get service rating
   const serviceRating = await serviceRatingPromise
 
   // calculate prices
-  let priceAmt = BigNumber(base).plus(demandSurcharge);
+  let priceAmt = (new BigNumber(base)).plus(demandSurcharge);
   (serviceRating || []).forEach((service) => {
     const serviceAmt = new BigNumber(service?.amount)
     priceAmt = priceAmt.plus(serviceAmt)
@@ -218,7 +206,7 @@ async function create(data, userType, userId, userTier) {
 
   // TODO wrap into transaction
   await strapi.entityService.create("api::shipment-order-detail.shipment-order-detail", { data: { order_id: data.order_id } })
-  let order = await strapi.entityService.create("api::shipment-order.shipment-order", { data: data })
+  let order = await strapi.entityService.create("api::dao.shipment-order", { data: data })
 
   try {
     const isAutoApprove = await isUserAutoApproveOrder(order.user_id)
@@ -248,12 +236,10 @@ async function isUserAutoApproveOrder(userId) {
 }
 
 async function update(order, updateParams, userType, userId, userTier) {
-  const orderService = await strapi.service('api::shipment-order.shipment-order');
-
   const updatedOrderParams = { ...order, ...updateParams }
   const credentialRating = await quoteOrderFromVendor(updatedOrderParams)
   let params = { ...updatedOrderParams, vendor_service: order.vendor + ";" + order.service }
-  let quotation = await orderService.quoteFromRateCard(params, credentialRating.fuel_charge, userTier);
+  let quotation = await quoteFromRateCard(params, credentialRating.fuel_charge, userTier);
   updateParams.billing_weight = quotation.billableWeight;
   updateParams.price_amt = quotation.priceAmt;
 
@@ -269,7 +255,7 @@ async function update(order, updateParams, userType, userId, userTier) {
     status: 'pending',
   };
 
-  let updated = await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: data })
+  let updated = await strapi.entityService.update("api::dao.shipment-order", order.id, { data: data })
 
   try {
     const isAutoApprove = await isUserAutoApproveOrder(order.user_id)
@@ -306,13 +292,13 @@ async function submitReview({ order, reviewResult, reviewReason, priceCcy, userT
     review_reason: reviewReason,
     price_ccy: priceCcy,
   }
-  let updated = await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
+  let updated = await strapi.entityService.update("api::dao.shipment-order", order.id, {
     data: data,
   })
 
   if (reviewResult === 'approved') {
     await submitOrder({ credential: credential, channel: channel, order: order })
-    updated = strapi.entityService.findOne("api::shipment-order.shipment-order", order.id)
+    updated = strapi.entityService.findOne("api::dao.shipment-order", order.id)
   }
 
   return updated
@@ -424,7 +410,7 @@ async function prepareRatingReqFromOrder(order): Promise<{ req: RatingReq, isNeg
 async function trackAndUpdateOrder({ credential, order, detail }) {
   // tracking status is finalized
   if (!!order.tracking_status && FINALIZED_TRACKING_STATUS_CODE_LIST.includes(order.tracking_status)) {
-    await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: { to_track_at: null } })
+    await strapi.entityService.update("api::dao.shipment-order", order.id, { data: { to_track_at: null } })
     order.to_track_at = null
     return [order, detail]
   }
@@ -437,12 +423,12 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
   const currentTrackNo = order.track_no
   const trackNo = currentTrackNo || deprecatedTrackNo
   if (!trackNo) { // no track no to track
-    await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: { to_track_at: null } })
+    await strapi.entityService.update("api::dao.shipment-order", order.id, { data: { to_track_at: null } })
     return [order, detail]
   }
 
   if (!currentTrackNo) {
-    await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: { track_no: deprecatedTrackNo } })
+    await strapi.entityService.update("api::dao.shipment-order", order.id, { data: { track_no: deprecatedTrackNo } })
   }
 
   if (!credential) {
@@ -506,7 +492,7 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
   }
   order.to_track_at = toUpdate["to_track_at"]
 
-  await strapi.entityService.update("api::shipment-order.shipment-order", order.id, { data: toUpdate })
+  await strapi.entityService.update("api::dao.shipment-order", order.id, { data: toUpdate })
 
   return [order, detail]
 }

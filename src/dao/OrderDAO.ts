@@ -2,7 +2,7 @@ import { Pagination } from "./common"
 
 export default {
   async listOrder({ filters, pagination, withDetails }: { filters: any, pagination: Pagination, withDetails: boolean }) {
-    const orderList = await strapi.entityService.findMany("api::shipment-order.shipment-order", {
+    const orderList = await strapi.entityService.findMany("api::dao.shipment-order", {
       filters: filters,
       sort: pagination.getSort(),
       start: pagination.getOffset(),

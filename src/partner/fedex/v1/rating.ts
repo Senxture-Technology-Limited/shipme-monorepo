@@ -1,4 +1,4 @@
-import MeasureUnitSvc from "../../../api/svc/services/MeasureUnitSvc";
+import measureUnitSvc from "../../../api/svc/services/measure-unit-svc";
 import { FEDEX, SIGNATURE_TYPE } from "../../../helpers/constants";
 import { CredentialRating } from "../../../helpers/model";
 import { RatingReq } from "../../../helpers/request";
@@ -23,7 +23,7 @@ export class FedexV1RatingClient {
     const from = req.from
     const to = req.to
 
-    const isMetric = await MeasureUnitSvc.isMetric(req.from.country_a2)
+    const isMetric = await measureUnitSvc.isMetric(req.from.country_a2)
     const weightUnit = isMetric ? 'KG' : 'LB'
     const dimensionUnit = isMetric ? 'CM' : 'IN'
 

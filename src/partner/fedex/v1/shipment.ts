@@ -1,5 +1,4 @@
 
-import measureUnit from "../../../api/svc/services/MeasureUnitSvc";
 import { COMMERCIAL_INVOICE_TYPE, ORDER_STATUS, PARTNER, PARTNER_VERSION, SIGNATURE_TYPE, SOURCE, SOURCE_TYPE, TND_PAY_BY } from "../../../helpers/constants";
 import { ShipmentOrderDocument, ShipmentOrderResult } from "../../../helpers/model";
 import { CREDENTIAL_TYPE, FedexV1BaseClient, getFedexCredential } from "./base";
@@ -10,6 +9,7 @@ import PartnerRequestResponseDAO from "../../../api/dao/services/PartnerRequestR
 import ShipmentOrderDAO from "../../../api/dao/services/ShipmentOrderDAO";
 import downloader from "../../../helpers/downloader";
 import uploader from "../../../helpers/uploader";
+import measureUnitSvc from "../../../api/svc/services/measure-unit-svc";
 
 const WEIGHT_UNITS = new Map<string, string>([
   ["metric", "KG"],
@@ -107,7 +107,7 @@ export class FedexV1ShipmentClient {
   protected async addPackagesAndReferenceToReq(params: { order: any, req: ShipmentReq }) {
     const { order, req } = params;
 
-    const isMetric = await measureUnit.isMetric(order.shipper_country_a2)
+    const isMetric = await measureUnitSvc.isMetric(order.shipper_country_a2)
     const weightUnit = isMetric ? 'KG' : 'LB'
     const dimensionUnit = isMetric ? 'CM' : 'IN'
 

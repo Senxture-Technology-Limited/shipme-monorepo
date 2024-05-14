@@ -12,7 +12,7 @@ import { RatingReq } from '../../../helpers/request';
 import RateCardSvc from './RateCardSvc';
 import RatingSvc from './RatingSvc';
 import BigNumber from 'bignumber.js';
-import MeasureUnitSvc from './MeasureUnitSvc';
+import measureUnitSvc from './measure-unit-svc';
 
 export default {
   quoteFromRateCard,
@@ -38,7 +38,7 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
   const serviceRatingPromise = RatingSvc.quoteServiceRating(ratingReq.req)
 
   // calculate billable weight
-  const isMetric = await MeasureUnitSvc.isMetric(req.shipper_country_a2)
+  const isMetric = await measureUnitSvc.isMetric(req.shipper_country_a2)
   const dimensionDivider = 5000
 
   let billableWeight = new BigNumber(0)

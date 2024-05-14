@@ -1,10 +1,9 @@
 import axios from 'axios';
 import { RatingReq } from '../../helpers/request';
-import measureUnit from '../../api/svc/services/MeasureUnitSvc';
 import { Channel, CredentialRating } from '../../helpers/model';
 import { BaseClient } from '../base.client';
 import { ERRORS } from '../../helpers/constants';
-import MeasureUnitSvc from '../../api/svc/services/MeasureUnitSvc';
+import measureUnitSvc from '../../api/svc/services/measure-unit-svc';
 const crypto = require('crypto');
 const qs = require('qs');
 const { v4: uuid } = require('uuid')
@@ -43,7 +42,7 @@ async function listChannel({ credential }: { credential: any }): Promise<Channel
 }
 
 async function rating({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
-  const isMetric = await MeasureUnitSvc.isMetric(req.from.country_a2)
+  const isMetric = await measureUnitSvc.isMetric(req.from.country_a2)
   const dimensionDivider = 5000
 
   // calculate weight and replace package weight by dimension weight if dimension weight is larger
@@ -58,9 +57,9 @@ async function rating({ credential, req }: { credential: any, req: RatingReq }):
     total = total.multipliedBy(pkg.quantity)
     return sum.plus(total)
   }, new BigNumber(0))
-  const is_metric = await measureUnit.isMetric(req?.from?.country_a2)
+  const is_metric = await measureUnitSvc.isMetric(req?.from?.country_a2)
   if (!is_metric) {
-    weight = measureUnit.poundToKg(weight)
+    weight = measureUnitSvc.poundToKg(weight)
   }
 
   // quote rate
@@ -149,9 +148,9 @@ async function shipping({ credential, req }) {
     total = total.multipliedBy(pkg.quantity)
     return sum.plus(total)
   }, new BigNumber(0))
-  const is_metric = await measureUnit.isMetric(req?.from?.country_a2)
+  const is_metric = await measureUnitSvc.isMetric(req?.from?.country_a2)
   if (!is_metric) {
-    weight = measureUnit.poundToKg(weight)
+    weight = measureUnitSvc.poundToKg(weight)
   }
 
   const url = _getBaseUrl() + "/platformOutsideInterfaces/apis/common/singlePushOrder/1.0";

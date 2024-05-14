@@ -1,11 +1,11 @@
-const BigNumber = require('bignumber.js')
+import BigNumber from 'bignumber.js';
 
 export default {
   isMetric,
   poundToKg,
 }
 
-async function isMetric(country_alpha_2) {
+async function isMetric(country_alpha_2: string) {
   return !["MM", "US", "LR"].includes(country_alpha_2);
 }
 

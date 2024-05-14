@@ -2,7 +2,7 @@ import moment from "moment";
 import OrderDAO from "../src/dao/OrderDAO";
 import { Pagination } from "../src/dao/common";
 import ups from "../src/partner/ups/ups";
-const BigNumber = require("bignumber.js")
+import BigNumber from "bignumber.js";
 
 export default {
   // Reference: https://docs.strapi.io/dev-docs/configurations/cron
@@ -58,7 +58,7 @@ export default {
         withDetails: true,
       });
       (orderList || []).forEach((order) => {
-        strapi.service('api::svc.ShipmentOrderSvc').trackAndUpdateOrder({ credential: null, order: order, detail: order.details })
+        strapi.service('api::svc.shipment-order-svc').trackAndUpdateOrder({ credential: null, order: order, detail: order.details })
       })
       console.log(`[CRON JOB] Track Order -- Completed (${(orderList || [])?.length})`)
     },

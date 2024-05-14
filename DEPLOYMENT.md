@@ -7,15 +7,17 @@
       1. v0
          1. credential-assignment: listAssigned, assign, unassign
          2. discount: listAssigned, assign, unassign
-         3. rate-card: createOrUpdate, list
-         4. rate-card-collection: assign, listAll, unassign, list, listAssigned
-         5. rating: quote
-         6. shipment-order: list, submitReview, get, update
-         7. vendor-country-pss: list
-         8. vendor-country-zone: list
+         3. file: downloadById
+         4. rate-card: createOrUpdate, list
+         5. rate-card-collection: assign, listAll, unassign, list, listAssigned
+         6. rating: quote
+         7. shipment-order: list, submitReview, get, update
+         8. vendor-country-pss: list
+         9. vendor-country-zone: list
    2. Shipment
       1. v0
-         1. shipment-order: create, list, get, quote, update
+         1. file: downloadById
+         2. shipment-order: create, list, get, quote, update
 
 ### 20240406
 1. Add environment variable:

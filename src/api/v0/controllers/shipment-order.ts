@@ -4,7 +4,7 @@
  */
 
 import { VENDOR } from "../../../helpers/constants";
-import ShipmentOrderSvc from "../../svc/services/ShipmentOrderSvc";
+import ShipmentOrderSvc from "../../svc/services/shipment-order-svc";
 
 export default {
   get,

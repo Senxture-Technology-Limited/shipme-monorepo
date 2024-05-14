@@ -178,6 +178,7 @@ export const ERRORS = {
   // Common (00)
   UNEXPECTED_ERROR: { code: "0001", message: "[0001] Please contact admin.", explaination: "unexpected error happens, please find developer" },
   SYSTEM_DB_DUPLICATED: { code: "0002", message: "[0002] Please contact admin.", explaination: "duplicated db records" },
+  INVALID_REQUEST: { code: "0003", message: "[0003] Invalid Request", explaination: "invalid request" },
 
   // Credential (01)
   MISSING_CREDENTIAL_WITHOUT_DISCOUNT: { code: "0101", message: "[0101] Please contact admin.", explaination: "missing credential without discount" },
@@ -198,4 +199,5 @@ export const ERRORS = {
   ORDER_UNSUPPORTED_NO_RATECARD: { code: "0402", message: "[0402] Unsupported Order", explaination: "order weight / zone is not supported by rate card" },
   ORDER_UNSUPPORTED_MISSING_PSS: { code: "0403", message: "[0403] Unsupported Order", explaination: "missing PSS" },
   ORDER_UNSUPPORTED_NO_RATING: { code: "0404", message: "[0404] Unsupported Order", explaination: "no valid credential rating" },
+  ORDER_UNSUPPORTED_COUNTRY: { code: "0405", message: "[0405] Unsupported Country", explaination: "unsupported country" },
 }

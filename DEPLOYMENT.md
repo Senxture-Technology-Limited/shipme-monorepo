@@ -14,10 +14,14 @@
          7. shipment-order: list, submitReview, get, update
          8. vendor-country-pss: list
          9. vendor-country-zone: list
+      2.  v1
+          1.  
    2. Shipment
       1. v0
          1. file: downloadById
          2. shipment-order: create, list, get, quote, update
+      2. v1
+         1. user: shipmentQuote
 
 ### 20240406
 1. Add environment variable:

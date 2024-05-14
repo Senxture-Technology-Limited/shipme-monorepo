@@ -3,7 +3,7 @@ import { RateCardAssignmentDO } from "./models";
 
 class RateCardAssignmentDAO extends DAO<RateCardAssignmentDO> {
   constructor() {
-    super("api::dao.rate-card-assignment")
+    super("api::rate-card-assignment.rate-card-assignment")
   }
 }
 

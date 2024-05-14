@@ -14,6 +14,8 @@ import BigNumber from 'bignumber.js';
 import measureUnitSvc from './measure-unit-svc';
 import rateCardSvc from './rate-card-svc';
 
+/* To Deprecate */
+
 export default {
   quoteFromRateCard,
   create,

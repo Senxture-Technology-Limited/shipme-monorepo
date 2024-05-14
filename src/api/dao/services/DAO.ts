@@ -1,5 +1,4 @@
 import { PageResult } from "../../../helpers/common";
-import { v4 as v4uuid } from 'uuid'
 import { ERRORS } from "../../../helpers/constants";
 
 export class PageParams {

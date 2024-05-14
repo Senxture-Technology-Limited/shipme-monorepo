@@ -9,10 +9,10 @@ import random from '../../../helpers/random';
 import ShipmentOrderDAO from '../../dao/services/ShipmentOrderDAO';
 import amount from '../../../helpers/amount';
 import { RatingReq } from '../../../helpers/request';
-import RateCardSvc from './RateCardSvc';
 import RatingSvc from './RatingSvc';
 import BigNumber from 'bignumber.js';
 import measureUnitSvc from './measure-unit-svc';
+import rateCardSvc from './rate-card-svc';
 
 export default {
   quoteFromRateCard,
@@ -93,7 +93,7 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
   let collection = null;
   if (!assignmentList || assignmentList.length <= 0) {
     // find public rate card collection if not assigned
-    collection = await RateCardSvc.matchPublicRateCardCollection({
+    collection = await rateCardSvc.findPublicRateCardCollection({
       vendor: vendor,
       service: service,
       isExport: isExport,
@@ -101,7 +101,7 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
   } else {
     // get the matched rate card if collection is assigned
     collectionIdList = assignmentList.map((collection) => collection.rate_card_collection_id)
-    collection = await RateCardSvc.matchRateCardCollection({
+    collection = await rateCardSvc.findRateCardCollection({
       vendor: vendor,
       service: service,
       isExport: isExport,
@@ -112,7 +112,7 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
   // no matched rate card collection
   if (!collection) throw ERRORS.ORDER_UNSUPPORTED_NO_COLLECTION.message
 
-  const rateCard = await RateCardSvc.matchRateCard({
+  const rateCard = await rateCardSvc.findRateCard({
     collectionId: collection.collection_id,
     countryAlpha2: countryAlpha2,
     zone: zone,

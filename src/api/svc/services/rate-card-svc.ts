@@ -1,0 +1,128 @@
+import { ERRORS } from "../../../helpers/constants"
+import rateCardAssignmentDao from "../../dao/services/rate-card-assignment-dao"
+
+export default {
+  matchRateCardByCustomer,
+  matchRateCardCollectionByCustomer,
+
+  findPublicRateCardCollection,
+  findRateCardCollection,
+  findRateCard,
+}
+
+async function matchRateCardByCustomer(params: {
+  customerNo: string, vendor: string, service: string, zoneDO: any, isExport: boolean, weight: number,
+}) {
+  const { customerNo, vendor, service, zoneDO, isExport, weight } = params
+
+  // match rate card collection
+  const rateCardCollection = await matchRateCardCollectionByCustomer({
+    customerNo: customerNo,
+    vendor: vendor,
+    service: service,
+    isExport: isExport,
+  })
+  if (!rateCardCollection) throw ERRORS.ORDER_UNSUPPORTED_NO_COLLECTION.message
+
+  // match rate card
+  const rateCardDO = await findRateCard({
+    collectionId: rateCardCollection.collection_id,
+    countryAlpha2: rateCardCollection.country_alpha_2,
+    rateCardWeight: weight,
+    zone: zoneDO,
+  })
+  console.log("OMG", rateCardCollection, )
+  if (!rateCardDO) throw ERRORS.ORDER_UNSUPPORTED_NO_RATECARD.message
+
+  return rateCardDO
+}
+
+async function matchRateCardCollectionByCustomer(params: {
+  customerNo: string, vendor: string, service: string, isExport: boolean,
+}) {
+  const { customerNo, vendor, service, isExport } = params
+  let collectionIdList = []
+  const rateCardAssignmentList = await rateCardAssignmentDao.all({
+    filter: { source_type: 'customer', source_id: customerNo },
+  })
+
+  if (!rateCardAssignmentList || rateCardAssignmentList.length <= 0) {
+    // find public rate card collection if not assigned
+    return await findPublicRateCardCollection({
+      vendor: vendor,
+      service: service,
+      isExport: isExport,
+    })
+  }
+
+  // get the matched rate card if collection is assigned
+  collectionIdList = rateCardAssignmentList.map((collection) => collection.rate_card_collection_id)
+  return await findRateCardCollection({
+    vendor: vendor,
+    service: service,
+    isExport: isExport,
+    collectionIdList: collectionIdList,
+  })
+}
+
+async function get(meta) {
+  return (await strapi.entityService.findMany(
+    "api::dao.rate-card",
+    { ...meta, limit: 1 },
+  ))[0];
+}
+
+async function findPublicRateCardCollection({ vendor, service, isExport }) {
+  const deliveryType = isExport ? "export" : "import"
+  const collectionList = await strapi.db.query("api::dao.rate-card-collection").findMany({
+    where: {
+      vendor: vendor,
+      vendor_service: service,
+      delivery_type: deliveryType,
+      public: true,
+    },
+    limit: 1
+  }) || []
+  return collectionList[0]
+}
+
+async function findRateCardCollection({ vendor, service, isExport, collectionIdList }) {
+  const deliveryType = isExport ? "export" : "import"
+  const collectionList = await strapi.db.query("api::dao.rate-card-collection").findMany({
+    where: {
+      vendor: vendor,
+      vendor_service: service,
+      delivery_type: deliveryType,
+      collection_id: { $in: collectionIdList },
+    },
+    limit: 1
+  }) || []
+  return collectionList[0]
+}
+
+async function findRateCard({
+  collectionId, countryAlpha2, rateCardWeight, zone,
+}) {
+  const commonMeta = { sort: { weight_from: 'desc' } }
+  const commonFilters = {
+    collection_id: collectionId,
+    weight_from: { $lte: rateCardWeight },
+  }
+
+  let rateCard = await get({
+    ...commonMeta,
+    filters: {
+      ...commonFilters,
+      to_code_type: "country_alpha_2",
+      to_code: countryAlpha2
+    },
+  });
+
+  rateCard = rateCard || await get({
+    ...commonMeta,
+    filters: { ...commonFilters, to_code_type: "zone", to_code: zone.zone_code },
+  })
+  if (!rateCard) return null
+
+  return { ...rateCard, zone_code: zone?.zone_code }
+}

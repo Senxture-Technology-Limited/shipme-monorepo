@@ -11,7 +11,7 @@ export default {
 async function listAssigned(ctx, next) {
   try {
     const { query } = ctx.request.body
-    const data = await strapi.entityService.findMany("api::discount.discount-assignment", {
+    const data = await strapi.entityService.findMany("api::dao.discount-assignment", {
       filters: query || {},
       sort: { createdAt: 'desc' },
     })
@@ -56,7 +56,7 @@ async function assign(ctx, next) {
     }
 
     // check if assignment already existed
-    const existed = await strapi.entityService.findMany("api::discount.discount-assignment", {
+    const existed = await strapi.entityService.findMany("api::dao.discount-assignment", {
       filters: {
         source_type: source_type,
         source_id: source_id,
@@ -72,7 +72,7 @@ async function assign(ctx, next) {
     }
 
     // create discount assignment
-    await strapi.entityService.create("api::discount.discount-assignment", {
+    await strapi.entityService.create("api::dao.discount-assignment", {
       data: {
         discount_type: discount_type,
         source_type: source_type,
@@ -98,14 +98,14 @@ async function unassign(ctx, next) {
     // TODO: validate params
    
     // check if assignment exists
-    const assignment = await strapi.entityService.findOne("api::discount.discount-assignment", id)
+    const assignment = await strapi.entityService.findOne("api::dao.discount-assignment", id)
     if (!assignment) {
       ctx.badRequest("assignment not exists");
       return
     }
 
     // delete discount assignment
-    await strapi.entityService.delete("api::discount.discount-assignment", assignment.id)
+    await strapi.entityService.delete("api::dao.discount-assignment", assignment.id)
 
     ctx.body = { data: true };
   } catch (err) {

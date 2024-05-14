@@ -6,8 +6,9 @@
    1. Admin
       1. v0
          1. credential-assignment: listAssigned, assign, unassign
-         2. vendor-country-pss: list
-         3. vendor-country-zone: list
+         2. discount: listAssigned, assign, unassign
+         3. vendor-country-pss: list
+         4. vendor-country-zone: list
    2. 
 
 ### 20240406

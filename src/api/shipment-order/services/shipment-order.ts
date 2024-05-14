@@ -153,7 +153,7 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
   let demandSurcharge = BigNumber(pssList[0].pss).multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
 
   // get pss discount
-  const pssDiscountList = await strapi.db.query("api::discount.discount-assignment").findMany({
+  const pssDiscountList = await strapi.db.query("api::dao.discount-assignment").findMany({
     where: {
       source_type: 'customer',
       source_id: req.shipme_acct_no,

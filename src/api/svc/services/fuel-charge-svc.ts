@@ -1,4 +1,4 @@
-import moment from "moment-timezone"
+import moment from 'moment';
 import fuelSurchargeDao from "../../dao/services/fuel-surcharge-dao"
 
 export default {
@@ -12,7 +12,7 @@ async function getLatestFuelCharge({ vendor, justBefore }: { vendor: string, jus
     default:
       return await fuelSurchargeDao.get({
         filter: { date: { $lte: parseInt(moment(justBefore).format('YYYYMMDD')) } },
-        orderBy: { column: 'date', order: 'desc' },
+        orderByList: [{ column: 'date', order: 'desc' }],
       })
   }
 }

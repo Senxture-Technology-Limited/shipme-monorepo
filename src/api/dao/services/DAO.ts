@@ -44,9 +44,9 @@ export class DAO<T> {
     return await this.get({ filter: { uuid: params.uuid } })
   }
 
-  async get(params: { filter: any, orderBy?: OrderByParams }): Promise<T> {
+  async get(params: { filter: any, orderByList?: OrderByParams[] }): Promise<T> {
     let meta = { where: params.filter }
-    if (params.orderBy) meta["orderBy"] = params.orderBy.column
+    if (params.orderByList) meta["orderBy"] = params.orderByList.map(o => { return { [o.column]: o.order } })
     return await strapi.query(this.model).findOne(meta)
   }
 

@@ -31,7 +31,6 @@ async function matchRateCardByCustomer(params: {
     rateCardWeight: weight,
     zone: zoneDO,
   })
-  console.log("OMG", rateCardCollection, )
   if (!rateCardDO) throw ERRORS.ORDER_UNSUPPORTED_NO_RATECARD.message
 
   return rateCardDO

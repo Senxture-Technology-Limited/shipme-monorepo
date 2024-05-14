@@ -143,15 +143,15 @@ async function quoteServiceChargeList(req: QuotationReq): Promise<ServiceChargeV
   if (rateList.length <= 0) throw new Error(ERRORS.ORDER_UNSUPPORTED_NO_RATING.message)
   const rate = rateList[0]
 
-  let serviceRating = []
+  let serviceChargeList = []
   rate?.rate?.items?.forEach((item) => {
     if (["FUEL SURCHARGE", "PEAK/DEMAND SEASON", "Fuel Surcharge", "Demand Surcharge"].includes(item?.item)) return
     if (credential.partner == "dhl" && ["EXPRESS WORLDWIDE"].includes(item?.item)) return
     if (item?.item == "NO ACCESS POINT") item.item = "DIRECT DELIVERY ONLY"
-    serviceRating.push({ name: item?.item, currency: item?.currency, amount: item?.amount })
+    serviceChargeList.push({ name: item?.item, currency: item?.currency, price: item?.amount })
   })
 
-  return serviceRating
+  return serviceChargeList
 }
 
 function parseQuotationReqToRatingReq(req: QuotationReq): RatingReq {
@@ -192,7 +192,7 @@ function roundWeight(weight: BigNumber): BigNumber {
 }
 
 function calculatePrice(params: {
-  billableWeight: BigNumber, rateCardDO: any, pss: BigNumber, serviceChargeList: any[], fuelChargeDO: any
+  billableWeight: BigNumber, rateCardDO: any, pss: BigNumber, serviceChargeList: ServiceChargeVO[], fuelChargeDO: any
 }): { base: BigNumber, total: BigNumber, fuelCharge: BigNumber, ccy: string } {
   const { billableWeight, rateCardDO, pss, serviceChargeList, fuelChargeDO } = params;
 
@@ -204,14 +204,14 @@ function calculatePrice(params: {
 
   let total = new BigNumber(base).plus(pss);
   (serviceChargeList || []).forEach((service) => {
-    const serviceAmt = new BigNumber(service?.amount)
+    const serviceAmt = new BigNumber(service?.price)
     total = total.plus(serviceAmt)
   });
   let fuelChargePercentage = new BigNumber(fuelChargeDO.percentage);
   let fuelCharge = total.multipliedBy(fuelChargePercentage).decimalPlaces(2, BigNumber.ROUND_UP);
   total = total.plus(fuelCharge);
 
-  console.log("OMG", billableWeight, base, total, fuelCharge, fuelChargeDO)
+  console.log("OMG", base.toNumber(), total.toNumber(), fuelCharge.toNumber(), fuelChargeDO)
 
   return {
     base: base,

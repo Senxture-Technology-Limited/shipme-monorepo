@@ -80,7 +80,7 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
 
   // get zone of country
   const zone = await strapi
-    .service('api::vendor-country-zone.vendor-country-zone')
+    .service('api::dao.vendor-country-zone')
     .get({
       filters: {
         vendor: vendor,

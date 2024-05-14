@@ -41,7 +41,7 @@ async function quote({ req, isNegotiatedRateRequired }: { req: RatingReq, isNego
 
   if (req.shipme_acct_no) {
     const assignmentList = await strapi.entityService.findMany(
-      "api::credential-assignment.credential-assignment",
+      "api::dao.credential-assignment",
       { filters: { source_type: 'customer', source_id: req.shipme_acct_no } },
     )
     let credentialIdSet = new Set();

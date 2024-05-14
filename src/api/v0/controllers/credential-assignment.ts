@@ -11,7 +11,7 @@ export default {
 async function listAssigned(ctx, next) {
   try {
     const { query } = ctx.request.body
-    const data = await strapi.entityService.findMany("api::credential-assignment.credential-assignment", {
+    const data = await strapi.entityService.findMany("api::dao.credential-assignment", {
       filters: query || {},
       sort: { createdAt: 'desc' },
     })
@@ -29,7 +29,7 @@ async function assign(ctx, next) {
     // TODO: validate params
 
     // check if assignment already existed
-    const existed = await strapi.entityService.findMany("api::credential-assignment.credential-assignment", {
+    const existed = await strapi.entityService.findMany("api::dao.credential-assignment", {
       filters: {
         source_type: source_type,
         source_id: source_id,
@@ -43,7 +43,7 @@ async function assign(ctx, next) {
     }
 
     // create discount assignment
-    await strapi.entityService.create("api::credential-assignment.credential-assignment", {
+    await strapi.entityService.create("api::dao.credential-assignment", {
       data: {
         source_type: source_type,
         source_id: source_id,
@@ -65,14 +65,14 @@ async function unassign(ctx, next) {
     // TODO: validate params
    
     // check if assignment exists
-    const assignment = await strapi.entityService.findOne("api::credential-assignment.credential-assignment", id)
+    const assignment = await strapi.entityService.findOne("api::dao.credential-assignment", id)
     if (!assignment) {
       ctx.badRequest("assignment not exists");
       return
     }
 
     // delete discount assignment
-    await strapi.entityService.delete("api::credential-assignment.credential-assignment", assignment.id)
+    await strapi.entityService.delete("api::dao.credential-assignment", assignment.id)
 
     ctx.body = { data: true };
   } catch (err) {

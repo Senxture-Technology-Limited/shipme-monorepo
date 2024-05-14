@@ -1,6 +1,12 @@
 # Deployment Guide
 
 ## Deployment Todo
+### 20240514
+1. Grant API rights
+   1. Admin
+      1. v0
+         1. credential-assignment: listAssigned, assign, unassign
+
 ### 20240406
 1. Add environment variable:
 ```

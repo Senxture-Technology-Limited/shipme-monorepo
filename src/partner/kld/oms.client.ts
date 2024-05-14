@@ -1,9 +1,10 @@
 import axios from 'axios';
 import { RatingReq } from '../../helpers/request';
-import measureUnit from '../../api/measure-unit/services/measure-unit';
+import measureUnit from '../../api/svc/services/MeasureUnitSvc';
 import { Channel, CredentialRating } from '../../helpers/model';
 import { BaseClient } from '../base.client';
 import { ERRORS } from '../../helpers/constants';
+import MeasureUnitSvc from '../../api/svc/services/MeasureUnitSvc';
 const crypto = require('crypto');
 const qs = require('qs');
 const { v4: uuid } = require('uuid')
@@ -42,8 +43,7 @@ async function listChannel({ credential }: { credential: any }): Promise<Channel
 }
 
 async function rating({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
-  const measureUnitService = await strapi.service('api::measure-unit.measure-unit')
-  const isMetric = await measureUnitService.isMetric(req.from.country_a2)
+  const isMetric = await MeasureUnitSvc.isMetric(req.from.country_a2)
   const dimensionDivider = 5000
 
   // calculate weight and replace package weight by dimension weight if dimension weight is larger

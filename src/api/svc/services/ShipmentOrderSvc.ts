@@ -12,6 +12,7 @@ import { RatingReq } from '../../../helpers/request';
 import RateCardSvc from './RateCardSvc';
 import RatingSvc from './RatingSvc';
 import BigNumber from 'bignumber.js';
+import MeasureUnitSvc from './MeasureUnitSvc';
 
 export default {
   quoteFromRateCard,
@@ -37,8 +38,7 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
   const serviceRatingPromise = RatingSvc.quoteServiceRating(ratingReq.req)
 
   // calculate billable weight
-  const measureUnitService = await strapi.service('api::measure-unit.measure-unit')
-  const isMetric = await measureUnitService.isMetric(req.shipper_country_a2)
+  const isMetric = await MeasureUnitSvc.isMetric(req.shipper_country_a2)
   const dimensionDivider = 5000
 
   let billableWeight = new BigNumber(0)

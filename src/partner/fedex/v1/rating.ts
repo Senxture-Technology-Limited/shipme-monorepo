@@ -1,3 +1,4 @@
+import MeasureUnitSvc from "../../../api/svc/services/MeasureUnitSvc";
 import { FEDEX, SIGNATURE_TYPE } from "../../../helpers/constants";
 import { CredentialRating } from "../../../helpers/model";
 import { RatingReq } from "../../../helpers/request";
@@ -22,8 +23,7 @@ export class FedexV1RatingClient {
     const from = req.from
     const to = req.to
 
-    const measureUnitService = await strapi.service('api::measure-unit.measure-unit')
-    const isMetric = await measureUnitService.isMetric(req.from.country_a2)
+    const isMetric = await MeasureUnitSvc.isMetric(req.from.country_a2)
     const weightUnit = isMetric ? 'KG' : 'LB'
     const dimensionUnit = isMetric ? 'CM' : 'IN'
 

@@ -2,6 +2,8 @@
  * A set of functions called "actions" for `rating`
  */
 
+import RatingSvc from "../../svc/services/RatingSvc";
+
 export default {
   quote,
 };
@@ -9,9 +11,7 @@ export default {
 async function quote(ctx, next) {
   try {
     let req = ctx.request.body
-    const data = await strapi
-      .service("api::rating.rating")
-      .quote({req: req, isNegotiatedRateRequired: false});
+    const data = await RatingSvc.quote({req: req, isNegotiatedRateRequired: false});
     // TODO validate request
 
     ctx.body = data;

@@ -7,11 +7,11 @@ import { getPartner } from "../../../partner/partner"
  * rating service
  */
 
-export default () => ({
+export default {
   quote,
 
   quoteServiceRating,
-});
+};
 
 /**
   * @param data {

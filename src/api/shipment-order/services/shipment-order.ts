@@ -10,6 +10,7 @@ import ShipmentOrderDAO from '../../dao/services/ShipmentOrderDAO';
 import amount from '../../../helpers/amount';
 import { RatingReq } from '../../../helpers/request';
 import RateCardSvc from '../../svc/services/RateCardSvc';
+import RatingSvc from '../../svc/services/RatingSvc';
 const BigNumber = require('bignumber.js')
 
 const UPS_DEMAND_SURCHARGE = {
@@ -45,7 +46,7 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
 
   // get service rating async
   const ratingReq = await prepareRatingReqFromOrder({ ...req, vendor: vendor, service: service })
-  const serviceRatingPromise = strapi.service("api::rating.rating").quoteServiceRating(ratingReq.req)
+  const serviceRatingPromise = RatingSvc.quoteServiceRating(ratingReq.req)
 
   // calculate billable weight
   const measureUnitService = await strapi.service('api::measure-unit.measure-unit')
@@ -80,15 +81,14 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
   const countryAlpha2 = isExport ? receiver_country_a2 : shipper_country_a2
 
   // get zone of country
-  const zone = await strapi
-    .service('api::dao.vendor-country-zone')
-    .get({
-      filters: {
-        vendor: vendor,
-        delivery_type: deliveryType,
-        country_alpha_2: countryAlpha2,
-      }
-    });
+  const zone = await strapi.db.query('api::dao.vendor-country-zone').findOne({
+    where: {
+      vendor: vendor,
+      delivery_type: deliveryType,
+      country_alpha_2: countryAlpha2,
+    },
+    limit: 1
+  });
   if (!zone) throw new Error("Unsupported Country Code: " + countryAlpha2)
 
   /* Match Rate Card */
@@ -331,7 +331,7 @@ function genAutoId() {
 
 async function quoteOrderFromVendor(order) {
   const req = await prepareRatingReqFromOrder(order)
-  const credentialRatingList = await strapi.service("api::rating.rating").quote(req)
+  const credentialRatingList = await RatingSvc.quote(req)
 
   if (!credentialRatingList || credentialRatingList.length <= 0) {
     throw ERRORS.ORDER_UNSUPPORTED_NO_RATING.message
@@ -339,14 +339,16 @@ async function quoteOrderFromVendor(order) {
 
   let quotation = await credentialRatingList.reduce((prev, curr) => {
     const result = amount.compare({
-      a: { amount: prev?.rateAmount, currency: prev?.rateCurrency },
-      b: { amount: curr?.rateAmount, currency: curr?.rateCurrency },
+      a: { amount: prev?.rate?.total?.amount, currency: prev?.rate?.total?.currency },
+      b: { amount: curr?.rate?.total?.amount, currency: curr?.rate?.total?.currency },
     })
     return result == amount.RESULT.GREATER ? curr : prev;
   })
 
-  quotation.fuel_charge = await getLatestFuelCharge({ vendor: order.vendor, justBefore: new Date() })
-  return quotation
+  return {
+    ...quotation,
+    fuel_charge: await getLatestFuelCharge({ vendor: order.vendor, justBefore: new Date() }),
+  }
 }
 
 async function getLatestFuelCharge({ vendor, justBefore }: { vendor: string, justBefore: Date }) {

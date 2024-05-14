@@ -14,7 +14,7 @@ export default {
 
 async function get(meta) {
   return (await strapi.entityService.findMany(
-    "api::rate-card.rate-card",
+    "api::dao.rate-card",
     {
       ...meta,
       limit: 1,

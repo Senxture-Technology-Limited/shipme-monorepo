@@ -13,7 +13,7 @@ export default {
 async function listAll(ctx, next) {
   try {
     const { query } = ctx.request.body
-    const data = await strapi.entityService.findMany("api::rate-card.rate-card", {
+    const data = await strapi.entityService.findMany("api::dao.rate-card", {
       filters: query || {},
       sort: { createdAt: 'desc' },
     })
@@ -97,11 +97,11 @@ async function createOrUpdate(ctx, next) {
       })
     })
 
-    await strapi.db.query('api::rate-card.rate-card').deleteMany({
+    await strapi.db.query('api::dao.rate-card').deleteMany({
       where: { collection_id: collection_id }
     })
 
-    await strapi.db.query('api::rate-card.rate-card').createMany({
+    await strapi.db.query('api::dao.rate-card').createMany({
       data: records,
     })
 

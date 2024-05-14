@@ -9,6 +9,7 @@ import random from '../../../helpers/random';
 import ShipmentOrderDAO from '../../dao/services/ShipmentOrderDAO';
 import amount from '../../../helpers/amount';
 import { RatingReq } from '../../../helpers/request';
+import RateCardSvc from '../../svc/services/RateCardSvc';
 const BigNumber = require('bignumber.js')
 
 const UPS_DEMAND_SURCHARGE = {
@@ -101,11 +102,10 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
     },
   })
 
-  const rateCardService = strapi.service("api::rate-card.rate-card")
   let collection = null;
   if (!assignmentList || assignmentList.length <= 0) {
     // find public rate card collection if not assigned
-    collection = await rateCardService.matchPublicRateCardCollection({
+    collection = await RateCardSvc.matchPublicRateCardCollection({
       vendor: vendor,
       service: service,
       isExport: isExport,
@@ -113,7 +113,7 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
   } else {
     // get the matched rate card if collection is assigned
     collectionIdList = assignmentList.map((collection) => collection.rate_card_collection_id)
-    collection = await rateCardService.matchRateCardCollection({
+    collection = await RateCardSvc.matchRateCardCollection({
       vendor: vendor,
       service: service,
       isExport: isExport,
@@ -124,9 +124,8 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
   // no matched rate card collection
   if (!collection) throw ERRORS.ORDER_UNSUPPORTED_NO_COLLECTION.message
 
-  const rateCard = await rateCardService.matchRateCard({
+  const rateCard = await RateCardSvc.matchRateCard({
     collectionId: collection.collection_id,
-    deliveryType: deliveryType,
     countryAlpha2: countryAlpha2,
     zone: zone,
     rateCardWeight: billableWeight,

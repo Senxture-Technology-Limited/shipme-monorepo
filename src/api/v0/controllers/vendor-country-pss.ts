@@ -8,7 +8,7 @@ export default {
 
 async function list(ctx, next) {
   try {
-    const data = await strapi.entityService.findMany("api::vendor-country-pss.vendor-country-pss", {
+    const data = await strapi.entityService.findMany("api::dao.vendor-country-pss", {
       filters: {},
     })
     ctx.body = data;

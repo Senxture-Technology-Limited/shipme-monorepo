@@ -140,7 +140,7 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
   }
 
   // get pss and calculate demand surcharge (may contain discount)
-  const pssList = await strapi.entityService.findMany("api::vendor-country-pss.vendor-country-pss", {
+  const pssList = await strapi.entityService.findMany("api::dao.vendor-country-pss", {
     filters: {
       country_alpha_2: countryAlpha2,
       vendor: vendor,

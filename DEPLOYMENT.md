@@ -6,6 +6,8 @@
    1. Admin
       1. v0
          1. credential-assignment: listAssigned, assign, unassign
+         2. vendor-country-pss: list
+   2. 
 
 ### 20240406
 1. Add environment variable:

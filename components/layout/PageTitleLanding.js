@@ -14,10 +14,10 @@ function PageTitle({ pageTitle, pageTitleSub, segments }) {
                             <div className="breadcrumbs">
                               {
                                 segments ? segments.map((segment, i) => {
-                                  return <>
+                                  return <span key={`page-segment-${i}`}>
                                       <a href={segment.link || "#"}>{segment.name}</a>
                                       {i < segments.length - 1 ? <span><i className="ri-arrow-right-s-line"></i></span> : null}
-                                    </>
+                                    </span>
                                 }) : null
                               }
                             </div>

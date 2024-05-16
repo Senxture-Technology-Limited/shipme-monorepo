@@ -14247,6 +14247,14 @@ button:active,
   margin-left: 10px;
 }
 
+.circle {
+  width: 8px;
+  height: 8px;
+  display: inline-block;
+  border-radius: 100px;
+  margin-left: 10px;
+}
+
 .top-bid .btn {
   min-width: 45%;
   margin: 5px 5px;

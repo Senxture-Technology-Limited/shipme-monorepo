@@ -7,10 +7,10 @@ function ProfileMenu() {
     return (
       <>
         <ul className="settings-menu">
-          <li className={pathname.startsWith("/dashboard/profile/") ? "active" : ""}>
-            <a href="/dashboard/profile">Profile</a>
+          <li className={pathname.startsWith("/dashboard/quote/") ? "active" : ""} key="dashboard-menu-option-1">
+            <a href="/dashboard/quote">Quote</a>
           </li>
-          <li className={pathname.startsWith("/dashboard/order/") ? "active": ""}>
+          <li className={pathname.startsWith("/dashboard/order/") ? "active": ""} key="dashboard-menu-option-2">
             <a href="/dashboard/order">Order</a>
           </li>
         </ul>

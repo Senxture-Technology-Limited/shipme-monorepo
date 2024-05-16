@@ -728,7 +728,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     if (!userCustomer && !values) refreshCustomer(user.acct_no)
   }, [])
 
-  console.log("OMG initialValues", initialValues)
   return (
     <>
       <Form

@@ -32,7 +32,7 @@ let initialValues = {
   service_list: [],
   package_list: [{ quantity: 1 }],
   tax_and_duty: {
-    type: "consignee"
+    type: ""
   },
   additional: {
     lithium_cells: "",
@@ -260,6 +260,7 @@ export default function ShipmentQuotationForm({ user }) {
                           showSearch
                           size='small'
                           options={[
+                            defaultOption,
                             { value: "shipper", label: "Shipper", key: "duty-tax-shipper" },
                             { value: "consignee", label: "Consignee", key: "duty-tax-consignee" },
                             { value: "third_party", label: "3rd Party", key: "duty-tax-third-party" },
@@ -664,6 +665,9 @@ export default function ShipmentQuotationForm({ user }) {
                                 </p>
                                 <p className="mb-0">
                                   <span className="circle bg-success" /> Billable: {quotation.weight.billable} KG
+                                </p>
+                                <p className="mb-0">
+                                  <span className="circle bg-success" /> {quotation.additional.from_country_a2} -{">"} {quotation.additional.to_country_a2}
                                 </p>
                                 <p className="mb-0">
                                   <span className="circle bg-success" /> Zone {quotation.additional.zone} ({quotation.additional.delivery_type})

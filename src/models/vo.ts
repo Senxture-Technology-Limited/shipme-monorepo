@@ -18,6 +18,10 @@ export interface QuotationVO {
     weight: string;
     currency: string;
   };
+  additional: {
+    zone: string;
+    delivery_type: string;
+  };
 }
 
 export interface VendorServiceVO {

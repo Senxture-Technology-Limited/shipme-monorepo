@@ -121,7 +121,11 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
     unit: {
       weight: "KG",
       currency: price.ccy,
-    }
+    },
+    additional: {
+      zone: zoneDO.zone_code,
+      delivery_type: deliveryType,
+    },
   }
 }
 

@@ -56,14 +56,14 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
   if (!zoneDO) throw ERRORS.ORDER_UNSUPPORTED_COUNTRY.message
 
   // calculate billable weight
-  const billableWeight = calculateBillableWeight(req.package_list)
+  const weight = calculateWeight(req.package_list)
   const rateCardDO = await rateCardSvc.matchRateCardByCustomer({
     customerNo: req.customer_no,
     vendor: req.service.vendor,
     service: req.service.service,
     zoneDO: zoneDO,
     isExport: isExport,
-    weight: billableWeight.toNumber(),
+    weight: weight.billable.toNumber(),
   });
 
   // get pss and calculate demand surcharge (may contain discount)
@@ -76,7 +76,7 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
     }
   })
   if (!vendorCountryPssDO) throw ERRORS.ORDER_UNSUPPORTED_MISSING_PSS.message
-  let pss = new BigNumber(vendorCountryPssDO.pss).multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
+  let pss = new BigNumber(vendorCountryPssDO.pss).multipliedBy(weight.billable).decimalPlaces(2, BigNumber.ROUND_UP);
 
   // get pss discount
   const discountAssignmentDO = await discountAssignmentDao.get({
@@ -97,7 +97,7 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
 
   // calculate prices
   const price = calculatePrice({
-    billableWeight: billableWeight,
+    billableWeight: weight.billable,
     rateCardDO: rateCardDO,
     pss: pss,
     serviceChargeList: serviceChargeList,
@@ -106,13 +106,17 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
 
   return {
     service: req.service,
-    billableWeight: billableWeight.toNumber(),
+    weight: {
+      billable: weight.billable.toNumber(),
+      actual: weight.actual.toNumber(),
+      dimension: weight.dimension.toNumber(),
+    },
     price: price.total.decimalPlaces(2, BigNumber.ROUND_UP).toNumber(),
     breakdown: {
       base: price.base.toNumber(),
       pss: pss.toNumber(),
       fuel: price.fuelCharge.toNumber(),
-      serviceList: serviceChargeList,
+      service_list: serviceChargeList,
     },
     unit: {
       weight: "KG",
@@ -174,16 +178,25 @@ function parseQuotationReqToRatingReq(req: QuotationReq): RatingReq {
 }
 
 // TODO: consider different vendor may have different dimension calculation
-function calculateBillableWeight(packageList: ShipmentPackageReq[]): BigNumber {
+function calculateWeight(packageList: ShipmentPackageReq[]): { billable: BigNumber, actual: BigNumber, dimension: BigNumber } {
   const dimensionDivider = 5000
-  const totalBillableWeight = packageList.reduce((total, pkg) => {
+  let totalBillableWeight = new BigNumber(0)
+  let totalActualWeight = new BigNumber(0)
+  let totalDimensionWeight = new BigNumber(0)
+  packageList.forEach((pkg) => {
     const dimensionWeight = new BigNumber(pkg.height).multipliedBy(pkg.width).multipliedBy(pkg.length).dividedBy(dimensionDivider)
     const actualWeight = new BigNumber(pkg.weight)
     const billableWeight = roundWeight(dimensionWeight.isGreaterThan(actualWeight) ? dimensionWeight : actualWeight)
-    return billableWeight.multipliedBy(pkg.quantity).plus(total)
-  }, new BigNumber(0))
+    totalBillableWeight = billableWeight.multipliedBy(pkg.quantity).plus(totalBillableWeight)
+    totalActualWeight = actualWeight.multipliedBy(pkg.quantity).plus(totalActualWeight)
+    totalDimensionWeight = dimensionWeight.multipliedBy(pkg.quantity).plus(totalDimensionWeight)
+  })
 
-  return roundWeight(totalBillableWeight)
+  return {
+    billable: roundWeight(totalBillableWeight),
+    actual: totalActualWeight,
+    dimension: totalDimensionWeight,
+  }
 }
 
 function roundWeight(weight: BigNumber): BigNumber {

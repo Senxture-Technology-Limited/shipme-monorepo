@@ -2,13 +2,17 @@
 
 export interface QuotationVO {
   service: VendorServiceVO;
-  billableWeight: number;
+  weight: {
+    billable: number;
+    actual: number;
+    dimension: number;
+  };
   price: number;
   breakdown: {
     base: number;
     pss: number;
     fuel: number;
-    serviceList: ServiceChargeVO[];
+    service_list: ServiceChargeVO[];
   };
   unit: {
     weight: string;

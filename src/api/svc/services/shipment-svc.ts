@@ -123,6 +123,8 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
       currency: price.ccy,
     },
     additional: {
+      from_country_a2: fromCountryA2,
+      to_country_a2: toCountryA2,
       zone: zoneDO.zone_code,
       delivery_type: deliveryType,
     },

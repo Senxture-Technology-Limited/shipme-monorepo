@@ -19,6 +19,8 @@ export interface QuotationVO {
     currency: string;
   };
   additional: {
+    from_country_a2: string;
+    to_country_a2: string;
     zone: string;
     delivery_type: string;
   };

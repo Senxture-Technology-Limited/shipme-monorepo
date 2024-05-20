@@ -174,7 +174,7 @@ function parseQuotationReqToRatingReq(req: QuotationReq): RatingReq {
     service: req.service.service,
     signature_type: req.additional.signature_type,
     declared_val: req.additional.declared_val,
-    tax_and_duty: req.tax_and_duty.type,
+    tax_and_duty: { pay_by: req.tax_and_duty.type },
     is_direct_delivery_only: req.additional.is_direct_delivery_only,
     invoice: { type: "" },
     additional: {
@@ -229,8 +229,6 @@ function calculatePrice(params: {
   let fuelChargePercentage = new BigNumber(fuelChargeDO.percentage);
   let fuelCharge = total.multipliedBy(fuelChargePercentage).decimalPlaces(2, BigNumber.ROUND_UP);
   total = total.plus(fuelCharge);
-
-  console.log("OMG", base.toNumber(), total.toNumber(), fuelCharge.toNumber(), fuelChargeDO)
 
   return {
     base: base,

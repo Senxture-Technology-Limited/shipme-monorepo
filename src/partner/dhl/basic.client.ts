@@ -37,7 +37,7 @@ export default {
     }
 
     if (req?.tax_and_duty?.pay_by == "shipper") valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.TAX_AND_DUTY_PAID_BY_SHIPPER })
-    if (!!req?.from?.is_residential || !!req?.to?.is_residential) valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.RESIDENTIAL_DELIVERY })
+    if (!!req?.to?.is_residential) valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.RESIDENTIAL_DELIVERY })
 
     let monetaryAmount = [];
     if (req?.declared_val > 0) {

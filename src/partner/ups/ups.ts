@@ -281,7 +281,6 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
     reqBody.RateRequest.Shipment.ShipmentServiceOptions["DirectDeliveryOnlyIndicator"] = "1"
   }
 
-  console.log("OMG", JSON.stringify(reqBody))
   return [await client.rating(credential, reqBody).then(resp => {
     let rate = resp.data.RateResponse.RatedShipment;
 

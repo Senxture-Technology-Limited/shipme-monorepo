@@ -100,19 +100,18 @@ export class FedexV1RatingClient {
           }
         },
         "customsClearanceDetail": {
-          "dutiesPayment": { paymentType: "SENDER", payor: null },
+          "dutiesPayment": { // TODO: OMG
+            "paymentType": "SENDER", // TODO: OMG
+            "payor": { // TODO: OMG
+              "responsibleParty": null
+            }
+          },
           "commodities": commodity_list,
         },
         "requestedPackageLineItems": package_list,
       }
     }
 
-    if (req.tax_and_duty?.pay_by == TND_PAY_BY.SHIPPER) {
-      packageSpecialServices.specialServiceTypes.push("DUTY_AND_TAX")
-      packageSpecialServices["paymentType"] = "SENDER"
-    }
-
-    console.log("OMG", JSON.stringify(reqBody))
     try {
       const fedexCredential = getFedexCredential(credential, false)
       const resp = await this.baseClient.post({ credential: fedexCredential, path: "/rate/v1/rates/quotes", reqBody: reqBody, credentialType: CREDENTIAL_TYPE.GENERAL });
@@ -147,14 +146,6 @@ export class FedexV1RatingClient {
           amount: feeAndTax.amount,
         })
       })
-      if (!!listRate.totalDutiesAndTaxes) {
-        items.push({
-          code: "duty_tax",
-          item: "DUTY TAX",
-          currency: listRate.currency,
-          amount: listRate.totalDutiesAndTaxes,
-        })
-      }
 
       let result = {
         credential: {
@@ -190,6 +181,7 @@ export class FedexV1RatingClient {
         now: new Date(),
       }
 
+      // TODO: OMG, handle duty and tax
       // TODO: OMG, handle direct delivery only
       // TODO: OMG, handle declared value
 

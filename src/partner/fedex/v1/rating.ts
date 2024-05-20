@@ -1,5 +1,5 @@
 import measureUnitSvc from "../../../api/svc/services/measure-unit-svc";
-import { FEDEX, SIGNATURE_TYPE } from "../../../helpers/constants";
+import { FEDEX, SIGNATURE_TYPE, TND_PAY_BY } from "../../../helpers/constants";
 import { CredentialRating } from "../../../helpers/model";
 import { RatingReq } from "../../../helpers/request";
 import { CREDENTIAL_TYPE, FedexV1BaseClient, getFedexCredential } from "./base";
@@ -83,6 +83,7 @@ export class FedexV1RatingClient {
           "address": {
             "countryCode": to.country_a2,
             "postalCode": to.postal_code,
+            "residential": !!to.is_residential ? "true" : "false",
           }
         },
         "shipDateStamp": moment().add(1, "days").format('YYYY-MM-DD'),
@@ -99,18 +100,19 @@ export class FedexV1RatingClient {
           }
         },
         "customsClearanceDetail": {
-          "dutiesPayment": { // TODO: OMG
-            "paymentType": "SENDER", // TODO: OMG
-            "payor": { // TODO: OMG
-              "responsibleParty": null
-            }
-          },
+          "dutiesPayment": { paymentType: "SENDER", payor: null },
           "commodities": commodity_list,
         },
         "requestedPackageLineItems": package_list,
       }
     }
 
+    if (req.tax_and_duty?.pay_by == TND_PAY_BY.SHIPPER) {
+      packageSpecialServices.specialServiceTypes.push("DUTY_AND_TAX")
+      packageSpecialServices["paymentType"] = "SENDER"
+    }
+
+    console.log("OMG", JSON.stringify(reqBody))
     try {
       const fedexCredential = getFedexCredential(credential, false)
       const resp = await this.baseClient.post({ credential: fedexCredential, path: "/rate/v1/rates/quotes", reqBody: reqBody, credentialType: CREDENTIAL_TYPE.GENERAL });
@@ -145,6 +147,14 @@ export class FedexV1RatingClient {
           amount: feeAndTax.amount,
         })
       })
+      if (!!listRate.totalDutiesAndTaxes) {
+        items.push({
+          code: "duty_tax",
+          item: "DUTY TAX",
+          currency: listRate.currency,
+          amount: listRate.totalDutiesAndTaxes,
+        })
+      }
 
       let result = {
         credential: {
@@ -180,16 +190,13 @@ export class FedexV1RatingClient {
         now: new Date(),
       }
 
-      // TODO: OMG, handle duty and tax
       // TODO: OMG, handle direct delivery only
-      // TODO: OMG, handle residential
       // TODO: OMG, handle declared value
-      // TODO: OMG, handle more than 1 package not working
 
       return [result];
     } catch (e) {
       // TODO: OMG handle error
-      throw e
+      throw e.data
     }
   }
 }

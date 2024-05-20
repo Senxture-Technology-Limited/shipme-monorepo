@@ -2,6 +2,8 @@
  * rate-card controller
  */
 
+import rateCardCollectionSvc from "../../svc/services/rate-card-collection-svc";
+
 
 const { v4: uuid } = require('uuid')
 
@@ -52,7 +54,7 @@ async function createOrUpdate(ctx, next) {
       })
     }
 
-    let collection = await strapi.service("api::rate-card-collection.rate-card-collection").getByCollectionId(collection_id)
+    let collection = await rateCardCollectionSvc.getByCollectionId(collection_id)
     if (!collection) {
       ctx.badRequest("Collection not found")
       return

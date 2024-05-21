@@ -17,6 +17,7 @@
     "async-mutex": "^0.4.0",
     "aws-sdk": "^2.1426.0",
     "base-64": "^1.0.0",
+    "cheerio": "^1.0.0-rc.12",
     "countries-list": "^2.6.1",
     "md5": "^2.3.0",
     "moment": "^2.29.4",

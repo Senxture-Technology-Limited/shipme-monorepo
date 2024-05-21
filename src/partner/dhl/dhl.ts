@@ -3,6 +3,7 @@ import { ResultError, VENDOR } from '../../helpers/constants';
 import dhlBasicClient from "./basic.client";
 import { RatingReq } from "../../helpers/request";
 import { VendorFuelSurchargeVO } from '../../models/vo';
+import scrapper from './scrapper';
 
 export default () => ({
   quote,
@@ -39,7 +40,7 @@ async function schedulePickup(credential, pickup, order, orderId, orderDetailId)
 }
 
 async function fetchFuelSurchargeList(): Promise<VendorFuelSurchargeVO[]> {
-  return []; // TODO: OMG
+  return scrapper.fetchFuelSurchargeList();
 }
 
 

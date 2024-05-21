@@ -7,6 +7,7 @@ import countries from "countries-list";
 import { RULES } from '../../services/constants';
 import { InfoCircleOutlined, MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import { shipmentOrderService } from '../../services/shipment.order.service';
+import BigNumber from 'bignumber.js';
 
 // TODO: OMG convert KG/CM to LB/IN if necessary (at the back)
 // TODO: OMG quotation card
@@ -580,7 +581,7 @@ export default function ShipmentQuotationForm({ user }) {
                         const [spCode, city] = values._from.sp_city.split(";")
                         values.from = {
                           ...values.from,
-                          spCode: spCode,
+                          sp_code: spCode,
                           city: city
                         }
                       }
@@ -645,7 +646,7 @@ export default function ShipmentQuotationForm({ user }) {
                               <div className="text-start">
                                 <div className="flex-grow-1">
                                   <p className="mb-0">
-                                    <span className="text-dark">{quotation.unit.currency} {quotation.breakdown.base + quotation.breakdown.pss}</span> - FRIEGHT
+                                    <span className="text-dark">{quotation.unit.currency} {new BigNumber(quotation.breakdown.base).plus(quotation.breakdown.pss).toNumber()}</span> - FRIEGHT
                                   </p>
                                   <p className="mb-0">
                                     <span className="text-dark">{quotation.unit.currency} {quotation.breakdown.fuel}</span> - FUEL SURCHARGE

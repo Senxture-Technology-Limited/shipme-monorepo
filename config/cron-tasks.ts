@@ -7,43 +7,8 @@ import BigNumber from "bignumber.js";
 export default {
   // Reference: https://docs.strapi.io/dev-docs/configurations/cron
 
-  fetchUpsFuelSurcharge: {
-    task: async ({ strapi }) => {
-      console.log("[CRON JOB] Fetch UPS Fuel Surcharge -- Start")
-
-      // find the last surcharge record
-      let surchargeList = await strapi.entityService.findMany("api::ups-fuel-surcharge.ups-fuel-surcharge", {
-        fields: ["date"],
-        sort: { date: "desc" },
-        limit: 1
-      });
-      if (!surchargeList || surchargeList.length === 0) surchargeList = [{ date: 0 }]; // default to 0 if no record found
-      let { date: lastDate } = surchargeList[0];
-
-      // get surcharges from UPS
-      let result = await ups().getFuelCharges();
-      let surcharges = result["FuelSurchargeResponse"]["SurchargeHistory_en"]["RevenueSurchargeHistory"];
-
-      // save surcharges that later than the last surcharge record
-      for (const surcharge of surcharges) {
-        const dateInNum = Number(surcharge["Field1"].replaceAll("/", ""));
-        if (dateInNum <= lastDate) {
-          continue;
-        }
-
-        const percentage = (new BigNumber(surcharge["Field2"].replaceAll("%", ""))).dividedBy(new BigNumber(100)).toNumber();
-        await strapi.entityService.create("api::ups-fuel-surcharge.ups-fuel-surcharge", {
-          data: {
-            date: dateInNum,
-            percentage: percentage,
-            country_alpha_2: "HK"
-          }
-        });
-        console.log(`[CRON JOB] Fetch UPS Fuel Surcharge -- Added Surcharge ${dateInNum}: ${percentage}`)
-      }
-
-      console.log("[CRON JOB] Fetch UPS Fuel Surcharge -- Completed")
-    },
+  fetchFuelSurchargeList: {
+    task: async ({ strapi }) => { await strapi.service("api::cron.cron").fetchFuelSurchargeList(); },
     options: {
       rule: "0 0 0 * * *", // Every day at 00:00:00
     },

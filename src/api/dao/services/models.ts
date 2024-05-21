@@ -36,3 +36,10 @@ export interface VendorCountryZoneDO extends DO {
   delivery_type: string;
   country_alpha_2: string;
 }
+
+export interface VendorFuelSurchargeDO extends DO {
+  vendor: string;
+  date: number;
+  percentage: number;
+  country_alpha_2: string;
+}

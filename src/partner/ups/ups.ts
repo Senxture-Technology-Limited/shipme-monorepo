@@ -2,6 +2,7 @@ import axios from 'axios';
 import moment from "moment";
 import { countries } from 'countries-list';
 import CredentialDAO from "../../api/dao/services/CredentialDAO"
+import BigNumber from 'bignumber.js';
 
 import upsBasicClient from "./basic.client";
 import upsOAuthClient from "./oauth.client";
@@ -11,6 +12,7 @@ import { RatingReq } from "../../helpers/request";
 import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import { VENDOR, ERRORS, ResultError } from '../../helpers/constants';
 import FileSvc from '../../api/svc/services/FileSvc';
+import { VendorFuelSurchargeVO } from '../../models/vo';
 
 export const SERVICE_PACKAGE = new Map<string, string>([
   ["65", "02"], // 65 UPS Saver, 02 Package
@@ -107,13 +109,13 @@ const WEIGHT_UNITS = new Map<string, string>([
 
 export default () => ({
   quote,
-  getFuelCharges,
   submitOrder,
   schedulePickup,
+  track,
+  fetchFuelSurchargeList,
 
   listChannel,
   isSupported,
-  track,
 });
 
 /**
@@ -358,10 +360,6 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
     }
     throw err
   })]
-}
-
-function getFuelCharges() {
-  return axios.get("https://www.ups.com/assets/resources/fuel-surcharge/hk.json").then(resp => resp.data)
 }
 
 async function submitOrder({ credential, order }) {
@@ -961,6 +959,25 @@ async function linkUploaded(credential, orderDetailId, transactionId, documentId
     }
     throw err
   })
+}
+
+async function fetchFuelSurchargeList(): Promise<VendorFuelSurchargeVO[]> {
+  const result = await axios.get("https://www.ups.com/assets/resources/fuel-surcharge/hk.json").then(resp => resp.data)
+  let surchargeList: VendorFuelSurchargeVO[] = [];
+
+  for (const surcharge of result["FuelSurchargeResponse"]["SurchargeHistory_en"]["RevenueSurchargeHistory"]) {
+    const date = Number(surcharge["Field1"].replaceAll("/", ""));
+    const percentage = (new BigNumber(surcharge["Field2"].replaceAll("%", ""))).dividedBy(new BigNumber(100)).toNumber();
+
+    surchargeList.push({
+      vendor: VENDOR.UPS,
+      date: date,
+      percentage: percentage,
+      country_alpha_2: "HK"
+    })
+  }
+
+  return surchargeList;
 }
 
 async function listChannel({ credential }): Promise<Channel[]> {

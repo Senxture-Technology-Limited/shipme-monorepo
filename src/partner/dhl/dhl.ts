@@ -2,15 +2,17 @@ import { Channel, CredentialRating, TrackResult } from '../../helpers/model';
 import { ResultError, VENDOR } from '../../helpers/constants';
 import dhlBasicClient from "./basic.client";
 import { RatingReq } from "../../helpers/request";
+import { VendorFuelSurchargeVO } from '../../models/vo';
 
 export default () => ({
   quote,
   submitOrder,
   schedulePickup,
+  track,
+  fetchFuelSurchargeList,
 
   listChannel,
   isSupported,
-  track,
 });
 
 /**
@@ -35,6 +37,11 @@ async function track({ credential, trackNo }): Promise<[TrackResult, ResultError
 async function schedulePickup(credential, pickup, order, orderId, orderDetailId) {
   throw Error("DHL track & update order not yet supported")
 }
+
+async function fetchFuelSurchargeList(): Promise<VendorFuelSurchargeVO[]> {
+  return []; // TODO: OMG
+}
+
 
 async function listChannel({ credential }): Promise<Channel[]> {
   return [];

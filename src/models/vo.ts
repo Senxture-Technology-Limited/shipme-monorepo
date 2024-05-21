@@ -26,13 +26,20 @@ export interface QuotationVO {
   };
 }
 
-export interface VendorServiceVO {
-  vendor: string;
-  service: string;
-}
-
 export interface ServiceChargeVO {
   name: string;
   price: number;
   currency: string;
+}
+
+export interface VendorFuelSurchargeVO {
+  vendor: string;
+  date: number;
+  percentage: number;
+  country_alpha_2: string;
+}
+
+export interface VendorServiceVO {
+  vendor: string;
+  service: string;
 }

@@ -1,7 +1,7 @@
 import { DAO } from "./dao";
-import { FuelSurchargeDO } from "./models";
+import { VendorFuelSurchargeDO } from "./models";
 
-class VendorFuelSurchargeDAO extends DAO<FuelSurchargeDO> {
+class VendorFuelSurchargeDAO extends DAO<VendorFuelSurchargeDO> {
   constructor() {
     super("api::dao.vendor-fuel-surcharge")
   }

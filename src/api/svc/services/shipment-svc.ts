@@ -3,13 +3,13 @@ import { QuotationReq, ShipmentPackageReq } from "../../../models/requests"
 import fuelChargeSvc from "./fuel-charge-svc"
 import { QuotationVO, ServiceChargeVO } from "../../../models/vo"
 import vendorCountryZoneDao from "../../dao/services/vendor-country-zone-dao"
-import { COMMERCIAL_INVOICE_TYPE, ERRORS } from "../../../helpers/constants"
+import { ERRORS } from "../../../helpers/constants"
 import rateCardSvc from "./rate-card-svc"
 import vendorCountryPssDao from "../../dao/services/vendor-country-pss-dao"
 import discountAssignmentDao from "../../dao/services/discount-assignment-dao"
-import RatingSvc from "./RatingSvc"
 import { RatingReq } from "../../../helpers/request"
 import { getPartner } from "../../../partner/partner"
+import moment from "moment"
 
 export default {
   quoteByRateCard,
@@ -18,7 +18,7 @@ export default {
 
 async function quoteByRateCardInBatch(params: { reqList: QuotationReq[] }): Promise<QuotationVO[]> {
   const { reqList } = params
-  const now = new Date()
+  const now = moment()
   let fuelChargeDOMap = {}
   let resultPromiseList = []
   for (let req of reqList) {
@@ -37,8 +37,9 @@ async function quoteByRateCardInBatch(params: { reqList: QuotationReq[] }): Prom
 }
 
 async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }): Promise<QuotationVO> {
-  const { req } = params
-  const fuelChargeDO = params.fuelChargeDO || await fuelChargeSvc.getLatestFuelCharge({ vendor: req.service.vendor, justBefore: new Date() })
+  const { req } = params;
+  const vendor = req.service.vendor;
+  const fuelChargeDO = params.fuelChargeDO || await fuelChargeSvc.getLatestFuelCharge({vendor: vendor, justBefore: moment()})
 
   const fromCountryA2 = req.from.country_a2.toUpperCase()
   const toCountryA2 = req.to.country_a2.toUpperCase()

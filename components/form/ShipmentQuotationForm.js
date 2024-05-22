@@ -652,6 +652,12 @@ export default function ShipmentQuotationForm({ user }) {
                                     <span className="text-dark">{quotation.unit.currency} {quotation.breakdown.fuel}</span> - FUEL SURCHARGE
                                   </p>
                                   {
+                                    quotation.service.vendor == "fedex" ?
+                                      <p className="mb-0">
+                                        <span className="text-dark">Depends on FedEx</span> - DUTY AND TAX FORWARDING SURCHARGES
+                                      </p> : <></>
+                                  }
+                                  {
                                     quotation.breakdown.service_list.map(service => {
                                       return <p className="mb-0">
                                         <span className="text-dark">{service.currency} {service.price}</span> - {service.name.toUpperCase()}

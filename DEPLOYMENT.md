@@ -1,6 +1,11 @@
 # Deployment Guide
 
 ## Deployment Todo
+### 20240522
+1. Migrate database table ups_fuel_surcharges -> vendor_fuel_surcharges
+   1. Remove duplicated records in ups_fuel_surcharges (if vendor_fuel_surcharges already synced the latest from vendor)
+   2. `INSERT INTO vendor_fuel_surcharges (vendor, date, percentage, country_alpha_2) SELECT 'ups', date, percentage, country_alpha_2 FROM ups_fuel_surcharges;`
+
 ### 20240514
 1. Grant API rights
    1. Admin

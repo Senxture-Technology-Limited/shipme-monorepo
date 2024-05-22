@@ -29,17 +29,17 @@ async function quoteByRateCardInBatch(params: { reqList: QuotationReq[] }): Prom
     }
     resultPromiseList.push(quoteByRateCard({ req, fuelChargeDO }).catch(e => {
       console.error("quote by rate card batch:", e)
-      return null
+      return { service: req.service, error: { message: e } }
     }))
   }
   const resultList = await Promise.all(resultPromiseList)
-  return resultList.filter(result => !!result)
+  return resultList
 }
 
 async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }): Promise<QuotationVO> {
   const { req } = params;
   const vendor = req.service.vendor;
-  const fuelChargeDO = params.fuelChargeDO || await fuelChargeSvc.getLatestFuelCharge({vendor: vendor, justBefore: moment()})
+  const fuelChargeDO = params.fuelChargeDO || await fuelChargeSvc.getLatestFuelCharge({ vendor: vendor, justBefore: moment() })
 
   const fromCountryA2 = req.from.country_a2.toUpperCase()
   const toCountryA2 = req.to.country_a2.toUpperCase()
@@ -159,7 +159,7 @@ async function quoteServiceChargeList(req: QuotationReq): Promise<ServiceChargeV
     if (["FUEL SURCHARGE", "PEAK/DEMAND SEASON", "Fuel Surcharge", "Demand Surcharge"].includes(item?.item)) return
     if (credential.partner == "dhl" && ["EXPRESS WORLDWIDE"].includes(item?.item)) return
     if (item?.item == "NO ACCESS POINT") item.item = "DIRECT DELIVERY ONLY"
-    serviceChargeList.push({ name: item?.item, currency: item?.currency, price: item?.amount })
+    serviceChargeList.push({ code: item?.code, name: item?.item, currency: item?.currency, price: item?.amount })
   })
 
   return serviceChargeList

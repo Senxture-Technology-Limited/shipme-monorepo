@@ -86,7 +86,6 @@ export default function ShipmentQuotationForm({ user }) {
   }, {});
 
   initialValues.customer_no = user.acct_no;
-  console.log("OMG initialValues", initialValues)
 
   // Refresh
 
@@ -617,81 +616,150 @@ export default function ShipmentQuotationForm({ user }) {
         </div>
         <div className="col-xxl-5">
           {
-            quotationList?.map((quotation, i) => {
-              const vendorMap = VENDOR_MAP[quotation.service.vendor]
-              return <>
-                <div className='row' key={`quotation-${i}`}>
-                  <div className='col-xxl-12'>
-                    <div className="card">
-                      <div className="card-body">
-                        <Row align="middle">
-                          <Col xs={4}>
-                            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                              <img src={vendorMap.logo} className="" style={{
-                                height: '100%',
-                                width: '100%',
-                                maxWidth: '90px',
-                                maxHeight: '90px',
-                                objectFit: 'contain',
-                                paddingRight: '10px',
-                              }} />
-                            </div>
-                          </Col>
-                          <Col xs={20}>
-                            <h5 className="card-title">
-                              {vendorMap.name} - {vendorMap.service_map[quotation.service.service].name}
-                            </h5>
-
-                            <div className="d-flex justify-content-between mt-3">
-                              <div className="text-start">
-                                <div className="flex-grow-1">
-                                  <p className="mb-0">
-                                    <span className="text-dark">{quotation.unit.currency} {new BigNumber(quotation.breakdown.base).plus(quotation.breakdown.pss).toNumber()}</span> - FRIEGHT
-                                  </p>
-                                  <p className="mb-0">
-                                    <span className="text-dark">{quotation.unit.currency} {quotation.breakdown.fuel}</span> - FUEL SURCHARGE
-                                  </p>
-                                  {
-                                    quotation.service.vendor == "fedex" ?
-                                      <p className="mb-0">
-                                        <span className="text-dark">Depends on FedEx</span> - DUTY AND TAX FORWARDING SURCHARGES
-                                      </p> : <></>
-                                  }
-                                  {
-                                    quotation.breakdown.service_list.map(service => {
-                                      return <p className="mb-0">
-                                        <span className="text-dark">{service.currency} {service.price}</span> - {service.name.toUpperCase()}
-                                      </p>
-                                    })
-                                  }
-                                </div>
-                              </div>
-                              <div className="text-end">
-                                <p className="mb-0">
-                                  <strong style={{ fontSize: 'large' }}>{quotation.unit.currency} {quotation.price}</strong>
-                                </p>
-                                <p className="mb-0">
-                                  <span className="circle bg-success" /> Billable: {quotation.weight.billable} KG
-                                </p>
-                                <p className="mb-0">
-                                  <span className="circle bg-success" /> {quotation.additional.from_country_a2} -{">"} {quotation.additional.to_country_a2}
-                                </p>
-                                <p className="mb-0">
-                                  <span className="circle bg-success" /> Zone {quotation.additional.zone} ({quotation.additional.delivery_type})
-                                </p>
-                              </div>
-                            </div>
-                          </Col>
-                        </Row>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </>
-            })
+            quotationList?.map((quotation, i) => getQuotationCard({ quotation }))
           }
         </div>
       </div>
     </>
   );
+}
+
+function getQuotationCard({ quotation, i }) {
+  const vendorMap = VENDOR_MAP[quotation.service.vendor]
+
+  if (!!quotation.error) {
+    const code = quotation.error.message.match(/\[(\d+)\]/)[1];
+    const message = code == "0401" ? "Unsupported" : quotation.error.message
+
+    return <div className='row' key={`quotation-${i}`}>
+      <div className='col-xxl-12'>
+        <div className="card">
+          <div className="card-body">
+            <Row align="middle">
+              <Col xs={4}>
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                  <img src={vendorMap.logo} className="" style={{
+                    height: '100%',
+                    width: '100%',
+                    maxWidth: '90px',
+                    maxHeight: '90px',
+                    objectFit: 'contain',
+                    paddingRight: '10px',
+                  }} />
+                </div>
+              </Col>
+              <Col xs={20}>
+                <h5 className="card-title">
+                  {vendorMap.name} - {vendorMap.service_map[quotation.service.service].name}
+                </h5>
+                <div className="d-flex justify-content-between mt-3">
+                  <div className="text-start">{message}</div>
+                  <div className="text-end"></div>
+                </div>
+              </Col>
+            </Row>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  return <>
+    <div className='row' key={`quotation-${i}`}>
+      <div className='col-xxl-12'>
+        <div className="card">
+          <div className="card-body">
+            <Row align="middle">
+              <Col xs={4}>
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                  <img src={vendorMap.logo} className="" style={{
+                    height: '100%',
+                    width: '100%',
+                    maxWidth: '90px',
+                    maxHeight: '90px',
+                    objectFit: 'contain',
+                    paddingRight: '10px',
+                  }} />
+                </div>
+              </Col>
+              <Col xs={20}>
+                <h5 className="card-title">
+                  {vendorMap.name} - {vendorMap.service_map[quotation.service.service].name}
+                </h5>
+
+                <div className="d-flex justify-content-between mt-3">
+                  <div className="text-start">
+                    <div className="flex-grow-1">
+                      <p className="mb-0">
+                        <span className="text-dark">{quotation.unit.currency} {new BigNumber(quotation.breakdown.base).plus(quotation.breakdown.pss).toNumber()}</span> - FRIEGHT
+                      </p>
+                      <p className="mb-0">
+                        <span className="text-dark">{quotation.unit.currency} {quotation.breakdown.fuel}</span> - FUEL SURCHARGE
+                      </p>
+                      {
+                        quotation.service.vendor == "fedex" ?
+                          <p className="mb-0">
+                            <span className="text-dark">Depends on FedEx</span> - DUTY & TAX SURCHARGES
+                          </p> : <></>
+                      }
+                      {
+                        quotation.breakdown.service_list.map(service => {
+                          return getQuotationItem({ vendor: quotation.service.vendor, service })
+                        })
+                      }
+                    </div>
+                  </div>
+                  <div className="text-end">
+                    <p className="mb-0">
+                      <strong style={{ fontSize: 'large' }}>{quotation.unit.currency} {quotation.price}</strong>
+                    </p>
+                    <p className="mb-0">
+                      <span className="circle bg-success" /> Billable: {quotation.weight.billable} KG
+                    </p>
+                    <p className="mb-0">
+                      <span className="circle bg-success" /> {quotation.additional.from_country_a2} -{">"} {quotation.additional.to_country_a2}
+                    </p>
+                    <p className="mb-0">
+                      <span className="circle bg-success" /> Zone {quotation.additional.zone} ({quotation.additional.delivery_type})
+                    </p>
+                  </div>
+                </div>
+              </Col>
+            </Row>
+          </div>
+        </div>
+      </div>
+    </div>
+  </>
+}
+
+const ShipmentQuotationItemMap = {
+  ups: {
+    '541': "DIRECT DELIVERY ONLY",
+    '121': "SIGNATURE REQUIRED",
+    '378': "DUTY & TAX SURCHARGE",
+    '270': "RESIDENTIAL DELIVERY",
+  },
+  dhl: {
+    'SA': "SIGNATURE REQUIRED",
+    'SD': "SIGNATURE REQUIRED",
+    'DD': "DUTY & TAX SURCHARGE",
+    'TK': "RESIDENTIAL DELIVERY",
+  },
+  fedex: {
+    'SIGNATURE_OPTION': "SIGNATURE REQUIRED",
+    'RESIDENTIAL_DELIVERY': "RESIDENTIAL DELIVERY",
+  },
+}
+
+function getQuotationItem({ vendor, service }) {
+  const vendorMap = ShipmentQuotationItemMap[vendor] || {}
+  const name = vendorMap[service.code] || service.name.toUpperCase()
+
+  console.log("OMG", vendor, service)
+
+  // TODO: OMG consider unique key warning
+  return <p className="mb-0">
+    <span className="text-dark">{service.currency} {service.price}</span> - {name}
+  </p>
 }

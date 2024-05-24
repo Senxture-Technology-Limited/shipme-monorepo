@@ -9,7 +9,8 @@ import { CredentialRating, ShipmentOrderDocument, ShipmentOrderResult, TrackResu
 import PartnerRequestResponseDAO from '../../api/dao/services/PartnerRequestResponseDAO';
 import uploader from '../../helpers/uploader';
 import ShipmentOrderDAO from '../../api/dao/services/ShipmentOrderDAO';
-import file from '../../api/file/services/file';
+import FileSvc from '../../api/svc/services/FileSvc';
+import measureUnitSvc from '../../api/svc/services/measure-unit-svc';
 
 const WEIGHT_UNITS = new Map<string, string>([
   ["metric", "KG"],
@@ -19,8 +20,7 @@ const WEIGHT_UNITS = new Map<string, string>([
 export default {
   async rating({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
     const url = strapi.config.get('url.dhl.rating.v1_basic', '')
-    const measureUnitService = await strapi.service('api::measure-unit.measure-unit')
-    const isMetric = await measureUnitService.isMetric(req?.from?.country_a2)
+    const isMetric = await measureUnitSvc.isMetric(req?.from?.country_a2)
 
     let valueAddedServiceList = []
 
@@ -36,9 +36,8 @@ export default {
         break;
     }
 
-    if (req?.tax_and_duty?.pay_by == "shipper") {
-      valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.TAX_AND_DUTY_PAID_BY_SHIPPER })
-    }
+    if (req?.tax_and_duty?.pay_by == "shipper") valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.TAX_AND_DUTY_PAID_BY_SHIPPER })
+    if (!!req?.to?.is_residential) valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.RESIDENTIAL_DELIVERY })
 
     let monetaryAmount = [];
     if (req?.declared_val > 0) {
@@ -153,9 +152,7 @@ export default {
   },
   async submitOrder({ credential, order }: { credential: any, order: any }): Promise<ShipmentOrderResult> {
     const url = await getUrl('/shipments')
-
-    const measureUnitService = await strapi.service('api::measure-unit.measure-unit')
-    const isMetric = await measureUnitService.isMetric(order?.shipper_country_a2)
+    const isMetric = await measureUnitSvc.isMetric(order?.shipper_country_a2)
 
     let shipper_phone_extension = order.shipper_phone_country_code || ""
     let receiver_phone_extension = order.receiver_phone_country_code || ""
@@ -398,7 +395,7 @@ export default {
         })
         break;
       case "self_upload":
-        let fileB64 = await file.downloadFileB64ById(order.invoice?.upload_file_id)
+        let fileB64 = await FileSvc.downloadFileB64ById(order.invoice?.upload_file_id)
         // put into document?
         req.documentImages.push({ typeCode: "CIN", imageFormat: "PDF", content: fileB64 })
         documentImageListForLog.push({ typeCode: "CIN", imageFormat: "PDF", content: `// masked by file id: ${order.invoice?.upload_file_id}` })

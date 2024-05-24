@@ -1,17 +1,19 @@
 import { Channel, CredentialRating, PickupResult, ShipmentOrderResult, TrackResult } from '../../helpers/model';
-import { FEDEX, PARTNER_VERSION, ResultError, TRACKING_STATUS } from '../../helpers/constants';
+import { PARTNER_VERSION, ResultError } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
-import { Mutex } from 'async-mutex';
 import v1Client from './v1/client';
+import scrapper from './scrapper/client';
+import { VendorFuelSurchargeVO } from '../../models/vo';
 
 export default () => ({
   quote,
   submitOrder,
   schedulePickup,
+  track,
+  fetchFuelSurchargeList,
 
   listChannel,
   isSupported,
-  track,
 });
 
 
@@ -45,6 +47,10 @@ async function track({ credential, trackNo }): Promise<[TrackResult, ResultError
 async function schedulePickup(credential, pickup, order, orderId, orderDetailId) {
   const client = await getClientByCredential({ credential: credential })
   return client.pickup({ credential, order })
+}
+
+async function fetchFuelSurchargeList(): Promise<VendorFuelSurchargeVO[]> {
+  return await scrapper.fetchFuelSurchargeList();
 }
 
 async function listChannel({ credential }): Promise<Channel[]> {

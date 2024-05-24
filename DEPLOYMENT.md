@@ -1,6 +1,33 @@
 # Deployment Guide
 
 ## Deployment Todo
+### 20240522
+1. Migrate database table ups_fuel_surcharges -> vendor_fuel_surcharges
+   1. Remove duplicated records in ups_fuel_surcharges (if vendor_fuel_surcharges already synced the latest from vendor)
+   2. `INSERT INTO vendor_fuel_surcharges (vendor, date, percentage, country_alpha_2) SELECT 'ups', date, percentage, country_alpha_2 FROM ups_fuel_surcharges;`
+
+### 20240514
+1. Grant API rights
+   1. Admin
+      1. v0
+         1. credential-assignment: listAssigned, assign, unassign
+         2. discount: listAssigned, assign, unassign
+         3. file: downloadById
+         4. rate-card: createOrUpdate, list
+         5. rate-card-collection: assign, listAll, unassign, list, listAssigned
+         6. rating: quote
+         7. shipment-order: list, submitReview, get, update
+         8. vendor-country-pss: list
+         9. vendor-country-zone: list
+      2.  v1
+          1.  
+   2. Shipment
+      1. v0
+         1. file: downloadById
+         2. shipment-order: create, list, get, quote, update
+      2. v1
+         1. user: shipmentQuote
+
 ### 20240406
 1. Add environment variable:
 ```

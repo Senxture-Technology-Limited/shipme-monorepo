@@ -1,4 +1,5 @@
-import { FEDEX, SIGNATURE_TYPE } from "../../../helpers/constants";
+import measureUnitSvc from "../../../api/svc/services/measure-unit-svc";
+import { FEDEX, SIGNATURE_TYPE, TND_PAY_BY } from "../../../helpers/constants";
 import { CredentialRating } from "../../../helpers/model";
 import { RatingReq } from "../../../helpers/request";
 import { CREDENTIAL_TYPE, FedexV1BaseClient, getFedexCredential } from "./base";
@@ -22,8 +23,7 @@ export class FedexV1RatingClient {
     const from = req.from
     const to = req.to
 
-    const measureUnitService = await strapi.service('api::measure-unit.measure-unit')
-    const isMetric = await measureUnitService.isMetric(req.from.country_a2)
+    const isMetric = await measureUnitSvc.isMetric(req.from.country_a2)
     const weightUnit = isMetric ? 'KG' : 'LB'
     const dimensionUnit = isMetric ? 'CM' : 'IN'
 
@@ -83,6 +83,7 @@ export class FedexV1RatingClient {
           "address": {
             "countryCode": to.country_a2,
             "postalCode": to.postal_code,
+            "residential": !!to.is_residential ? "true" : "false",
           }
         },
         "shipDateStamp": moment().add(1, "days").format('YYYY-MM-DD'),
@@ -182,14 +183,12 @@ export class FedexV1RatingClient {
 
       // TODO: OMG, handle duty and tax
       // TODO: OMG, handle direct delivery only
-      // TODO: OMG, handle residential
       // TODO: OMG, handle declared value
-      // TODO: OMG, handle more than 1 package not working
 
       return [result];
     } catch (e) {
       // TODO: OMG handle error
-      throw e
+      throw e.data
     }
   }
 }

@@ -22,7 +22,7 @@ function get(url, userType = 'user') {
   return fetch(url, requestOptions).then((resp) => { return handleResponse(resp, userType) }).catch(handleError);
 }
 
-function post(url, body, userType = 'user') {
+async function post(url, body, userType = 'user') {
   const requestOptions = {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...authHeader(url, userType) },

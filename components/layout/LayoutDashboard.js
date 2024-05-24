@@ -25,7 +25,6 @@ const LayoutDashboard = ({
 
   useEffect(async () => {
     const user = await userService.getThisUser('user')
-    console.log(user);
 
     // redirect to home if not logged in
     if (!user) {

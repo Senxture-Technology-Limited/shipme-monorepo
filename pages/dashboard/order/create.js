@@ -16,7 +16,6 @@ function Dashboard() {
     if (!router.isReady) return;
     if (!!orderId) {
       const resp = await shipmentOrderService.getById(orderId, 'user')
-      console.log("OMG", resp, !orderId || !!order)
       setOrder(resp)
     }
   }, [orderId])

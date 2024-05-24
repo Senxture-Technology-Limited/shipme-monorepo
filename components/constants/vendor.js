@@ -1,11 +1,13 @@
 
 export const VENDOR_MAP = {
   ups: {
+    logo: '/images/partners/ups_logo.png',
     name: 'UPS',
     service_map: {
       '65': {
         name: 'Saver',
         upsCopySymbol: '1P',
+        default: true,
       },
       '08': {
         name: 'Expedited',
@@ -38,10 +40,12 @@ export const VENDOR_MAP = {
     },
   },
   dhl: {
+    logo: '/images/partners/dhl_logo.png',
     name: 'DHL',
     service_map: {
       'P': {
         name: 'Express Worldwide nondoc',
+        default: true,
       },
     },
     api_version_map: {
@@ -61,6 +65,7 @@ export const VENDOR_MAP = {
     },
   },
   fedex: {
+    logo: '/images/partners/fedex_logo.jpeg',
     name: 'FedEx',
     api_version_map: {
       v1_oauth: 'v1 - OAuth',
@@ -68,6 +73,7 @@ export const VENDOR_MAP = {
     service_map: {
       'FEDEX_INTERNATIONAL_PRIORITY': {
         name: 'FedEx International Priority®',
+        default: true,
       },
       'INTERNATIONAL_ECONOMY': {
         name: 'FedEx International Economy®',

@@ -40,14 +40,14 @@ function DashboardHeader({ urlPrefix, name }) {
                         </div>
                       </DropdownToggle>
                       <DropdownMenu
-                        right
+                        end
                         className="dropdown-menu"
                       >
-                        <a href={`${urlPrefix}/profile`} className="dropdown-item">
+                        <a href={`${urlPrefix}/quote`} className="dropdown-item">
                           <span>
-                            <i className="ri-settings-3-line"></i>
+                            <i className="ri-calculator-line"></i>
                           </span>
-                          Profile
+                          Quote
                         </a>
                         <a href={`${urlPrefix}/order`} className="dropdown-item">
                           <span>

@@ -31,8 +31,8 @@ export const addressService = {
  *  }]
  * }}
  */
-function validate(req, userType) {
-  return restClient.post(`${baseUrl}/address/validate`, req, userType);
+async function validate(req, userType) {
+  return await restClient.post(`${baseUrl}/address/validate`, req, userType);
 }
 
 function getSpCodeMap() {

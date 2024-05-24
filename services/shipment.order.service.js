@@ -2,6 +2,7 @@ import getConfig from 'next/config';
 
 import { restClient } from '../helpers/rest-client';
 import moment from 'moment-timezone';
+import { USER_TYPE } from './constants';
 
 const { publicRuntimeConfig } = getConfig();
 const baseUrl = `${publicRuntimeConfig.apiUrl}`;
@@ -20,6 +21,8 @@ export const shipmentOrderService = {
   getStatusDisplayName,
   getTrackingStatusDisplayName,
   getTrackNo,
+
+  quoteByRateCard,
 };
 
 function getById(id, userType) {
@@ -133,4 +136,10 @@ function getTrackingStatusDisplayName(order) {
 
 function getTrackNo(order) {
   return order.track_no || order.detail?.vendor_resp?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber || order.detail?.vendor_resp?.body?.transNo
+}
+
+/* v1 */
+
+async function quoteByRateCard(req) {
+  return restClient.post(`${baseUrl}/v1/user/shipment/quote`, req, USER_TYPE.USER);
 }

@@ -616,7 +616,7 @@ export default function ShipmentQuotationForm({ user }) {
         </div>
         <div className="col-xxl-5">
           {
-            quotationList?.map((quotation, i) => getQuotationCard({ quotation }))
+            quotationList?.map((quotation, i) => getQuotationCard({ quotation, form, i }))
           }
         </div>
       </div>
@@ -624,7 +624,7 @@ export default function ShipmentQuotationForm({ user }) {
   );
 }
 
-function getQuotationCard({ quotation, i }) {
+function getQuotationCard({ quotation, form, i }) {
   const vendorMap = VENDOR_MAP[quotation.service.vendor]
 
   if (!!quotation.error) {
@@ -664,6 +664,8 @@ function getQuotationCard({ quotation, i }) {
     </div>
   }
 
+  const tndType = form.getFieldValue(["tax_and_duty", "type"])
+
   return <>
     <div className='row' key={`quotation-${i}`}>
       <div className='col-xxl-12'>
@@ -697,7 +699,7 @@ function getQuotationCard({ quotation, i }) {
                         <span className="text-dark">{quotation.unit.currency} {quotation.breakdown.fuel}</span> - FUEL SURCHARGE
                       </p>
                       {
-                        quotation.service.vendor == "fedex" ?
+                        quotation.service.vendor == "fedex" && tndType == "shipper" ?
                           <p className="mb-0">
                             <span className="text-dark">Depends on FedEx</span> - DUTY & TAX SURCHARGES
                           </p> : <></>

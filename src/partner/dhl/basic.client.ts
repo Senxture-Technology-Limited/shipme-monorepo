@@ -87,7 +87,7 @@ export default {
 
     try {
       const resp = await post({ credential: credential, url: url, reqBody: reqBody })
-      if (resp?.response?.status != 200) {
+      if (resp?.status != 200 && resp?.response?.status != 200) {
         throw resp
       }
 

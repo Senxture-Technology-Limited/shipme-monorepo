@@ -27,7 +27,7 @@ async function matchRateCardByCustomer(params: {
   // match rate card
   const rateCardDO = await findRateCard({
     collectionId: rateCardCollection.collection_id,
-    countryAlpha2: rateCardCollection.country_alpha_2,
+    countryAlpha2: zoneDO.country_alpha_2,
     rateCardWeight: weight,
     zone: zoneDO,
   })

@@ -685,9 +685,25 @@ function getQuotationCard({ quotation, form, i }) {
                 </div>
               </Col>
               <Col xs={20}>
-                <h5 className="card-title">
-                  {vendorMap.name} - {vendorMap.service_map[quotation.service.service].name}
-                </h5>
+                <Row>
+                  <Col xs={24} md={12}>
+                    <h5 className="card-title">
+                      {vendorMap.name} - {vendorMap.service_map[quotation.service.service].name}
+                    </h5>
+                  </Col>
+                  <Col xs={24} md={12}>
+                    <h5 className="card-title">
+                      <div className="text-end">
+                        <p className="mb-0">
+                          <span className="text-dark">Estimated Delivery Date:</span>
+                        </p>
+                        <p className="mb-0">
+                          <span className="text-dark">{quotation.tint.date} ({quotation.tint.daysFrom}-{quotation.tint.daysTo} days)</span>
+                        </p>
+                      </div>
+                    </h5>
+                  </Col>
+                </Row>
 
                 <div className="d-flex justify-content-between mt-3">
                   <div className="text-start">

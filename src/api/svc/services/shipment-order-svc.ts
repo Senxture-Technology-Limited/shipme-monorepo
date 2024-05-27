@@ -327,8 +327,8 @@ async function quoteOrderFromVendor(order) {
 
   let quotation = await credentialRatingList.reduce((prev, curr) => {
     const result = amount.compare({
-      a: { amount: prev?.rate?.total?.amount, currency: prev?.rate?.total?.currency },
-      b: { amount: curr?.rate?.total?.amount, currency: curr?.rate?.total?.currency },
+      a: { amount: prev?.rate?.total?.negotiatedAmount, currency: prev?.rate?.total?.negotiatedCurrency },
+      b: { amount: curr?.rate?.total?.negotiatedAmount, currency: curr?.rate?.total?.negotiatedCurrency },
     })
     return result == amount.RESULT.GREATER ? curr : prev;
   })

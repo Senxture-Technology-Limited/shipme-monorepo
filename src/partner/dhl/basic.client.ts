@@ -87,6 +87,10 @@ export default {
 
     try {
       const resp = await post({ credential: credential, url: url, reqBody: reqBody })
+      if (resp?.response?.status != 200) {
+        throw resp
+      }
+
       let products = resp.data?.products;
       if (!products) {
         return null

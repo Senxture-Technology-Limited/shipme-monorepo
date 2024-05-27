@@ -341,6 +341,11 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
       },
       rateAmount: totalCharges.MonetaryValue,
       rateCurrency: totalCharges.CurrencyCode,
+      tint: {
+        daysFrom: 4, // TODO: OMG tint
+        daysTo: 5, // TODO: OMG tint 
+        date: moment().add(4, "days").format("YYYY-MM-DD"), // TODO: OMG tint
+      },
       'now': new Date(),
     }
 

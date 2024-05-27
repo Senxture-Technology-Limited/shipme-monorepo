@@ -2,11 +2,14 @@
 
 /* Credential */
 
+import { TintVO } from "../models/vo"
+
 export interface CredentialRating {
   credential: Credential,
   channel?: Channel,
   rate: Rating,
   billing: RatingBilling,
+  tint: TintVO,
   now: Date,
 }
 

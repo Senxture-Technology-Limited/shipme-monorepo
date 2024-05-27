@@ -1,7 +1,7 @@
 import BigNumber from "bignumber.js"
 import { QuotationReq, ShipmentPackageReq } from "../../../models/requests"
 import fuelChargeSvc from "./fuel-charge-svc"
-import { QuotationVO, ServiceChargeVO } from "../../../models/vo"
+import { QuotationVO, ServiceChargeVO, VendorRatingVO } from "../../../models/vo"
 import vendorCountryZoneDao from "../../dao/services/vendor-country-zone-dao"
 import { ERRORS } from "../../../helpers/constants"
 import rateCardSvc from "./rate-card-svc"
@@ -44,7 +44,7 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
   const fromCountryA2 = req.from.country_a2.toUpperCase()
   const toCountryA2 = req.to.country_a2.toUpperCase()
 
-  const serviceChargeListPromise = quoteServiceChargeList(req)
+  const vendorRatingPromise = quoteVendorRating(req)
 
   const isExport = fromCountryA2 === "HK"
   const deliveryType = isExport ? 'export' : 'import';
@@ -94,7 +94,8 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
   }
 
   // get service rating
-  const serviceChargeList = await serviceChargeListPromise
+  const vendorRating = await vendorRatingPromise
+  const serviceChargeList = vendorRating.service_list
 
   // calculate prices
   const price = calculatePrice({
@@ -129,12 +130,13 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
       zone: zoneDO.zone_code,
       delivery_type: deliveryType,
     },
+    tint: vendorRating.tint,
   }
 }
 
 /* Internal */
 
-async function quoteServiceChargeList(req: QuotationReq): Promise<ServiceChargeVO[]> {
+async function quoteVendorRating(req: QuotationReq): Promise<VendorRatingVO> {
   const ratingReq = parseQuotationReqToRatingReq(req)
 
   let credentialList = await strapi.entityService.findMany(
@@ -162,7 +164,10 @@ async function quoteServiceChargeList(req: QuotationReq): Promise<ServiceChargeV
     serviceChargeList.push({ code: item?.code, name: item?.item, currency: item?.currency, price: item?.amount })
   })
 
-  return serviceChargeList
+  return {
+    service_list: serviceChargeList,
+    tint: rate?.tint,
+  }
 }
 
 function parseQuotationReqToRatingReq(req: QuotationReq): RatingReq {

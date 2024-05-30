@@ -627,9 +627,15 @@ export default function ShipmentQuotationForm({ user }) {
 function getQuotationCard({ quotation, form, i }) {
   const vendorMap = VENDOR_MAP[quotation.service.vendor]
 
+  let message = ""
   if (!!quotation.error) {
-    const code = quotation.error.message.match(/\[(\d+)\]/)[1];
-    const message = code == "0401" ? "Unsupported" : quotation.error.message
+    try {
+      const err = Array.isArray(quotation.error?.message?.errors) ? quotation.error.message.errors[0].message : quotation.error.message
+      const code = (err.match(/\[(\d+)\]/) || [err])[1];
+      message = code == "0401" ? "Unsupported (Please contact Shipme if necessary)" : err  
+    } catch(e) {
+      console.log(e)
+    }
 
     return <div className='row' key={`quotation-${i}`}>
       <div className='col-xxl-12'>

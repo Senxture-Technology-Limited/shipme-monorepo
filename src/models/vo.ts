@@ -1,5 +1,7 @@
 /* View Objects */
 
+import moment from "moment";
+
 export interface QuotationVO {
   service: VendorServiceVO;
   weight: {
@@ -37,6 +39,7 @@ export interface TintVO {
   daysFrom: number;
   daysTo: number;
   date: string; // yyyymmdd
+  expiredAt?: moment.Moment;
 }
 
 export interface VendorFuelSurchargeVO {

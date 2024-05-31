@@ -85,6 +85,7 @@ export default {
       "monetaryAmount": monetaryAmount,
     }
 
+    console.log("OMG", reqBody)
     try {
       const resp = await post({ credential: credential, url: url, reqBody: reqBody })
       if (resp?.status != 200 && resp?.response?.status != 200) {

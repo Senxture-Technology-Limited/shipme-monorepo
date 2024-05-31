@@ -12,7 +12,7 @@ import { RatingReq } from "../../helpers/request";
 import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import { VENDOR, ERRORS, ResultError } from '../../helpers/constants';
 import FileSvc from '../../api/svc/services/FileSvc';
-import { VendorFuelSurchargeVO } from '../../models/vo';
+import { VendorFuelSurchargeVO, TintVO } from '../../models/vo';
 
 export const SERVICE_PACKAGE = new Map<string, string>([
   ["65", "02"], // 65 UPS Saver, 02 Package
@@ -113,6 +113,7 @@ export default () => ({
   schedulePickup,
   track,
   fetchFuelSurchargeList,
+  getServiceTint,
 
   listChannel,
   isSupported,
@@ -283,6 +284,7 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
     reqBody.RateRequest.Shipment.ShipmentServiceOptions["DirectDeliveryOnlyIndicator"] = "1"
   }
 
+  const tint = await getServiceTint(credential, req)
   return [await client.rating(credential, reqBody).then(resp => {
     let rate = resp.data.RateResponse.RatedShipment;
 
@@ -341,12 +343,8 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
       },
       rateAmount: totalCharges.MonetaryValue,
       rateCurrency: totalCharges.CurrencyCode,
-      tint: {
-        daysFrom: 4, // TODO: OMG tint
-        daysTo: 5, // TODO: OMG tint 
-        date: moment().add(4, "days").format("YYYY-MM-DD"), // TODO: OMG tint
-      },
-      'now': new Date(),
+      tint: tint,
+      now: new Date(),
     }
 
     if (negotiatedCharges != null && negotiatedCharges != undefined) {
@@ -740,6 +738,52 @@ const getClientByCredential = (credential) => {
   }
 }
 
+const getServiceTint = async (credential, req: RatingReq): Promise<TintVO> => {
+  const client = getClientByCredential(credential)
+  let weight = new BigNumber(0)
+  let packageCount = new BigNumber(0)
+  req.package_list.forEach(pkg => {
+    weight = weight.plus(new BigNumber(pkg.weight).times(pkg.quantity))
+    packageCount = packageCount.plus(pkg.quantity)
+  })
+
+  const fromCity = req.from.country_a2 == "HK" ? "Kowloon Bay" : req.from.city
+  const toCity = req.to.country_a2 == "HK" ? "Kowloon Bay" : req.to.city
+
+  const reqBody = {
+    "originCountryCode": req.from.country_a2,
+    "originStateProvince": req.from.sp_code,
+    "originCityName": fromCity,
+    "originPostalCode": req.from.postal_code,
+    "destinationCountryCode": req.to.country_a2,
+    "destinationStateProvince": req.to.sp_code,
+    "destinationCityName": toCity,
+    "destinationPostalCode": req.to.postal_code,
+    "weight": weight.toNumber(),
+    "weightUnitOfMeasure": "KGS",
+    "shipmentContentsValue": "10.5", // TODO: OMG
+    "shipmentContentsCurrencyCode": "HKD",
+    "billType": "03",
+    "shipDate": moment().format("YYYY-MM-DD"),
+    "residentialIndicator": req.to.is_residential ? "01" : "02",
+    "avvFlag": true,
+    "numberOfPackages": packageCount.toNumber()
+  }
+  const resp = await client.tint(credential, reqBody);
+  (resp?.data?.emsResponse?.services || []).forEach(service => {
+    console.log("OMG", service.serviceLevel, req.service)
+    if (service.serviceLevel == req.service) {
+      const daysFrom = new BigNumber(service.restDaysCount).plus(service.holidayCount)
+      return {
+        daysFrom: daysFrom.toNumber(),
+        daysTo: daysFrom.plus(service.delayCount).toNumber(),
+        date: service.deliveryDate,
+      }
+    }
+  });
+
+  return null
+}
 
 async function schedulePickup(credential, pickup, order, orderId, orderDetailId) {
   if (!credential || !pickup || !pickup?.is_needed) return

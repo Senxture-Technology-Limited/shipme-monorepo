@@ -9,7 +9,7 @@ export interface CredentialRating {
   channel?: Channel,
   rate: Rating,
   billing: RatingBilling,
-  tint: TintVO,
+  tint?: TintVO,
   now: Date,
 }
 

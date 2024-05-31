@@ -632,8 +632,8 @@ function getQuotationCard({ quotation, form, i }) {
     try {
       const err = Array.isArray(quotation.error?.message?.errors) ? quotation.error.message.errors[0].message : quotation.error.message
       const code = (err.match(/\[(\d+)\]/) || [err])[1];
-      message = code == "0401" ? "Unsupported (Please contact Shipme if necessary)" : err  
-    } catch(e) {
+      message = code == "0401" ? "Unsupported (Please contact Shipme if necessary)" : err
+    } catch (e) {
       console.log(e)
     }
 
@@ -698,16 +698,18 @@ function getQuotationCard({ quotation, form, i }) {
                     </h5>
                   </Col>
                   <Col xs={24} md={12}>
-                    <h5 className="card-title">
-                      <div className="text-end">
-                        <p className="mb-0">
-                          <span className="text-dark">Estimated Delivery Date:</span>
-                        </p>
-                        <p className="mb-0">
-                          <span className="text-dark">{quotation.tint.date} ({quotation.tint.daysFrom}-{quotation.tint.daysTo} days)</span>
-                        </p>
-                      </div>
-                    </h5>
+                    {
+                      !!quotation.tint ? <h5 className="card-title">
+                        <div className="text-end">
+                          <p className="mb-0">
+                            <span className="text-dark">Estimated Delivery Date:</span>
+                          </p>
+                          <p className="mb-0">
+                            <span className="text-dark">{quotation.tint.date} ({quotation.tint.daysFrom == quotation.tint.daysTo ? quotation.tint.daysFrom : `${quotation.tint.daysFrom}-${quotation.tint.daysTo}`} days)</span>
+                          </p>
+                        </div>
+                      </h5> : <></>
+                    }
                   </Col>
                 </Row>
 

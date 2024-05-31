@@ -21,6 +21,13 @@ export const SERVICE_PACKAGE = new Map<string, string>([
   ["96", "30"], // 96 UPS Worldwide Express Freight, 30 Pallet
 ]);
 
+export const SERVICE_LEVEL = new Map<string, string>([
+  ["65", "28"],
+  ["08", "05"],
+  ["07", "01"],
+  ["96", "29"],
+]);
+
 const SURCHARGE_CODE = new Map<string, string>([
   ["100", "ADDITIONAL HANDLING"],
   ["110", "COD"],
@@ -770,19 +777,19 @@ const getServiceTint = async (credential, req: RatingReq): Promise<TintVO> => {
     "numberOfPackages": packageCount.toNumber()
   }
   const resp = await client.tint(credential, reqBody);
-  (resp?.data?.emsResponse?.services || []).forEach(service => {
-    console.log("OMG", service.serviceLevel, req.service)
-    if (service.serviceLevel == req.service) {
-      const daysFrom = new BigNumber(service.restDaysCount).plus(service.holidayCount)
-      return {
-        daysFrom: daysFrom.toNumber(),
-        daysTo: daysFrom.plus(service.delayCount).toNumber(),
+  let tint = null
+  for (const service of (resp?.data?.emsResponse?.services || [])) {
+    if (service.serviceLevel == SERVICE_LEVEL.get(req.service)) {
+      if (tint?.deliveryDate >= service.deliveryDate) continue
+      tint = {
+        daysFrom: service.businessTransitDays,
+        daysTo: service.totalTransitDays,
         date: service.deliveryDate,
       }
     }
-  });
+  }
 
-  return null
+  return tint
 }
 
 async function schedulePickup(credential, pickup, order, orderId, orderDetailId) {

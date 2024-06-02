@@ -139,9 +139,10 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
 async function quoteVendorRating(req: QuotationReq): Promise<VendorRatingVO> {
   const ratingReq = parseQuotationReqToRatingReq(req)
 
+  let filters = { blocked: false, is_without_discount: true, partner: req.service.vendor }
   let credentialList = await strapi.entityService.findMany(
     "api::credential.credential",
-    { filters: { blocked: false, is_without_discount: true, partner: req.service.vendor }, limit: 1 },
+    { filters: filters, limit: 1 },
   );
   if (!credentialList || credentialList.length <= 0) {
     throw new Error(ERRORS.MISSING_CREDENTIAL_WITHOUT_DISCOUNT.message)

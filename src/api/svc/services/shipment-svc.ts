@@ -140,6 +140,7 @@ async function quoteVendorRating(req: QuotationReq): Promise<VendorRatingVO> {
   const ratingReq = parseQuotationReqToRatingReq(req)
 
   let filters = { blocked: false, is_without_discount: true, partner: req.service.vendor }
+  if (req.service.vendor == "ups") filters["partner_version"] = { "$ne": "v1_basic" };
   let credentialList = await strapi.entityService.findMany(
     "api::credential.credential",
     { filters: filters, limit: 1 },

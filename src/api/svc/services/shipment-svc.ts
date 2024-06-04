@@ -152,9 +152,9 @@ async function quoteVendorRating(req: QuotationReq): Promise<VendorRatingVO> {
   const credential = credentialList[0]
   if (!credential.partner) throw new Error(ERRORS.CREDENTIAL_MISSING_PARTNER.message)
 
-  const rateList = await getPartner(credential.partner)
-    .quote({ credential, req: ratingReq })
-    .then(rateList => Array.isArray(rateList) ? rateList : [rateList])
+  const partner = await getPartner(credential.partner)
+  let rateList = await partner.quote({ credential, req: ratingReq })
+  rateList = Array.isArray(rateList) ? rateList : [rateList]
   if (rateList.length <= 0) throw new Error(ERRORS.ORDER_UNSUPPORTED_NO_RATING.message)
   const rate = rateList[0]
 

@@ -292,7 +292,8 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
   }
 
   const tint = await getServiceTint(credential, req)
-  return [await client.rating(credential, reqBody).then(resp => {
+  try {
+    const resp = await client.rating(credential, reqBody)
     let rate = resp.data.RateResponse.RatedShipment;
 
     let totalCharges = rate.TotalCharges;
@@ -363,13 +364,13 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
       result.rateCurrency = result.rate.total.negotiatedCurrency
     }
 
-    return result;
-  }).catch(err => {
+    return [result];
+  } catch (err) {
     if (err.response?.status === 400) {
       throw err.response.headers?.apierrormsg
     }
     throw err
-  })]
+  }
 }
 
 async function submitOrder({ credential, order }) {

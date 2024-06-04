@@ -1,7 +1,7 @@
 import BigNumber from "bignumber.js"
 import { QuotationReq, ShipmentPackageReq } from "../../../models/requests"
 import fuelChargeSvc from "./fuel-charge-svc"
-import { QuotationVO, ServiceChargeVO } from "../../../models/vo"
+import { QuotationVO, ServiceChargeVO, VendorRatingVO } from "../../../models/vo"
 import vendorCountryZoneDao from "../../dao/services/vendor-country-zone-dao"
 import { ERRORS } from "../../../helpers/constants"
 import rateCardSvc from "./rate-card-svc"
@@ -44,7 +44,7 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
   const fromCountryA2 = req.from.country_a2.toUpperCase()
   const toCountryA2 = req.to.country_a2.toUpperCase()
 
-  const serviceChargeListPromise = quoteServiceChargeList(req)
+  const vendorRatingPromise = quoteVendorRating(req)
 
   const isExport = fromCountryA2 === "HK"
   const deliveryType = isExport ? 'export' : 'import';
@@ -94,7 +94,8 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
   }
 
   // get service rating
-  const serviceChargeList = await serviceChargeListPromise
+  const vendorRating = await vendorRatingPromise
+  const serviceChargeList = vendorRating.service_list
 
   // calculate prices
   const price = calculatePrice({
@@ -129,17 +130,20 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
       zone: zoneDO.zone_code,
       delivery_type: deliveryType,
     },
+    tint: vendorRating.tint,
   }
 }
 
 /* Internal */
 
-async function quoteServiceChargeList(req: QuotationReq): Promise<ServiceChargeVO[]> {
+async function quoteVendorRating(req: QuotationReq): Promise<VendorRatingVO> {
   const ratingReq = parseQuotationReqToRatingReq(req)
 
+  let filters = { blocked: false, is_without_discount: true, partner: req.service.vendor }
+  if (req.service.vendor == "ups") filters["partner_version"] = { "$ne": "v1_basic" };
   let credentialList = await strapi.entityService.findMany(
     "api::credential.credential",
-    { filters: { blocked: false, is_without_discount: true, partner: req.service.vendor }, limit: 1 },
+    { filters: filters, limit: 1 },
   );
   if (!credentialList || credentialList.length <= 0) {
     throw new Error(ERRORS.MISSING_CREDENTIAL_WITHOUT_DISCOUNT.message)
@@ -148,9 +152,9 @@ async function quoteServiceChargeList(req: QuotationReq): Promise<ServiceChargeV
   const credential = credentialList[0]
   if (!credential.partner) throw new Error(ERRORS.CREDENTIAL_MISSING_PARTNER.message)
 
-  const rateList = await getPartner(credential.partner)
-    .quote({ credential, req: ratingReq })
-    .then(rateList => Array.isArray(rateList) ? rateList : [rateList])
+  const partner = await getPartner(credential.partner)
+  let rateList = await partner.quote({ credential, req: ratingReq })
+  rateList = Array.isArray(rateList) ? rateList : [rateList]
   if (rateList.length <= 0) throw new Error(ERRORS.ORDER_UNSUPPORTED_NO_RATING.message)
   const rate = rateList[0]
 
@@ -162,7 +166,10 @@ async function quoteServiceChargeList(req: QuotationReq): Promise<ServiceChargeV
     serviceChargeList.push({ code: item?.code, name: item?.item, currency: item?.currency, price: item?.amount })
   })
 
-  return serviceChargeList
+  return {
+    service_list: serviceChargeList,
+    tint: rate?.tint,
+  }
 }
 
 function parseQuotationReqToRatingReq(req: QuotationReq): RatingReq {

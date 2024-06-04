@@ -101,6 +101,9 @@ export default {
       let breakdown = rate.detailedPriceBreakdown.find(breakdown => breakdown.currencyType == "BILLC").breakdown;
       let billingWeight = Math.max(rate.weight.provided, rate.weight.volumetric)
       let billingWeightUnit = rate.weight.unitOfMeasurement
+      let estimatedTintFrom = rate.deliveryCapabilities?.totalTransitDays || 0
+      let estimatedTintTo = estimatedTintFrom + (rate.deliveryCapabilities?.deliveryAdditionalDays || 0)
+      let estimatedTintDate = moment(rate.deliveryCapabilities?.estimatedDeliveryDateAndTime).format('YYYY-MM-DD')
 
       let itemizedCharges = rate.ItemizedCharges;
       itemizedCharges = itemizedCharges ? itemizedCharges : [];
@@ -143,7 +146,12 @@ export default {
         },
         rateAmount: totalCharges.price,
         rateCurrency: totalCharges.priceCurrency,
-        'now': new Date(),
+        tint: {
+          daysFrom: estimatedTintFrom,
+          daysTo: estimatedTintTo,
+          date: estimatedTintDate,
+        },
+        now: new Date(),
       }
 
       return [result];

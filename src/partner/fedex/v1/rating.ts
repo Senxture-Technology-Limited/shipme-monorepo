@@ -72,6 +72,9 @@ export class FedexV1RatingClient {
       "accountNumber": {
         "value": credential.account_no
       },
+      "rateRequestControlParameters": {
+        "returnTransitTimes": true
+      },
       "requestedShipment": {
         "shipper": {
           "address": {
@@ -128,6 +131,10 @@ export class FedexV1RatingClient {
       const accountRate = rateMap['ACCOUNT'] || {}
       const billingWeight = listRate.shipmentRateDetail?.totalBillingWeight?.value
       const billingWeightUnit = listRate.shipmentRateDetail?.totalBillingWeight?.units
+      const commit = data.commit || {}
+      const estimatedDate = moment(commit.dateDetail?.dayFormat)
+      const estimatedDaysFrom = Math.abs(moment().diff(estimatedDate, "days"))
+      const estimatedDaysTo = estimatedDaysFrom + 1
 
       let items = [];
       (listRate.shipmentRateDetail?.surCharges || []).forEach((charge) => {
@@ -178,6 +185,11 @@ export class FedexV1RatingClient {
         },
         rateAmount: accountRate.totalNetCharge,
         rateCurrency: accountRate.currency,
+        tint: {
+          daysFrom: estimatedDaysFrom,
+          daysTo: estimatedDaysTo,
+          date: estimatedDate.format("YYYY-MM-DD"),
+        },
         now: new Date(),
       }
 

@@ -28,6 +28,10 @@ export default {
     let url = strapi.config.get('url.ups.base', '') + `/api/track/v1/details/${upsOrderID}`;
     return get(credential, url);
   },
+  async tint(credential, reqBody): Promise<any> {
+    let url = strapi.config.get('url.ups.base', '') + "/api/shipments/v1/transittimes";
+    return post(credential, reqBody, url);
+  },
 }
 
 

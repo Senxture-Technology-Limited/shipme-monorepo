@@ -42,6 +42,11 @@ let initialValues = {
     declared_val: 0,
   },
 
+  // flag control
+  flag: {
+    is_tint_required: true,
+  },
+
   // Temporary usage
   _service_map: {},
 };

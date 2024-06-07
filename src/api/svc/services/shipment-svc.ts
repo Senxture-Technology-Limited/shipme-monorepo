@@ -188,6 +188,9 @@ function parseQuotationReqToRatingReq(req: QuotationReq): RatingReq {
     additional: {
       lithium_cells: req.additional.lithium_cells,
     },
+    flag: {
+      is_tint_required: req.flag?.is_tint_required,
+    },
   }
 }
 

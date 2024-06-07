@@ -9,6 +9,9 @@ export interface QuotationReq {
   service: ShipmentServiceReq;
   tax_and_duty: ShipmentTaxAndDutyReq;
   additional: ShipmentAdditionalReq;
+  flag: {
+    is_tint_required: boolean;
+  }
 }
 
 /* Shipment */

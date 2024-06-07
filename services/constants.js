@@ -909,7 +909,7 @@ module.exports = {
     charMax35: { max: 35, message: "max: 35 characters, including space" },
     charOnlyAlphabetSpace: { pattern: /^[a-zA-Z\s]+$/, message: "only allow English and space" },
     charOnlyAlphanumericSpace: { pattern: /^[a-zA-Z\d\s]+$/, message: "only allow alphabets, number, and space" },
-    
+
     numPositive: {
       validator: (_, value) => value > 0 ? Promise.resolve() : Promise.reject(new Error('must greater than 0')),
     },
@@ -924,5 +924,12 @@ module.exports = {
     customerNo: { pattern: /^00[A-Z]\d{3}$/, message: 'invalid' },
     
     hsCode: { min: 6, max: 15, message: "invalid" },
+
+    fedexShipperCityMin3: (vendor) => {
+      return { validator: (_, value) => vendor != "fedex" || value?.length >= 3 ? Promise.resolve() : Promise.reject(new Error('minimum 3 characters')), }
+    },
+  },
+  FILTER_OPTION: {
+    autoComplete: (inputValue, option) => option.label.toUpperCase().indexOf(inputValue.toUpperCase()) !== -1,
   }
 }

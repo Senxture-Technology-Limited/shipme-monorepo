@@ -1198,10 +1198,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       <Upload.Dragger
                         accept='.pdf'
                         maxCount={1}
-                        onChange={(info) => {
-                          const { status } = info.file;
-                          if (status === 'error') message.error(`${info.file.name} file upload failed.`);
-                        }}
                         beforeUpload={(file) => {
                           // only allow max 10mb file
                           const isFileSizeAllowed = file.size / 1024 / 1024 < 10;
@@ -1211,6 +1207,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                           }
 
                           setSelfUploadInvoice(file)
+                          return Upload.LIST_IGNORE
                         }}
                       >
                         <p className="ant-upload-drag-icon">

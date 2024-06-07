@@ -1,10 +1,10 @@
-import { Button, Card, Checkbox, Col, Descriptions, Form, Input, InputNumber, message, Popover, Row, Select, Table } from 'antd';
+import { AutoComplete, Button, Card, Checkbox, Col, Descriptions, Form, Input, InputNumber, message, Popover, Row, Select, Table } from 'antd';
 import Loader from "../elements/Loader";
 import { useState } from "react";
 import { addressService } from '../../services/address.service';
 import { VENDOR_MAP, VENDOR_SERVICE_MAP } from "../constants/vendor";
 import countries from "countries-list";
-import { RULES } from '../../services/constants';
+import { FILTER_OPTION, RULES } from '../../services/constants';
 import { InfoCircleOutlined, MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import { shipmentOrderService } from '../../services/shipment.order.service';
 import BigNumber from 'bignumber.js';
@@ -42,13 +42,12 @@ let initialValues = {
     declared_val: 0,
   },
 
+  // flag control
+  flag: {
+    is_tint_required: true,
+  },
+
   // Temporary usage
-  _from: {
-    sp_city: "",
-  },
-  _to: {
-    sp_city: "",
-  },
   _service_map: {},
 };
 
@@ -60,14 +59,20 @@ export default function ShipmentQuotationForm({ user }) {
   const [form] = Form.useForm();
   const [isLoading, setIsLoading] = useState(false);
 
+  const [vendor, setVendor] = useState(null);
+
   const [fromCountryCode, setFromCountryCode] = useState("");
   const [fromPostalCode, setFromPostalCode] = useState("");
 
   const [toCountryCode, setToCountryCode] = useState("");
   const [toPostalCode, setToPostalCode] = useState("");
 
-  const [fromSpAndCityList, setFromSpAndCityList] = useState([defaultOption]);
-  const [toSpAndCityList, setToSpAndCityList] = useState([defaultOption]);
+  const [fromSpOptionList, setFromSpOptionList] = useState([]);
+  const [fromCityOptionList, setFromCityOptionList] = useState([]);
+  const [fromSpCityOptionMap, setFromSpCityOptionMap] = useState({});
+  const [toSpOptionList, setToSpOptionList] = useState([]);
+  const [toCityOptionList, setToCityOptionList] = useState([]);
+  const [toSpCityOptionMap, setToSpCityOptionMap] = useState({});
 
   const [quotationList, setQuotationList] = useState([]);
 
@@ -90,43 +95,65 @@ export default function ShipmentQuotationForm({ user }) {
   // Refresh
 
   const refreshFromSpCityOptionList = async () => {
-    setFromSpAndCityList([defaultOption])
-    form.setFieldValue(["_from", "sp_city"], "")
+    setFromSpOptionList([])
+    setFromCityOptionList([])
+    setFromSpCityOptionMap([])
+    form.setFieldValue(["from", "sp_code"], "")
+    form.setFieldValue(["from", "city"], "")
 
     const countryA2 = form.getFieldValue(["from", "country_a2"])
     const postalCode = form.getFieldValue(["from", "postal_code"])?.trim(" ", "")
 
     if (!postalCode || postalCode == "" || postalCode == "N/A") return
-    setFromSpAndCityList(await getSpCityOptionList(countryA2, postalCode))
+    const [spOptionList, spCityOptionMap] = await getSpCityOption(countryA2, postalCode)
+    setFromSpOptionList(spOptionList)
+    setFromSpCityOptionMap(spCityOptionMap)
   }
 
+  const refreshFromCityOptionList = async () => {
+    setFromCityOptionList([])
+    form.setFieldValue(["from", "city"], "")
+    const spCode = form.getFieldValue(["from", "sp_code"])
+    const cityOptionList = fromSpCityOptionMap[spCode] || []
+    setFromCityOptionList(cityOptionList)
+  }
 
   const refreshToSpCityOptionList = async () => {
-    setToSpAndCityList([defaultOption])
-    form.setFieldValue(["_to", "sp_city"], "")
+    setToSpOptionList([])
+    setToCityOptionList([])
+    setToSpCityOptionMap([])
+    form.setFieldValue(["to", "sp_code"], "")
+    form.setFieldValue(["to", "city"], "")
 
     const countryA2 = form.getFieldValue(["to", "country_a2"])
     const postalCode = form.getFieldValue(["to", "postal_code"])?.trim(" ", "")
 
     if (!postalCode || postalCode == "" || postalCode == "N/A") return
-    setToSpAndCityList(await getSpCityOptionList(countryA2, postalCode))
+    const [spOptionList, spCityOptionMap] = await getSpCityOption(countryA2, postalCode)
+    setToSpOptionList(spOptionList)
+    setToSpCityOptionMap(spCityOptionMap)
   }
 
-  const getSpCityOptionList = async (countryCode, postalCode) => {
-    if (countryCode == "HK") return []
+  const refreshToCityOptionList = async () => {
+    setToCityOptionList([])
+    form.setFieldValue(["to", "city"], "")
+    const spCode = form.getFieldValue(["to", "sp_code"])
+    const cityOptionList = toSpCityOptionMap[spCode] || []
+    setToCityOptionList(cityOptionList)
+  }
+
+  const getSpCityOption = async (countryCode, postalCode) => {
     let req = { "countryCode": countryCode, "postalCode": postalCode, }
     let resp = await addressService.validate(req, "user");
-    const optionList = resp?.result || []
-    return [
-      defaultOption,
-      ...optionList?.map(r => {
-        return {
-          label: `${r.stateProvinceCode} | ${r.city}`,
-          value: `${r.stateProvinceCode};${r.city}`,
-          key: `${r.stateProvinceCode};${r.city}`,
-        }
-      }),
-    ]
+    let spOptionList = []
+    let spCityOptionMap = {}
+    for (const option of (resp?.result || [])) {
+      let cityOptionList = spCityOptionMap[option.stateProvinceCode] || []
+      if (cityOptionList.length <= 0) spOptionList.push({ label: option.stateProvinceCode, value: option.stateProvinceCode, key: option.stateProvinceCode })
+      cityOptionList.push({ label: option.city, value: option.city, key: option.city })
+      spCityOptionMap[option.stateProvinceCode] = cityOptionList
+    }
+    return [spOptionList, spCityOptionMap]
   }
 
   // Validator
@@ -218,20 +245,30 @@ export default function ShipmentQuotationForm({ user }) {
 
                     <div className="col-xxl-12">
                       <Form.Item
-                        label="State & City"
-                        name={["_from", "sp_city"]}
+                        label="State/Province Code (州/省代碼)"
+                        name={["from", "sp_code"]}
+                        rules={[]}
                         className='mb-2'
-                        rules={[fromSpAndCityList?.length > 1 ? RULES.required : null]}
                       >
-                        <Select
-                          showSearch
+                        <AutoComplete
+                          placeholder="e.g. AL, CA, NY, etc."
+                          options={fromSpOptionList}
+                          filterOption={FILTER_OPTION.autoComplete}
+                          onChange={refreshFromCityOptionList}
+                        />
+                      </Form.Item>
+                    </div>
+
+                    <div className="col-xxl-12">
+                      <Form.Item
+                        label="City (城市)"
+                        name={["from", "city"]}
+                        rules={[RULES.charMax30, RULES.charOnlyAlphabetSpace]}
+                        className='mb-2'
+                      >
+                        <AutoComplete
                           size='small'
-                          options={fromSpAndCityList}
-                          filterOption={(input, option) =>
-                            option.value.toLowerCase().includes(input.toLowerCase()) ||
-                            option.label.toLowerCase().includes(input.toLowerCase())
-                          }
-                          disabled={fromSpAndCityList?.length <= 1}
+                          options={fromCityOptionList}
                         />
                       </Form.Item>
                     </div>
@@ -323,20 +360,30 @@ export default function ShipmentQuotationForm({ user }) {
 
                     <div className="col-xxl-12">
                       <Form.Item
-                        label="State & City"
-                        name={["_to", "sp_city"]}
+                        label="State/Province Code (州/省代碼)"
+                        name={["to", "sp_code"]}
+                        rules={[]}
                         className='mb-2'
-                        rules={[toSpAndCityList?.length > 1 ? RULES.required : null]}
                       >
-                        <Select
-                          showSearch
+                        <AutoComplete
+                          placeholder="e.g. AL, CA, NY, etc."
+                          options={toSpOptionList}
+                          filterOption={FILTER_OPTION.autoComplete}
+                          onChange={refreshToCityOptionList}
+                        />
+                      </Form.Item>
+                    </div>
+
+                    <div className="col-xxl-12">
+                      <Form.Item
+                        label="City (城市)"
+                        name={["to", "city"]}
+                        rules={[RULES.charMax30, RULES.charOnlyAlphabetSpace]}
+                        className='mb-2'
+                      >
+                        <AutoComplete
                           size='small'
-                          options={toSpAndCityList}
-                          filterOption={(input, option) =>
-                            option.value.toLowerCase().includes(input.toLowerCase()) ||
-                            option.label.toLowerCase().includes(input.toLowerCase())
-                          }
-                          disabled={toSpAndCityList?.length <= 1}
+                          options={toCityOptionList}
                         />
                       </Form.Item>
                     </div>
@@ -570,27 +617,6 @@ export default function ShipmentQuotationForm({ user }) {
                       if (!isServiceValid) return
 
                       let values = form.getFieldsValue()
-
-                      if (fromSpAndCityList.length > 1 && values._from.sp_city == "") {
-                        message.error("Please select State/Province & City (From)")
-                        return
-                      }
-
-                      if (values._from.sp_city != "") {
-                        const [spCode, city] = values._from.sp_city.split(";")
-                        values.from = {
-                          ...values.from,
-                          sp_code: spCode,
-                          city: city
-                        }
-                      }
-                      delete values._from
-
-                      if (values._to.sp_city != "") {
-                        const [spCode, city] = values._to.sp_city.split(";")
-                        values.to = { ...values.to, spCode: spCode, city: city }
-                      }
-                      delete values._to
 
                       const vendorServiceMap = values._service_map
                       delete values._service_map

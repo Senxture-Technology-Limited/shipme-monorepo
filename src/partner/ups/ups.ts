@@ -291,7 +291,6 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
     reqBody.RateRequest.Shipment.ShipmentServiceOptions["DirectDeliveryOnlyIndicator"] = "1"
   }
 
-  const tint = await getServiceTint(credential, req)
   try {
     const resp = await client.rating(credential, reqBody)
     let rate = resp.data.RateResponse.RatedShipment;
@@ -351,8 +350,11 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
       },
       rateAmount: totalCharges.MonetaryValue,
       rateCurrency: totalCharges.CurrencyCode,
-      tint: tint,
       now: new Date(),
+    }
+
+    if (!!req.flag?.is_tint_required) {
+      result["tint"] = await getServiceTint(credential, req)
     }
 
     if (negotiatedCharges != null && negotiatedCharges != undefined) {

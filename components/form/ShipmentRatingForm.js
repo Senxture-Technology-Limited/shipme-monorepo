@@ -81,23 +81,15 @@ function ShipmentRatingForm({ isLoading, onSubmit, onError }) {
     }
 
     let req = {
-      "countryCode": values.fromCountryCode,
-      "postalCode": values.fromPostalCode,
+      "country_a2": values.fromCountryCode,
+      "postal_code": values.fromPostalCode,
     }
 
-    let resp = await addressService.validate(req, "admin");
-    if (resp.error) {
-      setFromSpAndCityList([])
-      if (shouldAlert) {
-        onError("From Address: " + resp.error)
-      }
-      return false
-    }
-
-    setFromSpAndCityList([...new Set(resp.result.map(result => {
+    let resp = await addressService.listSpCity(req, "admin");
+    setFromSpAndCityList([...new Set(resp?.map(result => {
       return {
-        "value": result.stateProvinceCode + ";" + result.city,
-        "name": result.stateProvinceCode + " | " + result.city,
+        "value": result.sp_code + ";" + result.city,
+        "name": result.sp_code + " | " + result.city,
       }
     }))])
 
@@ -111,23 +103,15 @@ function ShipmentRatingForm({ isLoading, onSubmit, onError }) {
     }
 
     let req = {
-      "countryCode": values.toCountryCode,
-      "postalCode": values.toPostalCode,
+      "country_a2": values.toCountryCode,
+      "postal_code": values.toPostalCode,
     }
 
-    let resp = await addressService.validate(req, "admin")
-    if (resp.error) {
-      setToSpAndCityList([])
-      if (shouldAlert) {
-        onError("To Address: " + resp.error)
-      }
-      return false
-    }
-
-    setToSpAndCityList([...new Set(resp.result.map(result => {
+    let resp = await addressService.listSpCity(req, "admin")
+    setToSpAndCityList([...new Set(resp?.map(result => {
       return {
-        "value": result.stateProvinceCode + ";" + result.city,
-        "name": result.stateProvinceCode + " | " + result.city,
+        "value": result.sp_code + ";" + result.city,
+        "name": result.sp_code + " | " + result.city,
       }
     }))])
 

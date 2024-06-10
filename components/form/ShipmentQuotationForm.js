@@ -143,15 +143,17 @@ export default function ShipmentQuotationForm({ user }) {
   }
 
   const getSpCityOption = async (countryCode, postalCode) => {
-    let req = { "countryCode": countryCode, "postalCode": postalCode, }
-    let resp = await addressService.validate(req, "user");
+    let req = { "country_a2": countryCode, "postal_code": postalCode, }
+    let resp = await addressService.listSpCity(req, "user");
     let spOptionList = []
     let spCityOptionMap = {}
-    for (const option of (resp?.result || [])) {
-      let cityOptionList = spCityOptionMap[option.stateProvinceCode] || []
-      if (cityOptionList.length <= 0) spOptionList.push({ label: option.stateProvinceCode, value: option.stateProvinceCode, key: option.stateProvinceCode })
+    console.log("OMG1", resp)
+    for (const option of (resp || [])) {
+      console.log("OMG2", option)
+      let cityOptionList = spCityOptionMap[option.sp_code] || []
+      if (cityOptionList.length <= 0) spOptionList.push({ label: option.sp_code, value: option.sp_code, key: option.sp_code })
       cityOptionList.push({ label: option.city, value: option.city, key: option.city })
-      spCityOptionMap[option.stateProvinceCode] = cityOptionList
+      spCityOptionMap[option.sp_code] = cityOptionList
     }
     return [spOptionList, spCityOptionMap]
   }

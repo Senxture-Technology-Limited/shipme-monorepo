@@ -9,6 +9,7 @@ const baseUrl = `${publicRuntimeConfig.apiUrl}`;
 export const addressService = {
   batchCreate,
   validate,
+  listSpCity,
   getSpCodeMap,
   getUserAddress,
   getUserAddressList,
@@ -33,6 +34,10 @@ export const addressService = {
  */
 async function validate(req, userType) {
   return await restClient.post(`${baseUrl}/address/validate`, req, userType);
+}
+
+async function listSpCity(req, userType) {
+  return await restClient.post(`${baseUrl}/v1/${userType}/address/spcity/list`, req, userType);
 }
 
 function getSpCodeMap() {

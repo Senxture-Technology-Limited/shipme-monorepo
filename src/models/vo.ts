@@ -2,6 +2,11 @@
 
 import moment from "moment";
 
+export interface AddressSpCityVO {
+  sp_code: string,
+  city: string,
+}
+
 export interface QuotationVO {
   service: VendorServiceVO;
   weight: {

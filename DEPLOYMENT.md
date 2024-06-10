@@ -1,6 +1,12 @@
 # Deployment Guide
 
 ## Deployment Todo
+### 20240610
+1. Grant API rights
+   1. v1
+      1. admin: addressSpCityList
+      1. user: addressSpCityList
+
 ### 20240522
 1. Migrate database table ups_fuel_surcharges -> vendor_fuel_surcharges
    1. Remove duplicated records in ups_fuel_surcharges (if vendor_fuel_surcharges already synced the latest from vendor)

@@ -1207,7 +1207,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                           }
 
                           setSelfUploadInvoice(file)
-                          return Upload.LIST_IGNORE
                         }}
                       >
                         <p className="ant-upload-drag-icon">

@@ -809,8 +809,6 @@ function getQuotationItem({ vendor, service }) {
   const vendorMap = ShipmentQuotationItemMap[vendor] || {}
   const name = vendorMap[service.code] || service.name.toUpperCase()
 
-  console.log("OMG", vendor, service)
-
   // TODO: OMG consider unique key warning
   return <p className="mb-0">
     <span className="text-dark">{service.currency} {service.price}</span> - {name}

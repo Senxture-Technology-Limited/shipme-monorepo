@@ -528,6 +528,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     let spcodeSet = new Set()
     let m = { ...spCodeCityMap }
     result?.map(r => {
+      if (!r.sp_code) return;
       spcodeSet.add(r.sp_code)
       let countryMap = m[countryA2] || {}
       let postalCodeMap = countryMap[postalCode] || {}
@@ -569,6 +570,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     let spcodeSet = new Set()
     let m = { ...spCodeCityMap }
     result?.map(r => {
+      if (!r.sp_code) return;
       spcodeSet.add(r.sp_code)
       let countryMap = m[countryA2] || {}
       let postalCodeMap = countryMap[postalCode] || {}

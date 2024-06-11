@@ -86,12 +86,15 @@ function ShipmentRatingForm({ isLoading, onSubmit, onError }) {
     }
 
     let resp = await addressService.listSpCity(req, "admin");
-    setFromSpAndCityList([...new Set(resp?.map(result => {
-      return {
+    let spAndCityList = []
+    resp?.map(result => {
+      if (!result.sp_code) return;
+      spAndCityList.push({
         "value": result.sp_code + ";" + result.city,
         "name": result.sp_code + " | " + result.city,
-      }
-    }))])
+      })
+    });
+    setFromSpAndCityList([...new Set(spAndCityList)])
 
     return true
   }
@@ -108,12 +111,15 @@ function ShipmentRatingForm({ isLoading, onSubmit, onError }) {
     }
 
     let resp = await addressService.listSpCity(req, "admin")
-    setToSpAndCityList([...new Set(resp?.map(result => {
-      return {
+    let spAndCityList = []
+    resp?.map(result => {
+      if (!result.sp_code) return;
+      spAndCityList.push({
         "value": result.sp_code + ";" + result.city,
         "name": result.sp_code + " | " + result.city,
-      }
-    }))])
+      })
+    })
+    setToSpAndCityList([...new Set(spAndCityList)])
 
     return true
   }

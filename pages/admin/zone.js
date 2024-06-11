@@ -46,7 +46,6 @@ function Zone() {
       resp.forEach((record) => {
         const key = `${record.vendor};${record.service};${record.delivery_type}`
         const service = vendorServiceMap[`${record.vendor};${record.service}`]
-        console.log("OMG", record, service)
         if (!titleMap[key]) titleMap[key] = `${service} (${record.delivery_type.toUpperCase()})`
 
         if (!pssMap[record.country_alpha_2]) pssMap[record.country_alpha_2] = {}

@@ -28,7 +28,6 @@ const AdminShipmentOrderTable = ({ orderList }) => {
           </thead>
           <tbody>
             {orderList?.map(({ id, order }) => {
-              console.log("OMG", order)
               return <>
                 <tr>
                   <td>{moment(new Date(order.createdAt)).format('YYYY-MM-DD')}</td>

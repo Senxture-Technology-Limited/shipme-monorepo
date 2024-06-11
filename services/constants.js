@@ -930,6 +930,6 @@ module.exports = {
     },
   },
   FILTER_OPTION: {
-    autoComplete: (inputValue, option) => option.label.toUpperCase().indexOf(inputValue.toUpperCase()) !== -1,
+    autoComplete: (inputValue, option) => option.label?.toUpperCase()?.indexOf(inputValue.toUpperCase()) !== -1,
   }
 }

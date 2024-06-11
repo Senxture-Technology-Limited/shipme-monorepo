@@ -147,9 +147,8 @@ export default function ShipmentQuotationForm({ user }) {
     let resp = await addressService.listSpCity(req, "user");
     let spOptionList = []
     let spCityOptionMap = {}
-    console.log("OMG1", resp)
     for (const option of (resp || [])) {
-      console.log("OMG2", option)
+      if (!option.sp_code) continue;
       let cityOptionList = spCityOptionMap[option.sp_code] || []
       if (cityOptionList.length <= 0) spOptionList.push({ label: option.sp_code, value: option.sp_code, key: option.sp_code })
       cityOptionList.push({ label: option.city, value: option.city, key: option.city })

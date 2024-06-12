@@ -45,6 +45,7 @@ let initialValues = {
   // flag control
   flag: {
     is_tint_required: true,
+    is_service_required: false,
   },
 
   // Temporary usage
@@ -75,6 +76,16 @@ export default function ShipmentQuotationForm({ user }) {
   const [toSpCityOptionMap, setToSpCityOptionMap] = useState({});
 
   const [quotationList, setQuotationList] = useState([]);
+
+  const [isServiceAllowed, setIsServiceAllowed] = useState(false);
+
+  // Refresh
+
+  const refreshIsServiceAllowed = () => {
+    const isAllowed = !!form.getFieldValue(["from", "postal_code"]) && !!form.getFieldValue(["to", "postal_code"])
+    setIsServiceAllowed(isAllowed)
+    form.setFieldValue(["flag", "is_service_required"], isAllowed)
+  }
 
   // Initialize
 
@@ -230,7 +241,8 @@ export default function ShipmentQuotationForm({ user }) {
                         label="Postal Code"
                         name={["from", "postal_code"]}
                         className='mb-2'
-                        rules={[RULES.required]}
+                        rules={isServiceAllowed ? [RULES.required] : []}
+                        onChange={refreshIsServiceAllowed}
                       >
                         <Input size='small' placeholder="input 'N/A' if not applicable"
                           onBlur={() => {
@@ -244,68 +256,72 @@ export default function ShipmentQuotationForm({ user }) {
                       </Form.Item>
                     </div>
 
-                    <div className="col-xxl-12">
-                      <Form.Item
-                        label="State/Province Code (州/省代碼)"
-                        name={["from", "sp_code"]}
-                        rules={[]}
-                        className='mb-2'
-                      >
-                        <AutoComplete
-                          placeholder="e.g. AL, CA, NY, etc."
-                          options={fromSpOptionList}
-                          filterOption={FILTER_OPTION.autoComplete}
-                          onChange={refreshFromCityOptionList}
-                        />
-                      </Form.Item>
-                    </div>
+                    {
+                      !!isServiceAllowed ? <>
+                        <div className="col-xxl-12">
+                          <Form.Item
+                            label="State/Province Code (州/省代碼)"
+                            name={["from", "sp_code"]}
+                            rules={[]}
+                            className='mb-2'
+                          >
+                            <AutoComplete
+                              placeholder="e.g. AL, CA, NY, etc."
+                              options={fromSpOptionList}
+                              filterOption={FILTER_OPTION.autoComplete}
+                              onChange={refreshFromCityOptionList}
+                            />
+                          </Form.Item>
+                        </div>
 
-                    <div className="col-xxl-12">
-                      <Form.Item
-                        label="City (城市)"
-                        name={["from", "city"]}
-                        rules={[RULES.charMax30, RULES.charOnlyAlphabetSpace]}
-                        className='mb-2'
-                      >
-                        <AutoComplete
-                          size='small'
-                          options={fromCityOptionList}
-                        />
-                      </Form.Item>
-                    </div>
+                        <div className="col-xxl-12">
+                          <Form.Item
+                            label="City (城市)"
+                            name={["from", "city"]}
+                            rules={[RULES.charMax30, RULES.charOnlyAlphabetSpace]}
+                            className='mb-2'
+                          >
+                            <AutoComplete
+                              size='small'
+                              options={fromCityOptionList}
+                            />
+                          </Form.Item>
+                        </div>
 
-                    <div className="col-xxl-12">
-                      <Form.Item
-                        label="Residential"
-                        size='small'
-                        name={["from", "is_residential"]}
-                        rules={[]}
-                        valuePropName="checked"
-                      >
-                        <Checkbox />
-                      </Form.Item>
-                    </div>
+                        <div className="col-xxl-12">
+                          <Form.Item
+                            label="Residential"
+                            size='small'
+                            name={["from", "is_residential"]}
+                            rules={[]}
+                            valuePropName="checked"
+                          >
+                            <Checkbox />
+                          </Form.Item>
+                        </div>
 
 
-                    <div className="col-xxl-12">
-                      <Form.Item
-                        label="Duty & Tax (Pay By)"
-                        name={["tax_and_duty", "type"]}
-                        rules={[RULES.required]}
-                        className='mb-2'
-                      >
-                        <Select
-                          showSearch
-                          size='small'
-                          options={[
-                            defaultOption,
-                            { value: "shipper", label: "Shipper", key: "duty-tax-shipper" },
-                            { value: "consignee", label: "Consignee", key: "duty-tax-consignee" },
-                            { value: "third_party", label: "3rd Party", key: "duty-tax-third-party" },
-                          ]}
-                        />
-                      </Form.Item>
-                    </div>
+                        <div className="col-xxl-12">
+                          <Form.Item
+                            label="Duty & Tax (Pay By)"
+                            name={["tax_and_duty", "type"]}
+                            rules={[RULES.required]}
+                            className='mb-2'
+                          >
+                            <Select
+                              showSearch
+                              size='small'
+                              options={[
+                                defaultOption,
+                                { value: "shipper", label: "Shipper", key: "duty-tax-shipper" },
+                                { value: "consignee", label: "Consignee", key: "duty-tax-consignee" },
+                                { value: "third_party", label: "3rd Party", key: "duty-tax-third-party" },
+                              ]}
+                            />
+                          </Form.Item>
+                        </div>
+                      </> : <></>
+                    }
                   </div>
                 </Card>
               </div>
@@ -345,7 +361,8 @@ export default function ShipmentQuotationForm({ user }) {
                         label="Postal Code"
                         name={["to", "postal_code"]}
                         className='mb-2'
-                        rules={[RULES.required]}
+                        rules={isServiceAllowed ? [RULES.required] : []}
+                        onChange={refreshIsServiceAllowed}
                       >
                         <Input size='small' placeholder="input 'N/A' if not applicable"
                           onBlur={() => {
@@ -359,46 +376,51 @@ export default function ShipmentQuotationForm({ user }) {
                       </Form.Item>
                     </div>
 
-                    <div className="col-xxl-12">
-                      <Form.Item
-                        label="State/Province Code (州/省代碼)"
-                        name={["to", "sp_code"]}
-                        rules={[]}
-                        className='mb-2'
-                      >
-                        <AutoComplete
-                          placeholder="e.g. AL, CA, NY, etc."
-                          options={toSpOptionList}
-                          filterOption={FILTER_OPTION.autoComplete}
-                          onChange={refreshToCityOptionList}
-                        />
-                      </Form.Item>
-                    </div>
 
-                    <div className="col-xxl-12">
-                      <Form.Item
-                        label="City (城市)"
-                        name={["to", "city"]}
-                        rules={[RULES.charMax30, RULES.charOnlyAlphabetSpace]}
-                        className='mb-2'
-                      >
-                        <AutoComplete
-                          size='small'
-                          options={toCityOptionList}
-                        />
-                      </Form.Item>
-                    </div>
+                    {
+                      !!isServiceAllowed ? <>
+                        <div className="col-xxl-12">
+                          <Form.Item
+                            label="State/Province Code (州/省代碼)"
+                            name={["to", "sp_code"]}
+                            rules={[]}
+                            className='mb-2'
+                          >
+                            <AutoComplete
+                              placeholder="e.g. AL, CA, NY, etc."
+                              options={toSpOptionList}
+                              filterOption={FILTER_OPTION.autoComplete}
+                              onChange={refreshToCityOptionList}
+                            />
+                          </Form.Item>
+                        </div>
 
-                    <div className="col-xxl-12">
-                      <Form.Item
-                        label="Residential"
-                        name={["to", "is_residential"]}
-                        rules={[]}
-                        valuePropName="checked"
-                      >
-                        <Checkbox />
-                      </Form.Item>
-                    </div>
+                        <div className="col-xxl-12">
+                          <Form.Item
+                            label="City (城市)"
+                            name={["to", "city"]}
+                            rules={[RULES.charMax30, RULES.charOnlyAlphabetSpace]}
+                            className='mb-2'
+                          >
+                            <AutoComplete
+                              size='small'
+                              options={toCityOptionList}
+                            />
+                          </Form.Item>
+                        </div>
+
+                        <div className="col-xxl-12">
+                          <Form.Item
+                            label="Residential"
+                            name={["to", "is_residential"]}
+                            rules={[]}
+                            valuePropName="checked"
+                          >
+                            <Checkbox />
+                          </Form.Item>
+                        </div>
+                      </> : <></>
+                    }
                   </div>
                 </Card>
               </div>
@@ -538,66 +560,72 @@ export default function ShipmentQuotationForm({ user }) {
 
               <div className='col-xxl-6 col-md-6'>
                 <Card title="Service (服務)" bordered={false} className='mb-3 card-shadow'>
-                  <div className="row" key="services-signature">
-                    <div className="col-xxl-12">
-                      <Form.Item
-                        label="Signature"
-                        name={["additional", "signature_type"]}
-                        rules={[]}
-                        className='mb-2'
-                      >
-                        <Select showSearch size='small' options={[
-                          { value: "", label: "Not Required", key: "signature-none" },
-                          { value: "1", label: "Signature Required", key: "signature-required" },
-                          { value: "2", label: "Adult Signature Required", key: "signature-adult" },
-                        ]} />
-                      </Form.Item>
-                    </div>
-                  </div>
-                  <div className="row" key="services-lithium-cells">
-                    <div className="col-xxl-12">
-                      <Form.Item
-                        label="Lithium Cells/Batteries"
-                        name={["additional", "lithium_cells"]}
-                        rules={[]}
-                        className='mb-2'
-                      >
-                        <Select showSearch size='small' options={[
-                          { value: "", label: "N/A", key: "lithium-none" },
-                          { value: "pi966_2", label: "PI966 - Sec II: packed with equipment", key: "lithium-pi966" },
-                          { value: "pi967_2", label: "PI967 - Sec II: contained in equipment", key: "lithium-pi967" },
-                        ]} />
-                      </Form.Item>
-                    </div>
-                  </div>
-                  <div className="row" key="services-direct-delivery">
-                    <div className="col-xxl-12">
-                      <Form.Item
-                        label={
-                          <>
-                            <Popover placement="topLeft" content={
-                              <p>
-                                'Direct Delivery' shipments are only <br />
-                                delivered to the address on the shipping <br />
-                                label and may not be rerouted, redirected <br />
-                                or delivered to an alternate address. <br />
-                                (Currently only supported by UPS)
-                              </p>
-                            }>
-                              <InfoCircleOutlined />
-                            </Popover>&nbsp;
-                            Direct Delivery <strong>&nbsp;(UPS Only)</strong>
-                          </>
-                        }
-                        name={["additional", "is_direct_delivery_only"]}
-                        rules={[]}
-                        className='mb-2'
-                        valuePropName="checked"
-                      >
-                        <Checkbox size='small' />
-                      </Form.Item>
-                    </div>
-                  </div>
+                  {
+                    !!isServiceAllowed ? <>
+                      <div className="row" key="services-signature">
+                        <div className="col-xxl-12">
+                          <Form.Item
+                            label="Signature"
+                            name={["additional", "signature_type"]}
+                            rules={[]}
+                            className='mb-2'
+                          >
+                            <Select showSearch size='small' options={[
+                              { value: "", label: "Not Required", key: "signature-none" },
+                              { value: "1", label: "Signature Required", key: "signature-required" },
+                              { value: "2", label: "Adult Signature Required", key: "signature-adult" },
+                            ]} />
+                          </Form.Item>
+                        </div>
+                      </div>
+                      <div className="row" key="services-lithium-cells">
+                        <div className="col-xxl-12">
+                          <Form.Item
+                            label="Lithium Cells/Batteries"
+                            name={["additional", "lithium_cells"]}
+                            rules={[]}
+                            className='mb-2'
+                          >
+                            <Select showSearch size='small' options={[
+                              { value: "", label: "N/A", key: "lithium-none" },
+                              { value: "pi966_2", label: "PI966 - Sec II: packed with equipment", key: "lithium-pi966" },
+                              { value: "pi967_2", label: "PI967 - Sec II: contained in equipment", key: "lithium-pi967" },
+                            ]} />
+                          </Form.Item>
+                        </div>
+                      </div>
+                      <div className="row" key="services-direct-delivery">
+                        <div className="col-xxl-12">
+                          <Form.Item
+                            label={
+                              <>
+                                <Popover placement="topLeft" content={
+                                  <p>
+                                    'Direct Delivery' shipments are only <br />
+                                    delivered to the address on the shipping <br />
+                                    label and may not be rerouted, redirected <br />
+                                    or delivered to an alternate address. <br />
+                                    (Currently only supported by UPS)
+                                  </p>
+                                }>
+                                  <InfoCircleOutlined />
+                                </Popover>&nbsp;
+                                Direct Delivery <strong>&nbsp;(UPS Only)</strong>
+                              </>
+                            }
+                            name={["additional", "is_direct_delivery_only"]}
+                            rules={[]}
+                            className='mb-2'
+                            valuePropName="checked"
+                          >
+                            <Checkbox size='small' />
+                          </Form.Item>
+                        </div>
+                      </div>
+                    </> : <>
+                      <p style={{ color: "red" }}>Please enter your postal/zip code to get a more detailed quote on the delivery charges.</p>
+                    </>
+                  }
                 </Card>
               </div>
             </div>
@@ -639,6 +667,8 @@ export default function ShipmentQuotationForm({ user }) {
                 </button>
               }
             </div>
+            <Form.Item name={["flag", "is_tint_required"]}><input hidden={true} /></Form.Item>
+            <Form.Item name={["flag", "is_service_required"]}><input hidden={true} /></Form.Item>
           </Form >
         </div>
         <div className="col-xxl-5">

@@ -44,7 +44,7 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
   const fromCountryA2 = req.from.country_a2.toUpperCase()
   const toCountryA2 = req.to.country_a2.toUpperCase()
 
-  const vendorRatingPromise = quoteVendorRating(req)
+  const vendorRatingPromise = !!req.flag?.is_service_required ? quoteVendorRating(req) : null
 
   const isExport = fromCountryA2 === "HK"
   const deliveryType = isExport ? 'export' : 'import';
@@ -94,8 +94,8 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
   }
 
   // get service rating
-  const vendorRating = await vendorRatingPromise
-  const serviceChargeList = vendorRating.service_list
+  const vendorRating = !!vendorRatingPromise ? await vendorRatingPromise : null
+  const serviceChargeList = vendorRating?.service_list || []
 
   // calculate prices
   const price = calculatePrice({
@@ -130,7 +130,7 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
       zone: zoneDO.zone_code,
       delivery_type: deliveryType,
     },
-    tint: vendorRating.tint,
+    tint: vendorRating?.tint,
   }
 }
 
@@ -190,6 +190,7 @@ function parseQuotationReqToRatingReq(req: QuotationReq): RatingReq {
     },
     flag: {
       is_tint_required: req.flag?.is_tint_required,
+      is_service_required: req.flag?.is_service_required,
     },
   }
 }

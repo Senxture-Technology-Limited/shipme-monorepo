@@ -2,7 +2,8 @@
 
 ## Deployment Todo
 ### 20240610
-1. Grant API rights
+1. Set environment variable `OPENCAGE_API_KEY`, `OPENCAGE_BASE_URL`
+2. Grant API rights
    1. Admin
       1. v1
          1. admin: addressSpCityList

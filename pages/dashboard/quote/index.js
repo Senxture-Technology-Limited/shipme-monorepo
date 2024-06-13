@@ -20,9 +20,12 @@ export default function QuotePage() {
         <div className="card-header px-0">
           <h4 className=" mb-0">Shipment Quotation</h4>
         </div>
+        <div>
+          <p style={{ fontSize: '14px' }}># The estimated delivery date may vary due to different factors such as weather conditions, flight schedule issues, customs clearance processes, and other unforeseen circumstances.</p>
+        </div>
         <div className="row">
           <div className="col-xxl-12">
-            <ShipmentQuotationForm 
+            <ShipmentQuotationForm
               user={user}
             />
           </div>

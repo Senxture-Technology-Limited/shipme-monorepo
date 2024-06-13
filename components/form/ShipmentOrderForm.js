@@ -528,13 +528,14 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     let spcodeSet = new Set()
     let m = { ...spCodeCityMap }
     result?.map(r => {
-      spcodeSet.add(r.stateProvinceCode)
+      if (!r.sp_code) return;
+      spcodeSet.add(r.sp_code)
       let countryMap = m[countryA2] || {}
       let postalCodeMap = countryMap[postalCode] || {}
-      let citySet = postalCodeMap[r.stateProvinceCode] || new Set()
+      let citySet = postalCodeMap[r.sp_code] || new Set()
       citySet.add(r.city)
 
-      postalCodeMap[r.stateProvinceCode] = citySet
+      postalCodeMap[r.sp_code] = citySet
       countryMap[postalCode] = postalCodeMap
       m[countryA2] = countryMap
     })
@@ -569,13 +570,14 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     let spcodeSet = new Set()
     let m = { ...spCodeCityMap }
     result?.map(r => {
-      spcodeSet.add(r.stateProvinceCode)
+      if (!r.sp_code) return;
+      spcodeSet.add(r.sp_code)
       let countryMap = m[countryA2] || {}
       let postalCodeMap = countryMap[postalCode] || {}
-      let citySet = postalCodeMap[r.stateProvinceCode] || new Set()
+      let citySet = postalCodeMap[r.sp_code] || new Set()
       citySet.add(r.city)
 
-      postalCodeMap[r.stateProvinceCode] = citySet
+      postalCodeMap[r.sp_code] = citySet
       countryMap[postalCode] = postalCodeMap
       m[countryA2] = countryMap
     })
@@ -594,12 +596,12 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     }
 
     let req = {
-      "countryCode": countryCode,
-      "postalCode": postalCode,
+      "country_a2": countryCode,
+      "postal_code": postalCode,
     }
 
-    let resp = await addressService.validate(req, "user");
-    return resp?.result || []
+    let resp = await addressService.listSpCity(req, "user");
+    return resp || []
   }
 
   /* Auto Fill */

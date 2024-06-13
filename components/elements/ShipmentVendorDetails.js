@@ -61,9 +61,7 @@ async function upsGetShipmentDetails(order, userType) {
   const prn = order?.pickup_resp?.PickupCreationResponse?.PRN;
 
   const isInvoiceRequiresUpload = !!order?.invoice?.upload_file_id
-  const isInvoiceLinkageRespSuccess = order?.invoice_linkage_resp?.PushToImageRepositoryResponse?.Response?.ResponseStatus?.Code == "1"
-  const isInvoiceRespSuccess = order?.invoice_resp?.UploadResponse?.Response?.ResponseStatus?.Code == "1"
-  const isInvoiceUploaded = isInvoiceRequiresUpload ? isInvoiceLinkageRespSuccess && isInvoiceRespSuccess : null
+  const isInvoiceUploaded = isInvoiceRequiresUpload ? true : null
 
   return [downloadBtnList, shipmentId, prn, isInvoiceUploaded]
 }

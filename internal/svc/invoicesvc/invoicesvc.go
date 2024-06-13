@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"net/url"
 	"os"
 	"path/filepath"
 	"shipme-go/internal/constant/enum"
@@ -72,6 +73,7 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 			return "", fmt.Errorf("get customer by acct no: %w", err)
 		}
 		if customer == nil {
+			shipmeAcctNo = url.PathEscape(shipmeAcctNo)
 			shipmeAcctNo = "unknown-" + shipmeAcctNo
 			customer = &dao.CustomerDO{
 				AcctNo:             shipmeAcctNo,

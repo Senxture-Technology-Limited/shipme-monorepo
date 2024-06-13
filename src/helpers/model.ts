@@ -1,8 +1,6 @@
-
+import { TintVO } from "../models/vo"
 
 /* Credential */
-
-import { TintVO } from "../models/vo"
 
 export interface CredentialRating {
   credential: Credential,

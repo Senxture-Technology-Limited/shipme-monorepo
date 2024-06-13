@@ -89,7 +89,7 @@ export class FedexV1RatingClient {
             "residential": !!to.is_residential ? "true" : "false",
           }
         },
-        "shipDateStamp": moment().add(1, "days").format('YYYY-MM-DD'),
+        "shipDateStamp": moment().utcOffset("+08:00").format('YYYY-MM-DD'),
         "pickupType": "USE_SCHEDULED_PICKUP",
         "serviceType": req.service,
         "rateRequestType": [
@@ -98,9 +98,6 @@ export class FedexV1RatingClient {
         ],
         "shipmentSpecialServices": {
           "specialServiceTypes": specialServiceTypes,
-          "SignatureOptionDetail": {
-            "OptionType": "DIRECT_SIGNATURE_REQUIRED"
-          }
         },
         "customsClearanceDetail": {
           "dutiesPayment": { // TODO: OMG

@@ -11,6 +11,7 @@ export interface QuotationReq {
   additional: ShipmentAdditionalReq;
   flag: {
     is_tint_required: boolean;
+    is_service_required: boolean;
   }
 }
 

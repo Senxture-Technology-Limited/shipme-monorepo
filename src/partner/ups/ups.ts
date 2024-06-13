@@ -774,7 +774,7 @@ const getServiceTint = async (credential, req: RatingReq): Promise<TintVO> => {
     "shipmentContentsValue": "10.5", // TODO: OMG
     "shipmentContentsCurrencyCode": "HKD",
     "billType": "03",
-    "shipDate": moment().format("YYYY-MM-DD"),
+    "shipDate": moment().utcOffset("+08:00").format("YYYY-MM-DD"),
     "residentialIndicator": req.to.is_residential ? "01" : "02",
     "avvFlag": true,
     "numberOfPackages": packageCount.toNumber()

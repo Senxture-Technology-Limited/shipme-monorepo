@@ -1,11 +1,17 @@
 import { ERRORS } from "../../../helpers/constants";
+import addressSvc from "../../svc/services/address-svc";
 import shipmentSvc from "../../svc/services/shipment-svc";
 
 export default {
+  addressSpCityList,
   shipmentQuote,
 };
 
-/* Shipment */
+async function addressSpCityList(ctx, next) {
+  const { country_a2, postal_code } = ctx.request.body
+  const resp = await addressSvc.listSpCodeAndCity({ countryA2: country_a2, postalCode: postal_code })
+  ctx.body = resp;
+}
 
 async function shipmentQuote(ctx, next) {
   let req = ctx.request.body

@@ -22,4 +22,8 @@ export default ({ env }) => ({
       base: env('KLD_OIS_BASE_URL'),
     },
   },
+  opencage: {
+    key: env('OPENCAGE_API_KEY'),
+    base: env('OPENCAGE_BASE_URL'),
+  },
 });

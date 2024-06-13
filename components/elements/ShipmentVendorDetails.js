@@ -61,7 +61,8 @@ async function upsGetShipmentDetails(order, userType) {
   const prn = order?.pickup_resp?.PickupCreationResponse?.PRN;
 
   const isInvoiceRequiresUpload = !!order?.invoice?.upload_file_id
-  const isInvoiceUploaded = isInvoiceRequiresUpload ? true : null
+  const isInvoiceUploadSuccess = !!order?.invoice_resp
+  const isInvoiceUploaded = isInvoiceRequiresUpload ? isInvoiceUploadSuccess : null
 
   return [downloadBtnList, shipmentId, prn, isInvoiceUploaded]
 }
@@ -227,7 +228,7 @@ function ShipmentDetails({ downloadBtnList, shipmentId, prn, isInvoiceUploaded }
         </> : isInvoiceUploaded == false ? <>
           <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
             <label className="form-label">Commercial Invoice</label>
-            <p>Failed to Upload</p>
+            <p>Failed to Upload, please prepare commercial invoice hard copy</p>
           </div>
         </> : <></>
       }

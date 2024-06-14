@@ -931,12 +931,11 @@ async function uploadCommercialInvoice(credential, invoice) {
   const saveReq = { ...req, UploadRequest: { ...req.UploadRequest, UserCreatedForm: { ...req.UploadRequest.UserCreatedForm, UserCreatedFormFile: `{{sanitized, file id: ${invoice.upload_file_id}}}` } } }
   try {
     const resp = await client.uploadPaperlessDocument(credential, req)
-    console.log("OMG 1", resp.data)
-    console.log("OMG 2", resp.data?.UploadResponse?.FormsHistoryDocumentID?.DocumentID)
+    const documentId = resp.data?.UploadResponse?.FormsHistoryDocumentID?.DocumentID
     return {
       req: saveReq,
       resp: resp.data,
-      documentId: resp.data?.UploadResponse?.FormsHistoryDocumentID?.DocumentID,
+      documentId: Array.isArray(documentId) ? documentId : [documentId],
     }
   } catch (err) {
     if (err.response?.status === 400) {

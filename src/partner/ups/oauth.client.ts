@@ -8,7 +8,7 @@ export default {
     return post(credential, reqBody, url, { "ShipperNumber": credential.account_no });
   },
   async uploadPaperlessDocument(credential, reqBody) {
-    let url = strapi.config.get('url.ups.base', '') + "/api/paperlessdocuments/v2/upload";
+    let url = strapi.config.get('url.ups.upload.v2_oauth', '')
     delete reqBody.UPSSecurity
     return post(credential, reqBody, url, { "ShipperNumber": credential.account_no });
   },
@@ -17,7 +17,7 @@ export default {
     return post(credential, reqBody, url);;
   },
   async shipping(credential, reqBody) {
-    let url = strapi.config.get('url.ups.base', '') + "/api/shipments/v1/ship";
+    let url = strapi.config.get('url.ups.shipping.v2_oauth', '')
     return post(credential, reqBody, url);;
   },
   async rating(credential, reqBody) {

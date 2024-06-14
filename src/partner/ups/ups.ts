@@ -645,11 +645,12 @@ async function submitOrder({ credential, order }) {
     }
   })
 
+  let data = {}
+  if (order.invoice?.type == "self_upload") {
+    data = { ...data, ...invoiceDetails }
+  }
+
   await client.shipping(credential, req).then(async (resp) => {
-    let data = {}
-    if (order.invoice?.type == "self_upload") {
-      data = { ...data, ...invoiceDetails }
-    }
     await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
       data: { ...data, vendor_resp: resp.data },
     })
@@ -661,7 +662,7 @@ async function submitOrder({ credential, order }) {
         data: { status: "pending_submit" },
       })
       await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
-        data: { vendor_err: err.response.headers },
+        data: { ...data, vendor_err: err.response.headers },
       })
       throw err.response.headers?.apierrormsg
     }
@@ -930,6 +931,8 @@ async function uploadCommercialInvoice(credential, invoice) {
   const saveReq = { ...req, UploadRequest: { ...req.UploadRequest, UserCreatedForm: { ...req.UploadRequest.UserCreatedForm, UserCreatedFormFile: `{{sanitized, file id: ${invoice.upload_file_id}}}` } } }
   try {
     const resp = await client.uploadPaperlessDocument(credential, req)
+    console.log("OMG 1", resp.data)
+    console.log("OMG 2", resp.data?.UploadResponse?.FormsHistoryDocumentID?.DocumentID)
     return {
       req: saveReq,
       resp: resp.data,

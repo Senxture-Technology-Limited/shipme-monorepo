@@ -355,7 +355,11 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
     }
 
     if (!!req.flag?.is_tint_required) {
-      result["tint"] = await getServiceTint(credential, req)
+      try {
+        result["tint"] = await getServiceTint(credential, req)
+      } catch (e) {
+        console.error("UPS TINT Error", e.response?.status, JSON.stringify(e.response?.data))
+      }
     }
 
     if (negotiatedCharges != null && negotiatedCharges != undefined) {

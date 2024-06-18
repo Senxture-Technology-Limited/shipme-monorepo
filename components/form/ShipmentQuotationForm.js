@@ -159,7 +159,7 @@ export default function ShipmentQuotationForm({ user }) {
     let spOptionList = []
     let spCityOptionMap = {}
     for (const option of (resp || [])) {
-      if (!option.sp_code) continue;
+      if (!option.sp_code || !option.city) continue;
       let cityOptionList = spCityOptionMap[option.sp_code] || []
       if (cityOptionList.length <= 0) spOptionList.push({ label: option.sp_code, value: option.sp_code, key: option.sp_code })
       cityOptionList.push({ label: option.city, value: option.city, key: option.city })

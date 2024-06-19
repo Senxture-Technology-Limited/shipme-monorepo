@@ -1,6 +1,9 @@
 # Deployment Guide
 
 ## Deployment Todo
+### 20240614
+1. Set environment variable `UPS_V1_BASIC_SHIPPING_URL`, `UPS_V2_OAUTH_SHIPPING_URL`, `UPS_V1_BASIC_UPLOAD_URL`, `UPS_V2_OAUTH_UPLOAD_URL`
+
 ### 20240610
 1. Set environment variable `OPENCAGE_API_KEY`, `OPENCAGE_BASE_URL`
 2. Grant API rights

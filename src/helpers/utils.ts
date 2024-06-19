@@ -12,3 +12,7 @@ export function splitStringByLength(str: string, length: number) {
   if (str.length > 0) result.push(str)
   return result
 }
+
+export async function delay(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}

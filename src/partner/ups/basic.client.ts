@@ -7,7 +7,7 @@ export default {
     return this.post(credential, reqBody, url);
   },
   async uploadPaperlessDocument(credential, reqBody) {
-    let url = strapi.config.get('url.ups.base', '') + "/rest/PaperlessDocumentAPI";
+    let url = strapi.config.get('url.ups.upload.v1_basic', '')
     return this.post(credential, reqBody, url);
   },
   async pickup(credential, reqBody) {
@@ -15,7 +15,7 @@ export default {
     return this.post(credential, reqBody, url);;
   },
   async shipping(credential, reqBody) {
-    let url = strapi.config.get('url.ups.base', '') + "/ship/v1807/shipments?additionaladdressvalidation=city";
+    let url = strapi.config.get('url.ups.shipping.v1_basic', '')
     return this.post(credential, reqBody, url);
   },
   async rating(credential, reqBody) {

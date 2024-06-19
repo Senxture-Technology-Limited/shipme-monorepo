@@ -15,7 +15,7 @@ async function listSpCodeAndCity(params: { countryA2: string, postalCode: string
     return {
       country: result?.components?.country_code?.toUpperCase(),
       sp_code: result?.components?.state_code,
-      city: result?.components?.city || result?.components?._normalized_city || result?.components?.county,
+      city: result?.components?.city || result?.components?._normalized_city || result?.components.town || result?.components?.village || result?.components?.county,
     }
   })
 }

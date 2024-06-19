@@ -1782,8 +1782,12 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   };
 
                   const resp = await shipmentOrderService.quoteByRateCard([req]);
-                  console.log("OMG", resp)
-                  setQuotation(Array.isArray(resp) ? resp[0] : resp)
+                  const q = Array.isArray(resp) ? resp[0] : resp
+                  if (q.error) {
+                    message.error(q.error?.message)
+                    return
+                  }
+                  setQuotation(q)
                 } finally {
                   setIsQuoting(false)
                 }

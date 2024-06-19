@@ -727,7 +727,7 @@ async function track({ credential, trackNo }): Promise<[TrackResult, ResultError
       status: status,
       description: latestStatus?.description,
       activityList: activityList.map(activity => {
-        const dateTime = moment(activity.date + activity.time, "YYYYMMDDHHmmss");
+        const dateTime = moment.tz(activity.date + activity.time, "YYYYMMDDHHmmss", "Asia/Hong_Kong");
         const address = activity.location?.address || {}
         const vendorStatus = activity.status || {}
         return {

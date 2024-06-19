@@ -1,5 +1,5 @@
 import axios from 'axios';
-import moment from 'moment';
+import moment from 'moment-timezone';
 import { countries } from 'countries-list';
 import BigNumber from 'bignumber.js';
 
@@ -517,7 +517,7 @@ export default {
       let activityList = []
 
       for (const event of (shipment.events || [])) {
-        const dateTime = moment(event.date + event.time, "YYYY-MM-DDHH:mm:ss");
+        const dateTime = moment.tz(event.date + event.time, "YYYY-MM-DDHH:mm:ss", "Asia/Hong_Kong");
         const address = { countryA3: event.serviceArea?.code };
         const vendorStatus = { typeCode: event.typeCode };
 

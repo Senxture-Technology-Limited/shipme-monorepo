@@ -1744,8 +1744,46 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     if (!confirmed) return
                   }
 
-                  const resp = await shipmentOrderService.quote(form.getFieldsValue(), 'user');
-                  setQuotation(resp)
+                  const values = form.getFieldsValue()
+                  const [v, service] = values.vendor_service?.split(';')
+                  const req = {
+                    customer_no: values.shipme_acct_no,
+                    from: {
+                      country_a2: values.shipper_country_a2,
+                      postal_code: values.shipper_postcode,
+                      sp_code: values.shipper_spcode,
+                      city: values.shipper_city,
+                      is_residential: values.shipper_is_residential,
+                    },
+                    to: {
+                      country_a2: values.receiver_country_a2,
+                      postal_code: values.receiver_postcode,
+                      sp_code: values.receiver_spcode,
+                      city: values.receiver_city,
+                      is_residential: values.receiver_is_residential,
+                    },
+                    service: { vendor: vendor, service: service },
+                    package_list: values.packages,
+                    tax_and_duty: {
+                      type: values.tax_and_duty?.pay_by,
+                    },
+                    additional: {
+                      lithium_cells: values.additional?.lithium_cells,
+                      is_direct_delivery_only: values.is_direct_delivery_only,
+                      signature_type: values.signature_type,
+                      declared_val: values.declared_val_amt,
+                    },
+
+                    // flag control
+                    flag: {
+                      is_tint_required: false,
+                      is_service_required: true,
+                    },
+                  };
+
+                  const resp = await shipmentOrderService.quoteByRateCard([req]);
+                  console.log("OMG", resp)
+                  setQuotation(Array.isArray(resp) ? resp[0] : resp)
                 } finally {
                   setIsQuoting(false)
                 }
@@ -1765,13 +1803,13 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     size='small'
                   >
                     <Descriptions.Item label="Ship on">{moment(new Date()).format('DD MMM YYYY')}</Descriptions.Item>
-                    <Descriptions.Item label="Chargeable Weight">{quotation.billableWeight} {quotation.billableWeightUnit}</Descriptions.Item>
-                    <Descriptions.Item label="Estimated Price (Total)"><strong>{quotation.priceAmt} {quotation.priceCcy}</strong></Descriptions.Item>
+                    <Descriptions.Item label="Chargeable Weight">{quotation.weight?.billable} {quotation.unit?.weight}</Descriptions.Item>
+                    <Descriptions.Item label="Estimated Price (Total)"><strong>{quotation.price} {quotation.unit?.currency}</strong></Descriptions.Item>
                     <Descriptions.Item label="> (Base)">{quotation.breakdown?.base}</Descriptions.Item>
-                    <Descriptions.Item label="> (Fuel Surcharge)">{quotation.breakdown?.fuelCharge}</Descriptions.Item>
-                    <Descriptions.Item label="> (Demand Surcharge)">{quotation.breakdown?.demandSurcharge}</Descriptions.Item>
-                    {(quotation.breakdown?.serviceList || []).map((service) => {
-                      return <Descriptions.Item label={`> (${service?.name})`}>{service?.amount}</Descriptions.Item>
+                    <Descriptions.Item label="> (Fuel Surcharge)">{quotation.breakdown?.fuel}</Descriptions.Item>
+                    <Descriptions.Item label="> (Demand Surcharge)">{quotation.breakdown?.pss}</Descriptions.Item>
+                    {(quotation.breakdown?.service_list || []).map((service) => {
+                      return <Descriptions.Item label={`> (${service?.name})`}>{service?.price}</Descriptions.Item>
                     })}
                   </Descriptions>
                 </Card>

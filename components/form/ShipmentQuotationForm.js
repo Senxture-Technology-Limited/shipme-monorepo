@@ -30,7 +30,6 @@ let initialValues = {
     city: "",
     is_residential: false,
   },
-  service_list: [],
   package_list: [{ quantity: 1 }],
   tax_and_duty: {
     type: ""

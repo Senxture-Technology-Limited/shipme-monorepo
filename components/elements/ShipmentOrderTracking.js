@@ -16,7 +16,7 @@ export default function ShipmentOrderTracking({ tracking }) {
         let display = address.countryA2 || address.countryA3
         if (!!address.city) display = `${address.city}, ${display}`
 
-        var dateTime = moment(activity.unixMillis);
+        var dateTime = moment.tz(activity.unixMillis, "Asia/Hong_Kong");
 
         return {
           label: <>

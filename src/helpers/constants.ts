@@ -127,6 +127,7 @@ export const DHL_SERVICE_CODE = {
   DECLARED_VALUE: 'WO',
   PI966_SECTION_II: 'HD',
   PI967_SECTION_II: 'HV',
+  PAPERLESS: 'PK',
 }
 
 export const DHL_TRACKING_STATUS = {

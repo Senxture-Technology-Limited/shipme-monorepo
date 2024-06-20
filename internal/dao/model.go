@@ -46,7 +46,7 @@ type UPSFuelSurchargeDO struct {
 }
 
 func (do UPSFuelSurchargeDO) TableName() string {
-	return "ups_fuel_surcharges"
+	return "vendor_fuel_surcharges"
 }
 
 type VendorCountryPSSDO struct {

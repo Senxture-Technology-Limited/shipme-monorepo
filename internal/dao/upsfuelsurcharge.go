@@ -3,6 +3,7 @@ package dao
 import (
 	"context"
 	"fmt"
+	"shipme-go/internal/constant/enum"
 )
 
 type UPSFuelSurchargeDAO interface {
@@ -20,7 +21,8 @@ func NewUPSFuelSurchargeDAO(conn Connection) UPSFuelSurchargeDAO {
 
 func (dao *UPSFuelSurchargeDAOImpl) GetLatestOne(ctx context.Context) (*UPSFuelSurchargeDO, error) {
 	surcharge := UPSFuelSurchargeDO{}
-	result := dao.conn.getDb(ctx, &surcharge).Order("date DESC").First(&surcharge)
+	stmt, args := ParseQueryFormList([]QueryForm{{Column: "vendor", Operator: enum.QueryOperatorTypeEqual, Value: "ups"}})
+	result := dao.conn.getDb(ctx, &surcharge).Where(stmt, args).Order("date DESC").First(&surcharge)
 	if result != nil {
 		return nil, fmt.Errorf("gorm: %w", result.Error)
 	}
@@ -29,7 +31,8 @@ func (dao *UPSFuelSurchargeDAOImpl) GetLatestOne(ctx context.Context) (*UPSFuelS
 
 func (dao *UPSFuelSurchargeDAOImpl) GetList(ctx context.Context) ([]UPSFuelSurchargeDO, error) {
 	surchargeList := []UPSFuelSurchargeDO{}
-	result := dao.conn.getDb(ctx, &UPSFuelSurchargeDO{}).Order("date DESC").Find(&surchargeList)
+	stmt, args := ParseQueryFormList([]QueryForm{{Column: "vendor", Operator: enum.QueryOperatorTypeEqual, Value: "ups"}})
+	result := dao.conn.getDb(ctx, &UPSFuelSurchargeDO{}).Where(stmt, args).Order("date DESC").Find(&surchargeList)
 	if result.Error != nil {
 		return nil, fmt.Errorf("gorm: %w", result.Error)
 	}

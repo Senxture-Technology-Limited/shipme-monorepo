@@ -1,7 +1,6 @@
 
 import AWS from 'aws-sdk';
 import url from 'url';
-import path from 'path';
 import fs from 'fs';
 import { v4 as uuid } from 'uuid';
 

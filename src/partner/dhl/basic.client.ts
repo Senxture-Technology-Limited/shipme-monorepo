@@ -397,6 +397,7 @@ export default {
     let documentImageListForLog = []
     switch (order.invoice?.type) {
       case "required":
+        req.valueAddedServices.push({ serviceCode: DHL_SERVICE_CODE.PAPERLESS })
         req.outputImageProperties.imageOptions.push({
           "typeCode": "invoice",
           "templateName": "COMMERCIAL_INVOICE_P_10",

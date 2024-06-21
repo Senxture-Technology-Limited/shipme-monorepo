@@ -10,6 +10,7 @@ import discountAssignmentDao from "../../dao/services/discount-assignment-dao"
 import { RatingReq } from "../../../helpers/request"
 import { getPartner } from "../../../partner/partner"
 import moment from "moment"
+import measureUnitSvc from "./measure-unit-svc"
 
 export default {
   quoteByRateCard,
@@ -137,7 +138,7 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
 /* Internal */
 
 async function quoteVendorRating(req: QuotationReq): Promise<VendorRatingVO> {
-  const ratingReq = parseQuotationReqToRatingReq(req)
+  const ratingReq = await parseQuotationReqToRatingReq(req)
 
   let filters = { blocked: false, is_without_discount: true, partner: req.service.vendor }
   if (req.service.vendor == "ups") filters["partner_version"] = { "$ne": "v1_basic" };
@@ -172,12 +173,26 @@ async function quoteVendorRating(req: QuotationReq): Promise<VendorRatingVO> {
   }
 }
 
-function parseQuotationReqToRatingReq(req: QuotationReq): RatingReq {
+async function parseQuotationReqToRatingReq(req: QuotationReq): Promise<RatingReq> {
+  const isMetric = await measureUnitSvc.isMetric(req.from.country_a2)
+  let packageList = req.package_list
+  if (!isMetric) {
+    packageList = packageList.map((pkg) => {
+      return {
+        weight: parseFloat(measureUnitSvc.kgToPound(new BigNumber(pkg.weight)).toFixed(2)),
+        length: parseFloat(measureUnitSvc.cmToInch(new BigNumber(pkg.length)).toFixed(2)),
+        width: parseFloat(measureUnitSvc.cmToInch(new BigNumber(pkg.width)).toFixed(2)),
+        height: parseFloat(measureUnitSvc.cmToInch(new BigNumber(pkg.height)).toFixed(2)),
+        quantity: pkg.quantity,
+      }
+    })
+  }
+
   return {
     shipme_acct_no: req.customer_no,
     from: req.from,
     to: req.to,
-    package_list: req.package_list,
+    package_list: packageList,
     vendor: req.service.vendor,
     service: req.service.service,
     signature_type: req.additional.signature_type,

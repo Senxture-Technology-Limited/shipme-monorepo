@@ -175,6 +175,7 @@ export class FedexV1ShipmentClient {
         }
         break;
       case COMMERCIAL_INVOICE_TYPE.SELF_UPLOAD:
+        req.requestedShipment.shipmentSpecialServices.specialServiceTypes.push("ELECTRONIC_TRADE_DOCUMENTS")
         const fileId = order.invoice?.upload_file_id;
         const documentReq = {
           "workflowName": "ETDPreshipment",
@@ -219,7 +220,7 @@ export class FedexV1ShipmentClient {
     })
   }
 
-  protected async addAdditionalLithiumCellsToReq(params: {order: any, req: ShipmentReq}) {
+  protected async addAdditionalLithiumCellsToReq(params: { order: any, req: ShipmentReq }) {
     // TODO: OMG
   }
 
@@ -266,7 +267,10 @@ export class FedexV1ShipmentClient {
 
     // send request
     const fedexCredential = getFedexCredential(credential, false)
-    const resp = await this.baseClient.post({ credential: fedexCredential, reqBody: req, path: path, credentialType: CREDENTIAL_TYPE.GENERAL })
+    const resp = await this.baseClient.post({
+      credential: fedexCredential, reqBody: req, path: path, credentialType: CREDENTIAL_TYPE.GENERAL,
+      shouldSave: { source: SOURCE.ORDER, source_type: SOURCE_TYPE.ORDER, source_id: order.order_id },
+    })
 
     // save response
     partnerRequestResponseDO = await PartnerRequestResponseDAO.updateById({

@@ -118,8 +118,6 @@ export class FedexV1BaseClient {
       })
     }
 
-    if (resp.status != 200) throw resp
-
     return resp
   }
 

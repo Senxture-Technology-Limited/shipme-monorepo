@@ -636,10 +636,13 @@ async function submitOrder({ credential, order }) {
 
   req.ShipmentRequest.Shipment.ShipmentServiceOptions["InternationalForms"] = forms
 
+  let data = { vendor_req: req }
+  if (order.invoice?.type == "self_upload") {
+    data = { ...data, ...invoiceDetails }
+  }
+
   const detail = (await strapi.entityService.findMany("api::shipment-order-detail.shipment-order-detail", { filters: { order_id: order.order_id }, limit: 1 }))[0] || {}
-  await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
-    data: { vendor_req: req },
-  })
+  await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, { data: data })
   const trackNo = detail.vendor_resp?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber
   await strapi.entityService.update("api::dao.shipment-order", order.id, {
     data: {
@@ -649,14 +652,9 @@ async function submitOrder({ credential, order }) {
     }
   })
 
-  let data = {}
-  if (order.invoice?.type == "self_upload") {
-    data = { ...data, ...invoiceDetails }
-  }
-
   await client.shipping(credential, req).then(async (resp) => {
     await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
-      data: { ...data, vendor_resp: resp.data },
+      data: { vendor_resp: resp.data },
     })
 
     await schedulePickup(credential, order.pickup, order, order.id, detail.id)

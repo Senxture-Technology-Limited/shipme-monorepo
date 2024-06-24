@@ -397,6 +397,7 @@ export default {
     let documentImageListForLog = []
     switch (order.invoice?.type) {
       case "required":
+        req.valueAddedServices.push({ serviceCode: DHL_SERVICE_CODE.PAPERLESS })
         req.outputImageProperties.imageOptions.push({
           "typeCode": "invoice",
           "templateName": "COMMERCIAL_INVOICE_P_10",
@@ -407,8 +408,8 @@ export default {
         })
         break;
       case "self_upload":
+        req.valueAddedServices.push({ serviceCode: DHL_SERVICE_CODE.PAPERLESS })
         let fileB64 = await FileSvc.downloadFileB64ById(order.invoice?.upload_file_id)
-        // put into document?
         req.documentImages.push({ typeCode: "CIN", imageFormat: "PDF", content: fileB64 })
         documentImageListForLog.push({ typeCode: "CIN", imageFormat: "PDF", content: `// masked by file id: ${order.invoice?.upload_file_id}` })
         break;

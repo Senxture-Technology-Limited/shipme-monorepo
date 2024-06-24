@@ -1,6 +1,9 @@
 # Deployment Guide
 
 ## Deployment Todo
+### 20240620
+1. mysql: `ALTER TABLE files MODIFY COLUMN name VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;`
+
 ### 20240614
 1. Set environment variable `UPS_V1_BASIC_SHIPPING_URL`, `UPS_V2_OAUTH_SHIPPING_URL`, `UPS_V1_BASIC_UPLOAD_URL`, `UPS_V2_OAUTH_UPLOAD_URL`
 

@@ -78,6 +78,9 @@ export const VENDOR_MAP = {
       'INTERNATIONAL_ECONOMY': {
         name: 'FedEx International Economy®',
       },
+      'FEDEX_INTERNATIONAL_CONNECT_PLUS': {
+        name: 'FedEx International Connect Plus®️',
+      },
     },
   },
   kld: {

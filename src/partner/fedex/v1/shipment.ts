@@ -278,10 +278,12 @@ export class FedexV1ShipmentClient {
       params: { response: { status: resp?.status, headers: resp?.headers, data: resp.data } }
     })
     if (resp.status != 200) {
+      let display_err = resp.data?.detail || resp.data?.message
+      if (!display_err && Array.isArray(resp.data?.errors)) display_err = resp.data?.errors[0].code
       await ShipmentOrderDAO.updateById({
         id: order.id, params: {
           status: ORDER_STATUS.PENDING_SUBMIT,
-          display_err: { order: resp.data?.detail || resp.data?.message || resp.data?.errors[0]?.message },
+          display_err: { order: display_err },
         }
       })
       throw resp

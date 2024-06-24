@@ -593,7 +593,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   }
 
   const getCitySpCodeByCountryPostalCode = async (countryCode, postalCode) => {
-    if (countryCode == "HK") {
+    if (!["US", "CA"].includes(countryCode)) {
       return []
     }
 

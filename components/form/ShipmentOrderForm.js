@@ -342,7 +342,9 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
     let resp = await fileService.upload(selfUploadInvoice, 'user')
     let file = resp.data[0]
-    return { ...invoice, upload_file_id: file.id }
+    let data = { ...invoice, upload_file_id: file.id }
+    delete data.file
+    return data
   }
 
   /* Refresh */
@@ -591,7 +593,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   }
 
   const getCitySpCodeByCountryPostalCode = async (countryCode, postalCode) => {
-    if (countryCode == "HK") {
+    if (!["US", "CA"].includes(countryCode)) {
       return []
     }
 
@@ -711,6 +713,12 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
     setIsInvoiceNeeded(invoiceType == "required")
     setIsInvoiceSelfUpload(invoiceType == "self_upload")
+
+    if (invoiceType != "self_upload") {
+      let invoice = form.getFieldValue("invoice")
+      delete invoice.upload_file_id
+      form.setFieldValue("invoice", invoice)
+    }
   }
 
   /* Initial Values */

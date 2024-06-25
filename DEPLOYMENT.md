@@ -1,6 +1,12 @@
 # Deployment Guide
 
 ## Deployment Todo
+### 20240625
+1. Grant API rights
+   1. Public
+      1. v1
+         1. public: ping
+
 ### 20240620
 1. mysql: `ALTER TABLE files MODIFY COLUMN name VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;`
 

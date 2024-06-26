@@ -5,6 +5,7 @@ import BigNumber from 'bignumber.js';
 import fs from 'fs';
 import path from 'path';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
+import bwipjs from 'bwip-js';
 
 import upsBasicClient from "./basic.client";
 import upsOAuthClient from "./oauth.client";
@@ -1014,6 +1015,19 @@ async function draftUpsCopy(params: { order: ShipmentOrderDO, details: ShipmentO
   const results = details?.vendor_resp?.ShipmentResponse?.ShipmentResults
   const pkgResults = Array.isArray(results.PackageResults) ? results.PackageResults : [results.PackageResults]
 
+  var isTrackingNumberMatch = false
+  const trackingNumberList = pkgResults.map((pkg, i) => {
+    if (pkg.TrackingNumber == results.ShipmentIdentificationNumber) {
+      isTrackingNumberMatch = true
+      return null
+    }
+    const index = isTrackingNumberMatch ? i : i + 1
+    return `${index}.${pkg.TrackingNumber}`
+  }).join(" ")
+
+  const barcode = await generateBarcode(results.ShipmentIdentificationNumber);
+  const collectionDate = moment(new Date()).format('DD/MMM/YYYY').toUpperCase()
+
   /* Write PDF */
 
   const pdfDoc = await PDFDocument.create();
@@ -1042,8 +1056,8 @@ async function draftUpsCopy(params: { order: ShipmentOrderDO, details: ShipmentO
   if (fromAddressLine.length >= 3) page.drawText(fromAddressLine[2], { x: 17, y: height - 101.5 - lineHeight * 2, size: 6 });
   const fromPostalCodeOrCity = fromAddress.PostalCode?.replaceAll("0", "") ? fromAddress.PostalCode : fromAddress.City
   page.drawText(fromPostalCodeOrCity, { x: 17, y: height - 101.5 - fromAddressLine.length * lineHeight, size: 6 });
-  page.drawText(fromCountry, { x: 17, y: height - 101.5 - (fromAddressLine.length + 1) * lineHeight, size: 6 });
-  page.drawText(fromAddress.CountryCode, { x: 17, y: height - 101.5 - (fromAddressLine.length + 2) * lineHeight, size: 6 });
+  page.drawText(fromCountry, { x: 17, y: height - 101.5 - (fromAddressLine.length + 1) * lineHeight, size: 6, font: fontBold });
+  page.drawText(fromAddress.CountryCode, { x: 17, y: height - 101.5 - (fromAddressLine.length + 2) * lineHeight, size: 6, font: fontBold });
 
   // ship to
   if (!isFromHk) page.drawText(shipperNumber, { x: 77, y: height - 171, size: 6 });
@@ -1055,8 +1069,8 @@ async function draftUpsCopy(params: { order: ShipmentOrderDO, details: ShipmentO
   if (toAddressLine.length >= 3) page.drawText(toAddressLine[2], { x: 17, y: height - 209 - lineHeight * 2, size: 6 });
   const toPostalCodeOrCity = toAddress.PostalCode?.replaceAll("0", "") ? toAddress.PostalCode : toAddress.City
   page.drawText(toPostalCodeOrCity, { x: 17, y: height - 209 - toAddressLine.length * lineHeight, size: 6 });
-  page.drawText(toCountry, { x: 17, y: height - 209 - (toAddressLine.length + 1) * lineHeight, size: 6 });
-  page.drawText(toAddress.CountryCode, { x: 17, y: height - 209 - (toAddressLine.length + 2) * lineHeight, size: 6 });
+  page.drawText(toCountry, { x: 17, y: height - 209 - (toAddressLine.length + 1) * lineHeight, size: 6, font: fontBold });
+  page.drawText(toAddress.CountryCode, { x: 17, y: height - 209 - (toAddressLine.length + 2) * lineHeight, size: 6, font: fontBold });
 
   // shipment info
   page.drawText(`${shipment.Package.length}`, { x: 205, y: height - 82.5, size: 6 });
@@ -1100,11 +1114,42 @@ async function draftUpsCopy(params: { order: ShipmentOrderDO, details: ShipmentO
       }
     }
   }
-  page.drawText(`[X] Bill Transportation to Shipper ${shipperNumber}`, { x: 264, y: height - 220, size: 6 })
-  page.drawText(`[X] Bill Duty and Tax to ${dutyAndTaxPaidByType} ${dutyAndTaxPaidBy}`, { x: 264, y: height - 220 - lineHeight, size: 6 })
+  page.drawText(`[X] Bill Transportation to Shipper ${shipperNumber}`, { x: 264, y: height - 220, size: 5 })
+  page.drawText(`[X] Bill Duty and Tax to ${dutyAndTaxPaidByType} ${dutyAndTaxPaidBy}`, { x: 264, y: height - 220 - lineHeight, size: 5 })
+
+  // bottom
+  splitStringAtSpace(trackingNumberList, 45).forEach((line, i) => {
+    page.drawText(line, { x: 17, y: height - 397 - lineHeight * i, size: 6 })
+  })
+  page.drawText(collectionDate, { x: 57, y: height - 587, size: 6 })
+
+  const barcodeImage = await pdfDoc.embedPng(barcode);
+  const barcodeImageWidth = barcodeImage.width;
+  const barcodeImageHeight = barcodeImage.height;
+  page.drawImage(barcodeImage, { x: 260, y: height - barcodeImageHeight - 350, width: barcodeImageWidth * 0.6, height: barcodeImageHeight * 0.6 });
+  page.drawText(results.ShipmentIdentificationNumber, {x: 290, y: height - barcodeImageHeight - 356, size: 6 })
 
   // Save PDF
   const pdfBytes = await pdfDoc.save();
   const pdfBase64 = Buffer.from(pdfBytes).toString('base64');
   return pdfBase64
 }
+
+async function generateBarcode(text): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    bwipjs.toBuffer({
+      bcid: 'code128',       // 條形碼類型
+      text: text,            // 條形碼內容
+      scale: 0.5,              // 縮放比例
+      height: 20,            // 條形碼高度
+      includetext: false,     // 不包含文本
+      textxalign: 'center',  // 文本水平對齊
+    }, (err, png) => {
+      if (err) {
+        reject(err);
+      } else {
+        resolve(png);
+      }
+    });
+  });
+};

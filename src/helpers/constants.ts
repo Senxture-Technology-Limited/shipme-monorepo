@@ -116,6 +116,15 @@ export const UPS_TRACKING_STATUS = {
   FINALIZED_LIST: ['D', 'RS', 'DD']
 }
 
+export const UPS_COPY = {
+  services: {
+    "65": { display: "Express Saver", symbol: "1P" },
+    "08": { display: "Expedited", symbol: "2" },
+    "07": { display: "Express", symbol: "1" },
+    "96": { display: "Worldwide Express Freight", symbol: "1P" },
+  }
+}
+
 /* DHL */
 export const DHL_SERVICE_CODE = {
   SIGNATURE: 'SA',

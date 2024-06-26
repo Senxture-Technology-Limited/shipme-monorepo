@@ -22,6 +22,101 @@ export interface RateCardAssignmentDO extends DO {
   rate_card_collection_id: string;
 }
 
+export interface ShipmentOrderDO extends DO {
+  order_id: string;
+  user_id: string;
+  shipme_acct_no: string;
+
+  shipper_country_a2: string;
+  shipper_addr: string;
+  shipper_name: string;
+  shipper_company_name: string;
+  shipper_phone_no: string;
+  shipper_email: string;
+  shipper_postcode: string;
+  shipper_spcode: string;
+  shipper_city: string;
+  shipper_street: string;
+  shipper_addr_2: string;
+  shipper_phone_country_code: string;
+  shipper_is_residential: boolean;
+
+  receiver_country_a2: string;
+  receiver_addr: string;
+  receiver_street: string;
+  receiver_city: string;
+  receiver_postcode: string;
+  receiver_name: string;
+  receiver_company_name: string;
+  receiver_phone_no: string;
+  receiver_email: string;
+  receiver_spcode: string;
+  receiver_addr_2: string;
+  receiver_phone_country_code: string;
+  receiver_is_residential: boolean;
+
+  packages: any;
+
+  vendor: string;
+  service: string;
+  spec_good_desc: string;
+  hs_code: string;
+  declared_val_amt: number;
+  declared_val_ccy: string;
+  ioss_no: string;
+  tnd_pay_by: string;
+  tax_and_duty: any;
+  signature_type: string;
+  is_direct_delivery_only: boolean;
+  shipper_ref_no: string;
+  status: string;
+  remarks: string;
+  available_pick_up_at: Date;
+  price_amt: number;
+  total_weight: number;
+  credential_rating: any;
+  
+  review_result: string;
+  review_reason: string;
+  billing_weight: number;
+  quotation_amt: number;
+  quotation_ccy: string;
+  invoice: any;
+  pickup: any;
+  tnd_pay_by_acct: string;
+  price_ccy: string;
+  revenue_in_price_ccy: number;
+  
+  tracking_status: string;
+  tracking_latest_desc: string;
+  to_track_at: number;
+  track_no: string;
+  track_count: number;
+  prn: string;
+  document_list: any[];
+  display_err: any;
+  additional: any;
+}
+
+export interface ShipmentOrderDetailDO extends DO {
+  order_id: string;
+  vendor_req: any;
+  vendor_resp: any;
+  vendor_err: any;
+  pickup_req: any;
+  pickup_resp: any;
+  pickup_err: any;
+  invoice_req: any;
+  invoice_resp: any;
+  invoice_err: any;
+  invoice_linkage_req: any;
+  invoice_linkage_resp: any;
+  invoice_linkage_err: any;
+  tracking: any;
+  tracking_warning: any;
+  tax_and_duty: any;
+}
+
 export interface VendorCountryPssDO extends DO {
   country_alpha_2: string;
   vendor: string;

@@ -1,19 +1,25 @@
 import axios from 'axios';
 import moment from "moment";
 import { countries } from 'countries-list';
-import CredentialDAO from "../../api/dao/services/CredentialDAO"
 import BigNumber from 'bignumber.js';
+import fs from 'fs';
+import path from 'path';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
 
 import upsBasicClient from "./basic.client";
 import upsOAuthClient from "./oauth.client";
 
-import { TND_PAY_BY, TRACKING_STATUS, UPS_TRACKING_STATUS } from '../../helpers/constants';
+import { TND_PAY_BY, TRACKING_STATUS, UPS_COPY, UPS_TRACKING_STATUS } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
 import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import { VENDOR, ERRORS, ResultError } from '../../helpers/constants';
 import FileSvc from '../../api/svc/services/FileSvc';
 import { VendorFuelSurchargeVO, TintVO } from '../../models/vo';
-import { delay } from '../../helpers/utils';
+import { delay, splitStringAtSpace } from '../../helpers/utils';
+import { ShipmentOrderDetailDO, ShipmentOrderDO } from '../../api/dao/services/models';
+import CredentialDAO from "../../api/dao/services/CredentialDAO"
+import shipmentOrderDetailDao from '../../api/dao/services/shipment-order-detail-dao';
+import shipmentOrderDao from '../../api/dao/services/shipment-order-dao';
 
 export const SERVICE_PACKAGE = new Map<string, string>([
   ["65", "02"], // 65 UPS Saver, 02 Package
@@ -125,6 +131,8 @@ export default () => ({
 
   listChannel,
   isSupported,
+
+  draftUpsCopy,
 });
 
 /**
@@ -641,8 +649,7 @@ async function submitOrder({ credential, order }) {
     data = { ...data, ...invoiceDetails }
   }
 
-  const detail = (await strapi.entityService.findMany("api::shipment-order-detail.shipment-order-detail", { filters: { order_id: order.order_id }, limit: 1 }))[0] || {}
-  await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, { data: data })
+  let detail = await shipmentOrderDetailDao.update({ filter: { order_id: order.order_id }, data: data })
   const trackNo = detail.vendor_resp?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber
   await strapi.entityService.update("api::dao.shipment-order", order.id, {
     data: {
@@ -653,19 +660,19 @@ async function submitOrder({ credential, order }) {
   })
 
   await client.shipping(credential, req).then(async (resp) => {
-    await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
-      data: { vendor_resp: resp.data },
-    })
+    detail = await shipmentOrderDetailDao.updateById({ id: detail.id, data: { vendor_resp: resp.data } })
 
     await schedulePickup(credential, order.pickup, order, order.id, detail.id)
+
+    const orderDO = await shipmentOrderDao.get({ filter: { order_id: order.order_id } })
+    const upsCopyBase64 = await draftUpsCopy({ order: orderDO, details: detail })
+    await shipmentOrderDao.update({ filter: { id: orderDO.id, }, data: { additional: { ...orderDO.additional, ups_copy: upsCopyBase64 } } })
   }).catch(async (err) => {
     if (err.response?.status === 400) {
       await strapi.entityService.update("api::dao.shipment-order", order.id, {
         data: { status: "pending_submit" },
       })
-      await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
-        data: { ...data, vendor_err: err.response.headers },
-      })
+      detail = await shipmentOrderDetailDao.updateById({ id: detail.id, data: { vendor_err: err.response.headers } })
       throw err.response.headers?.apierrormsg
     }
     throw err
@@ -979,4 +986,125 @@ async function listChannel({ credential }): Promise<Channel[]> {
 
 function isSupported(req: RatingReq): boolean {
   return req.vendor == 'ups'
+}
+
+async function draftUpsCopy(params: { order: ShipmentOrderDO, details: ShipmentOrderDetailDO }) {
+  const { order, details } = params;
+
+  const service = UPS_COPY.services[order.service] || {}
+  const billingWeight = order?.billing_weight
+
+  const shipment = details?.vendor_req?.ShipmentRequest?.Shipment
+  const shipperNumber = shipment?.Shipper?.ShipperNumber
+
+  const shipFrom = shipment?.ShipFrom
+  const fromAddress = shipFrom?.Address
+  const fromAddressLine = fromAddress?.AddressLine
+  const isFromHk = fromAddress.CountryCode.toUpperCase() == "HK"
+
+  const fromCountry = isFromHk ? "HONG KONG SAR, CHINA" : countries[fromAddress.CountryCode]?.name
+
+  const shipTo = shipment?.ShipTo
+  const toAddress = shipTo?.Address
+  const toAddressLine = toAddress?.AddressLine
+  const isToHk = toAddress.CountryCode === "HK"
+  const toCountry = isToHk ? "HONG KONG SAR, CHINA" : countries[toAddress.CountryCode]?.name
+  const toTop = (3 - toAddressLine.length) * 10
+
+  const results = details?.vendor_resp?.ShipmentResponse?.ShipmentResults
+  const pkgResults = Array.isArray(results.PackageResults) ? results.PackageResults : [results.PackageResults]
+
+  /* Write PDF */
+
+  const pdfDoc = await PDFDocument.create();
+  const page = pdfDoc.addPage([400, 600]);
+  const { width, height } = page.getSize();
+  const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  const lineHeight = 7;
+
+  // Draw the image on the entire page
+  const imagePath = path.resolve('./public/pdf-bg.png');
+  const imageBytes = fs.readFileSync(imagePath);
+  const image = await pdfDoc.embedPng(imageBytes);
+  page.drawImage(image, { x: 10, y: 10, width: width - 25, height: height - 25 });
+
+  // shipment
+  page.drawText(service?.display?.toUpperCase(), { x: 155, y: height - 55, size: 6, font: fontBold });
+  page.drawText(service?.symbol?.toUpperCase(), { x: 240, y: height - 57, size: 9, font: fontBold });
+
+  // ship from
+  if (isFromHk) page.drawText(shipperNumber, { x: 77, y: height - 54, size: 6 });
+  page.drawText(shipFrom.AttentionName, { x: 40, y: height - 73, size: 6 });
+  page.drawText(shipFrom.Name, { x: 17, y: height - 82.5, size: 6 });
+  page.drawText(shipFrom.Phone.Number, { x: 37.5, y: height - 92, size: 6 });
+  if (fromAddressLine.length >= 1) page.drawText(fromAddressLine[0], { x: 17, y: height - 101.5, size: 6 });
+  if (fromAddressLine.length >= 2) page.drawText(fromAddressLine[1], { x: 17, y: height - 101.5 - lineHeight, size: 6 });
+  if (fromAddressLine.length >= 3) page.drawText(fromAddressLine[2], { x: 17, y: height - 101.5 - lineHeight * 2, size: 6 });
+  const fromPostalCodeOrCity = fromAddress.PostalCode?.replaceAll("0", "") ? fromAddress.PostalCode : fromAddress.City
+  page.drawText(fromPostalCodeOrCity, { x: 17, y: height - 101.5 - fromAddressLine.length * lineHeight, size: 6 });
+  page.drawText(fromCountry, { x: 17, y: height - 101.5 - (fromAddressLine.length + 1) * lineHeight, size: 6 });
+  page.drawText(fromAddress.CountryCode, { x: 17, y: height - 101.5 - (fromAddressLine.length + 2) * lineHeight, size: 6 });
+
+  // ship to
+  if (!isFromHk) page.drawText(shipperNumber, { x: 77, y: height - 171, size: 6 });
+  page.drawText(shipTo.AttentionName, { x: 40, y: height - 180.5, size: 6 });
+  page.drawText(shipTo.Name, { x: 17, y: height - 190, size: 6 });
+  page.drawText(shipTo.Phone.Number, { x: 37.5, y: height - 199.5, size: 6 });
+  if (toAddressLine.length >= 1) page.drawText(toAddressLine[0], { x: 17, y: height - 209, size: 6 });
+  if (toAddressLine.length >= 2) page.drawText(toAddressLine[1], { x: 17, y: height - 209 - lineHeight, size: 6 });
+  if (toAddressLine.length >= 3) page.drawText(toAddressLine[2], { x: 17, y: height - 209 - lineHeight * 2, size: 6 });
+  const toPostalCodeOrCity = toAddress.PostalCode?.replaceAll("0", "") ? toAddress.PostalCode : toAddress.City
+  page.drawText(toPostalCodeOrCity, { x: 17, y: height - 209 - toAddressLine.length * lineHeight, size: 6 });
+  page.drawText(toCountry, { x: 17, y: height - 209 - (toAddressLine.length + 1) * lineHeight, size: 6 });
+  page.drawText(toAddress.CountryCode, { x: 17, y: height - 209 - (toAddressLine.length + 2) * lineHeight, size: 6 });
+
+  // shipment info
+  page.drawText(`${shipment.Package.length}`, { x: 205, y: height - 82.5, size: 6 });
+  page.drawText("0", { x: 205, y: height - 93, size: 6 });
+  const actualWeight = shipment.Package.reduce((sum, pkg) => { return BigNumber.sum(sum, pkg.PackageWeight.Weight) }, new BigNumber(0)).toFixed(1)
+  page.drawText(`${actualWeight}`, { x: 203, y: height - 103, size: 6 });
+  page.drawText(billingWeight.toFixed(1), { x: 203, y: height - 113, size: 6 });
+
+  splitStringAtSpace(shipment.Description, 40).forEach((line, i) => { page.drawText(line, { x: 156, y: height - 143 - i * lineHeight, size: 6 }) });
+  page.drawText("No", { x: 187, y: height - 200, size: 6 });
+  page.drawText(`${(order.shipme_acct_no || "") + " - " + order.billing_weight}`, { x: 189, y: height - 209, size: 6 });
+  page.drawText(`${order.shipper_ref_no}`, { x: 189, y: height - 223, size: 6 });
+
+  // tracking
+  page.drawText(`${pkgResults[0].TrackingNumber}`, { x: 265, y: height - 59, size: 6 });
+  page.drawText(`${results.ShipmentIdentificationNumber}`, { x: 265, y: height - 83, size: 6 });
+
+  // special instruction
+  const specialInstructionList = ["[X] Package"]
+  const signatureType = shipment?.ShipmentServiceOptions?.DeliveryConfirmation?.DCISType
+  if (signatureType && signatureType == "1") specialInstructionList.push("[X] Signature Required");
+  if (signatureType && signatureType == "2") specialInstructionList.push("[X] Adult Signature Required");
+  if (!!order?.is_direct_delivery_only) specialInstructionList.push("[X] Direct Delivery Only");
+  specialInstructionList.forEach((instruction, i) => { page.drawText(instruction, { x: 264, y: height - 105 - i * lineHeight, size: 6 }) });
+
+  // payment of charges
+  const charges = shipment?.PaymentInformation?.ShipmentCharge || []
+  let dutyAndTaxPaidByType = "Receiver"
+  let dutyAndTaxPaidBy = ""
+  for (let charge of charges) {
+    if (charge.Type == "02") {
+      if (charge.BillReceiver) {
+        dutyAndTaxPaidByType = "Receiver"
+        dutyAndTaxPaidBy = charge.BillReceiver.AccountNumber
+      } else if (charge.BillThirdParty) {
+        dutyAndTaxPaidByType = "Third Party"
+        dutyAndTaxPaidBy = charge.BillThirdParty.AccountNumber
+      } else {
+        dutyAndTaxPaidByType = "Shipper"
+        dutyAndTaxPaidBy = shipperNumber
+      }
+    }
+  }
+  page.drawText(`[X] Bill Transportation to Shipper ${shipperNumber}`, { x: 264, y: height - 220, size: 6 })
+  page.drawText(`[X] Bill Duty and Tax to ${dutyAndTaxPaidByType} ${dutyAndTaxPaidBy}`, { x: 264, y: height - 220 - lineHeight, size: 6 })
+
+  // Save PDF
+  const pdfBytes = await pdfDoc.save();
+  const pdfBase64 = Buffer.from(pdfBytes).toString('base64');
+  return pdfBase64
 }

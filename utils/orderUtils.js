@@ -32,6 +32,10 @@ export default {
       const resp = await fileService.download(order?.invoice?.upload_file_id, userType)
       z.file(`uploaded-invoice-${order_id}.pdf`, resp.data, { base64: true })
     }
+    
+    if (order?.additional?.ups_copy) {
+      z.file(`ups-copy-${order_id}.pdf`, order?.additional?.ups_copy, { base64: true })
+    }
 
     zip.generateAsync({ type: "blob" }).then(function (content) {
       saveAs(content, `${name}.zip`);

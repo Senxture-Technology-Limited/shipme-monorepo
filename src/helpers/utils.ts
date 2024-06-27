@@ -13,6 +13,24 @@ export function splitStringByLength(str: string, length: number) {
   return result
 }
 
+export function splitStringAtSpace(str: string, length: number) {
+  const words = str.split(' ');
+  const result = [];
+  let currentLine = '';
+
+  words.forEach(word => {
+    if ((currentLine + word).length <= length) {
+      currentLine += (currentLine ? ' ' : '') + word;
+    } else {
+      if (currentLine) result.push(currentLine);
+      currentLine = word;
+    }
+  });
+
+  if (currentLine) result.push(currentLine);
+  return result;
+}
+
 export async function delay(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }

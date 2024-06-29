@@ -33,6 +33,7 @@
     "moment-timezone": "^0.5.43",
     "next": "12.0.8",
     "next-barcode": "^1.4.0",
+    "papaparse": "^5.4.1",
     "path": "^0.12.7",
     "pdf-lib": "^1.17.1",
     "qrcode": "^1.5.1",

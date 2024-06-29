@@ -15,7 +15,7 @@ function getVendorMap() {
   return _VENDOR_MAP
 }
 
-const _VENDOR_SERVICE_MAP = {
+export const _VENDOR_SERVICE_MAP = {
   "ups;65": "UPS - Saver",
   "ups;08": "UPS - Expedited",
   "ups;07": "UPS - Express",
@@ -24,6 +24,8 @@ const _VENDOR_SERVICE_MAP = {
   "fedex;FEDEX_INTERNATIONAL_PRIORITY": "FedEx - International Priority®",
   "fedex;INTERNATIONAL_ECONOMY": "FedEx - International Economy®",
 }
+
+export const _VENDOR_SERVICE_KEY = Object.entries(_VENDOR_SERVICE_MAP).reduce((acc, [key, value]) => { acc[value] = key; return acc; }, {});
 
 function getVendorServiceMap() {
   return _VENDOR_SERVICE_MAP

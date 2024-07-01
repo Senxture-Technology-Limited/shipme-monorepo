@@ -12,6 +12,8 @@ import { getPartner } from "../../../partner/partner"
 import moment from "moment"
 import measureUnitSvc from "./measure-unit-svc"
 import shipmentOrderSvc from "./shipment-order-svc"
+import shipmentBatchOrderDao from "../../dao/services/shipment-batch-order-dao"
+import { ShipmentBatchOrderDO } from "../../dao/services/models"
 
 export default {
   create,
@@ -32,23 +34,28 @@ async function create(params: { req: any, user: any }): Promise<any> {
   return await shipmentOrderSvc.create(req, userType, userId, user.user_tier);
 }
 
-async function createInBatch(params: { reqList: any[], user: any }): Promise<any[]> {
-  const { reqList, user } = params
+async function createInBatch(params: { batchId: number, orderReqList: any[], user: any }): Promise<any> {
+  const { batchId, orderReqList, user } = params
+  let batchOrderDO: ShipmentBatchOrderDO = null;
+  if (!batchId) {
+    batchOrderDO = await shipmentBatchOrderDao.create({ data: { user_id: user.id, meta: { shipment_order_id_list: [] } } });
+  } else {
+    batchOrderDO = await shipmentBatchOrderDao.getById({ id: batchId });
+  }
+
   let resultPromiseList = []
-  for (let req of reqList) {
-    const id = req.id;
+  for (let req of orderReqList) {
+    const externalId = req.external_id;
     resultPromiseList.push(
-      create({ req: req, user: user })
-        .then((resp) => {
-          return { id: id, success: true }
-        })
-        .catch((err) => {
-          return { id: id, error: err }
-        })
+      create({ req: { ...req, batch_id: batchOrderDO.id }, user: user })
+        .then((resp) => { return { external_id: externalId, order_id: resp.order_id } })
+        .catch((err) => { return { external_id: externalId, error: err } })
     );
   }
   const resultList = await Promise.all(resultPromiseList)
-  return resultList
+  const shipmentOrderIdList = resultList.reduce((l, r) => { if (!!r.order_id) l.push(r.order_id); return l; }, []);
+  await shipmentBatchOrderDao.updateById({ id: batchOrderDO.id, data: { meta: { shipment_order_id_list: shipmentOrderIdList } } });
+  return { id: batchOrderDO.id, list: resultList }
 }
 
 async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }): Promise<QuotationVO> {

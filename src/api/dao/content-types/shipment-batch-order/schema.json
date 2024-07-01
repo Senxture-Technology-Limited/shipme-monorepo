@@ -1,0 +1,22 @@
+{
+  "kind": "collectionType",
+  "collectionName": "shipment_batch_orders",
+  "info": {
+    "singularName": "shipment-batch-order",
+    "pluralName": "shipment-batch-orders",
+    "displayName": "Shipment Batch Order",
+    "description": ""
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "user_id": {
+      "type": "string"
+    },
+    "meta": {
+      "type": "json"
+    }
+  }
+}

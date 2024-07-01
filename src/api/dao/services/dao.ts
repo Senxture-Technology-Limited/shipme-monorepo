@@ -22,8 +22,8 @@ export class OrderByParams {
 
 export interface DO {
   id?: number; // mysql default auto increment id
-  created_at: Date;
-  updated_at: Date;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export class DAO<T> {
@@ -47,6 +47,10 @@ export class DAO<T> {
       orderBy: orderBy,
     })
     return new PageResult({ list: list, pagination: { ...page, total: total } })
+  }
+
+  async getById(params: { id: number }): Promise<T> {
+    return await this.get({ filter: { id: params.id } })
   }
 
   async getByUuid(params: { uuid: string }): Promise<T> {

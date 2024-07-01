@@ -213,6 +213,9 @@
     },
     "additional": {
       "type": "json"
+    },
+    "batch_id": {
+      "type": "integer"
     }
   }
 }

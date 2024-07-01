@@ -1,4 +1,3 @@
-
 export function cutString(str: string, length: number) {
   return str.length > length ? str.slice(0, length) : str
 }
@@ -34,3 +33,4 @@ export function splitStringAtSpace(str: string, length: number) {
 export async function delay(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
+

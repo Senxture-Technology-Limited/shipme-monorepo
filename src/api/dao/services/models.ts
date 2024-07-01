@@ -22,7 +22,15 @@ export interface RateCardAssignmentDO extends DO {
   rate_card_collection_id: string;
 }
 
+export interface ShipmentBatchOrderDO extends DO {
+  user_id: string;
+  meta: {
+    shipment_order_id_list: string[];
+  };
+}
+
 export interface ShipmentOrderDO extends DO {
+  batch_id: number;
   order_id: string;
   user_id: string;
   shipme_acct_no: string;

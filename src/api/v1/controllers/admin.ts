@@ -16,13 +16,8 @@ async function addressSpCityList(ctx, next) {
 async function shipmentList(ctx, next) {
   try {
     const { filter, pagination, additional } = ctx.request.body;
-    const user = ctx.state.user;
 
     let filterParams = {}
-    if (user.role.type.toLowerCase() === 'admin') {
-    } else {
-      filterParams["user_id"] = user.id.toString()
-    }
     if (filter.status) filterParams["status"] = filter.status
     if (filter.review_result) filterParams["review_result"] = filter.review_result
     if (filter.from_date) filterParams["createdAt"] = { ...(filterParams["createdAt"] || {}), "$gte": filter.from_date }

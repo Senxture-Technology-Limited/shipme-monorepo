@@ -30,14 +30,14 @@ async function shipmentQuote(ctx, next) {
 
 async function shipmentBatchCreate(ctx, next) {
   const user = ctx.state.user
-  const req = ctx.request.body
-  if (!Array.isArray(req)) {
+  const { customer_no, list } = ctx.request.body
+  if (!Array.isArray(list)) {
     ctx.badRequest(ERRORS.INVALID_REQUEST.message)
     return
   }
 
   try {
-    ctx.body = await shipmentSvc.createInBatch({ reqList: req, user: user });
+    ctx.body = await shipmentSvc.createInBatch({ reqList: list, user: user });
   } catch (e) {
     ctx.badRequest(e)
   }

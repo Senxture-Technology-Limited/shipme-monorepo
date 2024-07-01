@@ -1,6 +1,6 @@
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
-import { Button, Col, Form, message, Row, Space, Table, Upload } from "antd";
+import { Button, Col, Form, Input, message, Row, Space, Table, Upload } from "antd";
 import { InboxOutlined } from "@ant-design/icons";
 import papa from 'papaparse';
 import { v4 as uuid } from 'uuid';
@@ -10,6 +10,7 @@ import BaseTable from "../../../components/table/BaseTable";
 import { _VENDOR_SERVICE_KEY, _VENDOR_SERVICE_MAP } from "../../../services/vendor.service";
 import { countries } from "countries-list";
 import { shipmentOrderService } from "../../../services/shipment.order.service";
+import { RULES } from "../../../services/constants";
 
 function BatchCreate() {
   const router = useRouter();
@@ -39,7 +40,9 @@ function BatchCreate() {
             </div>
             {
               !!me ? <>
-                <ShipmentOrderBatchCreateForm />
+                <ShipmentOrderBatchCreateForm
+                  user={me}
+                />
               </> : null
             }
           </div>
@@ -107,9 +110,7 @@ const CSV_HEADERS = {
   invoice_product_unit_value: 'invoice product unit value',
 }
 
-const CSV_HEADER_KEYS = Object.entries(CSV_HEADERS).reduce((acc, [key, value]) => { acc[value] = key; return acc; }, {});
-
-function ShipmentOrderBatchCreateForm() {
+function ShipmentOrderBatchCreateForm({ user }) {
   const [form] = Form.useForm();
 
   const [recordList, setRecordList] = useState([]);
@@ -147,18 +148,36 @@ function ShipmentOrderBatchCreateForm() {
     setRecordList(Object.values(m));
   }
 
+  /* Initialize */
+
+  const initialValues = {
+    customer_no: user.acct_no,
+  }
+
   return <>
     <Form
       form={form}
+      initialValues={initialValues}
       onValuesChange={() => { setQuotation(null) }}
       rules={[]}
     >
       <Row gutter={16}>
+        <Col span={12}>
+          <Form.Item
+            label="Shipme Account No."
+            name="customer_no"
+            rules={[RULES.required, RULES.customerNo]}
+            className='mb-3'
+          >
+            <Input disabled={user.config?.allow_other_shipme_acct != true} />
+          </Form.Item>
+        </Col>
         <Col span={24}>
           <Form.Item rules={[]}>
             <Upload.Dragger
               accept='.csv'
               maxCount={1}
+              className='mb-3'
               beforeUpload={(file) => {
                 // only allow max 10mb file
                 const isFileSizeAllowed = file.size / 1024 / 1024 < 10;
@@ -224,7 +243,7 @@ function ShipmentOrderBatchCreateForm() {
               Please check no.: {recordList.reduce((arr, record) => record.errorList.length > 0 ? [...arr, record.row] : arr, [])}
             </div> : false
           }
-          <div style={{ paddingBottom: '10px' }} />
+          <div className='mb-3' />
         </Col>
         <Col span={24}>
           <Form.Item>
@@ -234,7 +253,14 @@ function ShipmentOrderBatchCreateForm() {
               disabled={isRecordListContainError || recordList.length <= 0}
               onClick={async () => {
                 try {
-                  const resp = await shipmentOrderService.createInBatch({ req: recordList.filter(record => !record.success).map(record => record.data) })
+                  const customerNo = form.getFieldValue('customer_no');
+                  const resp = await shipmentOrderService
+                    .createInBatch({
+                      req: {
+                        customer_no: customerNo,
+                        list: recordList.filter(record => !record.success).map(record => { return { ...record.data, shipme_acct_no: customerNo } })
+                      },
+                    })
                   handleBatchCreateRecordResp(resp);
                 } catch (e) {
                   message.error(e.message);
@@ -244,7 +270,7 @@ function ShipmentOrderBatchCreateForm() {
           </Form.Item>
         </Col>
       </Row>
-    </Form>
+    </Form >
   </>
 }
 

@@ -1,6 +1,6 @@
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
-import { Button, Col, Form, Input, message, Row, Space, Table, Upload } from "antd";
+import { Button, Col, Divider, Form, Input, message, Row, Space, Table, Upload } from "antd";
 import { InboxOutlined } from "@ant-design/icons";
 import papa from 'papaparse';
 import { v4 as uuid } from 'uuid';
@@ -11,6 +11,8 @@ import { _VENDOR_SERVICE_KEY, _VENDOR_SERVICE_MAP } from "../../../services/vend
 import { countries } from "countries-list";
 import { shipmentOrderService } from "../../../services/shipment.order.service";
 import { RULES } from "../../../services/constants";
+import { userClient } from "../../../helpers/user-client";
+import orderUtils from "../../../utils/orderUtils";
 
 function BatchCreate() {
   const router = useRouter();
@@ -32,12 +34,8 @@ function BatchCreate() {
         ]}
         setUser={setMe}
       >
-
         <div className="row">
           <div className="col-12">
-            <div className="card-header px-0">
-              <h4 className=" mb-0">Batch Create Shipment Order</h4>
-            </div>
             {
               !!me ? <>
                 <ShipmentOrderBatchCreateForm
@@ -111,11 +109,18 @@ const CSV_HEADERS = {
 }
 
 function ShipmentOrderBatchCreateForm({ user }) {
+  const router = useRouter();
+
   const [form] = Form.useForm();
+
+  const [batchId, setBatchId] = useState(null);
+  const [shipmentOrderList, setShipmentOrderList] = useState([]);
 
   const [recordList, setRecordList] = useState([]);
   const [recordMap, setRecordMap] = useState({});
   const [isRecordListContainError, setIsRecordListContainError] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   function handleBatchCreateRecordList(raw) {
     setRecordList([]);
@@ -128,24 +133,33 @@ function ShipmentOrderBatchCreateForm({ user }) {
   }
 
   function handleBatchCreateRecordResp(resp) {
-    if (!resp || !Array.isArray(resp) || resp.length <= 0) throw new Error('Please find administrator: invalid response');
+    if (!resp) throw new Error('Please find administrator: missing response');
+    const { id, list } = resp;
+    if (!Array.isArray(list) || list.length <= 0) throw new Error('Please find administrator: invalid response');
 
     let m = recordMap
-    resp.forEach((r) => {
-      let record = m[r.id]
+    list.forEach((r) => {
+      let record = m[r.external_id]
       if (!record) throw new Error('Please find administrator: unexpected response');
       if (!!r.error && Object.keys(r.error).length > 0) {
         record.errorList.push(r.error);
-      } else if (!!r.success) {
-        record.success = true;
+      } else if (!!r.order_id) {
+        record.orderId = r.order_id;
       } else {
         record.errorList.push('Please find administrator: unexpected response')
       }
-      m[r.id] = record;
+      m[r.external_id] = record;
     })
 
     setRecordMap(m);
     setRecordList(Object.values(m));
+    refreshBatch(id);
+  }
+
+  async function refreshBatch(batchId) {
+    setBatchId(batchId);
+    const resp = await userClient.shipmentList({ filter: { batchId: batchId } })
+    setShipmentOrderList(resp?.list);
   }
 
   /* Initialize */
@@ -154,13 +168,53 @@ function ShipmentOrderBatchCreateForm({ user }) {
     customer_no: user.acct_no,
   }
 
+  useEffect(() => {
+    if (!router.isReady) return;
+    const id = router.query.id;
+    if (!!id) refreshBatch(id);
+  }, [])
+
   return <>
+    {
+      shipmentOrderList.length > 0 ? <>
+        <div className="card-header px-0">
+          <h4 className=" mb-0">Batch Shipment Order</h4>
+        </div>
+        <BaseTable
+          columns={[
+            { title: 'ID', key: 'order_id', dataIndex: 'order_id' },
+            { title: 'Track No.', key: 'track_no', dataIndex: 'track_no' },
+          ]}
+          data={shipmentOrderList}
+        />
+        <Button
+          type="primary"
+          htmlType="submit"
+          disabled={isDownloading}
+          onClick={async () => {
+            try {
+              setIsDownloading(true);
+              await orderUtils.downloadBatchZip(batchId, shipmentOrderList, 'user');
+            } catch (e) {
+              message.error(e.message);
+            } finally {
+              setIsDownloading(false);
+            }
+          }}
+        >Download Zip</Button>
+        <Divider />
+      </> : null
+    }
+
     <Form
       form={form}
       initialValues={initialValues}
       onValuesChange={() => { setQuotation(null) }}
       rules={[]}
     >
+      <div className="card-header px-0">
+        <h4 className=" mb-0">Create</h4>
+      </div>
       <Row gutter={16}>
         <Col span={12}>
           <Form.Item
@@ -216,27 +270,24 @@ function ShipmentOrderBatchCreateForm({ user }) {
               { title: 'Status', key: 'status', dataIndex: 'status' },
             ]}
             data={recordList.map((record) => {
-              const { row, data, errorList, success } = record;
+              const { row, data, errorList, orderId } = record;
               const dutyAndTax = !!data.tax_and_duty?.pay_by_acct ? `${data.tax_and_duty?.pay_by} (${data.tax_and_duty?.pay_by_acct})` : data.tax_and_duty?.pay_by;
               const pkg = data.packages[0];
 
               let status = "Pending Submit";
               if (!!errorList && errorList.length > 0) status = <span style={{ color: 'red' }}>{errorList.join("\n")}</span>
-              if (!!success) status = <span style={{ color: 'green' }}>Success</span>
+              if (!!orderId) status = <span style={{ color: 'green' }}>Success ({orderId})</span>
 
               return {
                 row: row,
                 shipper: `Company: ${data.shipper_company_name}\nContact: ${data.shipper_name}\nPhone: +${data.shipper_phone_country_code} ${data.shipper_phone_no}\nEmail: ${data.shipper_email}`,
                 receiver: `Company: ${data.receiver_company_name}\nContact: ${data.receiver_name}\nPhone: +${data.receiver_phone_country_code} ${data.shipper_phone_no}\nEmail: ${data.receiver_email}`,
                 country: `${data.shipper_country_a2} (${data.shipper_postcode}) -> ${data.receiver_country_a2} (${data.receiver_postcode})`,
-                service: `Shipment: ${_VENDOR_SERVICE_MAP[data.vendor_service]}\nTax Pay By: ${dutyAndTax}${!!data.signature ? '\nSignature: ' + data.signature : ''}${!!data.is_direct_delivery_only ? '\nDirect Delivery Only' : ''}`,
+                service: `Shipment: ${_VENDOR_SERVICE_MAP[`${data.vendor};${data.service}`]}\nTax Pay By: ${dutyAndTax}${!!data.signature ? '\nSignature: ' + data.signature : ''}${!!data.is_direct_delivery_only ? '\nDirect Delivery Only' : ''}`,
                 package: `Dimension: ${pkg.length} x ${pkg.width} x ${pkg.height} CM \nWeight: ${pkg.weight} KG\nQuantity: ${pkg.quantity}`,
                 status: status,
               }
             })}
-          // pagination={pagination}
-          // onPageChange={onPageChange}
-          // onRowClick={onModify}
           />
           {
             isRecordListContainError ? <div style={{ color: 'red' }}>
@@ -250,13 +301,15 @@ function ShipmentOrderBatchCreateForm({ user }) {
             <Button
               type="primary"
               htmlType="submit"
-              disabled={isRecordListContainError || recordList.length <= 0}
+              disabled={isSubmitting || isRecordListContainError || recordList.length <= 0}
               onClick={async () => {
                 try {
+                  setIsSubmitting(true);
                   const customerNo = form.getFieldValue('customer_no');
                   const resp = await shipmentOrderService
                     .createInBatch({
                       req: {
+                        batch_id: batchId,
                         customer_no: customerNo,
                         list: recordList.filter(record => !record.success).map(record => { return { ...record.data, shipme_acct_no: customerNo } })
                       },
@@ -264,6 +317,8 @@ function ShipmentOrderBatchCreateForm({ user }) {
                   handleBatchCreateRecordResp(resp);
                 } catch (e) {
                   message.error(e.message);
+                } finally {
+                  setIsSubmitting(false);
                 }
               }}
             >Submit</Button>
@@ -302,7 +357,7 @@ function parseRawCsvRecordList(recordList) {
       row: row,
       errorList: [],
       data: {
-        id: row,
+        external_id: row,
 
         shipper_country_a2: record[CSV_HEADERS.shipper_country_a2],
         shipper_postcode: record[CSV_HEADERS.shipper_postal_code],

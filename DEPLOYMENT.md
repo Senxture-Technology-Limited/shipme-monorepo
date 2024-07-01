@@ -1,6 +1,12 @@
 # Deployment Guide
 
 ## Deployment Todo
+### 20240701
+1. Grant API rights
+   1. User
+      1. v1
+         1. user: shipmentBatchCreate
+
 ### 20240625
 1. Grant API rights
    1. Public

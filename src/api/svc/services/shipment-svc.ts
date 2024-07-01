@@ -11,30 +11,14 @@ import { RatingReq } from "../../../helpers/request"
 import { getPartner } from "../../../partner/partner"
 import moment from "moment"
 import measureUnitSvc from "./measure-unit-svc"
+import shipmentOrderSvc from "./shipment-order-svc"
 
 export default {
   quoteByRateCard,
   quoteByRateCardInBatch,
-}
 
-async function quoteByRateCardInBatch(params: { reqList: QuotationReq[] }): Promise<QuotationVO[]> {
-  const { reqList } = params
-  const now = moment()
-  let fuelChargeDOMap = {}
-  let resultPromiseList = []
-  for (let req of reqList) {
-    let fuelChargeDO = fuelChargeDOMap[req.service.vendor]
-    if (!fuelChargeDOMap[req.service.vendor]) {
-      fuelChargeDO = await fuelChargeSvc.getLatestFuelCharge({ vendor: req.service.vendor, justBefore: now })
-      fuelChargeDOMap[req.service.vendor] = fuelChargeDO
-    }
-    resultPromiseList.push(quoteByRateCard({ req, fuelChargeDO }).catch(e => {
-      console.error("quote by rate card batch:", e)
-      return { service: req.service, error: { message: e } }
-    }))
-  }
-  const resultList = await Promise.all(resultPromiseList)
-  return resultList
+  create,
+  createInBatch,
 }
 
 async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }): Promise<QuotationVO> {
@@ -135,7 +119,61 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
   }
 }
 
+async function quoteByRateCardInBatch(params: { reqList: QuotationReq[] }): Promise<QuotationVO[]> {
+  const { reqList } = params
+  const now = moment()
+  let fuelChargeDOMap = {}
+  let resultPromiseList = []
+  for (let req of reqList) {
+    let fuelChargeDO = fuelChargeDOMap[req.service.vendor]
+    if (!fuelChargeDOMap[req.service.vendor]) {
+      fuelChargeDO = await fuelChargeSvc.getLatestFuelCharge({ vendor: req.service.vendor, justBefore: now })
+      fuelChargeDOMap[req.service.vendor] = fuelChargeDO
+    }
+    resultPromiseList.push(quoteByRateCard({ req, fuelChargeDO }).catch(e => {
+      console.error("quote by rate card batch:", e)
+      return { service: req.service, error: { message: e } }
+    }))
+  }
+  const resultList = await Promise.all(resultPromiseList)
+  return resultList
+}
+
+async function createInBatch(params: { reqList: any[], user: any }): Promise<any[]> {
+  const { reqList, user } = params
+  let resultPromiseList = []
+  for (let req of reqList) {
+    const id = req.id;
+    resultPromiseList.push(
+      create({ req: req, user: user })
+        .then((resp) => {
+          return { id: id, success: true }
+        })
+        .catch((err) => {
+          return { id: id, error: err }
+        })
+    );
+  }
+  const resultList = await Promise.all(resultPromiseList)
+  return resultList
+}
+
+async function create(params: { req: any, user: any }): Promise<any> {
+  const { req, user } = params
+  const [userType, userId] = getUserTypeAndId(user)
+  // TODO validate req
+  delete req.id;
+  req.user_id = userId;
+  req.status = 'pending';
+  req.vendor_service = `${req.vendor};${req.service}`;
+  return await shipmentOrderSvc.create(req, userType, userId, user.user_tier);
+}
+
 /* Internal */
+
+function getUserTypeAndId(user) {
+  return [user.role.name.toLowerCase(), user.id.toString()];
+}
 
 async function quoteVendorRating(req: QuotationReq): Promise<VendorRatingVO> {
   const ratingReq = await parseQuotationReqToRatingReq(req)

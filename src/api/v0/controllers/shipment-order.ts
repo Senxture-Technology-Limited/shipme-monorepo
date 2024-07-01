@@ -181,7 +181,7 @@ async function submitReview(ctx, next) {
  * Internal methods
  */
 
-function getUserTypeAndId(ctx) {
+function getUserTypeAndId(ctx): [string, string] {
   return [ctx.state.user.role.name.toLowerCase(), ctx.state.user.id.toString()];
 }
 

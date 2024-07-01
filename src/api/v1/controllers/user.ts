@@ -5,6 +5,7 @@ import shipmentSvc from "../../svc/services/shipment-svc";
 export default {
   addressSpCityList,
   shipmentQuote,
+  shipmentBatchCreate,
 };
 
 async function addressSpCityList(ctx, next) {
@@ -24,5 +25,22 @@ async function shipmentQuote(ctx, next) {
   } catch (e) {
     ctx.badRequest(e)
   }
+  await next();
+}
+
+async function shipmentBatchCreate(ctx, next) {
+  const user = ctx.state.user
+  const req = ctx.request.body
+  if (!Array.isArray(req)) {
+    ctx.badRequest(ERRORS.INVALID_REQUEST.message)
+    return
+  }
+
+  try {
+    ctx.body = await shipmentSvc.createInBatch({ reqList: req, user: user });
+  } catch (e) {
+    ctx.badRequest(e)
+  }
+
   await next();
 }

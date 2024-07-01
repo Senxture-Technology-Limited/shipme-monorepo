@@ -5,7 +5,10 @@
 1. Grant API rights
    1. User
       1. v1
-         1. user: shipmentBatchCreate
+         1. user: shipmentBatchCreate, shipmentList
+   2. Admin
+      1. v1
+         1. admin: shipmentList
 
 ### 20240625
 1. Grant API rights

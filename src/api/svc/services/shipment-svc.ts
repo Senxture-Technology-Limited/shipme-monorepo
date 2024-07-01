@@ -14,11 +14,41 @@ import measureUnitSvc from "./measure-unit-svc"
 import shipmentOrderSvc from "./shipment-order-svc"
 
 export default {
-  quoteByRateCard,
-  quoteByRateCardInBatch,
-
   create,
   createInBatch,
+
+  quoteByRateCard,
+  quoteByRateCardInBatch,
+}
+
+async function create(params: { req: any, user: any }): Promise<any> {
+  const { req, user } = params
+  const [userType, userId] = getUserTypeAndId(user)
+  // TODO validate req
+  delete req.id;
+  req.user_id = userId;
+  req.status = 'pending';
+  req.vendor_service = `${req.vendor};${req.service}`;
+  return await shipmentOrderSvc.create(req, userType, userId, user.user_tier);
+}
+
+async function createInBatch(params: { reqList: any[], user: any }): Promise<any[]> {
+  const { reqList, user } = params
+  let resultPromiseList = []
+  for (let req of reqList) {
+    const id = req.id;
+    resultPromiseList.push(
+      create({ req: req, user: user })
+        .then((resp) => {
+          return { id: id, success: true }
+        })
+        .catch((err) => {
+          return { id: id, error: err }
+        })
+    );
+  }
+  const resultList = await Promise.all(resultPromiseList)
+  return resultList
 }
 
 async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }): Promise<QuotationVO> {
@@ -137,36 +167,6 @@ async function quoteByRateCardInBatch(params: { reqList: QuotationReq[] }): Prom
   }
   const resultList = await Promise.all(resultPromiseList)
   return resultList
-}
-
-async function createInBatch(params: { reqList: any[], user: any }): Promise<any[]> {
-  const { reqList, user } = params
-  let resultPromiseList = []
-  for (let req of reqList) {
-    const id = req.id;
-    resultPromiseList.push(
-      create({ req: req, user: user })
-        .then((resp) => {
-          return { id: id, success: true }
-        })
-        .catch((err) => {
-          return { id: id, error: err }
-        })
-    );
-  }
-  const resultList = await Promise.all(resultPromiseList)
-  return resultList
-}
-
-async function create(params: { req: any, user: any }): Promise<any> {
-  const { req, user } = params
-  const [userType, userId] = getUserTypeAndId(user)
-  // TODO validate req
-  delete req.id;
-  req.user_id = userId;
-  req.status = 'pending';
-  req.vendor_service = `${req.vendor};${req.service}`;
-  return await shipmentOrderSvc.create(req, userType, userId, user.user_tier);
 }
 
 /* Internal */

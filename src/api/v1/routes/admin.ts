@@ -9,5 +9,14 @@ export default {
         middlewares: [],
       },
     },
+    {
+      method: 'POST',
+      path: '/v1/admin/shipment/list',
+      handler: 'admin.shipmentList',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
   ]
 }

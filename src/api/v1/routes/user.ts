@@ -11,8 +11,8 @@ export default {
     },
     {
       method: 'POST',
-      path: '/v1/user/shipment/quote',
-      handler: 'user.shipmentQuote',
+      path: '/v1/user/shipment/batch-create',
+      handler: 'user.shipmentBatchCreate',
       config: {
         policies: [],
         middlewares: [],
@@ -20,8 +20,17 @@ export default {
     },
     {
       method: 'POST',
-      path: '/v1/user/shipment/batch-create',
-      handler: 'user.shipmentBatchCreate',
+      path: '/v1/user/shipment/list',
+      handler: 'user.shipmentList',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
+      path: '/v1/user/shipment/quote',
+      handler: 'user.shipmentQuote',
       config: {
         policies: [],
         middlewares: [],

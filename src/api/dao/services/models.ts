@@ -117,6 +117,19 @@ export interface ShipmentOrderDetailDO extends DO {
   tax_and_duty: any;
 }
 
+export interface UserDO extends DO {
+  username: string;
+  email: string;
+  provider: string;
+  confirmed: boolean;
+  blocked: boolean;
+  role: any;
+  created_at: Date;
+  updated_at: Date;
+  resetPasswordToken: string;
+  resetPasswordTokenExpires: Date;
+}
+
 export interface VendorCountryPssDO extends DO {
   country_alpha_2: string;
   vendor: string;

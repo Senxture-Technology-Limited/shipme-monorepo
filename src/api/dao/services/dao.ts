@@ -7,6 +7,14 @@ export class PageParams {
   orderByList?: OrderByParams[];
 }
 
+export async function parsePageParams(obj: any) {
+  return {
+    page: obj?.page || 1,
+    size: obj?.size || 30,
+    orderByList: obj?.order_by_list || [],
+  }
+}
+
 export class OrderByParams {
   column: string;
   order: 'asc' | 'desc';
@@ -14,8 +22,8 @@ export class OrderByParams {
 
 export interface DO {
   id?: number; // mysql default auto increment id
-  createdAt: Date;
-  updatedAt: Date;
+  created_at: Date;
+  updated_at: Date;
 }
 
 export class DAO<T> {
@@ -29,13 +37,14 @@ export class DAO<T> {
     return await strapi.query(this.model).findMany({ where: params.filter })
   }
 
-  async list<T>(params: { filter: any, page: PageParams }): Promise<PageResult<T>> {
+  async list(params: { filter: any, page: PageParams }): Promise<PageResult<T>> {
     const { filter, page } = params
+    const orderBy = page.orderByList?.map(o => { return { [o.column]: o.order } }) || [];
     const [list, total] = await strapi.query(this.model).findWithCount({
       where: filter,
-      limit: page.page,
+      limit: page.size,
       offset: (page.page - 1) * page.size,
-      orderBy: page.orderByList.map(o => { return { [o.column]: o.order } }),
+      orderBy: orderBy,
     })
     return new PageResult({ list: list, pagination: { ...page, total: total } })
   }

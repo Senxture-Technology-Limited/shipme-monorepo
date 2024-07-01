@@ -1,0 +1,19 @@
+
+import { strapiClient } from "./strapi-client";
+
+export const userClient = {
+  shipmentList,
+};
+
+/* 
+ * pagination: { page, size, order_by_list }
+ */
+function shipmentList({ filter: { status, reviewResult, fromDate, tillDate }, pagination }) {
+  let filterParams = {}
+  if (status) filterParams.status = status;
+  if (reviewResult) filterParams.review_result = reviewResult;
+  if (fromDate) filterParams.from_date = fromDate;
+  if (tillDate) filterParams.till_date = tillDate;
+  let req = { filter: filterParams, pagination: pagination }
+  return strapiClient.post(`/v1/user/shipment/list`, req, 'user');
+}

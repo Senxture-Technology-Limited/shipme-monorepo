@@ -15,6 +15,8 @@ export const shipmentOrderService = {
   update,
   submitReview,
 
+  createInBatch,
+
   getCmOrInch,
   getKgOrPounds,
 
@@ -86,6 +88,10 @@ function submitReview(id, { reviewResult, reviewReason, priceAmt, priceCcy }, us
     orderId: id,
     reviewResult, reviewReason, priceAmt, priceCcy
   }, userType).then((resp) => { return resp?.data });
+}
+
+async function createInBatch({ req }) {
+  return await restClient.post(`${baseUrl}/v1/user/shipment/batch-create`, req, USER_TYPE.USER);
 }
 
 function getCmOrInch(order) {

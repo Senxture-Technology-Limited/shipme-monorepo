@@ -1,13 +1,15 @@
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
-import { Button, Col, Form, Row, Space, Table, Upload } from "antd";
+import { Button, Col, Form, message, Row, Space, Table, Upload } from "antd";
 import { InboxOutlined } from "@ant-design/icons";
 import papa from 'papaparse';
+import { v4 as uuid } from 'uuid';
 
 import LayoutDashboard from "../../../components/layout/LayoutDashboard";
 import BaseTable from "../../../components/table/BaseTable";
 import { _VENDOR_SERVICE_KEY, _VENDOR_SERVICE_MAP } from "../../../services/vendor.service";
 import { countries } from "countries-list";
+import { shipmentOrderService } from "../../../services/shipment.order.service";
 
 function BatchCreate() {
   const router = useRouter();
@@ -111,15 +113,38 @@ function ShipmentOrderBatchCreateForm() {
   const [form] = Form.useForm();
 
   const [recordList, setRecordList] = useState([]);
+  const [recordMap, setRecordMap] = useState({});
   const [isRecordListContainError, setIsRecordListContainError] = useState(false);
 
-  async function handleBatchCreateRecordList(raw) {
+  function handleBatchCreateRecordList(raw) {
     setRecordList([]);
     setIsRecordListContainError(false);
 
     let parsed = parseRawCsvRecordList(raw);
     setRecordList(parsed);
+    setRecordMap(parsed.reduce((map, record) => { map[record.row] = record; return map; }, {}));
     setIsRecordListContainError(parsed.length > 0 && parsed.reduce((is, record) => is || record.errorList.length > 0, false));
+  }
+
+  function handleBatchCreateRecordResp(resp) {
+    if (!resp || !Array.isArray(resp) || resp.length <= 0) throw new Error('Please find administrator: invalid response');
+
+    let m = recordMap
+    resp.forEach((r) => {
+      let record = m[r.id]
+      if (!record) throw new Error('Please find administrator: unexpected response');
+      if (!!r.error && Object.keys(r.error).length > 0) {
+        record.errorList.push(r.error);
+      } else if (!!r.success) {
+        record.success = true;
+      } else {
+        record.errorList.push('Please find administrator: unexpected response')
+      }
+      m[r.id] = record;
+    })
+
+    setRecordMap(m);
+    setRecordList(Object.values(m));
   }
 
   return <>
@@ -172,9 +197,13 @@ function ShipmentOrderBatchCreateForm() {
               { title: 'Status', key: 'status', dataIndex: 'status' },
             ]}
             data={recordList.map((record) => {
-              const { row, data, errorList } = record;
+              const { row, data, errorList, success } = record;
               const dutyAndTax = !!data.tax_and_duty?.pay_by_acct ? `${data.tax_and_duty?.pay_by} (${data.tax_and_duty?.pay_by_acct})` : data.tax_and_duty?.pay_by;
               const pkg = data.packages[0];
+
+              let status = "Pending Submit";
+              if (!!errorList && errorList.length > 0) status = <span style={{ color: 'red' }}>{errorList.join("\n")}</span>
+              if (!!success) status = <span style={{ color: 'green' }}>Success</span>
 
               return {
                 row: row,
@@ -183,7 +212,7 @@ function ShipmentOrderBatchCreateForm() {
                 country: `${data.shipper_country_a2} (${data.shipper_postcode}) -> ${data.receiver_country_a2} (${data.receiver_postcode})`,
                 service: `Shipment: ${_VENDOR_SERVICE_MAP[data.vendor_service]}\nTax Pay By: ${dutyAndTax}${!!data.signature ? '\nSignature: ' + data.signature : ''}${!!data.is_direct_delivery_only ? '\nDirect Delivery Only' : ''}`,
                 package: `Dimension: ${pkg.length} x ${pkg.width} x ${pkg.height} CM \nWeight: ${pkg.weight} KG\nQuantity: ${pkg.quantity}`,
-                status: !!errorList && errorList.length > 0 ? <span style={{ color: 'red' }}>{errorList.join("\n")}</span> : 'Pending Submit',
+                status: status,
               }
             })}
           // pagination={pagination}
@@ -203,6 +232,14 @@ function ShipmentOrderBatchCreateForm() {
               type="primary"
               htmlType="submit"
               disabled={isRecordListContainError || recordList.length <= 0}
+              onClick={async () => {
+                try {
+                  const resp = await shipmentOrderService.createInBatch({ req: recordList.filter(record => !record.success).map(record => record.data) })
+                  handleBatchCreateRecordResp(resp);
+                } catch (e) {
+                  message.error(e.message);
+                }
+              }}
             >Submit</Button>
           </Form.Item>
         </Col>
@@ -214,10 +251,33 @@ function ShipmentOrderBatchCreateForm() {
 function parseRawCsvRecordList(recordList) {
   let parsedRecordList = []
   recordList.forEach((record, i) => {
+    const row = i + 1
+    const vendorService = (_VENDOR_SERVICE_KEY[record[CSV_HEADERS.shipment]])?.split(";")
+    const vendor = vendorService.length > 0 ? vendorService[0] : null
+    const service = vendorService.length > 1 ? vendorService[1] : null
+
+    let signatureType = ""
+    switch (record[CSV_HEADERS.signature]) {
+      case "":
+        signatureType = ""
+        break;
+      case "required":
+        signatureType = "1"
+        break;
+      case "adult required":
+        signatureType = "2"
+        break;
+      default:
+        signatureType = null;
+        break;
+    }
+
     let parsed = {
-      row: i + 1,
+      row: row,
       errorList: [],
       data: {
+        id: row,
+
         shipper_country_a2: record[CSV_HEADERS.shipper_country_a2],
         shipper_postcode: record[CSV_HEADERS.shipper_postal_code],
         shipper_spcode: record[CSV_HEADERS.shipper_state_province_code],
@@ -278,14 +338,15 @@ function parseRawCsvRecordList(recordList) {
           ],
         },
 
-        vendor_service: _VENDOR_SERVICE_KEY[record[CSV_HEADERS.shipment]],
+        vendor: vendor,
+        service: service,
         spec_good_desc: record[CSV_HEADERS.good_description],
         ioss_no: record[CSV_HEADERS.ioss_no],
         tax_and_duty: {
           pay_by: record[CSV_HEADERS.tax_paid_by],
           pay_by_acct: record[CSV_HEADERS.tax_account],
         },
-        signature_type: record[CSV_HEADERS.signature],
+        signature_type: signatureType,
         additional: { lithium_cells: "" },
         is_direct_delivery_only: !!record[CSV_HEADERS.is_direct_delivery_only],
       },
@@ -343,10 +404,10 @@ function parseRawCsvRecordList(recordList) {
     invoice.products[0] = invoiceProduct
     data.invoice = invoice;
 
-    if (!data.vendor_service) errorList.push(`invalid '${CSV_HEADERS.shipment}'`);
+    if (!data.vendor || !data.service) errorList.push(`invalid '${CSV_HEADERS.shipment}'`);
     if (!data.spec_good_desc) errorList.push(`missing '${CSV_HEADERS.good_description}'`);
     if (!data.ioss_no) delete data.ioss_no;
-    if (!data.signature_type) data.signature_type = "";
+    if (!data.signature_type) errorList.push(`invalid '${CSV_HEADERS.signature}'`);
 
     if (!data.tax_and_duty.pay_by) errorList.push(`missing '${CSV_HEADERS.tax_paid_by}'`);
     if (!data.tax_and_duty.pay_by_acct) delete data.tax_and_duty.pay_by_acct;

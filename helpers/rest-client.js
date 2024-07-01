@@ -71,11 +71,14 @@ function handleResponse(response, userType) {
     const data = text && JSON.parse(text);
 
     if (!response.ok) {
-      if ([401, 403].includes(response.status) && userService.getJwt(userType)) {
+      if ([401].includes(response.status) && userService.getJwt(userType)) {
         userService.logout(userType);
       } else if ([400].includes(response.status)) {
         console.error(data)
         message.error(data.error.message);
+      } else {
+        console.error(data)
+        message.error(`Please contact the administrator: ${response.status}`)
       }
 
       return Promise.reject(response);

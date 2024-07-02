@@ -23,15 +23,15 @@ export default {
   quoteByRateCardInBatch,
 }
 
-async function create(params: { req: any, user: any }): Promise<any> {
-  const { req, user } = params
+async function create(params: { req: any, user: any, isBatchCreate: boolean }): Promise<any> {
+  const { req, user, isBatchCreate } = params
   const [userType, userId] = getUserTypeAndId(user)
   // TODO validate req
   delete req.id;
   req.user_id = userId;
   req.status = 'pending';
   req.vendor_service = `${req.vendor};${req.service}`;
-  return await shipmentOrderSvc.create(req, userType, userId, user.user_tier);
+  return await shipmentOrderSvc.create(req, userType, userId, user.user_tier, isBatchCreate);
 }
 
 async function createInBatch(params: { batchId: number, customerNo: string, orderReqList: any[], user: any }): Promise<any> {
@@ -47,7 +47,7 @@ async function createInBatch(params: { batchId: number, customerNo: string, orde
   for (let req of orderReqList) {
     const externalId = req.external_id;
     resultPromiseList.push(
-      create({ req: { ...req, batch_id: batchOrderDO.id }, user: user })
+      create({ req: { ...req, batch_id: batchOrderDO.id }, user: user, isBatchCreate: true })
         .then((resp) => { return { external_id: externalId, order_id: resp.order_id } })
         .catch((err) => { return { external_id: externalId, error: err } })
     );

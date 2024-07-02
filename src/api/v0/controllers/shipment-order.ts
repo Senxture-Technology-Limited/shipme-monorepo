@@ -114,7 +114,7 @@ async function create(ctx, next) {
     req.status = 'pending';
     [req.vendor, req.service] = req.vendor_service.split(";");
 
-    ctx.body = await ShipmentOrderSvc.create(req, userType, userId, user.user_tier);
+    ctx.body = await ShipmentOrderSvc.create(req, userType, userId, user.user_tier, false);
   } catch (err) {
     console.error("create shipment order", err)
     ctx.badRequest(err);

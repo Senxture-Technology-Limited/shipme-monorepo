@@ -210,4 +210,9 @@ export const ERRORS = {
   ORDER_UNSUPPORTED_MISSING_PSS: { code: "0403", message: "[0403] Unsupported Order", explaination: "missing PSS" },
   ORDER_UNSUPPORTED_NO_RATING: { code: "0404", message: "[0404] Unsupported Order", explaination: "no valid credential rating" },
   ORDER_UNSUPPORTED_COUNTRY: { code: "0405", message: "[0405] Unsupported Country", explaination: "unsupported country" },
+
+  // Batch Order (05)
+  BATCH_ORDER_NOT_FOUND: { code: "0501", message: "[0501] Batch Order Not Found", explaination: "batch order not found" },
+  BATCH_ORDER_MISSING_CUSTOMER_NO: { code: "0502", message: "[0502] Missing Customer No.", explaination: "batch order must include customer no." },
+  BATCH_ORDER_MISSING_CREDENTIAL: { code: "0503", message: "[0503] Missing Credential", explaination: "batch order must assign credentials" },
 }

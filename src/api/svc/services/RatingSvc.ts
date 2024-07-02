@@ -2,6 +2,7 @@ import { ERRORS } from "../../../helpers/constants";
 import { CredentialRating } from "../../../helpers/model";
 import { RatingReq } from "../../../helpers/request";
 import { getPartner } from "../../../partner/partner"
+import credentialAssignmentDao from "../../dao/services/credential-assignment-dao";
 
 /**
  * rating service
@@ -34,21 +35,32 @@ export default {
   * }
   * @returns [ credential rating ]
   */
-async function quote({ req, isNegotiatedRateRequired }: { req: RatingReq, isNegotiatedRateRequired: boolean }): Promise<CredentialRating[]> {
-  let filters = {
-    blocked: false,
-  }
+async function quote(params: { req: RatingReq, isNegotiatedRateRequired: boolean, isBatchCreate: boolean }): Promise<CredentialRating[]> {
+  const { req, isNegotiatedRateRequired, isBatchCreate } = params;
+  let filters = { blocked: false }
 
-  if (req.shipme_acct_no) {
-    const assignmentList = await strapi.entityService.findMany(
-      "api::dao.credential-assignment",
-      { filters: { source_type: 'customer', source_id: req.shipme_acct_no } },
+  if (isBatchCreate) {
+    if (!req.shipme_acct_no) throw ERRORS.BATCH_ORDER_MISSING_CUSTOMER_NO.message
+
+    const assignmentList = await credentialAssignmentDao.all(
+      { filter: { source_type: 'customer_batch_create', source_id: req.shipme_acct_no } }
+    )
+
+    let credentialIdSet = new Set();
+    for (const assignment of assignmentList) {
+      try { credentialIdSet.add(parseInt(assignment.credential_id)); } catch { }
+    }
+
+    if (credentialIdSet.size <= 0) throw ERRORS.BATCH_ORDER_MISSING_CREDENTIAL.message
+
+    filters["id"] = { $in: [...credentialIdSet] }
+  } else if (req.shipme_acct_no) {
+    const assignmentList = await credentialAssignmentDao.all(
+      { filter: { source_type: 'customer_batch_create', source_id: req.shipme_acct_no } }
     )
     let credentialIdSet = new Set();
     for (const assignment of assignmentList) {
-      try {
-        credentialIdSet.add(parseInt(assignment.credential_id))
-      } catch { }
+      try { credentialIdSet.add(parseInt(assignment.credential_id)); } catch { }
     }
 
     if (credentialIdSet.size > 0) {

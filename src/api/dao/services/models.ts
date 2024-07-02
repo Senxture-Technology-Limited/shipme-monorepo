@@ -1,5 +1,11 @@
 import { DO } from "./dao";
 
+export interface CredentialAssignmentDO extends DO {
+  source_id: string;
+  source_type: string;
+  credential_id: string;
+}
+
 export interface DiscountAssignmentDO extends DO {
   discount_type: string;
   source_id: string;

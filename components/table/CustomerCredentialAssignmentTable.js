@@ -1,9 +1,8 @@
 import React from 'react';
 import BaseTable from './BaseTable';
-import { vendorService } from '../../services/vendor.service';
+import { VENDOR_MAP } from '../constants/vendor';
 
 export default function CustomerCredentialAssignmentTable({ assignmentList, credentialList, pagination, actionColumnList, onRowClick, onPageChange }) {
-  const vendorMap = vendorService.getVendorMap()
   const credentialMap = credentialList.reduce((m, credential) => { m[credential.id] = credential; return m; }, {})
 
   const columns = [
@@ -32,7 +31,7 @@ export default function CustomerCredentialAssignmentTable({ assignmentList, cred
     return {
       ...credential,
       ...credential.attributes || [],
-      vendor_display: vendorMap[credential.vendor || credential.attributes?.vendor],
+      vendor_display: VENDOR_MAP[credential.vendor || credential.attributes?.partner]?.name,
       id: assignment.id,
     }
   }) || []

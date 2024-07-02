@@ -207,7 +207,7 @@ function ShipmentOrderBatchCreateForm({ user }) {
             onClick={async () => {
               try {
                 setIsDownloading(true);
-                await orderUtils.downloadBatchZip(batch.id, shipmentOrderList, 'user');
+                await orderUtils.downloadBatchZip(batch, 'user');
               } catch (e) {
                 message.error(e.message);
               } finally {

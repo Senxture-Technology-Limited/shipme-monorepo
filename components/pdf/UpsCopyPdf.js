@@ -486,7 +486,8 @@ function getUpsCopyPdfPaymentOfCharges({ order }) {
     }
   }
 
-  paymentOfCharges.push({ styles: { ...styles.payment_of_charges, top: top }, text: "[X] Bill Transportation to Shipper " + shipperNumber })
+  const isFromHk = shipment?.ShipFrom?.Address?.CountryCode.toUpperCase() == "HK"
+  paymentOfCharges.push({ styles: { ...styles.payment_of_charges, top: top }, text: `[X] Bill Transportation to ${isFromHk ? "Shipper" : "Receiver"}  ${shipperNumber}` })
   top += space
 
   paymentOfCharges.push({ styles: { ...styles.payment_of_charges, top: top }, text: "[X] Bill Duty and Tax to " + dutyAndTaxPaidByType + " " + dutyAndTaxPaidBy })

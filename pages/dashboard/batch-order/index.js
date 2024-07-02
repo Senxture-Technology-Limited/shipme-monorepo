@@ -60,7 +60,6 @@ function BatchOrder() {
                     },
                   ]}
                   data={orderList.map(({ id, order }) => {
-                    console.log("OMG", order)
                     return {
                       id: order.id,
                       date: moment(order.createdAt).format("YYYY-MM-DD HH:mm:ss"),

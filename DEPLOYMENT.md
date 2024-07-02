@@ -5,7 +5,7 @@
 1. Grant API rights
    1. User
       1. v1
-         1. user: shipmentBatchCreate, shipmentBatchGet, shipmentBatchList, shipmentList
+         1. user: shipmentBatchCreate, shipmentBatchGet, shipmentBatchList, shipmentList, fileBatchDownload
    2. Admin
       1. v1
          1. admin: shipmentList

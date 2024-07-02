@@ -10,6 +10,15 @@ export default {
       },
     },
     {
+      method: 'GET',
+      path: '/v1/user/file/batch-download',
+      handler: 'user.fileBatchDownload',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
       method: 'POST',
       path: '/v1/user/shipment/batch-create',
       handler: 'user.shipmentBatchCreate',

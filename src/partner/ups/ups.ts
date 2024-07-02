@@ -665,7 +665,7 @@ async function submitOrder({ credential, order }) {
     })
     await schedulePickup(credential, order.pickup, order, order.id, detail.id)
 
-    const orderDO = await shipmentOrderDao.get({ filter: { order_id: order.order_id } })
+    const orderDO = await shipmentOrderDao.get({ filter: { id: order.id } })
     const upsCopyBase64 = await draftUpsCopy({ order: orderDO, details: detail })
     const awbLabelList = await draftUpsAwbLabelList({ order: orderDO, details: detail })
     const invoice = await draftUpsInvoice({ order: orderDO, details: detail })
@@ -1155,7 +1155,7 @@ async function draftUpsCopy(params: { order: ShipmentOrderDO, details: ShipmentO
       }
     }
   }
-  page.drawText(`[X] Bill Transportation to Shipper ${shipperNumber}`, { x: 264, y: height - 220, size: 5 })
+  page.drawText(`[X] Bill Transportation to ${isFromHk ? "Shipper" : "Receiver"} ${shipperNumber}`, { x: 264, y: height - 220, size: 5 })
   page.drawText(`[X] Bill Duty and Tax to ${dutyAndTaxPaidByType} ${dutyAndTaxPaidBy}`, { x: 264, y: height - 220 - lineHeight, size: 5 })
 
   // bottom

@@ -3,10 +3,14 @@ import { parsePageParams } from "../../dao/services/dao";
 import shipmentBatchOrderDao from "../../dao/services/shipment-batch-order-dao";
 import shipmentOrderDao from "../../dao/services/shipment-order-dao";
 import addressSvc from "../../svc/services/address-svc";
+import FileSvc from "../../svc/services/FileSvc";
 import shipmentSvc from "../../svc/services/shipment-svc";
 
 export default {
   addressSpCityList,
+
+  fileBatchDownload,
+
   shipmentBatchCreate,
   shipmentBatchGet,
   shipmentBatchList,
@@ -18,6 +22,17 @@ async function addressSpCityList(ctx, next) {
   const { country_a2, postal_code } = ctx.request.body
   const resp = await addressSvc.listSpCodeAndCity({ countryA2: country_a2, postalCode: postal_code })
   ctx.body = resp;
+}
+
+
+async function fileBatchDownload(ctx, next) {
+  let { id: idList } = ctx.request.query;
+  if (!idList) {
+    ctx.badRequest(ERRORS.INVALID_REQUEST.message)
+    return
+  }
+  if (!Array.isArray(idList)) idList = [idList]
+  ctx.body = await FileSvc.downloadFileB64ByIdList(idList);
 }
 
 async function shipmentBatchCreate(ctx, next) {

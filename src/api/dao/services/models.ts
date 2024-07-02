@@ -10,6 +10,9 @@ export interface DiscountAssignmentDO extends DO {
   vendor: string;
 }
 
+export interface FileDO {
+}
+
 export interface FuelSurchargeDO extends DO {
   date: number;
   percentage: number;

@@ -3,10 +3,23 @@ import AWS from 'aws-sdk';
 import url from 'url';
 import fs from 'fs';
 import { v4 as uuid } from 'uuid';
+import fileDao from '../../dao/services/file-dao';
 
 export default {
+  downloadFileB64ByIdList,
   downloadFileB64ById,
   downloadAndWriteFileById,
+}
+
+async function downloadFileB64ByIdList(fileIdList: string[]) {
+  const fileDOList = await fileDao.all({ filter: { id: { $in: fileIdList } } })
+  const promiseList = fileDOList.map(file => downloadFileFromS3WithFile(file));
+  return await Promise.all(promiseList);
+}
+
+async function downloadFileFromS3WithFile(file) {
+  const s3File = await downloadFileFromS3(file)
+  return { fileId: file.id, data: s3File.Body.toString('base64') };
 }
 
 async function downloadFileB64ById(fileId) {

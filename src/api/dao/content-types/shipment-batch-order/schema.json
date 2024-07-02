@@ -17,6 +17,12 @@
     },
     "meta": {
       "type": "json"
+    },
+    "customer_no": {
+      "type": "string"
+    },
+    "Remarks": {
+      "type": "text"
     }
   }
 }

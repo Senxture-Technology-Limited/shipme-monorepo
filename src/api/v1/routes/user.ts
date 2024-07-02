@@ -20,6 +20,24 @@ export default {
     },
     {
       method: 'POST',
+      path: '/v1/user/shipment/batch-get',
+      handler: 'user.shipmentBatchGet',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
+      path: '/v1/user/shipment/batch-list',
+      handler: 'user.shipmentBatchList',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
       path: '/v1/user/shipment/list',
       handler: 'user.shipmentList',
       config: {

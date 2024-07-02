@@ -34,11 +34,11 @@ async function create(params: { req: any, user: any }): Promise<any> {
   return await shipmentOrderSvc.create(req, userType, userId, user.user_tier);
 }
 
-async function createInBatch(params: { batchId: number, orderReqList: any[], user: any }): Promise<any> {
-  const { batchId, orderReqList, user } = params
+async function createInBatch(params: { batchId: number, customerNo: string, orderReqList: any[], user: any }): Promise<any> {
+  const { batchId, customerNo, orderReqList, user } = params
   let batchOrderDO: ShipmentBatchOrderDO = null;
   if (!batchId) {
-    batchOrderDO = await shipmentBatchOrderDao.create({ data: { user_id: user.id, meta: { shipment_order_id_list: [] } } });
+    batchOrderDO = await shipmentBatchOrderDao.create({ data: { user_id: user.id, customer_no: customerNo, meta: { shipment_order_id_list: [] } } });
   } else {
     batchOrderDO = await shipmentBatchOrderDao.getById({ id: batchId });
   }

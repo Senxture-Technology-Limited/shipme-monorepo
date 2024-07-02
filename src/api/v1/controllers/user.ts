@@ -1,5 +1,6 @@
 import { ERRORS } from "../../../helpers/constants";
 import { parsePageParams } from "../../dao/services/dao";
+import shipmentBatchOrderDao from "../../dao/services/shipment-batch-order-dao";
 import shipmentOrderDao from "../../dao/services/shipment-order-dao";
 import addressSvc from "../../svc/services/address-svc";
 import shipmentSvc from "../../svc/services/shipment-svc";
@@ -7,6 +8,8 @@ import shipmentSvc from "../../svc/services/shipment-svc";
 export default {
   addressSpCityList,
   shipmentBatchCreate,
+  shipmentBatchGet,
+  shipmentBatchList,
   shipmentList,
   shipmentQuote,
 };
@@ -19,19 +22,56 @@ async function addressSpCityList(ctx, next) {
 
 async function shipmentBatchCreate(ctx, next) {
   const user = ctx.state.user
-  const { batch_id, list } = ctx.request.body
+  const { customer_no, batch_id, list } = ctx.request.body
   if (!Array.isArray(list)) {
     ctx.badRequest(ERRORS.INVALID_REQUEST.message)
     return
   }
 
   try {
-    ctx.body = await shipmentSvc.createInBatch({ batchId: batch_id, orderReqList: list, user: user });
+    ctx.body = await shipmentSvc.createInBatch({ batchId: batch_id, customerNo: customer_no, orderReqList: list, user: user });
   } catch (e) {
     ctx.badRequest(e)
   }
 
   await next();
+}
+
+async function shipmentBatchList(ctx, next) {
+  try {
+    const { pagination } = ctx.request.body;
+    const user = ctx.state.user;
+
+    let filterParams = { user_id: user.id.toString() }
+    const pageParams = await parsePageParams({ ...pagination, order_by_list: [{ column: "createdAt", order: "desc" }] });
+    const result = await shipmentBatchOrderDao.list({ filter: filterParams, page: pageParams });
+    let resp = result.toRespResult();
+
+    ctx.body = resp;
+  } catch (err) {
+    ctx.badRequest(err);
+  }
+}
+
+async function shipmentBatchGet(ctx, next) {
+  try {
+    const { filter, additional } = ctx.request.body;
+    const user = ctx.state.user;
+
+    let filterParams = { user_id: user.id.toString() }
+    if (filter.id) filterParams["id"] = filter.id
+    const batchOrderDO = await shipmentBatchOrderDao.get({ filter: filterParams });
+    let resp = { ...batchOrderDO };
+
+    if (!!additional.is_shipment_required) {
+      const shipmentOrderList = await shipmentOrderDao.all({ filter: { batch_id: batchOrderDO.id.toString() } });
+      resp["shipment_order_list"] = shipmentOrderList;
+    }
+
+    ctx.body = resp;
+  } catch (err) {
+    ctx.badRequest(err);
+  }
 }
 
 async function shipmentList(ctx, next) {

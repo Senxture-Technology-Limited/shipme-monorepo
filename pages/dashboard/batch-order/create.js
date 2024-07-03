@@ -125,6 +125,7 @@ function ShipmentOrderBatchCreateForm({ user }) {
     setRecordList([]);
     setIsRecordListContainError(false);
 
+    console.log("OMGraw", raw)
     let parsed = parseRawCsvRecordList(raw);
     setRecordList(parsed);
     setRecordMap(parsed.reduce((map, record) => { map[record.row] = record; return map; }, {}));
@@ -265,6 +266,7 @@ function ShipmentOrderBatchCreateForm({ user }) {
                 reader.onload = (e) => {
                   papa.parse(e.target.result, {
                     header: true,
+                    skipEmptyLines: "greedy", // 跳过空行
                     complete: (results) => { handleBatchCreateRecordList(results.data); },
                     error: (error) => { message.error(`Invalid CSV: ${error.message}`); },
                   });
@@ -355,6 +357,7 @@ function parseRawCsvRecordList(recordList) {
   let parsedRecordList = []
   recordList.forEach((record, i) => {
     const row = i + 1
+    console.log("OMG", record[CSV_HEADERS.shipment], _VENDOR_SERVICE_KEY[record[CSV_HEADERS.shipment]])
     const vendorService = (_VENDOR_SERVICE_KEY[record[CSV_HEADERS.shipment]])?.split(";")
     const vendor = vendorService.length > 0 ? vendorService[0] : null
     const service = vendorService.length > 1 ? vendorService[1] : null

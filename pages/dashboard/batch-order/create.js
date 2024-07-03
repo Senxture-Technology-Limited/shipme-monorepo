@@ -125,7 +125,6 @@ function ShipmentOrderBatchCreateForm({ user }) {
     setRecordList([]);
     setIsRecordListContainError(false);
 
-    console.log("OMGraw", raw)
     let parsed = parseRawCsvRecordList(raw);
     setRecordList(parsed);
     setRecordMap(parsed.reduce((map, record) => { map[record.row] = record; return map; }, {}));
@@ -142,7 +141,7 @@ function ShipmentOrderBatchCreateForm({ user }) {
       let record = m[r.external_id]
       if (!record) throw new Error('Please find administrator: unexpected response');
       if (!!r.error && Object.keys(r.error).length > 0) {
-        record.errorList.push(r.error);
+        record.errorList.push(r.error.message || r.error);
       } else if (!!r.order_id) {
         record.orderId = r.order_id;
       } else {
@@ -182,7 +181,7 @@ function ShipmentOrderBatchCreateForm({ user }) {
       rules={[]}
     >
       {
-        !!batch && batch.shipment_order_list?.length > 0 ? <>
+        !!batch ? <>
           <div className="card-header px-0">
             <h4 className=" mb-0">Batch Shipment Order</h4>
           </div>
@@ -199,7 +198,7 @@ function ShipmentOrderBatchCreateForm({ user }) {
               { title: 'ID', key: 'order_id', dataIndex: 'order_id' },
               { title: 'Track No.', key: 'track_no', dataIndex: 'track_no' },
             ]}
-            data={batch.shipment_order_list}
+            data={batch.shipment_order_list || []}
           />
           <Button
             type="primary"
@@ -335,6 +334,7 @@ function ShipmentOrderBatchCreateForm({ user }) {
                       req: {
                         batch_id: batch?.id,
                         customer_no: customerNo,
+                        remarks: remarks,
                         list: recordList.filter(record => !record.success).map(record => { return { ...record.data, shipme_acct_no: customerNo } })
                       },
                     })
@@ -357,7 +357,6 @@ function parseRawCsvRecordList(recordList) {
   let parsedRecordList = []
   recordList.forEach((record, i) => {
     const row = i + 1
-    console.log("OMG", record[CSV_HEADERS.shipment], _VENDOR_SERVICE_KEY[record[CSV_HEADERS.shipment]])
     const vendorService = (_VENDOR_SERVICE_KEY[record[CSV_HEADERS.shipment]])?.split(";")
     const vendor = vendorService.length > 0 ? vendorService[0] : null
     const service = vendorService.length > 1 ? vendorService[1] : null

@@ -144,6 +144,7 @@ function ShipmentOrderBatchCreateForm({ user }) {
         record.errorList.push(r.error.message || r.error);
       } else if (!!r.order_id) {
         record.orderId = r.order_id;
+        record.errorList = [];
       } else {
         record.errorList.push('Please find administrator: unexpected response')
       }
@@ -333,10 +334,11 @@ function ShipmentOrderBatchCreateForm({ user }) {
                   let batchId = batch?.id;
                   let batchCreateList = [];
                   let i = 0;
-                  for (const record of recordList.filter(record => !record.success)) {
+                  const filteredRecordList = recordList.filter(record => !record.orderId);
+                  for (const record of filteredRecordList) {
                     i++;
                     batchCreateList.push({ ...record.data, shipme_acct_no: customerNo });
-                    if (batchCreateList.length < 3 && i < recordList.length) continue;
+                    if (batchCreateList.length < 3 && i < filteredRecordList.length) continue;
 
                     const resp = await shipmentOrderService.createInBatch({
                       req: { batch_id: batchId, customer_no: customerNo, remarks: remarks, list: batchCreateList },

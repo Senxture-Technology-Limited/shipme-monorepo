@@ -92,6 +92,7 @@ function submitReview(id, { reviewResult, reviewReason, priceAmt, priceCcy }, us
 }
 
 async function createInBatch({ req }) {
+  console.log("OMG 1", req)
   return await restClient.post(`${baseUrl}/v1/user/shipment/batch-create`, req, USER_TYPE.USER);
 }
 

@@ -131,7 +131,7 @@ function ShipmentOrderBatchCreateForm({ user }) {
     setIsRecordListContainError(parsed.length > 0 && parsed.reduce((is, record) => is || record.errorList.length > 0, false));
   }
 
-  function handleBatchCreateRecordResp(resp) {
+  async function handleBatchCreateRecordResp(resp) {
     if (!resp) throw new Error('Please find administrator: missing response');
     const { id, list } = resp;
     if (!Array.isArray(list) || list.length <= 0) throw new Error('Please find administrator: invalid response');
@@ -150,9 +150,9 @@ function ShipmentOrderBatchCreateForm({ user }) {
       m[r.external_id] = record;
     })
 
+    await refreshBatch(id);
     setRecordMap(m);
     setRecordList(Object.values(m));
-    refreshBatch(id);
   }
 
   async function refreshBatch(batchId) {
@@ -195,8 +195,8 @@ function ShipmentOrderBatchCreateForm({ user }) {
           </Row>
           <BaseTable
             columns={[
-              { title: 'ID', key: 'order_id', dataIndex: 'order_id' },
               { title: 'Track No.', key: 'track_no', dataIndex: 'track_no' },
+              { title: 'Details', key: 'details', render: (text, record) => <a className="btn btn-primary" target="_blank" href={`/dashboard/order/details?id=${record.id}`}>DETAILS</a>},
             ]}
             data={batch.shipment_order_list || []}
           />
@@ -329,16 +329,22 @@ function ShipmentOrderBatchCreateForm({ user }) {
                   setIsSubmitting(true);
                   const customerNo = form.getFieldValue('customer_no');
                   const remarks = form.getFieldValue('remarks');
-                  const resp = await shipmentOrderService
-                    .createInBatch({
-                      req: {
-                        batch_id: batch?.id,
-                        customer_no: customerNo,
-                        remarks: remarks,
-                        list: recordList.filter(record => !record.success).map(record => { return { ...record.data, shipme_acct_no: customerNo } })
-                      },
+
+                  let batchId = batch?.id;
+                  let batchCreateList = [];
+                  let i = 0;
+                  for (const record of recordList.filter(record => !record.success)) {
+                    i++;
+                    batchCreateList.push({ ...record.data, shipme_acct_no: customerNo });
+                    if (batchCreateList.length < 3 && i < recordList.length) continue;
+
+                    const resp = await shipmentOrderService.createInBatch({
+                      req: { batch_id: batchId, customer_no: customerNo, remarks: remarks, list: batchCreateList },
                     })
-                  handleBatchCreateRecordResp(resp);
+                    await handleBatchCreateRecordResp(resp);
+                    batchId = batchId || resp.id;
+                    batchCreateList = [];
+                  }
                 } catch (e) {
                   message.error(e.message);
                 } finally {

@@ -53,7 +53,9 @@ async function createInBatch(params: { batchId: number, customerNo: string, orde
     );
   }
   const resultList = await Promise.all(resultPromiseList)
-  const shipmentOrderIdList = resultList.reduce((l, r) => { if (!!r.order_id) l.push(r.order_id); return l; }, []);
+  const resultOrderIdList = resultList.reduce((l, r) => { if (!!r.id) l.push(r.id); return l; }, [])
+  let shipmentOrderIdList = batchOrderDO.meta?.shipment_order_id_list || []
+  shipmentOrderIdList = [...shipmentOrderIdList, ...resultOrderIdList];
   await shipmentBatchOrderDao.updateById({ id: batchOrderDO.id, data: { meta: { shipment_order_id_list: shipmentOrderIdList } } });
   return { id: batchOrderDO.id, list: resultList }
 }
@@ -201,7 +203,9 @@ async function quoteVendorRating(req: QuotationReq): Promise<VendorRatingVO> {
   const partner = await getPartner(credential.partner)
   let rateList = await partner.quote({ credential, req: ratingReq })
   rateList = Array.isArray(rateList) ? rateList : [rateList]
-  if (rateList.length <= 0) throw new Error(ERRORS.ORDER_UNSUPPORTED_NO_RATING.message)
+  if (rateList.length <= 0) {
+    throw new Error(ERRORS.ORDER_UNSUPPORTED_NO_RATING.message)
+  }
   const rate = rateList[0]
 
   let serviceChargeList = []

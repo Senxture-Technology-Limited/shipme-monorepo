@@ -13,6 +13,7 @@ import RatingSvc from './RatingSvc';
 import BigNumber from 'bignumber.js';
 import measureUnitSvc from './measure-unit-svc';
 import rateCardSvc from './rate-card-svc';
+import { v4 as uuid } from 'uuid';
 
 /* To Deprecate */
 
@@ -311,10 +312,7 @@ async function submitReview({ order, reviewResult, reviewReason, priceCcy, userT
  */
 
 function genAutoId() {
-  // (YYMMDDHHmmss + 3位 random) => 32 進制 => UPPER CASE
-  const idPrefix = parseInt(moment().format('YYMMDDHHmmss')).toString(32).toUpperCase()
-  const salt = Math.floor(Math.random() * 2).toString()
-  return idPrefix + salt;
+  return uuid();
 }
 
 async function quoteOrderFromVendor(order, isBatchCreate) {

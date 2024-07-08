@@ -10,7 +10,7 @@ import bwipjs from 'bwip-js';
 import upsBasicClient from "./basic.client";
 import upsOAuthClient from "./oauth.client";
 
-import { TND_PAY_BY, TRACKING_STATUS, UPS_COPY, UPS_TRACKING_STATUS } from '../../helpers/constants';
+import { ORDER_STATUS, TND_PAY_BY, TRACKING_STATUS, UPS_COPY, UPS_TRACKING_STATUS } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
 import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import { VENDOR, ERRORS, ResultError } from '../../helpers/constants';
@@ -678,10 +678,14 @@ async function submitOrder({ credential, order }) {
     await shipmentOrderDao.updateById({ id: orderDO.id, data: { document_list: documentList } })
   }).catch(async (err) => {
     if (err.response?.status === 400) {
+      const vendorErr = err.response.headers
       await strapi.entityService.update("api::dao.shipment-order", order.id, {
-        data: { status: "pending_submit" },
+        data: {
+          status: ORDER_STATUS.PENDING_SUBMIT,
+          display_err: { order: vendorErr?.apierrormsg || vendorErr?.body?.message || vendorErr?.message },
+        },
       })
-      detail = await shipmentOrderDetailDao.updateById({ id: detail.id, data: { vendor_err: err.response.headers } })
+      detail = await shipmentOrderDetailDao.updateById({ id: detail.id, data: { vendor_err: vendorErr } })
       throw err.response.headers?.apierrormsg
     }
     throw err

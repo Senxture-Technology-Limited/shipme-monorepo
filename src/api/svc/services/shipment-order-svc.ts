@@ -14,6 +14,7 @@ import BigNumber from 'bignumber.js';
 import measureUnitSvc from './measure-unit-svc';
 import rateCardSvc from './rate-card-svc';
 import { v4 as uuid } from 'uuid';
+import shipmentOrderDao from '../../dao/services/shipment-order-dao';
 
 /* To Deprecate */
 
@@ -225,6 +226,7 @@ async function create(data, userType, userId, userTier, isBatchCreate) {
     }
   } catch (err) {
     console.error("auto approve order", err)
+    order = await shipmentOrderDao.getById({ id: order.id })
   }
 
   return order;

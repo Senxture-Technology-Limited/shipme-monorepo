@@ -14,6 +14,7 @@ import measureUnitSvc from "./measure-unit-svc"
 import shipmentOrderSvc from "./shipment-order-svc"
 import shipmentBatchOrderDao from "../../dao/services/shipment-batch-order-dao"
 import { ShipmentBatchOrderDO } from "../../dao/services/models"
+import shipmentOrderDao from "../../dao/services/shipment-order-dao"
 
 export default {
   create,
@@ -48,8 +49,15 @@ async function createInBatch(params: { batchId: number, customerNo: string, orde
     const externalId = req.external_id;
     resultPromiseList.push(
       create({ req: { ...req, batch_id: batchOrderDO.id }, user: user, isBatchCreate: true })
-        .then((resp) => { return { external_id: externalId, order_id: resp.order_id } })
-        .catch((err) => { return { external_id: externalId, error: err } })
+        .then((resp) => {
+          if (resp.status != "reviewed") {
+            shipmentOrderDao.deleteById({ id: resp.id });
+            return { external_id: externalId, error: resp.display_err?.order };
+          }
+          return { external_id: externalId, order_id: resp.order_id }
+        }).catch((err) => {
+          return { external_id: externalId, error: err }
+        })
     );
   }
   const resultList = await Promise.all(resultPromiseList)

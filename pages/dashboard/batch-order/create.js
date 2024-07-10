@@ -53,6 +53,7 @@ export default BatchCreate;
 
 
 const CSV_HEADERS = {
+  external_id: 'serial no.',
   shipper_company: 'shipper company',
   shipper_contact_name: 'shipper contact name',
   shipper_phone_country: 'shipper phone country',
@@ -368,6 +369,7 @@ function ShipmentOrderBatchCreateForm({ user }) {
 
 function parseRawCsvRecordList(recordList) {
   let parsedRecordList = []
+  let externalIdSet = new Set();
   recordList.forEach((record, i) => {
     const row = i + 1
     const vendorService = (_VENDOR_SERVICE_KEY[record[CSV_HEADERS.shipment]])?.split(";")
@@ -390,11 +392,12 @@ function parseRawCsvRecordList(recordList) {
         break;
     }
 
+    const externalId = record[CSV_HEADERS.external_id]
     let parsed = {
-      row: row,
+      row: externalId,
       errorList: [],
       data: {
-        external_id: row,
+        external_id: externalId,
 
         shipper_country_a2: record[CSV_HEADERS.shipper_country_a2],
         shipper_postcode: record[CSV_HEADERS.shipper_postal_code],
@@ -473,6 +476,13 @@ function parseRawCsvRecordList(recordList) {
     /* validate record */
 
     let { data, errorList } = parsed;
+
+    if (!data.external_id) errorList.push(`missing '${CSV_HEADERS.external_id}'`);
+    if (externalIdSet.has(data.external_id)) {
+      errorList.push(`duplicate '${CSV_HEADERS.external_id}': ${data.external_id}`);
+    } else {
+      externalIdSet.add(data.external_id);
+    }
 
     if (!countries[data.shipper_country_a2]) errorList.push(`invalid '${CSV_HEADERS.shipper_country_a2}': '${data.shipper_country_a2}'`);
     if (!data.shipper_postcode) errorList.push(`missing '${CSV_HEADERS.shipper_postal_code}'`);

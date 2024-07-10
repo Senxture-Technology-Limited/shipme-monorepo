@@ -159,9 +159,7 @@ function ShipmentOrderBatchCreateForm({ user }) {
   async function refreshBatch(batchId) {
     setBatch(null);
     const resp = await userClient.shipmentBatchGet({ filter: { id: batchId }, additional: { isShipmentRequired: true } });
-    console.log("OMG", resp)
     setBatch(resp);
-    console.log("OMG", remarks)
     form.setFieldsValue({ customer_no: resp.customer_no, remarks: resp.remarks });
   }
 

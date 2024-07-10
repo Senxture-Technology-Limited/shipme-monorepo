@@ -51,10 +51,9 @@ async function createInBatch(params: { batchId: number, customerNo: string, orde
       create({ req: { ...req, batch_id: batchOrderDO.id }, user: user, isBatchCreate: true })
         .then((resp) => {
           if (resp.status != "reviewed") {
-            shipmentOrderDao.deleteById({ id: resp.id });
-            return { external_id: externalId, error: resp.display_err?.order };
+            return { external_id: externalId, error: resp.display_err?.order, id: resp.id };
           }
-          return { external_id: externalId, order_id: resp.order_id }
+          return { external_id: externalId, order_id: resp.order_id, id: resp.id }
         }).catch((err) => {
           return { external_id: externalId, error: err }
         })

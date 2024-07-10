@@ -159,7 +159,10 @@ function ShipmentOrderBatchCreateForm({ user }) {
   async function refreshBatch(batchId) {
     setBatch(null);
     const resp = await userClient.shipmentBatchGet({ filter: { id: batchId }, additional: { isShipmentRequired: true } });
+    console.log("OMG", resp)
     setBatch(resp);
+    console.log("OMG", remarks)
+    form.setFieldsValue({ customer_no: resp.customer_no, remarks: resp.remarks });
   }
 
   /* Initialize */
@@ -188,10 +191,10 @@ function ShipmentOrderBatchCreateForm({ user }) {
           </div>
           <Row gutter={16}>
             <Col span={8}>
-              <Form.Item label="Shipme Account No." name="customer_no"><Input disabled={true} value={batch.customer_no} /></Form.Item>
+              <Form.Item label="Shipme Account No." name="customer_no"><Input disabled={true} /></Form.Item>
             </Col>
             <Col span={16}>
-              <Form.Item label="Remarks" name="remarks"><Input disabled={true} value={batch.remarks} /></Form.Item>
+              <Form.Item label="Remarks" name="remarks"><Input disabled={true} /></Form.Item>
             </Col>
           </Row>
           <BaseTable

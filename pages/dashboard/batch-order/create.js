@@ -196,8 +196,12 @@ function ShipmentOrderBatchCreateForm({ user }) {
           </Row>
           <BaseTable
             columns={[
-              { title: 'Track No.', key: 'track_no', dataIndex: 'track_no' },
-              { title: 'Details', key: 'details', render: (text, record) => <a className="btn btn-primary" target="_blank" href={`/dashboard/order/details?id=${record.id}`}>DETAILS</a>},
+              {
+                title: 'Track No.', key: 'track_no', render: (text, record) => {
+                  return record.status == "reviewed" ? record.track_no : <strong style={{ color: 'red' }}>{record.display_err?.order}</strong>
+                }
+              },
+              { title: 'Details', key: 'details', render: (text, record) => <a className="btn btn-primary" target="_blank" href={`/dashboard/order/details?id=${record.id}`}>DETAILS</a> },
             ]}
             data={batch.shipment_order_list || []}
           />

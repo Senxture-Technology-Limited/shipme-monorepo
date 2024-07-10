@@ -37,14 +37,14 @@ async function fileBatchDownload(ctx, next) {
 
 async function shipmentBatchCreate(ctx, next) {
   const user = ctx.state.user
-  const { customer_no, batch_id, list } = ctx.request.body
+  const { customer_no, batch_id, list, remarks } = ctx.request.body
   if (!Array.isArray(list)) {
     ctx.badRequest(ERRORS.INVALID_REQUEST.message)
     return
   }
 
   try {
-    ctx.body = await shipmentSvc.createInBatch({ batchId: batch_id, customerNo: customer_no, orderReqList: list, user: user });
+    ctx.body = await shipmentSvc.createInBatch({ batchId: batch_id, customerNo: customer_no, remarks: remarks, orderReqList: list, user: user });
   } catch (e) {
     ctx.badRequest(e)
   }

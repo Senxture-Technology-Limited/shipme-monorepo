@@ -21,7 +21,7 @@
     "customer_no": {
       "type": "string"
     },
-    "Remarks": {
+    "remarks": {
       "type": "text"
     }
   }

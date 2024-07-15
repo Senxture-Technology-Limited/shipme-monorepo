@@ -1,6 +1,9 @@
 # Deployment Guide
 
 ## Deployment Todo
+### 20240715
+1. fedex.icp.pss.sql
+
 ### 20240701
 1. Grant API rights
    1. User

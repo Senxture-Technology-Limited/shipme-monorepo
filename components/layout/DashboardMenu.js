@@ -15,8 +15,8 @@ function DashboardMenu({ user }) {
         </li>
         {
           user.config?.allow_other_shipme_acct ? <>
-            <li className={pathname.startsWith("/dashboard/batch-create/") ? "active" : ""} key="dashboard-menu-option-2">
-              <a href="/dashboard/batch-create">Batch Order</a>
+            <li className={pathname.startsWith("/dashboard/batch-order/") ? "active" : ""} key="dashboard-menu-option-2">
+              <a href="/dashboard/batch-order">Batch Order</a>
             </li>
           </> : null
         }

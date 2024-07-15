@@ -29,8 +29,8 @@ function BatchCreate() {
         pageClass={"front"}
         pageSegments={[
           { name: "Dashboard", link: "/dashboard" },
-          { name: "Order", link: "/dashboard/order" },
-          { name: "Batch Create", link: "/dashboard/order/batch-create" },
+          { name: "Order", link: "/dashboard/batch-order" },
+          { name: "Batch Create", link: "/dashboard/batch-order/create" },
         ]}
         setUser={setMe}
       >
@@ -113,8 +113,7 @@ function ShipmentOrderBatchCreateForm({ user }) {
 
   const [form] = Form.useForm();
 
-  const [batchId, setBatchId] = useState(null);
-  const [shipmentOrderList, setShipmentOrderList] = useState([]);
+  const [batch, setBatch] = useState(null);
 
   const [recordList, setRecordList] = useState([]);
   const [recordMap, setRecordMap] = useState({});
@@ -126,6 +125,7 @@ function ShipmentOrderBatchCreateForm({ user }) {
     setRecordList([]);
     setIsRecordListContainError(false);
 
+    console.log("OMGraw", raw)
     let parsed = parseRawCsvRecordList(raw);
     setRecordList(parsed);
     setRecordMap(parsed.reduce((map, record) => { map[record.row] = record; return map; }, {}));
@@ -157,9 +157,9 @@ function ShipmentOrderBatchCreateForm({ user }) {
   }
 
   async function refreshBatch(batchId) {
-    setBatchId(batchId);
-    const resp = await userClient.shipmentList({ filter: { batchId: batchId } })
-    setShipmentOrderList(resp?.list);
+    setBatch(null);
+    const resp = await userClient.shipmentBatchGet({ filter: { id: batchId }, additional: { isShipmentRequired: true } });
+    setBatch(resp);
   }
 
   /* Initialize */
@@ -175,57 +175,79 @@ function ShipmentOrderBatchCreateForm({ user }) {
   }, [])
 
   return <>
-    {
-      shipmentOrderList.length > 0 ? <>
-        <div className="card-header px-0">
-          <h4 className=" mb-0">Batch Shipment Order</h4>
-        </div>
-        <BaseTable
-          columns={[
-            { title: 'ID', key: 'order_id', dataIndex: 'order_id' },
-            { title: 'Track No.', key: 'track_no', dataIndex: 'track_no' },
-          ]}
-          data={shipmentOrderList}
-        />
-        <Button
-          type="primary"
-          htmlType="submit"
-          disabled={isDownloading}
-          onClick={async () => {
-            try {
-              setIsDownloading(true);
-              await orderUtils.downloadBatchZip(batchId, shipmentOrderList, 'user');
-            } catch (e) {
-              message.error(e.message);
-            } finally {
-              setIsDownloading(false);
-            }
-          }}
-        >Download Zip</Button>
-        <Divider />
-      </> : null
-    }
-
     <Form
       form={form}
       initialValues={initialValues}
-      onValuesChange={() => { setQuotation(null) }}
+      onValuesChange={() => { }}
       rules={[]}
     >
+      {
+        !!batch && batch.shipment_order_list?.length > 0 ? <>
+          <div className="card-header px-0">
+            <h4 className=" mb-0">Batch Shipment Order</h4>
+          </div>
+          <Row gutter={16}>
+            <Col span={8}>
+              <Form.Item label="Shipme Account No." name="customer_no"><Input disabled={true} value={batch.customer_no} /></Form.Item>
+            </Col>
+            <Col span={16}>
+              <Form.Item label="Remarks" name="remarks"><Input disabled={true} value={batch.remarks} /></Form.Item>
+            </Col>
+          </Row>
+          <BaseTable
+            columns={[
+              { title: 'ID', key: 'order_id', dataIndex: 'order_id' },
+              { title: 'Track No.', key: 'track_no', dataIndex: 'track_no' },
+            ]}
+            data={batch.shipment_order_list}
+          />
+          <Button
+            type="primary"
+            htmlType="submit"
+            disabled={isDownloading}
+            onClick={async () => {
+              try {
+                setIsDownloading(true);
+                await orderUtils.downloadBatchZip(batch, 'user');
+              } catch (e) {
+                message.error(e.message);
+              } finally {
+                setIsDownloading(false);
+              }
+            }}
+          >Download Zip</Button>
+          <Divider />
+        </> : null
+      }
+
       <div className="card-header px-0">
-        <h4 className=" mb-0">Create</h4>
+        <h4 className=" mb-0">{!batch ? "Create" : "Add"}</h4>
       </div>
       <Row gutter={16}>
-        <Col span={12}>
-          <Form.Item
-            label="Shipme Account No."
-            name="customer_no"
-            rules={[RULES.required, RULES.customerNo]}
-            className='mb-3'
-          >
-            <Input disabled={user.config?.allow_other_shipme_acct != true} />
-          </Form.Item>
-        </Col>
+        {
+          !batch && <>
+            <Col span={8}>
+              <Form.Item
+                label="Shipme Account No."
+                name="customer_no"
+                rules={[RULES.required, RULES.customerNo]}
+                className='mb-3'
+              >
+                <Input disabled={user.config?.allow_other_shipme_acct != true} />
+              </Form.Item>
+            </Col>
+            <Col span={16}>
+              <Form.Item
+                label="Remarks"
+                name="remarks"
+                rules={[]}
+                className='mb-3'
+              >
+                <Input />
+              </Form.Item>
+            </Col>
+          </>
+        }
         <Col span={24}>
           <Form.Item rules={[]}>
             <Upload.Dragger
@@ -244,6 +266,7 @@ function ShipmentOrderBatchCreateForm({ user }) {
                 reader.onload = (e) => {
                   papa.parse(e.target.result, {
                     header: true,
+                    skipEmptyLines: "greedy", // 跳过空行
                     complete: (results) => { handleBatchCreateRecordList(results.data); },
                     error: (error) => { message.error(`Invalid CSV: ${error.message}`); },
                   });
@@ -306,10 +329,11 @@ function ShipmentOrderBatchCreateForm({ user }) {
                 try {
                   setIsSubmitting(true);
                   const customerNo = form.getFieldValue('customer_no');
+                  const remarks = form.getFieldValue('remarks');
                   const resp = await shipmentOrderService
                     .createInBatch({
                       req: {
-                        batch_id: batchId,
+                        batch_id: batch?.id,
                         customer_no: customerNo,
                         list: recordList.filter(record => !record.success).map(record => { return { ...record.data, shipme_acct_no: customerNo } })
                       },
@@ -333,6 +357,7 @@ function parseRawCsvRecordList(recordList) {
   let parsedRecordList = []
   recordList.forEach((record, i) => {
     const row = i + 1
+    console.log("OMG", record[CSV_HEADERS.shipment], _VENDOR_SERVICE_KEY[record[CSV_HEADERS.shipment]])
     const vendorService = (_VENDOR_SERVICE_KEY[record[CSV_HEADERS.shipment]])?.split(";")
     const vendor = vendorService.length > 0 ? vendorService[0] : null
     const service = vendorService.length > 1 ? vendorService[1] : null

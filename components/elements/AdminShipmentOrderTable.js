@@ -18,12 +18,12 @@ const AdminShipmentOrderTable = ({ orderList, pagination, onPageChange }) => {
     { title: 'Tracking No.', key: 'tracking_no', dataIndex: 'tracking_no' },
     { title: 'Tracking Status', key: 'tracking_status', render: (text, record) => record.tracking_status },
     {
-      title: 'Details', key: 'details', render: (text, record) =>
-        <a className="btn btn-primary" onClick={() => { window.open(`/admin/shipment-order/details?id=${order.id}`, '_blank') }}>Details</a>
+      title: 'Details', key: 'details', render: (text, record) => <a className="btn btn-primary" href={`/admin/shipment-order/details?id=${record.id}`} target='_blank'>Details</a>,
     },
   ]
   const data = orderList.map(({ id, order }) => {
     return {
+      id: order.id,
       create_time: moment(new Date(order.createdAt)).format('YYYY-MM-DD'),
       user: order.user?.acct_no,
       from_to: order.shipper_country_a2 + ' > ' + order.receiver_country_a2,

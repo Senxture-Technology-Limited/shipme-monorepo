@@ -56,7 +56,7 @@ async function quote(params: { req: RatingReq, isNegotiatedRateRequired: boolean
     filters["id"] = { $in: [...credentialIdSet] }
   } else if (req.shipme_acct_no) {
     const assignmentList = await credentialAssignmentDao.all(
-      { filter: { source_type: 'customer_batch_create', source_id: req.shipme_acct_no } }
+      { filter: { source_type: 'customer', source_id: req.shipme_acct_no } }
     )
     let credentialIdSet = new Set();
     for (const assignment of assignmentList) {

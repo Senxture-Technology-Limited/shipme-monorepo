@@ -1,6 +1,9 @@
 # Deployment Guide
 
 ## Deployment Todo
+### 20240724
+1. sql: `UPDATE rate_card_collections SET collection_type = 'freight';`
+
 ### 20240715
 1. fedex.icp.pss.sql
 

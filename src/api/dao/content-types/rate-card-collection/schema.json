@@ -29,6 +29,9 @@
     },
     "public": {
       "type": "boolean"
+    },
+    "collection_type": {
+      "type": "string"
     }
   }
 }

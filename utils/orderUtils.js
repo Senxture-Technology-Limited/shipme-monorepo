@@ -113,8 +113,7 @@ async function addUpsToZip(z, order, fileMap, userType) {
 
   if (!!copy) {
     z.file(`ups-copy-${order.track_no}.pdf`, copy, { base64: true })
-  }
-  if (order?.additional?.ups_copy) {
+  } else if (order?.additional?.ups_copy) {
     z.file(`ups-copy-${order.track_no}.pdf`, order?.additional?.ups_copy, { base64: true })
   }
 }

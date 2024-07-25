@@ -15,6 +15,12 @@ export default function RateCardCollectionTable({ collectionList, pagination, ac
       fixed: 'left',
     },
     {
+      title: 'Collection Type',
+      dataIndex: 'collection_type',
+      key: 'collection_type',
+      className: 'table-column-100',
+    },
+    {
       title: 'Vendor',
       dataIndex: 'vendor_display',
       key: 'vendor_display',

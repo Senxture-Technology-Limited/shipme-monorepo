@@ -34,7 +34,7 @@ function upload(file, userType) {
 }
 
 function downloadInBatch(idList, userType) {
-  const url = `${baseUrl}/v1/user/file/batch-download?${idList.map(id => `id=${id}`).join('&')}`
+  const url = `${baseUrl}/v1/${userType}/file/batch-download?${idList.map(id => `id=${id}`).join('&')}`
 
   return axios.request({
     method: 'get',

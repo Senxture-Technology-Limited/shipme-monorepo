@@ -50,11 +50,9 @@ export default function ShipmentVendorDetails({ order, userType }) {
 async function upsGetShipmentDetails(order, userType) {
   const result = order?.vendor_resp?.ShipmentResponse?.ShipmentResults
 
-  function downloadUpsCopy() { window.open(`/dashboard/order/ups-copy?id=${order.id}`, '_blank') }
   function downloadZip() { orderUtils.downloadZip(order, order?.order_id, result, userType) }
 
   const downloadBtnList = <>
-    {!order?.additional?.ups_copy ? <a className="btn btn-primary" onClick={downloadUpsCopy} rel="noopener noreferrer">UPS Copy</a> : <></>}
     <a className="btn btn-primary" onClick={downloadZip}>Labels & Invoice</a>
   </>
   const shipmentId = result?.ShipmentIdentificationNumber

@@ -40,7 +40,6 @@ async function createOrUpdate(ctx, next) {
       price_ccy: "HKD",
     }
 
-    console.log("OMG", req)
     // create or update collection
     if (!isReqHasCollectionId) {
       await strapi.entityService.create('api::dao.rate-card-collection', {

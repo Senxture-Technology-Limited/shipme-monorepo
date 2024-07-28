@@ -6,7 +6,7 @@ import PssDiscountAssignmentTable from "../table/PssDiscountAssignmentTable";
 import discountClient from "../../helpers/discount-client";
 import CustomerPssDiscountAssignForm from "../form/CustomerPssDiscountAssignForm";
 import CustomerUpdateForm from "../form/CustomerUpdateForm";
-import { DownCircleOutlined, DownOutlined, MinusCircleOutlined } from "@ant-design/icons";
+import { MinusCircleOutlined } from "@ant-design/icons";
 import CustomerCredentialAssignForm from "../form/CustomerCredentialAssignForm";
 import CustomerCredentialAssignmentTable from "../table/CustomerCredentialAssignmentTable";
 import credentialClient from "../../helpers/credential-client";

@@ -8,12 +8,13 @@ import (
 /* Data Object Model */
 
 type RateCardCollectionDO struct {
-	ID            int    `gorm:"column:id"`
-	CollectionID  string `gorm:"column:collection_id"`
-	Name          string `gorm:"column:name"`
-	Vendor        string `gorm:"column:vendor"`
-	VendorService string `gorm:"column:vendor_service"`
-	DeliveryType  string `gorm:"column:delivery_type"`
+	ID             int    `gorm:"column:id"`
+	CollectionID   string `gorm:"column:collection_id"`
+	Name           string `gorm:"column:name"`
+	Vendor         string `gorm:"column:vendor"`
+	VendorService  string `gorm:"column:vendor_service"`
+	DeliveryType   string `gorm:"column:delivery_type"`
+	CollectionType string `gorm:"column:collection_type"`
 
 	CreatedAt   *time.Time `gorm:"column:created_at"`
 	UpdatedAt   *time.Time `gorm:"column:updated_at"`

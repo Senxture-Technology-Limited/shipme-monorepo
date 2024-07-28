@@ -724,6 +724,11 @@ module.exports = {
     },
   },
 
+  RATE_CARD_COLLECTION_TYPE: {
+    TOTAL: 'total',
+    FREIGHT: 'freight',
+  },
+
   COMMERCIAL_INVOICE_UNIT_OPTION_MAP: {
     ups: [
       { label: "BA (Barrel)", value: "BA" },

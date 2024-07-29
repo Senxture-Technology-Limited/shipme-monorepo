@@ -78,6 +78,7 @@ async function findPublicRateCardCollection({ vendor, service, isExport }) {
       vendor: vendor,
       vendor_service: service,
       delivery_type: deliveryType,
+      collection_type: "freight",
       public: true,
     },
     limit: 1
@@ -92,6 +93,7 @@ async function findRateCardCollection({ vendor, service, isExport, collectionIdL
       vendor: vendor,
       vendor_service: service,
       delivery_type: deliveryType,
+      collection_type: "freight",
       collection_id: { $in: collectionIdList },
     },
     limit: 1

@@ -383,7 +383,7 @@ func addShipmentDetailsToExcelInvoice(
 	 *	Set Formula
 	 */
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentTotalHiddenHeaderColumn, startRowNo+ExcelShipmentTotalHiddenRow), "Total")
-	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalHiddenRow), fmt.Sprintf("=%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentTotalCostRow))
+	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalHiddenRow), fmt.Sprintf("=INDIRECT(\"%s\" & %s%d)", ExcelShipmentAmountValueColumn, ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalCellHiddenRow))
 
 	// TODO find freight cost by rate
 	collectionKey := strings.Join([]string{string(enum.VendorUps), service.Code, deliveryType}, ";")
@@ -400,9 +400,16 @@ func addShipmentDetailsToExcelInvoice(
 		isRateCardFound = rateCard != nil
 		if isRateCardFound {
 			totalCost := rateSvc.CalculateCost(rateCard, billableWeight)
-			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), totalCost, 10, 64)
+			excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), fmt.Sprintf("=%f + SUM(INDIRECT(\"%s%d:%s\"&(%s%d - 1))) * %s%d", totalCost, ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentAdditional1Row, ExcelShipmentAmountValueColumn, ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalCellHiddenRow, ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow))
 			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFuelCostRow), 0, 10, 64)
 			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), 0, 10, 64)
+
+			excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFuelHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), "燃油附加費")
+			fuelPercentage := GetFuelPercentage(shipment.GetShipDate(), fuelSurchargeList)
+			if fuelPercentage <= 0 {
+				return 0, fmt.Errorf("shipment (%s, %s): %w", shipment.ShipmentNumber, shipment.GetShipDate(), errors.New("invalid fuel percentage"))
+			}
+			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow), fuelPercentage, 4, 64)
 		}
 	}
 
@@ -430,7 +437,7 @@ func addShipmentDetailsToExcelInvoice(
 		excel.SetCellFormula(
 			page,
 			fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFuelCostRow),
-			fmt.Sprintf("=SUM(%s%d, %s%d:%s%d) * %s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow, ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow, ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentAdditional3Row, ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow),
+			fmt.Sprintf("=SUM(%s%d, INDIRECT(\"%s%d:%s\"&(%s%d - 1))) * %s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow, ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow, ExcelShipmentAmountValueColumn, ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalCellHiddenRow, ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow),
 		)
 	}
 	/*
@@ -438,7 +445,8 @@ func addShipmentDetailsToExcelInvoice(
 	 */
 
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentTotalCostRow+additional), "Total Cost :")
-	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentTotalCostRow+additional), fmt.Sprintf("=SUM(%s%d:%s%d)", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow, ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentAdditional3Row+additional))
+	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentTotalCostRow+additional), fmt.Sprintf("=SUM(INDIRECT(\"%s%d:%s\"&(%s%d-1)))", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow, ExcelShipmentAmountValueColumn, ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalCellHiddenRow))
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalCellHiddenRow), fmt.Sprintf("%d", startRowNo+ExcelShipmentAdditional3Row+additional+1))
 
 	return additional, nil
 }

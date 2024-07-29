@@ -81,7 +81,8 @@ const (
 	ExcelShipmentAdditional3Row         = 6
 	ExcelShipmentTotalCostRow           = 7
 
-	ExcelShipmentTotalHiddenRow = 1
+	ExcelShipmentTotalHiddenRow     = 1
+	ExcelShipmentTotalCellHiddenRow = 2
 
 	ExcelShipmentFormulaWeightRow  = 1
 	ExcelShipmentFormulaZoneRow    = 2

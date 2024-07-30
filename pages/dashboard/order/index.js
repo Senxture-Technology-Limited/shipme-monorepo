@@ -5,12 +5,15 @@ import { shipmentOrderService } from "../../../services/shipment.order.service";
 
 import dayjs from 'dayjs';
 import { DatePicker } from 'antd';
+import DashboardShipmentOrderTable from "../../../components/table/DashboardShipmentOrderTable";
+import { userClient } from "../../../helpers/user-client";
 const { RangePicker } = DatePicker;
 
 const dateFormat = 'YYYY-MM-DD';
 
 function Dashboard() {
   const [orderList, setOrderList] = useState([])
+  const [orderListPagination, setOrderListPagination] = useState({ size: 30, page: 1, total: 0 })
 
   const [tillDate, setTillDate] = useState(moment())
   const [fromDate, setFromDate] = useState(moment().subtract(7, 'days'))
@@ -19,14 +22,18 @@ function Dashboard() {
     refresh({ fromDate, tillDate })
   }, [fromDate, tillDate])
 
-  const refresh = ({ fromDate, tillDate }) => {
-    shipmentOrderService.list('user', {
-      fromDate: fromDate.format(dateFormat),
-      tillDate: tillDate.add(1, 'day').format(dateFormat),
-      isDetailRequired: true
-    }).then((orderList) => {
-      setOrderList(orderList)
+  const refresh = async ({ fromDate, tillDate, page }) => {
+    const resp = await userClient.shipmentList({
+      filter: { fromDate: fromDate, tillDate: tillDate },
+      pagination: { page: page },
+      additional: { is_user_required: true }
     })
+
+    if (!resp) throw new Error("Please contact the administrator.");
+    if (!!resp.error) throw resp.error;
+
+    setOrderList(resp.list.map(result => ({ id: result.id, order: result })));
+    setOrderListPagination(resp.pagination);
   }
 
   return (
@@ -71,48 +78,11 @@ function Dashboard() {
             </div>
             <div className="card">
               <div className="card-body">
-                <div className="table-responsive">
-                  <table className="table">
-                    <thead>
-                      <tr>
-                        <th>Shipme Acct No.</th>
-                        <th>Shipment ID</th>
-                        <th>Date</th>
-                        <th>{'From > To'}</th>
-                        <th>Specific Good Description</th>
-                        <th>Status</th>
-                        <th>Tracking</th>
-                        <th>Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {
-                        orderList?.map(order => {
-                          const max = 25
-                          let spec_good_desc = order?.spec_good_desc || ""
-                          if (spec_good_desc.length > max) spec_good_desc = order.spec_good_desc.substring(0, max) + "..."
-
-                          return (
-                            <tr>
-                              <td>{order.shipme_acct_no}</td>
-                              <td>{shipmentOrderService.getTrackNo(order)}</td>
-                              <td>{moment(order.createdAt).format("YYYY-MM-DD HH:mm:ss")}</td>
-                              <td>{`${order.shipper_country_a2} > ${order.receiver_country_a2}`}</td>
-                              <td>{spec_good_desc}</td>
-                              <td>{shipmentOrderService.getStatusDisplayName(order)}</td>
-                              <td>{shipmentOrderService.getTrackingStatusDisplayName(order)}</td>
-
-                              <td>{<>
-                                <a className="btn btn-primary" target="_blank" href={`/dashboard/order/details?id=${order.id}`}>DETAILS</a>
-                                <a className="btn btn-success" target="_blank" href={`/dashboard/order/create?id=${order.id}`}>RECALL</a>
-                              </>}</td>
-                            </tr>
-                          )
-                        })
-                      }
-                    </tbody>
-                  </table>
-                </div>
+                <DashboardShipmentOrderTable
+                  orderList={orderList}
+                  pagination={orderListPagination}
+                  onPageChange={(page) => { refresh({ fromDate, tillDate, page }) }}
+                />
               </div>
             </div>
           </div>

@@ -12,6 +12,7 @@ export const fileService = {
   upload,
   download,
   downloadByUrl,
+  downloadInBatch,
 };
 
 function upload(file, userType) {
@@ -29,6 +30,19 @@ function upload(file, userType) {
       ...restClient.authHeader(url, userType),
     },
     data: body
+  })
+}
+
+function downloadInBatch(idList, userType) {
+  const url = `${baseUrl}/v1/${userType}/file/batch-download?${idList.map(id => `id=${id}`).join('&')}`
+
+  return axios.request({
+    method: 'get',
+    maxBodyLength: Infinity,
+    url: url,
+    headers: {
+      ...restClient.authHeader(url, userType),
+    },
   })
 }
 

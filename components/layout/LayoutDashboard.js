@@ -59,7 +59,9 @@ const LayoutDashboard = ({
           <div className="container">
             <div className="row">
               <div className="col-12">
-                <DashboardMenu />
+                <DashboardMenu 
+                  user={thisUser}
+                />
               </div>
             </div>
             {children}

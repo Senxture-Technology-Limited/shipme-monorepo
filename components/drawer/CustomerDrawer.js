@@ -6,10 +6,11 @@ import PssDiscountAssignmentTable from "../table/PssDiscountAssignmentTable";
 import discountClient from "../../helpers/discount-client";
 import CustomerPssDiscountAssignForm from "../form/CustomerPssDiscountAssignForm";
 import CustomerUpdateForm from "../form/CustomerUpdateForm";
-import { DownCircleOutlined, DownOutlined, MinusCircleOutlined } from "@ant-design/icons";
+import { MinusCircleOutlined } from "@ant-design/icons";
 import CustomerCredentialAssignForm from "../form/CustomerCredentialAssignForm";
 import CustomerCredentialAssignmentTable from "../table/CustomerCredentialAssignmentTable";
 import credentialClient from "../../helpers/credential-client";
+import CustomerCredentialBatchCreateAssignForm from "../form/CustomerCredentialBatchCreateAssignForm";
 let rateCardClient = require('../../helpers/rate-card-client')
 
 export default function CustomerDrawer({ customer, open, onClose, onUpdate }) {
@@ -19,6 +20,7 @@ export default function CustomerDrawer({ customer, open, onClose, onUpdate }) {
   const [rateCardCollectionList, setRateCardCollectionList] = useState([]);
   const [discountAssignmentList, setDiscountAssignmentList] = useState([]);
   const [credentialAssignmentList, setCredentialAssignmentList] = useState([]);
+  const [batchCreateCredentialAssignmentList, setBatchCreateCredentialAssignmentList] = useState([]);
 
   const [allCredentialList, setAllCredentialList] = useState([]);
 
@@ -39,6 +41,10 @@ export default function CustomerDrawer({ customer, open, onClose, onUpdate }) {
 
     credentialClient.listCustomerAssignedCredential(customer.acct_no, 'admin').then(resp => {
       setCredentialAssignmentList(resp?.data || [])
+    })
+
+    credentialClient.listCustomerAssignedBatchCreateCredential(customer.acct_no, 'admin').then(resp => {
+      setBatchCreateCredentialAssignmentList(resp?.data || [])
     })
   }
 
@@ -218,6 +224,46 @@ export default function CustomerDrawer({ customer, open, onClose, onUpdate }) {
               ]}
             />
           </Collapse.Panel>
+          <Collapse.Panel header="Batch Create Credential" key="batch_create_credential">
+            <CustomerCredentialBatchCreateAssignForm
+              customer={customer}
+              credentialList={allCredentialList}
+              onAssigned={() => { refresh(customer) }}
+            />
+            <CustomerCredentialAssignmentTable
+              assignmentList={batchCreateCredentialAssignmentList}
+              credentialList={allCredentialList} // TODO: get credential and set as map
+              pagination={false}
+              actionColumnList={[
+                {
+                  title: '',
+                  dataIndex: 'action',
+                  key: 'name',
+                  render: (text, record) => {
+                    return <>
+                      <Popconfirm
+                        title="Confirm Remove"
+                        description="Confirm to remove this credential?"
+                        onConfirm={() => {
+                          credentialClient.unassignCredential({ assignmentId: record.id }, 'admin').then(resp => {
+                            if (resp?.data) {
+                              message.success("Credential assignment removed")
+                              refresh(customer)
+                            }
+                          }).catch(err => {
+                            console.error(err)
+                            message.error(err?.code ? err.message : "Network Error")
+                          })
+                        }}
+                      >
+                        <MinusCircleOutlined onClick={() => { }} />
+                      </Popconfirm>
+                    </>
+                  }
+                }
+              ]}
+            />
+          </Collapse.Panel>
         </Collapse>
 
         <br />
@@ -230,6 +276,5 @@ export default function CustomerDrawer({ customer, open, onClose, onUpdate }) {
 function filterAssignedRateCard(allList, assignedList) {
   const assignedIdList = assignedList.map((assigned) => assigned.collection_id)
   const allowed = allList.filter(collection => !assignedIdList.includes(collection.collection_id));
-  console.log(allList, assignedList, allowed)
   return allowed
 }

@@ -15,6 +15,9 @@ export const shipmentOrderService = {
   update,
   submitReview,
 
+  createInBatch,
+  getShipmentDetails,
+
   getCmOrInch,
   getKgOrPounds,
 
@@ -86,6 +89,28 @@ function submitReview(id, { reviewResult, reviewReason, priceAmt, priceCcy }, us
     orderId: id,
     reviewResult, reviewReason, priceAmt, priceCcy
   }, userType).then((resp) => { return resp?.data });
+}
+
+async function createInBatch({ req }) {
+  return await restClient.post(`${baseUrl}/v1/user/shipment/batch-create`, req, USER_TYPE.USER);
+}
+
+function getShipmentDetails() {
+  let getDetails = async (order, userType) => { return [null, null, null] }
+  switch (partner) {
+    case "ups":
+      getDetails = upsGetShipmentDetails
+      break
+    case "dhl":
+      getDetails = dhlGetShipmentDetails
+      break
+    case "fedex":
+      getDetails = fedexGetShipmentDetails
+      break
+    case "kld":
+      getDetails = kldGetShipmentDetails
+      break
+  }
 }
 
 function getCmOrInch(order) {

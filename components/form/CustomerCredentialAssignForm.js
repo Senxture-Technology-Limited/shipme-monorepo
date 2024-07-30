@@ -1,6 +1,6 @@
 import { Button, Form, Select, theme } from "antd";
-import { VENDOR_MAP } from "../../services/constants";
 import credentialClient from "../../helpers/credential-client";
+import { VENDOR_MAP } from "../constants/vendor";
 
 export default function CustomerCredentialAssignForm({ customer, credentialList, onAssigned }) {
   const { token } = theme.useToken();
@@ -32,7 +32,7 @@ export default function CustomerCredentialAssignForm({ customer, credentialList,
             >
               <Select showSearch>
                 {credentialList?.map(credential => {
-                  return <Option value={credential.id}>{VENDOR_MAP[credential.vendor || credential.attributes?.vendor]} - {credential.account_no || credential.attributes?.account_no} | {credential.display_name || credential.attributes?.display_name}</Option>
+                  return <Option value={credential.id}>{VENDOR_MAP[credential.vendor || credential.attributes?.partner]?.name} - {credential.account_no || credential.attributes?.account_no} | {credential.display_name || credential.attributes?.display_name}</Option>
                 })}
               </Select>
             </Form.Item>

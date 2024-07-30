@@ -5,6 +5,7 @@ import { countries } from 'countries-list';
 const { Option } = Select;
 import { rateCardService } from "../../services/rate.card.service";
 import { zoneService } from "../../services/zone.service";
+import { RULES } from '../../services/constants';
 
 function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit }) {
   const { token } = theme.useToken();
@@ -73,6 +74,7 @@ function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit }) 
           vendorService: values.vendor_service,
           userTier: values.user_tier,
           delivery_type: values.delivery_type,
+          collectionType: values.collection_type,
           isPublic: values.public,
           rateCardList: rateCardList
         }).then(resp => {
@@ -156,6 +158,17 @@ function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit }) 
           <Select>
             <Option value="import">IMPORT</Option>
             <Option value="export">EXPORT</Option>
+          </Select>
+        </Form.Item>
+        <br />
+        <Form.Item
+          name={`collection_type`}
+          label={`Collection Type`}
+          rules={[RULES.required]}
+        >
+          <Select>
+            <Option value="frieght">FRIEGHT</Option>
+            <Option value="total">TOTAL</Option>
           </Select>
         </Form.Item>
         <br />

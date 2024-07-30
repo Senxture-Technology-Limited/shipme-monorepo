@@ -16,6 +16,21 @@ module.exports = {
       }
     }, userType);
   },
+  async listCustomerAssignedBatchCreateCredential(customerAcctNo, userType) {
+    return strapiClient.post(`/credential/all/assigned`, {
+      query: {
+        source_type: 'customer_batch_create',
+        source_id: customerAcctNo,
+      }
+    }, userType);
+  },
+  async assignCredentialToCustomerBatchCreate({ customerAcctNo, credentialId }, userType) {
+    return strapiClient.post(`/credential/assign`, {
+      source_type: 'customer_batch_create',
+      source_id: customerAcctNo,
+      credential_id: credentialId,
+    }, userType);
+  },
   async assignCredentialToCustomer({ customerAcctNo, credentialId }, userType) {
     return strapiClient.post(`/credential/assign`, {
       source_type: 'customer',

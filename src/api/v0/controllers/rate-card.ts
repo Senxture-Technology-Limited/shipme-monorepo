@@ -49,6 +49,7 @@ async function createOrUpdate(ctx, next) {
           vendor: vendor,
           vendor_service: vendor_service,
           delivery_type: req.delivery_type,
+          collection_type: req.collection_type,
           public: req.public == true,
         }
       })
@@ -67,6 +68,7 @@ async function createOrUpdate(ctx, next) {
           vendor: vendor,
           vendor_service: vendor_service,
           delivery_type: req.delivery_type,
+          collection_type: req.collection_type,
           public: req.public == true,
         },
       })

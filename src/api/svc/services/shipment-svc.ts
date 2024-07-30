@@ -11,30 +11,67 @@ import { RatingReq } from "../../../helpers/request"
 import { getPartner } from "../../../partner/partner"
 import moment from "moment"
 import measureUnitSvc from "./measure-unit-svc"
+import shipmentOrderSvc from "./shipment-order-svc"
+import shipmentBatchOrderDao from "../../dao/services/shipment-batch-order-dao"
+import { ShipmentBatchOrderDO } from "../../dao/services/models"
+import shipmentOrderDao from "../../dao/services/shipment-order-dao"
 
 export default {
+  create,
+  createInBatch,
+
   quoteByRateCard,
   quoteByRateCardInBatch,
 }
 
-async function quoteByRateCardInBatch(params: { reqList: QuotationReq[] }): Promise<QuotationVO[]> {
-  const { reqList } = params
-  const now = moment()
-  let fuelChargeDOMap = {}
+async function create(params: { req: any, user: any, isBatchCreate: boolean }): Promise<any> {
+  const { req, user, isBatchCreate } = params
+  const [userType, userId] = getUserTypeAndId(user)
+  // TODO validate req
+  delete req.id;
+  req.user_id = userId;
+  req.status = 'pending';
+  req.vendor_service = `${req.vendor};${req.service}`;
+  return await shipmentOrderSvc.create(req, userType, userId, user.user_tier, isBatchCreate);
+}
+
+async function createInBatch(params: { batchId: number, customerNo: string, remarks: string, orderReqList: any[], user: any }): Promise<any> {
+  const { batchId, customerNo, remarks, orderReqList, user } = params
+  let batchOrderDO: ShipmentBatchOrderDO = null;
+  if (!batchId) {
+    batchOrderDO = await shipmentBatchOrderDao.create({
+      data: {
+        user_id: user.id, 
+        customer_no: customerNo, 
+        remarks: remarks,
+        meta: { shipment_order_id_list: [] },
+      }
+    });
+  } else {
+    batchOrderDO = await shipmentBatchOrderDao.getById({ id: batchId });
+  }
+
   let resultPromiseList = []
-  for (let req of reqList) {
-    let fuelChargeDO = fuelChargeDOMap[req.service.vendor]
-    if (!fuelChargeDOMap[req.service.vendor]) {
-      fuelChargeDO = await fuelChargeSvc.getLatestFuelCharge({ vendor: req.service.vendor, justBefore: now })
-      fuelChargeDOMap[req.service.vendor] = fuelChargeDO
-    }
-    resultPromiseList.push(quoteByRateCard({ req, fuelChargeDO }).catch(e => {
-      console.error("quote by rate card batch:", e)
-      return { service: req.service, error: { message: e } }
-    }))
+  for (let req of orderReqList) {
+    const externalId = req.external_id;
+    resultPromiseList.push(
+      create({ req: { ...req, batch_id: batchOrderDO.id }, user: user, isBatchCreate: true })
+        .then((resp) => {
+          if (resp.status != "reviewed") {
+            return { external_id: externalId, error: resp.display_err?.order, id: resp.id };
+          }
+          return { external_id: externalId, order_id: resp.order_id, id: resp.id }
+        }).catch((err) => {
+          return { external_id: externalId, error: err }
+        })
+    );
   }
   const resultList = await Promise.all(resultPromiseList)
-  return resultList
+  const resultOrderIdList = resultList.reduce((l, r) => { if (!!r.id) l.push(r.id); return l; }, [])
+  let shipmentOrderIdList = batchOrderDO.meta?.shipment_order_id_list || []
+  shipmentOrderIdList = [...shipmentOrderIdList, ...resultOrderIdList];
+  await shipmentBatchOrderDao.updateById({ id: batchOrderDO.id, data: { meta: { shipment_order_id_list: shipmentOrderIdList } } });
+  return { id: batchOrderDO.id, list: resultList }
 }
 
 async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }): Promise<QuotationVO> {
@@ -135,7 +172,31 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
   }
 }
 
+async function quoteByRateCardInBatch(params: { reqList: QuotationReq[] }): Promise<QuotationVO[]> {
+  const { reqList } = params
+  const now = moment()
+  let fuelChargeDOMap = {}
+  let resultPromiseList = []
+  for (let req of reqList) {
+    let fuelChargeDO = fuelChargeDOMap[req.service.vendor]
+    if (!fuelChargeDOMap[req.service.vendor]) {
+      fuelChargeDO = await fuelChargeSvc.getLatestFuelCharge({ vendor: req.service.vendor, justBefore: now })
+      fuelChargeDOMap[req.service.vendor] = fuelChargeDO
+    }
+    resultPromiseList.push(quoteByRateCard({ req, fuelChargeDO }).catch(e => {
+      console.error("quote by rate card batch:", e)
+      return { service: req.service, error: { message: e } }
+    }))
+  }
+  const resultList = await Promise.all(resultPromiseList)
+  return resultList
+}
+
 /* Internal */
+
+function getUserTypeAndId(user) {
+  return [user.role.name.toLowerCase(), user.id.toString()];
+}
 
 async function quoteVendorRating(req: QuotationReq): Promise<VendorRatingVO> {
   const ratingReq = await parseQuotationReqToRatingReq(req)
@@ -156,7 +217,9 @@ async function quoteVendorRating(req: QuotationReq): Promise<VendorRatingVO> {
   const partner = await getPartner(credential.partner)
   let rateList = await partner.quote({ credential, req: ratingReq })
   rateList = Array.isArray(rateList) ? rateList : [rateList]
-  if (rateList.length <= 0) throw new Error(ERRORS.ORDER_UNSUPPORTED_NO_RATING.message)
+  if (rateList.length <= 0) {
+    throw new Error(ERRORS.ORDER_UNSUPPORTED_NO_RATING.message)
+  }
   const rate = rateList[0]
 
   let serviceChargeList = []

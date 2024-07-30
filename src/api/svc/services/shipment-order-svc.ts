@@ -13,6 +13,8 @@ import RatingSvc from './RatingSvc';
 import BigNumber from 'bignumber.js';
 import measureUnitSvc from './measure-unit-svc';
 import rateCardSvc from './rate-card-svc';
+import { v4 as uuid } from 'uuid';
+import shipmentOrderDao from '../../dao/services/shipment-order-dao';
 
 /* To Deprecate */
 
@@ -183,12 +185,12 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
   }
 }
 
-async function create(data, userType, userId, userTier) {
+async function create(data, userType, userId, userTier, isBatchCreate) {
   data.order_id = genAutoId();
 
   data.total_weight = data.packages.reduce((acc, pkg) => acc.plus(new BigNumber(pkg.weight).multipliedBy(pkg.quantity)), new BigNumber(0))
 
-  data.credential_rating = await quoteOrderFromVendor(data);
+  data.credential_rating = await quoteOrderFromVendor(data, isBatchCreate);
   let quotation = await quoteFromRateCard(data, data.credential_rating?.fuel_charge, userTier);
   data.billing_weight = quotation.billableWeight;
   data.price_amt = quotation.priceAmt;
@@ -224,6 +226,7 @@ async function create(data, userType, userId, userTier) {
     }
   } catch (err) {
     console.error("auto approve order", err)
+    order = await shipmentOrderDao.getById({ id: order.id })
   }
 
   return order;
@@ -239,7 +242,7 @@ async function isUserAutoApproveOrder(userId) {
 
 async function update(order, updateParams, userType, userId, userTier) {
   const updatedOrderParams = { ...order, ...updateParams }
-  const credentialRating = await quoteOrderFromVendor(updatedOrderParams)
+  const credentialRating = await quoteOrderFromVendor(updatedOrderParams, false)
   let params = { ...updatedOrderParams, vendor_service: order.vendor + ";" + order.service }
   let quotation = await quoteFromRateCard(params, credentialRating.fuel_charge, userTier);
   updateParams.billing_weight = quotation.billableWeight;
@@ -311,15 +314,12 @@ async function submitReview({ order, reviewResult, reviewReason, priceCcy, userT
  */
 
 function genAutoId() {
-  // (YYMMDDHHmmss + 3位 random) => 32 進制 => UPPER CASE
-  const idPrefix = parseInt(moment().format('YYMMDDHHmmss')).toString(32).toUpperCase()
-  const salt = Math.floor(Math.random() * 2).toString()
-  return idPrefix + salt;
+  return uuid();
 }
 
-async function quoteOrderFromVendor(order) {
+async function quoteOrderFromVendor(order, isBatchCreate) {
   const req = await prepareRatingReqFromOrder(order)
-  const credentialRatingList = await RatingSvc.quote(req)
+  const credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate })
 
   if (!credentialRatingList || credentialRatingList.length <= 0) {
     throw ERRORS.ORDER_UNSUPPORTED_NO_RATING.message
@@ -366,9 +366,9 @@ async function submitOrder({ credential, channel, order }) {
   const shipmentOrderResult = await getPartner(credential.partner).submitOrder({ credential: credential, channel: channel, order: o })
   ShipmentOrderDAO.updateById({
     id: order.id, params: {
-      track_no: shipmentOrderResult.trackNo,
-      prn: shipmentOrderResult.prn,
-      document_list: shipmentOrderResult.documentList,
+      track_no: shipmentOrderResult?.trackNo,
+      prn: shipmentOrderResult?.prn,
+      document_list: shipmentOrderResult?.documentList,
     }
   })
 }

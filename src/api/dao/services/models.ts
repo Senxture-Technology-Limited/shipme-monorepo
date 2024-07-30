@@ -1,5 +1,11 @@
 import { DO } from "./dao";
 
+export interface CredentialAssignmentDO extends DO {
+  source_id: string;
+  source_type: string;
+  credential_id: string;
+}
+
 export interface DiscountAssignmentDO extends DO {
   discount_type: string;
   source_id: string;
@@ -8,6 +14,9 @@ export interface DiscountAssignmentDO extends DO {
   target_type: string;
   target_id: string;
   vendor: string;
+}
+
+export interface FileDO {
 }
 
 export interface FuelSurchargeDO extends DO {
@@ -22,7 +31,15 @@ export interface RateCardAssignmentDO extends DO {
   rate_card_collection_id: string;
 }
 
+export interface ShipmentBatchOrderDO extends DO {
+  user_id: string;
+  meta: {
+    shipment_order_id_list: string[];
+  };
+}
+
 export interface ShipmentOrderDO extends DO {
+  batch_id: number;
   order_id: string;
   user_id: string;
   shipme_acct_no: string;
@@ -115,6 +132,19 @@ export interface ShipmentOrderDetailDO extends DO {
   tracking: any;
   tracking_warning: any;
   tax_and_duty: any;
+}
+
+export interface UserDO extends DO {
+  username: string;
+  email: string;
+  provider: string;
+  confirmed: boolean;
+  blocked: boolean;
+  role: any;
+  created_at: Date;
+  updated_at: Date;
+  resetPasswordToken: string;
+  resetPasswordTokenExpires: Date;
 }
 
 export interface VendorCountryPssDO extends DO {

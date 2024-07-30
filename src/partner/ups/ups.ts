@@ -10,7 +10,7 @@ import bwipjs from 'bwip-js';
 import upsBasicClient from "./basic.client";
 import upsOAuthClient from "./oauth.client";
 
-import { TND_PAY_BY, TRACKING_STATUS, UPS_COPY, UPS_TRACKING_STATUS } from '../../helpers/constants';
+import { ORDER_STATUS, TND_PAY_BY, TRACKING_STATUS, UPS_COPY, UPS_TRACKING_STATUS } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
 import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import { VENDOR, ERRORS, ResultError } from '../../helpers/constants';
@@ -21,6 +21,7 @@ import { ShipmentOrderDetailDO, ShipmentOrderDO } from '../../api/dao/services/m
 import CredentialDAO from "../../api/dao/services/CredentialDAO"
 import shipmentOrderDetailDao from '../../api/dao/services/shipment-order-detail-dao';
 import shipmentOrderDao from '../../api/dao/services/shipment-order-dao';
+import uploader from '../../helpers/uploader';
 
 export const SERVICE_PACKAGE = new Map<string, string>([
   ["65", "02"], // 65 UPS Saver, 02 Package
@@ -651,29 +652,40 @@ async function submitOrder({ credential, order }) {
   }
 
   let detail = await shipmentOrderDetailDao.update({ filter: { order_id: order.order_id }, data: data })
-  const trackNo = detail.vendor_resp?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber
-  await strapi.entityService.update("api::dao.shipment-order", order.id, {
-    data: {
-      track_no: trackNo,
-      tracking_status: TRACKING_STATUS.PENDING_PICKUP.code,
-      to_track_at: moment().add(TRACKING_STATUS.PENDING_PICKUP.track_after_mins, "minutes").valueOf(),
-    }
-  })
-
   await client.shipping(credential, req).then(async (resp) => {
     detail = await shipmentOrderDetailDao.updateById({ id: detail.id, data: { vendor_resp: resp.data } })
-
+    const trackNo = resp.data?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber
+    await shipmentOrderDao.updateById({
+      id: order.id,
+      data: {
+        track_no: trackNo,
+        tracking_status: TRACKING_STATUS.PENDING_PICKUP.code,
+        to_track_at: moment().add(TRACKING_STATUS.PENDING_PICKUP.track_after_mins, "minutes").valueOf(),
+      }
+    })
     await schedulePickup(credential, order.pickup, order, order.id, detail.id)
 
-    const orderDO = await shipmentOrderDao.get({ filter: { order_id: order.order_id } })
+    const orderDO = await shipmentOrderDao.get({ filter: { id: order.id } })
     const upsCopyBase64 = await draftUpsCopy({ order: orderDO, details: detail })
-    await shipmentOrderDao.update({ filter: { id: orderDO.id, }, data: { additional: { ...orderDO.additional, ups_copy: upsCopyBase64 } } })
+    const awbLabelList = await draftUpsAwbLabelList({ order: orderDO, details: detail })
+    const invoice = await draftUpsInvoice({ order: orderDO, details: detail })
+    const documentList = [
+      ...(orderDO.document_list || []),
+      ...awbLabelList,
+      ...invoice,
+      upsCopyBase64,
+    ]
+    await shipmentOrderDao.updateById({ id: orderDO.id, data: { document_list: documentList } })
   }).catch(async (err) => {
     if (err.response?.status === 400) {
+      const vendorErr = err.response.headers
       await strapi.entityService.update("api::dao.shipment-order", order.id, {
-        data: { status: "pending_submit" },
+        data: {
+          status: ORDER_STATUS.PENDING_SUBMIT,
+          display_err: { order: vendorErr?.apierrormsg || vendorErr?.body?.message || vendorErr?.message },
+        },
       })
-      detail = await shipmentOrderDetailDao.updateById({ id: detail.id, data: { vendor_err: err.response.headers } })
+      detail = await shipmentOrderDetailDao.updateById({ id: detail.id, data: { vendor_err: vendorErr } })
       throw err.response.headers?.apierrormsg
     }
     throw err
@@ -989,6 +1001,39 @@ function isSupported(req: RatingReq): boolean {
   return req.vendor == 'ups'
 }
 
+async function draftUpsInvoice(params: { order: ShipmentOrderDO, details: ShipmentOrderDetailDO }) {
+  const { order, details } = params;
+  const result = details?.vendor_resp?.ShipmentResponse?.ShipmentResults
+
+  const base64 = result?.Form?.Image?.GraphicImage
+  if (!!base64) {
+    const uploadedFile = await uploader.uploadBase64Txt(base64)
+    return [{ type: 'invoice', format: 'pdf', file: uploadedFile }]
+  }
+
+  return []
+}
+
+async function draftUpsAwbLabelList(params: { order: ShipmentOrderDO, details: ShipmentOrderDetailDO }) {
+  const { order, details } = params;
+  const result = details?.vendor_resp?.ShipmentResponse?.ShipmentResults
+
+  let packages = result?.PackageResults || []
+  packages = Array.isArray(packages) ? packages : [packages];
+
+  let documentList = []
+  for (let i = 0; i < packages.length; i++) {
+    const result = packages[i];
+    const awbImageBase64 = result?.ShippingLabel?.GraphicImage
+    if (!!awbImageBase64) {
+      const uploadedFile = await uploader.uploadBase64Txt(awbImageBase64)
+      documentList.push({ type: 'label', format: 'png', file: uploadedFile })
+    }
+  }
+
+  return documentList
+}
+
 async function draftUpsCopy(params: { order: ShipmentOrderDO, details: ShipmentOrderDetailDO }) {
   const { order, details } = params;
 
@@ -1114,7 +1159,7 @@ async function draftUpsCopy(params: { order: ShipmentOrderDO, details: ShipmentO
       }
     }
   }
-  page.drawText(`[X] Bill Transportation to Shipper ${shipperNumber}`, { x: 264, y: height - 220, size: 5 })
+  page.drawText(`[X] Bill Transportation to ${isFromHk ? "Shipper" : "Receiver"} ${shipperNumber}`, { x: 264, y: height - 220, size: 5 })
   page.drawText(`[X] Bill Duty and Tax to ${dutyAndTaxPaidByType} ${dutyAndTaxPaidBy}`, { x: 264, y: height - 220 - lineHeight, size: 5 })
 
   // bottom
@@ -1127,12 +1172,18 @@ async function draftUpsCopy(params: { order: ShipmentOrderDO, details: ShipmentO
   const barcodeImageWidth = barcodeImage.width;
   const barcodeImageHeight = barcodeImage.height;
   page.drawImage(barcodeImage, { x: 260, y: height - barcodeImageHeight - 350, width: barcodeImageWidth * 0.6, height: barcodeImageHeight * 0.6 });
-  page.drawText(results.ShipmentIdentificationNumber, {x: 290, y: height - barcodeImageHeight - 356, size: 6 })
+  page.drawText(results.ShipmentIdentificationNumber, { x: 290, y: height - barcodeImageHeight - 356, size: 6 })
 
   // Save PDF
   const pdfBytes = await pdfDoc.save();
   const pdfBase64 = Buffer.from(pdfBytes).toString('base64');
-  return pdfBase64
+
+  const uploadedFile = await uploader.uploadBase64Txt(pdfBase64)
+  return {
+    type: 'copy',
+    format: 'pdf',
+    file: uploadedFile,
+  }
 }
 
 async function generateBarcode(text): Promise<Buffer> {

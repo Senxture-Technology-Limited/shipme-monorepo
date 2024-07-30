@@ -213,6 +213,12 @@
     },
     "additional": {
       "type": "json"
+    },
+    "batch_id": {
+      "type": "integer"
+    },
+    "external_id": {
+      "type": "string"
     }
   }
 }

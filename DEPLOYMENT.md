@@ -1,6 +1,25 @@
 # Deployment Guide
 
 ## Deployment Todo
+### 20240724
+1. sql: `UPDATE rate_card_collections SET collection_type = 'freight';`
+2. Grant API rights
+   2. Admin
+      1. v1
+         1. admin: fileBatchDownload
+
+### 20240715
+1. fedex.icp.pss.sql
+
+### 20240701
+1. Grant API rights
+   1. User
+      1. v1
+         1. user: shipmentBatchCreate, shipmentBatchGet, shipmentBatchList, shipmentList, fileBatchDownload
+   2. Admin
+      1. v1
+         1. admin: shipmentList
+
 ### 20240625
 1. Grant API rights
    1. Public

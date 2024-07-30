@@ -1,7 +1,9 @@
+import { ResultError } from "./constants";
 
 export class PageResult<T> {
   list: T[];
   pagination: Pagination;
+  error?: ResultError;
 
   constructor(params: { list: T[], pagination: Pagination }) {
     this.list = params.list;

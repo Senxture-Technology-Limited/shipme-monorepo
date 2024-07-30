@@ -7,6 +7,14 @@ export class PageParams {
   orderByList?: OrderByParams[];
 }
 
+export async function parsePageParams(obj: any) {
+  return {
+    page: obj?.page || 1,
+    size: obj?.size || 30,
+    orderByList: obj?.order_by_list || [],
+  }
+}
+
 export class OrderByParams {
   column: string;
   order: 'asc' | 'desc';
@@ -29,15 +37,20 @@ export class DAO<T> {
     return await strapi.query(this.model).findMany({ where: params.filter })
   }
 
-  async list<T>(params: { filter: any, page: PageParams }): Promise<PageResult<T>> {
+  async list(params: { filter: any, page: PageParams }): Promise<PageResult<T>> {
     const { filter, page } = params
+    const orderBy = page.orderByList?.map(o => { return { [o.column]: o.order } }) || [];
     const [list, total] = await strapi.query(this.model).findWithCount({
       where: filter,
-      limit: page.page,
+      limit: page.size,
       offset: (page.page - 1) * page.size,
-      orderBy: page.orderByList.map(o => { return { [o.column]: o.order } }),
+      orderBy: orderBy,
     })
     return new PageResult({ list: list, pagination: { ...page, total: total } })
+  }
+
+  async getById(params: { id: number }): Promise<T> {
+    return await this.get({ filter: { id: params.id } })
   }
 
   async getByUuid(params: { uuid: string }): Promise<T> {

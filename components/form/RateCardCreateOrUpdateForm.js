@@ -5,7 +5,7 @@ import { countries } from 'countries-list';
 const { Option } = Select;
 import { rateCardService } from "../../services/rate.card.service";
 import { zoneService } from "../../services/zone.service";
-import { RULES } from '../../services/constants';
+import { RATE_CARD_COLLECTION_TYPE, RULES } from '../../services/constants';
 
 function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit }) {
   const { token } = theme.useToken();
@@ -167,8 +167,9 @@ function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit }) 
           rules={[RULES.required]}
         >
           <Select>
-            <Option value="frieght">FRIEGHT</Option>
-            <Option value="total">TOTAL</Option>
+            {
+              Object.values(RATE_CARD_COLLECTION_TYPE).map((key) => { return <Option value={key}>{key.toUpperCase()}</Option> })
+            }
           </Select>
         </Form.Item>
         <br />

@@ -167,8 +167,9 @@ function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit }) 
           rules={[RULES.required]}
         >
           <Select>
-            <Option value="freight">FREIGHT</Option>
-            <Option value="total">TOTAL</Option>
+            {
+              Object.values(RATE_CARD_COLLECTION_TYPE).map((key) => { return <Option value={key}>{key.toUpperCase()}</Option> })
+            }
           </Select>
         </Form.Item>
         <br />

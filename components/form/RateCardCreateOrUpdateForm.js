@@ -167,7 +167,7 @@ function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit }) 
           rules={[RULES.required]}
         >
           <Select>
-            <Option value="frieght">FRIEGHT</Option>
+            <Option value="freight">FREIGHT</Option>
             <Option value="total">TOTAL</Option>
           </Select>
         </Form.Item>

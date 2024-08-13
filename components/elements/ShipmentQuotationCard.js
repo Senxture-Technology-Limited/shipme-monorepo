@@ -68,16 +68,11 @@ export default function ShipmentQuotationCard({ quotation, form, i }) {
 
     try {
       const key = uuid();
-      quotationStore.set({ quotation: quotation, key: key });
+      quotationStore.set({ form: form.getFieldsValue(), quotation: quotation, key: key });
       router.push(`/dashboard/order/create?quotation_key=${key}`);
     } finally {
       setConfirmLoading(false);
     }
-
-    setTimeout(() => {
-      setOpen(false);
-      setConfirmLoading(false);
-    }, 2000);
   };
 
   const handleCancel = () => { setOpen(false); };

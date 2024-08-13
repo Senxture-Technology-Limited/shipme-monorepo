@@ -3,9 +3,10 @@ export default {
   get,
 }
 
-function set({ quotation, key }) {
+function set({ form, quotation, key }) {
   localStorage.setItem("quotation_key", key);
-  localStorage.setItem("quotation", JSON.stringify(quotation));
+  localStorage.setItem("quotation_form", JSON.stringify(form));
+  localStorage.setItem("quotation_values", JSON.stringify(quotation));
 }
 
 function get({ key }) {
@@ -13,5 +14,8 @@ function get({ key }) {
     return null;
   }
 
-  return JSON.parse(localStorage.getItem("quotation"));
+  return { 
+    form: JSON.parse(localStorage.getItem("quotation_form")),
+    quotation: JSON.parse(localStorage.getItem("quotation_values")),
+  };
 }

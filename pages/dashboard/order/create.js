@@ -6,7 +6,7 @@ import { shipmentOrderService } from "../../../services/shipment.order.service";
 
 function Dashboard() {
   const router = useRouter();
-  let { id: orderId } = router.query;
+  let { id: orderId, quotation_key: quotationKey } = router.query;
   if (Array.isArray(orderId) && orderId.length >= 1) orderId = orderId[0]
 
   const [me, setMe] = useState(null);
@@ -48,6 +48,7 @@ function Dashboard() {
                     if (resp) router.push("/dashboard/order/details?id=" + resp.id)
                   }}
                   forceCreate={true}
+                  quotationKey={quotationKey}
                 /> : null
             }
           </div>

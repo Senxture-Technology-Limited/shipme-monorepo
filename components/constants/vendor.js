@@ -81,6 +81,12 @@ export const VENDOR_MAP = {
       'FEDEX_INTERNATIONAL_CONNECT_PLUS': {
         name: 'FedEx International Connect Plus®️',
       },
+      'INTERNATIONAL_PRIORITY_FREIGHT': {
+        name: 'FedEx® International Priority Freight',
+      },
+      'INTERNATIONAL_ECONOMY_FREIGHT': {
+        name: 'FedEx International Economy® Freight',
+      },
     },
   },
   kld: {

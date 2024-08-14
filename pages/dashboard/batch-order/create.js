@@ -53,6 +53,7 @@ export default BatchCreate;
 
 
 const CSV_HEADERS = {
+  external_id: 'serial no.',
   shipper_company: 'shipper company',
   shipper_contact_name: 'shipper contact name',
   shipper_phone_country: 'shipper phone country',
@@ -131,7 +132,7 @@ function ShipmentOrderBatchCreateForm({ user }) {
     setIsRecordListContainError(parsed.length > 0 && parsed.reduce((is, record) => is || record.errorList.length > 0, false));
   }
 
-  function handleBatchCreateRecordResp(resp) {
+  async function handleBatchCreateRecordResp(resp) {
     if (!resp) throw new Error('Please find administrator: missing response');
     const { id, list } = resp;
     if (!Array.isArray(list) || list.length <= 0) throw new Error('Please find administrator: invalid response');
@@ -141,24 +142,26 @@ function ShipmentOrderBatchCreateForm({ user }) {
       let record = m[r.external_id]
       if (!record) throw new Error('Please find administrator: unexpected response');
       if (!!r.error && Object.keys(r.error).length > 0) {
-        record.errorList.push(r.error);
+        record.errorList.push(r.error.message || r.error);
       } else if (!!r.order_id) {
         record.orderId = r.order_id;
+        record.errorList = [];
       } else {
         record.errorList.push('Please find administrator: unexpected response')
       }
       m[r.external_id] = record;
     })
 
+    await refreshBatch(id);
     setRecordMap(m);
     setRecordList(Object.values(m));
-    refreshBatch(id);
   }
 
   async function refreshBatch(batchId) {
     setBatch(null);
     const resp = await userClient.shipmentBatchGet({ filter: { id: batchId }, additional: { isShipmentRequired: true } });
     setBatch(resp);
+    form.setFieldsValue({ customer_no: resp.customer_no, remarks: resp.remarks });
   }
 
   /* Initialize */
@@ -181,24 +184,34 @@ function ShipmentOrderBatchCreateForm({ user }) {
       rules={[]}
     >
       {
-        !!batch && batch.shipment_order_list?.length > 0 ? <>
+        !!batch ? <>
           <div className="card-header px-0">
             <h4 className=" mb-0">Batch Shipment Order</h4>
           </div>
           <Row gutter={16}>
             <Col span={8}>
-              <Form.Item label="Shipme Account No." name="customer_no"><Input disabled={true} value={batch.customer_no} /></Form.Item>
+              <Form.Item label="Shipme Account No." name="customer_no"><Input disabled={true} /></Form.Item>
             </Col>
             <Col span={16}>
-              <Form.Item label="Remarks" name="remarks"><Input disabled={true} value={batch.remarks} /></Form.Item>
+              <Form.Item label="Remarks" name="remarks"><Input disabled={true} /></Form.Item>
             </Col>
           </Row>
           <BaseTable
             columns={[
-              { title: 'ID', key: 'order_id', dataIndex: 'order_id' },
-              { title: 'Track No.', key: 'track_no', dataIndex: 'track_no' },
+              {
+                title: 'No.', key: 'external_id', dataIndex: 'external_id',
+              },
+              {
+                title: 'Track No.', key: 'track_no', render: (text, record) => {
+                  return record.status == "reviewed" ? record.track_no : <strong style={{ color: 'red' }}>{record.display_err?.order}</strong>
+                }
+              },
+              { title: 'Details', key: 'details', render: (text, record) => <a className="btn btn-primary" target="_blank" href={`/dashboard/order/details?id=${record.id}`}>DETAILS</a> },
+              {
+                title: 'Shiper Reference', key: 'shipper_ref_no', dataIndex: 'shipper_ref_no',
+              },
             ]}
-            data={batch.shipment_order_list}
+            data={batch.shipment_order_list || []}
           />
           <Button
             type="primary"
@@ -329,15 +342,23 @@ function ShipmentOrderBatchCreateForm({ user }) {
                   setIsSubmitting(true);
                   const customerNo = form.getFieldValue('customer_no');
                   const remarks = form.getFieldValue('remarks');
-                  const resp = await shipmentOrderService
-                    .createInBatch({
-                      req: {
-                        batch_id: batch?.id,
-                        customer_no: customerNo,
-                        list: recordList.filter(record => !record.success).map(record => { return { ...record.data, shipme_acct_no: customerNo } })
-                      },
+
+                  let batchId = batch?.id;
+                  let batchCreateList = [];
+                  let i = 0;
+                  const filteredRecordList = recordList.filter(record => !record.orderId);
+                  for (const record of filteredRecordList) {
+                    i++;
+                    batchCreateList.push({ ...record.data, shipme_acct_no: customerNo });
+                    if (batchCreateList.length < 3 && i < filteredRecordList.length) continue;
+
+                    const resp = await shipmentOrderService.createInBatch({
+                      req: { batch_id: batchId, customer_no: customerNo, remarks: remarks, list: batchCreateList },
                     })
-                  handleBatchCreateRecordResp(resp);
+                    await handleBatchCreateRecordResp(resp);
+                    batchId = batchId || resp.id;
+                    batchCreateList = [];
+                  }
                 } catch (e) {
                   message.error(e.message);
                 } finally {
@@ -354,6 +375,7 @@ function ShipmentOrderBatchCreateForm({ user }) {
 
 function parseRawCsvRecordList(recordList) {
   let parsedRecordList = []
+  let externalIdSet = new Set();
   recordList.forEach((record, i) => {
     const row = i + 1
     const vendorService = (_VENDOR_SERVICE_KEY[record[CSV_HEADERS.shipment]])?.split(";")
@@ -376,11 +398,12 @@ function parseRawCsvRecordList(recordList) {
         break;
     }
 
+    const externalId = record[CSV_HEADERS.external_id]
     let parsed = {
-      row: row,
+      row: externalId,
       errorList: [],
       data: {
-        external_id: row,
+        external_id: externalId,
 
         shipper_country_a2: record[CSV_HEADERS.shipper_country_a2],
         shipper_postcode: record[CSV_HEADERS.shipper_postal_code],
@@ -459,6 +482,13 @@ function parseRawCsvRecordList(recordList) {
     /* validate record */
 
     let { data, errorList } = parsed;
+
+    if (!data.external_id) errorList.push(`missing '${CSV_HEADERS.external_id}'`);
+    if (externalIdSet.has(data.external_id)) {
+      errorList.push(`duplicate '${CSV_HEADERS.external_id}': ${data.external_id}`);
+    } else {
+      externalIdSet.add(data.external_id);
+    }
 
     if (!countries[data.shipper_country_a2]) errorList.push(`invalid '${CSV_HEADERS.shipper_country_a2}': '${data.shipper_country_a2}'`);
     if (!data.shipper_postcode) errorList.push(`missing '${CSV_HEADERS.shipper_postal_code}'`);

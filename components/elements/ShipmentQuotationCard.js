@@ -84,7 +84,7 @@ export default function ShipmentQuotationCard({ quotation, form, i }) {
       <div className='col-xxl-12'>
         <Popconfirm
           title="Title"
-          description="Open Popconfirm with async logic"
+          description="Place Order?"
           open={open}
           onConfirm={handleOk}
           okButtonProps={{ loading: confirmLoading }}

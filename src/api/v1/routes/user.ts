@@ -1,0 +1,67 @@
+export default {
+  routes: [
+    {
+      method: 'POST',
+      path: '/v1/user/address/spcity/list',
+      handler: 'user.addressSpCityList',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'GET',
+      path: '/v1/user/file/batch-download',
+      handler: 'user.fileBatchDownload',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
+      path: '/v1/user/shipment/batch-create',
+      handler: 'user.shipmentBatchCreate',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
+      path: '/v1/user/shipment/batch-get',
+      handler: 'user.shipmentBatchGet',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
+      path: '/v1/user/shipment/batch-list',
+      handler: 'user.shipmentBatchList',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
+      path: '/v1/user/shipment/list',
+      handler: 'user.shipmentList',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
+      path: '/v1/user/shipment/quote',
+      handler: 'user.shipmentQuote',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+  ]
+}

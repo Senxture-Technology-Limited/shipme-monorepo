@@ -17,6 +17,10 @@ export interface RatingReq {
   additional: {
     lithium_cells: string
   };
+  flag?: {
+    is_tint_required?: boolean;
+    is_service_required?: boolean;
+  };
 }
 
 export interface RatingAddressReq {

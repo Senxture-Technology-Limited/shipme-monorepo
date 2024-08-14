@@ -1,4 +1,5 @@
-import { FEDEX, SIGNATURE_TYPE } from "../../../helpers/constants";
+import measureUnitSvc from "../../../api/svc/services/measure-unit-svc";
+import { FEDEX, SIGNATURE_TYPE, TND_PAY_BY } from "../../../helpers/constants";
 import { CredentialRating } from "../../../helpers/model";
 import { RatingReq } from "../../../helpers/request";
 import { CREDENTIAL_TYPE, FedexV1BaseClient, getFedexCredential } from "./base";
@@ -22,8 +23,7 @@ export class FedexV1RatingClient {
     const from = req.from
     const to = req.to
 
-    const measureUnitService = await strapi.service('api::measure-unit.measure-unit')
-    const isMetric = await measureUnitService.isMetric(req.from.country_a2)
+    const isMetric = await measureUnitSvc.isMetric(req.from.country_a2)
     const weightUnit = isMetric ? 'KG' : 'LB'
     const dimensionUnit = isMetric ? 'CM' : 'IN'
 
@@ -72,6 +72,9 @@ export class FedexV1RatingClient {
       "accountNumber": {
         "value": credential.account_no
       },
+      "rateRequestControlParameters": {
+        "returnTransitTimes": true
+      },
       "requestedShipment": {
         "shipper": {
           "address": {
@@ -83,9 +86,10 @@ export class FedexV1RatingClient {
           "address": {
             "countryCode": to.country_a2,
             "postalCode": to.postal_code,
+            "residential": !!to.is_residential ? "true" : "false",
           }
         },
-        "shipDateStamp": moment().add(1, "days").format('YYYY-MM-DD'),
+        "shipDateStamp": moment().utcOffset("+08:00").format('YYYY-MM-DD'),
         "pickupType": "USE_SCHEDULED_PICKUP",
         "serviceType": req.service,
         "rateRequestType": [
@@ -94,9 +98,6 @@ export class FedexV1RatingClient {
         ],
         "shipmentSpecialServices": {
           "specialServiceTypes": specialServiceTypes,
-          "SignatureOptionDetail": {
-            "OptionType": "DIRECT_SIGNATURE_REQUIRED"
-          }
         },
         "customsClearanceDetail": {
           "dutiesPayment": { // TODO: OMG
@@ -127,6 +128,10 @@ export class FedexV1RatingClient {
       const accountRate = rateMap['ACCOUNT'] || {}
       const billingWeight = listRate.shipmentRateDetail?.totalBillingWeight?.value
       const billingWeightUnit = listRate.shipmentRateDetail?.totalBillingWeight?.units
+      const commit = data.commit || {}
+      const estimatedDate = moment(commit.dateDetail?.dayFormat)
+      const estimatedDaysFrom = Math.abs(moment().diff(estimatedDate, "days"))
+      const estimatedDaysTo = estimatedDaysFrom + 1
 
       let items = [];
       (listRate.shipmentRateDetail?.surCharges || []).forEach((charge) => {
@@ -177,19 +182,22 @@ export class FedexV1RatingClient {
         },
         rateAmount: accountRate.totalNetCharge,
         rateCurrency: accountRate.currency,
+        tint: {
+          daysFrom: estimatedDaysFrom,
+          daysTo: estimatedDaysTo,
+          date: estimatedDate.format("YYYY-MM-DD"),
+        },
         now: new Date(),
       }
 
       // TODO: OMG, handle duty and tax
       // TODO: OMG, handle direct delivery only
-      // TODO: OMG, handle residential
       // TODO: OMG, handle declared value
-      // TODO: OMG, handle more than 1 package not working
 
       return [result];
     } catch (e) {
       // TODO: OMG handle error
-      throw e
+      throw e.data
     }
   }
 }

@@ -116,6 +116,15 @@ export const UPS_TRACKING_STATUS = {
   FINALIZED_LIST: ['D', 'RS', 'DD']
 }
 
+export const UPS_COPY = {
+  services: {
+    "65": { display: "Express Saver", symbol: "1P" },
+    "08": { display: "Expedited", symbol: "2" },
+    "07": { display: "Express", symbol: "1" },
+    "96": { display: "Worldwide Express Freight", symbol: "1P" },
+  }
+}
+
 /* DHL */
 export const DHL_SERVICE_CODE = {
   SIGNATURE: 'SA',
@@ -127,6 +136,7 @@ export const DHL_SERVICE_CODE = {
   DECLARED_VALUE: 'WO',
   PI966_SECTION_II: 'HD',
   PI967_SECTION_II: 'HV',
+  PAPERLESS: 'PK',
 }
 
 export const DHL_TRACKING_STATUS = {
@@ -177,6 +187,8 @@ export interface ResultError {
 export const ERRORS = {
   // Common (00)
   UNEXPECTED_ERROR: { code: "0001", message: "[0001] Please contact admin.", explaination: "unexpected error happens, please find developer" },
+  SYSTEM_DB_DUPLICATED: { code: "0002", message: "[0002] Please contact admin.", explaination: "duplicated db records" },
+  INVALID_REQUEST: { code: "0003", message: "[0003] Invalid Request", explaination: "invalid request" },
 
   // Credential (01)
   MISSING_CREDENTIAL_WITHOUT_DISCOUNT: { code: "0101", message: "[0101] Please contact admin.", explaination: "missing credential without discount" },
@@ -197,4 +209,10 @@ export const ERRORS = {
   ORDER_UNSUPPORTED_NO_RATECARD: { code: "0402", message: "[0402] Unsupported Order", explaination: "order weight / zone is not supported by rate card" },
   ORDER_UNSUPPORTED_MISSING_PSS: { code: "0403", message: "[0403] Unsupported Order", explaination: "missing PSS" },
   ORDER_UNSUPPORTED_NO_RATING: { code: "0404", message: "[0404] Unsupported Order", explaination: "no valid credential rating" },
+  ORDER_UNSUPPORTED_COUNTRY: { code: "0405", message: "[0405] Unsupported Country", explaination: "unsupported country" },
+
+  // Batch Order (05)
+  BATCH_ORDER_NOT_FOUND: { code: "0501", message: "[0501] Batch Order Not Found", explaination: "batch order not found" },
+  BATCH_ORDER_MISSING_CUSTOMER_NO: { code: "0502", message: "[0502] Missing Customer No.", explaination: "batch order must include customer no." },
+  BATCH_ORDER_MISSING_CREDENTIAL: { code: "0503", message: "[0503] Missing Credential", explaination: "batch order must assign credentials" },
 }

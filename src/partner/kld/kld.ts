@@ -40,7 +40,7 @@ async function submitOrder({ credential, channel, order }) {
   await schedulePickup(null, order.pickup, order, order.id, detail.id)
 
   // mark order as pending tracking
-  await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
+  await strapi.entityService.update("api::dao.shipment-order", order.id, {
     data: {
       track_no: result?.trackNo,
       tracking_status: TRACKING_STATUS.PENDING_PICKUP.code,

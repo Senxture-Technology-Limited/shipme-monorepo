@@ -1,4 +1,4 @@
-import file from "../../../api/file/services/file";
+import FileSvc from "../../../api/svc/services/FileSvc";
 import { CREDENTIAL_TYPE, FedexV1BaseClient, getFedexCredential } from "./base";
 import FormData from 'form-data';
 
@@ -14,7 +14,7 @@ export class FedexV1DocumentClient {
 
   async upload(params: { credential: any, fileId: number, document: Document }) {
     const { credential, fileId, document } = params;
-    const { reader, cleaner } = await file.downloadAndWriteFileById(fileId)
+    const { reader, cleaner } = await FileSvc.downloadAndWriteFileById(fileId)
 
     try {
       const formData = new FormData();

@@ -1,5 +1,5 @@
 import axios from 'axios';
-import moment from 'moment';
+import moment from 'moment-timezone';
 import { countries } from 'countries-list';
 import BigNumber from 'bignumber.js';
 
@@ -9,7 +9,8 @@ import { CredentialRating, ShipmentOrderDocument, ShipmentOrderResult, TrackResu
 import PartnerRequestResponseDAO from '../../api/dao/services/PartnerRequestResponseDAO';
 import uploader from '../../helpers/uploader';
 import ShipmentOrderDAO from '../../api/dao/services/ShipmentOrderDAO';
-import file from '../../api/file/services/file';
+import FileSvc from '../../api/svc/services/FileSvc';
+import measureUnitSvc from '../../api/svc/services/measure-unit-svc';
 
 const WEIGHT_UNITS = new Map<string, string>([
   ["metric", "KG"],
@@ -19,8 +20,7 @@ const WEIGHT_UNITS = new Map<string, string>([
 export default {
   async rating({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
     const url = strapi.config.get('url.dhl.rating.v1_basic', '')
-    const measureUnitService = await strapi.service('api::measure-unit.measure-unit')
-    const isMetric = await measureUnitService.isMetric(req?.from?.country_a2)
+    const isMetric = await measureUnitSvc.isMetric(req?.from?.country_a2)
 
     let valueAddedServiceList = []
 
@@ -36,9 +36,8 @@ export default {
         break;
     }
 
-    if (req?.tax_and_duty?.pay_by == "shipper") {
-      valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.TAX_AND_DUTY_PAID_BY_SHIPPER })
-    }
+    if (req?.tax_and_duty?.pay_by == "shipper") valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.TAX_AND_DUTY_PAID_BY_SHIPPER })
+    if (!!req?.to?.is_residential) valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.RESIDENTIAL_DELIVERY })
 
     let monetaryAmount = [];
     if (req?.declared_val > 0) {
@@ -88,6 +87,10 @@ export default {
 
     try {
       const resp = await post({ credential: credential, url: url, reqBody: reqBody })
+      if (resp?.status != 200 && resp?.response?.status != 200) {
+        throw resp
+      }
+
       let products = resp.data?.products;
       if (!products) {
         return null
@@ -98,6 +101,9 @@ export default {
       let breakdown = rate.detailedPriceBreakdown.find(breakdown => breakdown.currencyType == "BILLC").breakdown;
       let billingWeight = Math.max(rate.weight.provided, rate.weight.volumetric)
       let billingWeightUnit = rate.weight.unitOfMeasurement
+      let estimatedTintFrom = rate.deliveryCapabilities?.totalTransitDays || 0
+      let estimatedTintTo = estimatedTintFrom + (rate.deliveryCapabilities?.deliveryAdditionalDays || 0)
+      let estimatedTintDate = moment(rate.deliveryCapabilities?.estimatedDeliveryDateAndTime).format('YYYY-MM-DD')
 
       let itemizedCharges = rate.ItemizedCharges;
       itemizedCharges = itemizedCharges ? itemizedCharges : [];
@@ -140,7 +146,12 @@ export default {
         },
         rateAmount: totalCharges.price,
         rateCurrency: totalCharges.priceCurrency,
-        'now': new Date(),
+        tint: {
+          daysFrom: estimatedTintFrom,
+          daysTo: estimatedTintTo,
+          date: estimatedTintDate,
+        },
+        now: new Date(),
       }
 
       return [result];
@@ -153,9 +164,7 @@ export default {
   },
   async submitOrder({ credential, order }: { credential: any, order: any }): Promise<ShipmentOrderResult> {
     const url = await getUrl('/shipments')
-
-    const measureUnitService = await strapi.service('api::measure-unit.measure-unit')
-    const isMetric = await measureUnitService.isMetric(order?.shipper_country_a2)
+    const isMetric = await measureUnitSvc.isMetric(order?.shipper_country_a2)
 
     let shipper_phone_extension = order.shipper_phone_country_code || ""
     let receiver_phone_extension = order.receiver_phone_country_code || ""
@@ -388,6 +397,7 @@ export default {
     let documentImageListForLog = []
     switch (order.invoice?.type) {
       case "required":
+        req.valueAddedServices.push({ serviceCode: DHL_SERVICE_CODE.PAPERLESS })
         req.outputImageProperties.imageOptions.push({
           "typeCode": "invoice",
           "templateName": "COMMERCIAL_INVOICE_P_10",
@@ -398,8 +408,8 @@ export default {
         })
         break;
       case "self_upload":
-        let fileB64 = await file.downloadFileB64ById(order.invoice?.upload_file_id)
-        // put into document?
+        req.valueAddedServices.push({ serviceCode: DHL_SERVICE_CODE.PAPERLESS })
+        let fileB64 = await FileSvc.downloadFileB64ById(order.invoice?.upload_file_id)
         req.documentImages.push({ typeCode: "CIN", imageFormat: "PDF", content: fileB64 })
         documentImageListForLog.push({ typeCode: "CIN", imageFormat: "PDF", content: `// masked by file id: ${order.invoice?.upload_file_id}` })
         break;
@@ -508,7 +518,7 @@ export default {
       let activityList = []
 
       for (const event of (shipment.events || [])) {
-        const dateTime = moment(event.date + event.time, "YYYY-MM-DDHH:mm:ss");
+        const dateTime = moment.tz(event.date + event.time, "YYYY-MM-DDHH:mm:ss", "Asia/Hong_Kong");
         const address = { countryA3: event.serviceArea?.code };
         const vendorStatus = { typeCode: event.typeCode };
 

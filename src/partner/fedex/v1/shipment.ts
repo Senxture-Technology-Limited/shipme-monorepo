@@ -1,5 +1,4 @@
 
-import measureUnit from "../../../api/measure-unit/services/measure-unit";
 import { COMMERCIAL_INVOICE_TYPE, ORDER_STATUS, PARTNER, PARTNER_VERSION, SIGNATURE_TYPE, SOURCE, SOURCE_TYPE, TND_PAY_BY } from "../../../helpers/constants";
 import { ShipmentOrderDocument, ShipmentOrderResult } from "../../../helpers/model";
 import { CREDENTIAL_TYPE, FedexV1BaseClient, getFedexCredential } from "./base";
@@ -10,6 +9,7 @@ import PartnerRequestResponseDAO from "../../../api/dao/services/PartnerRequestR
 import ShipmentOrderDAO from "../../../api/dao/services/ShipmentOrderDAO";
 import downloader from "../../../helpers/downloader";
 import uploader from "../../../helpers/uploader";
+import measureUnitSvc from "../../../api/svc/services/measure-unit-svc";
 
 const WEIGHT_UNITS = new Map<string, string>([
   ["metric", "KG"],
@@ -107,7 +107,7 @@ export class FedexV1ShipmentClient {
   protected async addPackagesAndReferenceToReq(params: { order: any, req: ShipmentReq }) {
     const { order, req } = params;
 
-    const isMetric = await measureUnit.isMetric(order.shipper_country_a2)
+    const isMetric = await measureUnitSvc.isMetric(order.shipper_country_a2)
     const weightUnit = isMetric ? 'KG' : 'LB'
     const dimensionUnit = isMetric ? 'CM' : 'IN'
 
@@ -175,6 +175,7 @@ export class FedexV1ShipmentClient {
         }
         break;
       case COMMERCIAL_INVOICE_TYPE.SELF_UPLOAD:
+        req.requestedShipment.shipmentSpecialServices.specialServiceTypes.push("ELECTRONIC_TRADE_DOCUMENTS")
         const fileId = order.invoice?.upload_file_id;
         const documentReq = {
           "workflowName": "ETDPreshipment",
@@ -219,7 +220,7 @@ export class FedexV1ShipmentClient {
     })
   }
 
-  protected async addAdditionalLithiumCellsToReq(params: {order: any, req: ShipmentReq}) {
+  protected async addAdditionalLithiumCellsToReq(params: { order: any, req: ShipmentReq }) {
     // TODO: OMG
   }
 
@@ -266,7 +267,10 @@ export class FedexV1ShipmentClient {
 
     // send request
     const fedexCredential = getFedexCredential(credential, false)
-    const resp = await this.baseClient.post({ credential: fedexCredential, reqBody: req, path: path, credentialType: CREDENTIAL_TYPE.GENERAL })
+    const resp = await this.baseClient.post({
+      credential: fedexCredential, reqBody: req, path: path, credentialType: CREDENTIAL_TYPE.GENERAL,
+      shouldSave: { source: SOURCE.ORDER, source_type: SOURCE_TYPE.ORDER, source_id: order.order_id },
+    })
 
     // save response
     partnerRequestResponseDO = await PartnerRequestResponseDAO.updateById({
@@ -274,10 +278,12 @@ export class FedexV1ShipmentClient {
       params: { response: { status: resp?.status, headers: resp?.headers, data: resp.data } }
     })
     if (resp.status != 200) {
+      let display_err = resp.data?.detail || resp.data?.message
+      if (!display_err && Array.isArray(resp.data?.errors)) display_err = resp.data?.errors[0].code
       await ShipmentOrderDAO.updateById({
         id: order.id, params: {
           status: ORDER_STATUS.PENDING_SUBMIT,
-          display_err: { order: resp.data?.detail || resp.data?.message || resp.data?.errors[0]?.message },
+          display_err: { order: display_err },
         }
       })
       throw resp

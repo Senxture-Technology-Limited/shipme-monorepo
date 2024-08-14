@@ -1,0 +1,28 @@
+{
+  "kind": "vendorFuelSurcharge",
+  "collectionName": "vendor_fuel_surcharges",
+  "info": {
+    "singularName": "vendor-fuel-surcharge",
+    "pluralName": "vendor-fuel-surcharges",
+    "displayName": "Vendor Fuel Surcharge",
+    "description": ""
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "vendor": {
+      "type": "string"
+    },
+    "date": {
+      "type": "integer"
+    },
+    "percentage": {
+      "type": "float"
+    },
+    "country_alpha_2": {
+      "type": "string"
+    }
+  }
+}

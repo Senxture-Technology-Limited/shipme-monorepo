@@ -46,25 +46,25 @@ async function rating({ credential, req }: { credential: any, req: RatingReq }):
   const dimensionDivider = 5000
 
   // calculate weight and replace package weight by dimension weight if dimension weight is larger
-  let weight = (req.package_list || []).reduce((sum, pkg) => {
-    let dimensionWeight = new BigNumber(pkg.height).multipliedBy(pkg.width).multipliedBy(pkg.length).dividedBy(dimensionDivider)
+  let totalWeight = new BigNumber(0);
+  let totalDimension = new BigNumber(0);
+  (req.package_list || []).forEach((pkg) => {
+    let dimension = new BigNumber(pkg.height).multipliedBy(pkg.width).multipliedBy(pkg.length)
     let pkgWeight = new BigNumber(pkg.weight)
-    if (!isMetric) {
-      dimensionWeight = dimensionWeight.multipliedBy(2.54).multipliedBy(2.54).multipliedBy(2.54)
-      pkgWeight = pkgWeight.multipliedBy(0.45359237)
-    }
-    let total = dimensionWeight.isGreaterThan(pkgWeight) ? dimensionWeight : pkgWeight
-    total = total.multipliedBy(pkg.quantity)
-    return sum.plus(total)
-  }, new BigNumber(0))
+
+    totalWeight = totalWeight.plus(pkgWeight.multipliedBy(pkg.quantity));
+    totalDimension = totalDimension.plus(dimension.multipliedBy(pkg.quantity));
+  })
+  
   const is_metric = await measureUnitSvc.isMetric(req?.from?.country_a2)
   if (!is_metric) {
-    weight = measureUnitSvc.poundToKg(weight)
+    totalWeight = measureUnitSvc.poundToKg(totalWeight)
+    totalDimension = measureUnitSvc.inchCubeToCmCube(totalDimension)
   }
 
   // quote rate
   const url = _getBaseUrl() + "/platformOutsideInterfaces/apis/common/getQuotes/1.0";
-  const result = await _post({ credential, command: 'getQuotes', body: { weight: weight.toNumber(), destNo: req.to?.country_a2 }, url });
+  const result = await _post({ credential, command: 'getQuotes', body: { weight: totalWeight.toNumber(), volume: totalDimension.toNumber(), destNo: req.to?.country_a2 }, url });
   const resp = result?.data
   if (resp == '') throw new Error(ERRORS.CREDENTIAL_INVALID.message);
   if (resp?.result_code != 0) {

@@ -130,6 +130,9 @@ const defaultInitialValues = {
 }
 
 export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, lang = 'en', forceCreate = false, quotationKey = null }) {
+  const [open, setOpen] = useState(false);
+  const [confirmLoading, setConfirmLoading] = useState(false);
+
   if (!!quotationKey) {
     const data = quotationStore.get({ key: quotationKey });
     if (!!data) {
@@ -1867,11 +1870,11 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   </Descriptions>
                 </Card>
 
-                <Button
-                  type="primary"
-                  block
-                  disabled={isCreatingOrder}
-                  onClick={async () => {
+                <Popconfirm
+                  title="Confirm:"
+                  description="If you accept the quotation provided, you may proceed with placing the order."
+                  open={open}
+                  onConfirm={async () => {
                     setIsCreatingOrder(true);
 
                     try {
@@ -1943,13 +1946,23 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       }
                     } finally {
                       setIsCreatingOrder(false)
+                      setOpen(false)
                     }
 
                   }}
-                  className='mb-3'
+                  okButtonProps={{ loading: confirmLoading }}
+                  onCancel={() => { setOpen(false); }}
                 >
-                  Place Order
-                </Button>
+                  <Button
+                    type="primary"
+                    block
+                    disabled={isCreatingOrder}
+                    onClick={() => { setOpen(true); }}
+                    className='mb-3'
+                  >
+                    Place Order
+                  </Button>
+                </Popconfirm>
               </> : null
             }
 

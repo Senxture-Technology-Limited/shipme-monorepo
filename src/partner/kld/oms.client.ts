@@ -7,7 +7,7 @@ import measureUnitSvc from '../../api/svc/services/measure-unit-svc';
 const crypto = require('crypto');
 const qs = require('qs');
 const { v4: uuid } = require('uuid')
-const BigNumber = require("bignumber.js")
+import BigNumber from "bignumber.js";
 
 const RESP_CODE = {
   INVALID_SIGNATURE: 104
@@ -64,7 +64,7 @@ async function rating({ credential, req }: { credential: any, req: RatingReq }):
 
   // quote rate
   const url = _getBaseUrl() + "/platformOutsideInterfaces/apis/common/getQuotes/1.0";
-  const result = await _post({ credential, command: 'getQuotes', body: { weight: totalWeight.toNumber(), volume: totalDimension.toNumber(), destNo: req.to?.country_a2 }, url });
+  const result = await _post({ credential, command: 'getQuotes', body: { weight: totalWeight.toNumber(), vol: totalDimension.toNumber(), destNo: req.to?.country_a2 }, url });
   const resp = result?.data
   if (resp == '') throw new Error(ERRORS.CREDENTIAL_INVALID.message);
   if (resp?.result_code != 0) {

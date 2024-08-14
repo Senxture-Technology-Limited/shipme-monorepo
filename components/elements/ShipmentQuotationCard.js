@@ -83,8 +83,8 @@ export default function ShipmentQuotationCard({ quotation, form, i }) {
     <div className='row' key={`quotation-${i}`}>
       <div className='col-xxl-12'>
         <Popconfirm
-          title="Title"
-          description="Place Order?"
+          title="Confirm:"
+          description="Place order with this quotation?"
           open={open}
           onConfirm={handleOk}
           okButtonProps={{ loading: confirmLoading }}

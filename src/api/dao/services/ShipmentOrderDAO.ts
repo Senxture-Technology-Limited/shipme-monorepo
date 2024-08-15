@@ -2,7 +2,7 @@ import { Pagination } from "../../../dao/common";
 
 export default {
   async listOrder({ filters, pagination, withDetails }: { filters: any, pagination: Pagination, withDetails: boolean }) {
-    const orderList = await strapi.entityService.findMany("api::shipment-order.shipment-order", {
+    const orderList = await strapi.entityService.findMany("api::dao.shipment-order", {
       filters: filters,
       sort: pagination.getSort(),
       start: pagination.getOffset(),
@@ -23,7 +23,7 @@ export default {
     return orderList
   },
   async updateById({ id, params }: { id: number, params: any }) {
-    const result = await strapi.entityService.update("api::shipment-order.shipment-order", id, { data: params });
+    const result = await strapi.entityService.update("api::dao.shipment-order", id, { data: params });
     return result
   },
 }

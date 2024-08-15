@@ -11,6 +11,16 @@ export interface RatingReq {
   declared_val: number
   tax_and_duty: any
   is_direct_delivery_only: boolean
+  invoice: {
+    type: string
+  };
+  additional: {
+    lithium_cells: string
+  };
+  flag?: {
+    is_tint_required?: boolean;
+    is_service_required?: boolean;
+  };
 }
 
 export interface RatingAddressReq {

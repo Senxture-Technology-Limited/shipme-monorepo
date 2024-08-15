@@ -1,4 +1,4 @@
-
+import { TintVO } from "../models/vo"
 
 /* Credential */
 
@@ -7,6 +7,7 @@ export interface CredentialRating {
   channel?: Channel,
   rate: Rating,
   billing: RatingBilling,
+  tint?: TintVO,
   now: Date,
 }
 
@@ -49,6 +50,12 @@ export interface RatingItem {
 export interface RatingBilling {
   weight: number,
   weightUnit: string,
+}
+
+/* Pickup */
+
+export interface PickupResult {
+  prn: string
 }
 
 /* Shipment Order */

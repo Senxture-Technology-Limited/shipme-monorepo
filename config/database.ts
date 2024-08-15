@@ -8,6 +8,8 @@ export default ({ env }) => ({
       user: env('DATABASE_USERNAME', 'cjpovrmy_shipme'),
       password: env('DATABASE_PASSWORD', '3k66r?h=cRiDU^R3=QjE'),
       ssl: env.bool('DATABASE_SSL', false),
+      charset   : 'utf8mb4',
+      collation : 'utf8mb4_unicode_ci',
     },
   },
 });

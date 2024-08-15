@@ -3,8 +3,9 @@ import dhl from "./dhl/dhl";
 import fedex from "./fedex/fedex";
 import { RatingReq } from "../helpers/request";
 import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../helpers/model';
-import { ResultError } from "../helpers/constants";
+import { ResultError, VENDOR } from "../helpers/constants";
 import kld from "./kld/kld";
+import { VendorFuelSurchargeVO } from "../models/vo";
 
 interface Partner {
   quote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]>
@@ -12,7 +13,7 @@ interface Partner {
   schedulePickup(credential, pickup, order, orderId, orderDetailId)
 
   listChannel({ credential }): Promise<Channel[]>
-  isSupported(order): boolean
+  isSupported(req: RatingReq): boolean
 }
 
 interface PartnerMap {
@@ -32,15 +33,16 @@ export function getPartner(partnerId): Partner {
 
 interface Vendor {
   track({ credential, trackNo }): Promise<[TrackResult, ResultError]>
+  fetchFuelSurchargeList(): Promise<VendorFuelSurchargeVO[]>
 }
 
 export function getVendor(vendor): Vendor {
   switch (vendor) {
-    case "ups":
+    case VENDOR.UPS:
       return ups();
-    case "dhl":
+    case VENDOR.DHL:
       return dhl();
-    case "fedex":
+    case VENDOR.FEDEX:
       return fedex();
   }
 

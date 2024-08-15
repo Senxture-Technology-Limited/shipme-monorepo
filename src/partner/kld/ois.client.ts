@@ -5,7 +5,7 @@ import axios from 'axios';
 import crypto from 'crypto';
 import moment from "moment";
 import qs from 'qs';
-import { ERRORS, ORDER_STATUS, PARTNER, PARTNER_VERSION, SOURCE_TYPE, TND_PAY_BY, TRACKING_STATUS, VENDOR } from '../../helpers/constants';
+import { ERRORS, ORDER_STATUS, PARTNER, PARTNER_VERSION, SOURCE, SOURCE_TYPE, TND_PAY_BY, TRACKING_STATUS, VENDOR } from '../../helpers/constants';
 import { Channel, ShipmentOrderDocument, ShipmentOrderResult } from '../../helpers/model';
 import { SERVICE_PACKAGE } from '../ups/ups';
 import BigNumber from 'bignumber.js';
@@ -144,6 +144,7 @@ async function shipping({ credential, channel, order }: { credential: any, chann
     url: url,
     request: body,
     response: null,
+    source: SOURCE.ORDER,
     source_type: SOURCE_TYPE.ORDER,
     source_id: order.order_id,
   })
@@ -278,7 +279,7 @@ async function _post({ credential, bodyStr, url, isRetry = false }: { credential
   await _sign({ credential: credential, headers: headers, bodyStr: bodyStr })
 
   const config = { headers: headers }
-  const data = decodeURIComponent(qs.stringify({ body1: bodyStr }))
+  const data = qs.stringify({ body1: bodyStr })
 
   const result = await axios.post(url, data, config).catch(e => e.response)
   const resp = result.data

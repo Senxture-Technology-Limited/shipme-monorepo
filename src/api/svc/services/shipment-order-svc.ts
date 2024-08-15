@@ -1,0 +1,500 @@
+/**
+ * shipment-order service
+ */
+
+import moment from 'moment';
+import { getPartner, getVendor } from '../../../partner/partner';
+import { ERRORS, FINALIZED_TRACKING_STATUS_CODE_LIST, ONGOING_TRACKING_STATUS_CODE_LIST, PARTNER, TRACKING_STATUS } from '../../../helpers/constants';
+import random from '../../../helpers/random';
+import ShipmentOrderDAO from '../../dao/services/ShipmentOrderDAO';
+import amount from '../../../helpers/amount';
+import { RatingReq } from '../../../helpers/request';
+import RatingSvc from './RatingSvc';
+import BigNumber from 'bignumber.js';
+import measureUnitSvc from './measure-unit-svc';
+import rateCardSvc from './rate-card-svc';
+import { v4 as uuid } from 'uuid';
+import shipmentOrderDao from '../../dao/services/shipment-order-dao';
+
+/* To Deprecate */
+
+export default {
+  quoteFromRateCard,
+  create,
+  update,
+  submitReview,
+
+  getLatestFuelCharge,
+  trackAndUpdateOrder,
+}
+
+async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
+  let req = { ...data }
+  // TODO validate req
+
+  // assign order price according to user tier & rate card
+  const shipper_country_a2 = req.shipper_country_a2.toUpperCase()
+  const receiver_country_a2 = req.receiver_country_a2.toUpperCase()
+  const [vendor, service] = req.vendor_service.split(";")
+
+  // get service rating async
+  const ratingReq = await prepareRatingReqFromOrder({ ...req, vendor: vendor, service: service })
+  const serviceRatingPromise = RatingSvc.quoteServiceRating(ratingReq.req)
+
+  // calculate billable weight
+  const isMetric = await measureUnitSvc.isMetric(req.shipper_country_a2)
+  const dimensionDivider = 5000
+
+  let billableWeight = new BigNumber(0)
+  req.packages.forEach((pkg) => {
+    let dimensionWeight = new BigNumber(pkg.height).multipliedBy(pkg.width).multipliedBy(pkg.length).dividedBy(dimensionDivider)
+    let pkgWeight = new BigNumber(pkg.weight)
+    if (!isMetric) {
+      dimensionWeight = dimensionWeight.multipliedBy(2.54).multipliedBy(2.54).multipliedBy(2.54)
+      pkgWeight = pkgWeight.multipliedBy(0.45359237)
+    }
+
+    let pkgBillableWeight = dimensionWeight.isGreaterThan(pkgWeight) ? dimensionWeight : pkgWeight
+    pkgBillableWeight = pkgBillableWeight.isLessThanOrEqualTo(20)
+      ? new BigNumber((Math.ceil(pkgBillableWeight.multipliedBy(2).toNumber()) / 2).toFixed(1))
+      : pkgBillableWeight.integerValue(BigNumber.ROUND_UP)
+    pkgBillableWeight = pkgBillableWeight.multipliedBy(pkg.quantity)
+
+    billableWeight = billableWeight.plus(pkgBillableWeight)
+  })
+
+
+  billableWeight = billableWeight.isLessThanOrEqualTo(20)
+    ? new BigNumber((Math.ceil(billableWeight.multipliedBy(2).toNumber()) / 2).toFixed(1))
+    : billableWeight.integerValue(BigNumber.ROUND_UP)
+
+  const isExport = shipper_country_a2 === "HK"
+  const deliveryType = isExport ? 'export' : 'import';
+  const countryAlpha2 = isExport ? receiver_country_a2 : shipper_country_a2
+
+  // get zone of country
+  const zone = await strapi.db.query('api::dao.vendor-country-zone').findOne({
+    where: {
+      vendor: vendor,
+      delivery_type: deliveryType,
+      country_alpha_2: countryAlpha2,
+    },
+    limit: 1
+  });
+  if (!zone) throw new Error("Unsupported Country Code: " + countryAlpha2)
+
+  /* Match Rate Card */
+
+  // find assigned rate card collection
+  let collectionIdList = []
+  const assignmentList = await strapi.entityService.findMany("api::rate-card-assignment.rate-card-assignment", {
+    filters: {
+      source_type: 'customer',
+      source_id: req.shipme_acct_no,
+    },
+  })
+
+  let collection = null;
+  if (!assignmentList || assignmentList.length <= 0) {
+    // find public rate card collection if not assigned
+    collection = await rateCardSvc.findPublicRateCardCollection({
+      vendor: vendor,
+      service: service,
+      isExport: isExport,
+    })
+  } else {
+    // get the matched rate card if collection is assigned
+    collectionIdList = assignmentList.map((collection) => collection.rate_card_collection_id)
+    collection = await rateCardSvc.findRateCardCollection({
+      vendor: vendor,
+      service: service,
+      isExport: isExport,
+      collectionIdList: collectionIdList,
+    })
+  }
+
+  // no matched rate card collection
+  if (!collection) throw ERRORS.ORDER_UNSUPPORTED_NO_COLLECTION.message
+
+  const rateCard = await rateCardSvc.findRateCard({
+    collectionId: collection.collection_id,
+    countryAlpha2: countryAlpha2,
+    zone: zone,
+    rateCardWeight: billableWeight,
+  });
+  if (!rateCard) throw ERRORS.ORDER_UNSUPPORTED_NO_RATECARD.message
+
+  // check if weight < than rate card minimum
+  let base = new BigNumber(rateCard.price_amt)
+  if (rateCard.weight_from < rateCard.weight_till) {
+    base = base.multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
+  }
+
+  // get pss and calculate demand surcharge (may contain discount)
+  const pssList = await strapi.entityService.findMany("api::dao.vendor-country-pss", {
+    filters: {
+      country_alpha_2: countryAlpha2,
+      vendor: vendor,
+      service: service,
+      delivery_type: deliveryType,
+    },
+    limit: 1
+  })
+  if (!pssList || pssList.length <= 0) throw ERRORS.ORDER_UNSUPPORTED_MISSING_PSS.message
+  let demandSurcharge = (new BigNumber(pssList[0].pss)).multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
+
+  // get pss discount
+  const pssDiscountList = await strapi.db.query("api::dao.discount-assignment").findMany({
+    where: {
+      source_type: 'customer',
+      source_id: req.shipme_acct_no,
+      vendor: vendor,
+      target_type: 'pss',
+      target_id: { $in: [`zone;${zone.zone_code};${deliveryType}`, `country;${countryAlpha2};${deliveryType}`] }
+    },
+    orderBy: { target_id: 'asc' },
+  })
+  if (!!pssDiscountList && pssDiscountList.length > 0) {
+    demandSurcharge = demandSurcharge.multipliedBy((new BigNumber(1)).minus(pssDiscountList[0].discount)).decimalPlaces(2, BigNumber.ROUND_UP)
+  }
+
+  // get service rating
+  const serviceRating = await serviceRatingPromise
+
+  // calculate prices
+  let priceAmt = (new BigNumber(base)).plus(demandSurcharge);
+  (serviceRating || []).forEach((service) => {
+    const serviceAmt = new BigNumber(service?.amount)
+    priceAmt = priceAmt.plus(serviceAmt)
+  });
+  let fuelChargePercentage = new BigNumber(fuelChargeMeta.percentage);
+  let fuelCharge = priceAmt.multipliedBy(fuelChargePercentage).decimalPlaces(2, BigNumber.ROUND_UP);
+  priceAmt = priceAmt.plus(fuelCharge);
+
+  return {
+    billableWeight: billableWeight,
+    billableWeightUnit: "KG",
+    priceAmt: priceAmt.decimalPlaces(2, BigNumber.ROUND_UP),
+    priceCcy: rateCard.price_ccy,
+    breakdown: {
+      base: base.toNumber(),
+      demandSurcharge: demandSurcharge.toNumber(),
+      serviceList: serviceRating,
+      fuelCharge: fuelCharge.toNumber(),
+    },
+  }
+}
+
+async function create(data, userType, userId, userTier, isBatchCreate) {
+  data.order_id = genAutoId();
+
+  data.total_weight = data.packages.reduce((acc, pkg) => acc.plus(new BigNumber(pkg.weight).multipliedBy(pkg.quantity)), new BigNumber(0))
+
+  data.credential_rating = await quoteOrderFromVendor(data, isBatchCreate);
+  let quotation = await quoteFromRateCard(data, data.credential_rating?.fuel_charge, userTier);
+  data.billing_weight = quotation.billableWeight;
+  data.price_amt = quotation.priceAmt;
+  data.price_ccy = quotation.priceCcy;
+  // TODO: verify last & current quotation
+
+  const total = data.credential_rating?.rate?.total
+  data.quotation_amt = total?.negotiatedAmount || total?.amount
+  data.quotation_ccy = total?.negotiatedCurrency || total?.currency
+
+  if (!data.price_ccy) {
+    data.price_ccy = data.quotation_ccy
+  }
+  if (data.quotation_ccy == data.price_ccy) {
+    data.revenue_in_price_ccy = data.price_amt - data.quotation_amt
+  }
+
+  // TODO wrap into transaction
+  await strapi.entityService.create("api::shipment-order-detail.shipment-order-detail", { data: { order_id: data.order_id } })
+  let order = await strapi.entityService.create("api::dao.shipment-order", { data: data })
+
+  try {
+    const isAutoApprove = await isUserAutoApproveOrder(order.user_id)
+    if (isAutoApprove) {
+      order = await submitReview({
+        order,
+        reviewResult: "approved",
+        reviewReason: "Auto Approve",
+        priceCcy: "HKD",
+        userType: "system",
+        userId: "system"
+      })
+    }
+  } catch (err) {
+    console.error("auto approve order", err)
+    order = await shipmentOrderDao.getById({ id: order.id })
+  }
+
+  return order;
+}
+
+async function isUserAutoApproveOrder(userId) {
+  const user = await strapi.entityService.findOne("plugin::users-permissions.user", userId)
+  if (user.order_auto_approve) return true
+
+  const userTier = await strapi.entityService.findOne("api::user-tier.user-tier", user.user_tier)
+  return userTier.order_auto_approve == true
+}
+
+async function update(order, updateParams, userType, userId, userTier) {
+  const updatedOrderParams = { ...order, ...updateParams }
+  const credentialRating = await quoteOrderFromVendor(updatedOrderParams, false)
+  let params = { ...updatedOrderParams, vendor_service: order.vendor + ";" + order.service }
+  let quotation = await quoteFromRateCard(params, credentialRating.fuel_charge, userTier);
+  updateParams.billing_weight = quotation.billableWeight;
+  updateParams.price_amt = quotation.priceAmt;
+
+  const total = credentialRating?.rate?.total
+  let data = {
+    ...updateParams,
+    credential_rating: credentialRating,
+    quotation_amt: total?.negotiatedAmount || total?.amount,
+    quotation_ccy: total?.negotiatedCurrency || total?.currency,
+    total_weight: params.packages.reduce((acc, pkg) =>
+      acc.plus(new BigNumber(pkg.weight).multipliedBy(pkg.quantity)), new BigNumber(0)
+    ),
+    status: 'pending',
+  };
+
+  let updated = await strapi.entityService.update("api::dao.shipment-order", order.id, { data: data })
+
+  try {
+    const isAutoApprove = await isUserAutoApproveOrder(order.user_id)
+    if (isAutoApprove) {
+      updated = await submitReview({
+        order: updated,
+        reviewResult: "approved",
+        reviewReason: "Auto Approve",
+        priceCcy: "HKD",
+        userType: "system",
+        userId: "system"
+      })
+    }
+  } catch (err) {
+    console.error("update auto approve order", err)
+  }
+
+  return updated;
+}
+
+async function submitReview({ order, reviewResult, reviewReason, priceCcy, userType, userId }) {
+  let credential = order?.credential_rating?.credential || {}
+  const channel = order?.credential_rating?.channel
+  if (reviewResult === 'approved') {
+    const credentialId = order.credential_rating.credential.id
+    credential = { ...credential, ...(await strapi.entityService.findOne("api::credential.credential", credentialId)) }
+    if (credential?.blocked) throw new Error("Credential Is Blocked, Please Refresh Quotation")
+  }
+
+  // TODO validate latest quotation
+  const data = {
+    status: 'reviewed',
+    review_result: reviewResult,
+    review_reason: reviewReason,
+    price_ccy: priceCcy,
+  }
+  let updated = await strapi.entityService.update("api::dao.shipment-order", order.id, {
+    data: data,
+  })
+
+  if (reviewResult === 'approved') {
+    await submitOrder({ credential: credential, channel: channel, order: order })
+    updated = strapi.entityService.findOne("api::dao.shipment-order", order.id)
+  }
+
+  return updated
+}
+
+/**
+ * Internal Functions
+ */
+
+function genAutoId() {
+  return uuid();
+}
+
+async function quoteOrderFromVendor(order, isBatchCreate) {
+  const req = await prepareRatingReqFromOrder(order)
+  const credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate })
+
+  if (!credentialRatingList || credentialRatingList.length <= 0) {
+    throw ERRORS.ORDER_UNSUPPORTED_NO_RATING.message
+  }
+
+  let quotation = await credentialRatingList.reduce((prev, curr) => {
+    const result = amount.compare({
+      a: { amount: prev?.rate?.total?.negotiatedAmount, currency: prev?.rate?.total?.negotiatedCurrency },
+      b: { amount: curr?.rate?.total?.negotiatedAmount, currency: curr?.rate?.total?.negotiatedCurrency },
+    })
+    return result == amount.RESULT.GREATER ? curr : prev;
+  })
+
+  return {
+    ...quotation,
+    fuel_charge: await getLatestFuelCharge({ vendor: order.vendor, justBefore: new Date() }),
+  }
+}
+
+async function getLatestFuelCharge({ vendor, justBefore }: { vendor: string, justBefore: Date }) {
+  let surchargeList = []
+
+  switch (vendor) {
+    // TODO: OMG implement other vendor (e.g. dhl, fedex)
+    case 'ups':
+    default:
+      surchargeList = await strapi.entityService.findMany("api::ups-fuel-surcharge.ups-fuel-surcharge", {
+        filters: {
+          date: { $lte: parseInt(moment(justBefore).format('YYYYMMDD')) }
+        },
+        sort: { date: 'desc' },
+        limit: 1,
+      })
+  }
+
+  return surchargeList[0]
+}
+
+async function submitOrder({ credential, channel, order }) {
+  let o = { ...order }
+  if (o.shipper_postcode.toUpperCase().includes('N/A')) o.shipper_postcode = null
+  if (o.receiver_postcode.toUpperCase().includes('N/A')) o.receiver_postcode = null
+
+  const shipmentOrderResult = await getPartner(credential.partner).submitOrder({ credential: credential, channel: channel, order: o })
+  ShipmentOrderDAO.updateById({
+    id: order.id, params: {
+      track_no: shipmentOrderResult?.trackNo,
+      prn: shipmentOrderResult?.prn,
+      document_list: shipmentOrderResult?.documentList,
+    }
+  })
+}
+
+async function prepareRatingReqFromOrder(order): Promise<{ req: RatingReq, isNegotiatedRateRequired: boolean }> {
+  return {
+    req: {
+      shipme_acct_no: order.shipme_acct_no,
+      vendor: order.vendor,
+      service: order.service,
+      from: {
+        country_a2: order.shipper_country_a2,
+        postal_code: order.shipper_postcode,
+        sp_code: order.shipper_spcode,
+        city: order.shipper_city,
+        is_residential: order.shipper_is_residential,
+      },
+      to: {
+        country_a2: order.receiver_country_a2,
+        postal_code: order.receiver_postcode,
+        sp_code: order.receiver_spcode,
+        city: order.receiver_city,
+        is_residential: order.receiver_is_residential,
+      },
+      package_list: order.packages,
+      signature_type: order.signature_type,
+      declared_val: order.declared_val_amt,
+      tax_and_duty: order.tax_and_duty,
+      is_direct_delivery_only: order.is_direct_delivery_only,
+      invoice: {
+        type: order.invoice?.type,
+      },
+      additional: {
+        lithium_cells: order.additional?.lithium_cells,
+      },
+    },
+    isNegotiatedRateRequired: true
+  }
+}
+
+async function trackAndUpdateOrder({ credential, order, detail }) {
+  // tracking status is finalized
+  if (!!order.tracking_status && FINALIZED_TRACKING_STATUS_CODE_LIST.includes(order.tracking_status)) {
+    await strapi.entityService.update("api::dao.shipment-order", order.id, { data: { to_track_at: null } })
+    order.to_track_at = null
+    return [order, detail]
+  }
+
+  // TODO: remove the detail later, handle 
+  let deprecatedTrackNo = detail.vendor_resp?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber
+  if (order?.credential_rating?.credential?.partner == PARTNER.KLD) {
+    deprecatedTrackNo = detail.vendor_resp?.body?.transNo
+  }
+  const currentTrackNo = order.track_no
+  const trackNo = currentTrackNo || deprecatedTrackNo
+  if (!trackNo) { // no track no to track
+    await strapi.entityService.update("api::dao.shipment-order", order.id, { data: { to_track_at: null } })
+    return [order, detail]
+  }
+
+  if (!currentTrackNo) {
+    await strapi.entityService.update("api::dao.shipment-order", order.id, { data: { track_no: deprecatedTrackNo } })
+  }
+
+  if (!credential) {
+    const credentialId = order.credential_rating.credential.id
+    if (!credentialId || !trackNo) return [order, detail]
+
+    credential = await strapi.entityService.findOne("api::credential.credential", credentialId)
+  }
+
+  const [trackResult, err] = await getVendor(order.vendor).track({ credential, trackNo })
+  if (!!err) {
+    await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
+      data: {
+        tracking_warning: {
+          message: err.message,
+          raw: err.meta,
+        }
+      }
+    })
+    detail.tracking_warning = err.meta
+    if (err.code != ERRORS.TRACKING_NOT_FOUND.code) {
+      return [order, detail]
+    }
+  } else {
+    await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, { data: { tracking: trackResult } })
+    detail.tracking = trackResult
+  }
+
+  // Update order
+  let toUpdate = {
+    tracking_status: trackResult?.status,
+    tracking_latest_desc: trackResult.description,
+  }
+  order.tracking_status = toUpdate["tracking_status"]
+  order.tracking_latest_desc = toUpdate["tracking_latest_desc"]
+  if (err?.code == ERRORS.TRACKING_NOT_FOUND.code || toUpdate.tracking_status == TRACKING_STATUS.ERROR.code) {
+    toUpdate.tracking_status = TRACKING_STATUS.ERROR.code
+    const trackCount = order.track_count || 0
+    if (trackCount >= 3) {
+      toUpdate["to_track_at"] = null
+    } else {
+      toUpdate["to_track_at"] = moment().add(15 * Math.pow(8, trackCount) + random.int(1, 5), 'minutes').valueOf()
+      toUpdate["track_count"] = trackCount + 1
+    }
+  } else if (!ONGOING_TRACKING_STATUS_CODE_LIST.includes(toUpdate.tracking_status)) {
+    // tracking not exists / already finalized, no need to automatically track
+    toUpdate["to_track_at"] = null
+  } else if (toUpdate.tracking_status == TRACKING_STATUS.PENDING_PICKUP.code) {
+    // tracking pending pickup
+    const now = moment()
+    const orderCreatedAt = moment(order.createdAt)
+    const hours = now.diff(orderCreatedAt, "hours")
+    if (hours > (24 * 2)) {
+      toUpdate["to_track_at"] = null
+    } else {
+      toUpdate["to_track_at"] = moment().add(15 + random.int(1, 5), 'minutes').valueOf()
+    }
+  } else {
+    // processing
+    toUpdate["to_track_at"] = moment().add(60 + random.int(1, 15), 'minutes').valueOf()
+  }
+  order.to_track_at = toUpdate["to_track_at"]
+
+  await strapi.entityService.update("api::dao.shipment-order", order.id, { data: toUpdate })
+
+  return [order, detail]
+}

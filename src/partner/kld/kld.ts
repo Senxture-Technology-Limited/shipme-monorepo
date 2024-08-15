@@ -40,7 +40,7 @@ async function submitOrder({ credential, channel, order }) {
   await schedulePickup(null, order.pickup, order, order.id, detail.id)
 
   // mark order as pending tracking
-  await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
+  await strapi.entityService.update("api::dao.shipment-order", order.id, {
     data: {
       track_no: result?.trackNo,
       tracking_status: TRACKING_STATUS.PENDING_PICKUP.code,
@@ -60,11 +60,12 @@ function listChannel({ credential }): Promise<Channel[]> {
   return _omsClient.listChannel({ credential: credential })
 }
 
-function isSupported({ vendor, from_country_a2, invoice_type }): boolean {
-  if (![VENDOR.UPS, VENDOR.DHL, VENDOR.FEDEX].includes(vendor)) return false // only support UPS
-  if (from_country_a2 != 'HK') return false // only support export
-  if (invoice_type == "self_upload") return false // not yet support self upload
-  // TODO: OMG not support 3rd party ups account ???
+function isSupported(req: RatingReq): boolean {
+  if (![VENDOR.UPS, VENDOR.DHL, VENDOR.FEDEX].includes(req.vendor)) return false // only support UPS
+  if (req.from?.country_a2 != 'HK') return false // only support export
+  if (req.invoice?.type == "self_upload") return false // not yet support self upload
+  const lithium_cells = req.additional?.lithium_cells
+  if (!!lithium_cells && lithium_cells != "") return false
   return true
 }
 

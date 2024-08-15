@@ -1,0 +1,224 @@
+{
+  "kind": "collectionType",
+  "collectionName": "shipment_orders",
+  "info": {
+    "singularName": "shipment-order",
+    "pluralName": "shipment-orders",
+    "displayName": "Shipment Order",
+    "description": ""
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "order_id": {
+      "type": "string"
+    },
+    "shipper_country_a2": {
+      "type": "string"
+    },
+    "shipper_addr": {
+      "type": "string"
+    },
+    "shipper_name": {
+      "type": "string"
+    },
+    "shipper_company_name": {
+      "type": "string"
+    },
+    "shipper_phone_no": {
+      "type": "string"
+    },
+    "shipper_email": {
+      "type": "string"
+    },
+    "receiver_country_a2": {
+      "type": "string"
+    },
+    "receiver_addr": {
+      "type": "string"
+    },
+    "receiver_street": {
+      "type": "string"
+    },
+    "receiver_city": {
+      "type": "string"
+    },
+    "receiver_postcode": {
+      "type": "string"
+    },
+    "receiver_name": {
+      "type": "string"
+    },
+    "receiver_company_name": {
+      "type": "string"
+    },
+    "receiver_phone_no": {
+      "type": "string"
+    },
+    "receiver_email": {
+      "type": "string"
+    },
+    "service": {
+      "type": "string"
+    },
+    "spec_good_desc": {
+      "type": "text"
+    },
+    "packages": {
+      "type": "json"
+    },
+    "hs_code": {
+      "type": "string"
+    },
+    "declared_val_amt": {
+      "type": "decimal"
+    },
+    "declared_val_ccy": {
+      "type": "string"
+    },
+    "ioss_no": {
+      "type": "string"
+    },
+    "tnd_pay_by": {
+      "type": "string"
+    },
+    "signature_type": {
+      "type": "string"
+    },
+    "shipper_ref_no": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "remarks": {
+      "type": "text"
+    },
+    "shipper_postcode": {
+      "type": "string"
+    },
+    "shipper_spcode": {
+      "type": "string"
+    },
+    "shipper_city": {
+      "type": "string"
+    },
+    "shipper_street": {
+      "type": "string"
+    },
+    "receiver_spcode": {
+      "type": "string"
+    },
+    "available_pick_up_at": {
+      "type": "datetime"
+    },
+    "price_amt": {
+      "type": "decimal"
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "total_weight": {
+      "type": "decimal"
+    },
+    "credential_rating": {
+      "type": "json"
+    },
+    "review_result": {
+      "type": "string"
+    },
+    "review_reason": {
+      "type": "string"
+    },
+    "vendor": {
+      "type": "string"
+    },
+    "billing_weight": {
+      "type": "decimal"
+    },
+    "quotation_amt": {
+      "type": "decimal"
+    },
+    "quotation_ccy": {
+      "type": "string"
+    },
+    "shipper_addr_2": {
+      "type": "string"
+    },
+    "receiver_addr_2": {
+      "type": "string"
+    },
+    "invoice": {
+      "type": "json"
+    },
+    "shipme_acct_no": {
+      "type": "string"
+    },
+    "pickup": {
+      "type": "json"
+    },
+    "shipper_phone_country_code": {
+      "type": "string"
+    },
+    "receiver_phone_country_code": {
+      "type": "string"
+    },
+    "shipper_is_residential": {
+      "type": "boolean"
+    },
+    "receiver_is_residential": {
+      "type": "boolean"
+    },
+    "tnd_pay_by_acct": {
+      "type": "string"
+    },
+    "price_ccy": {
+      "type": "string"
+    },
+    "revenue_in_price_ccy": {
+      "type": "decimal"
+    },
+    "tracking_status": {
+      "type": "string"
+    },
+    "tracking_latest_desc": {
+      "type": "string"
+    },
+    "is_direct_delivery_only": {
+      "type": "boolean"
+    },
+    "to_track_at": {
+      "type": "biginteger"
+    },
+    "track_no": {
+      "type": "string"
+    },
+    "prn": {
+      "type": "string"
+    },
+    "document_list": {
+      "type": "json"
+    },
+    "tax_and_duty": {
+      "type": "json"
+    },
+    "display_err": {
+      "type": "json"
+    },
+    "track_count": {
+      "type": "integer",
+      "default": 0
+    },
+    "additional": {
+      "type": "json"
+    },
+    "batch_id": {
+      "type": "integer"
+    },
+    "external_id": {
+      "type": "string"
+    }
+  }
+}

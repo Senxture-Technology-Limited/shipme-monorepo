@@ -19,6 +19,9 @@ export const PARTNER_VERSION = {
   DHL: {
     V1_BASIC: 'v1_basic',
   },
+  FEDEX: {
+    V1_OAUTH: 'v1_oauth',
+  },
   KLD: {
     V1: 'v1',
   },
@@ -50,10 +53,14 @@ export const TRACKING_STATUS = {
   },
 }
 
+export const ONGOING_TRACKING_STATUS_CODE_LIST = [
+  TRACKING_STATUS.PENDING_PICKUP.code,
+  TRACKING_STATUS.PROCESSING.code,
+]
+
 export const FINALIZED_TRACKING_STATUS_CODE_LIST = [
   TRACKING_STATUS.DELIVERED.code,
   TRACKING_STATUS.RETURNED.code,
-  TRACKING_STATUS.ERROR.code,
 ]
 
 export const SIGNATURE_TYPE = {
@@ -62,14 +69,32 @@ export const SIGNATURE_TYPE = {
   ADULT_REQUIRED: "2",
 }
 
+export const SOURCE = {
+  ORDER: "order",
+}
+
 export const SOURCE_TYPE = {
   ORDER: "order",
+  PICKUP: "pickup",
 }
 
 export const TND_PAY_BY = {
   SHIPPER: "shipper",
   CONSIGNEE: "consignee",
   THIRD_PARTY: "third_party",
+}
+
+export const COMMERCIAL_INVOICE_TYPE = {
+  REQUIRED: "required",
+  SELF_UPLOAD: "self_upload",
+}
+
+export const ADDITIONAL_SERVICE = {
+  LITHIUM_CELLS: {
+    NOT_APPLICABLE: "",
+    PI966_SECTION_II: "pi966_2",
+    PI967_SECTION_II: "pi967_2",
+  }
 }
 
 /* UPS */
@@ -91,6 +116,15 @@ export const UPS_TRACKING_STATUS = {
   FINALIZED_LIST: ['D', 'RS', 'DD']
 }
 
+export const UPS_COPY = {
+  services: {
+    "65": { display: "Express Saver", symbol: "1P" },
+    "08": { display: "Expedited", symbol: "2" },
+    "07": { display: "Express", symbol: "1" },
+    "96": { display: "Worldwide Express Freight", symbol: "1P" },
+  }
+}
+
 /* DHL */
 export const DHL_SERVICE_CODE = {
   SIGNATURE: 'SA',
@@ -100,12 +134,35 @@ export const DHL_SERVICE_CODE = {
   TAX_AND_DUTY_PAID_BY_SHIPPER: 'DD',
   RECEIVER_PAID: 'DE',
   DECLARED_VALUE: 'WO',
+  PI966_SECTION_II: 'HD',
+  PI967_SECTION_II: 'HV',
+  PAPERLESS: 'PK',
 }
 
 export const DHL_TRACKING_STATUS = {
   SUCCESS: 'Success',
 }
 
+/* Fedex */
+export const FEDEX = {
+  RATE_REQUEST_TYPE: {
+    OFFICIAL: 'LIST',
+    ACCT_DISCOUNT: 'ACCOUNT',
+  },
+}
+
+export const FEDEX_TRACKING_STATUS = {
+  ORDER_CREATED: "OC",
+  PICKED_UP: "PU",
+  ARRIVED_AT_FEDEX_LOCATION: "AR",
+  DEPARTED_FEDEX_LOCATION: "DP",
+  IN_TRANSIT: "IT",
+  DELIVERED: "DL",
+  AT_FEDEX_FACILITY: "AF",
+  NET_HOLIDAY: "NH",
+  SHIPMENT_CANCELLED: "CA",
+  DELIVERY_EXCEPTION: "DE",
+}
 
 /* Result */
 
@@ -130,6 +187,8 @@ export interface ResultError {
 export const ERRORS = {
   // Common (00)
   UNEXPECTED_ERROR: { code: "0001", message: "[0001] Please contact admin.", explaination: "unexpected error happens, please find developer" },
+  SYSTEM_DB_DUPLICATED: { code: "0002", message: "[0002] Please contact admin.", explaination: "duplicated db records" },
+  INVALID_REQUEST: { code: "0003", message: "[0003] Invalid Request", explaination: "invalid request" },
 
   // Credential (01)
   MISSING_CREDENTIAL_WITHOUT_DISCOUNT: { code: "0101", message: "[0101] Please contact admin.", explaination: "missing credential without discount" },
@@ -144,4 +203,16 @@ export const ERRORS = {
 
   // Tracking (03)
   TRACKING_NOT_FOUND: { code: "0301", message: "[0301] Tracking Not Found", explaination: "tracking not found" },
+
+  // Order (04)
+  ORDER_UNSUPPORTED_NO_COLLECTION: { code: "0401", message: "[0401] Unsupported Order", explaination: "missing public / assigned rate card" },
+  ORDER_UNSUPPORTED_NO_RATECARD: { code: "0402", message: "[0402] Unsupported Order", explaination: "order weight / zone is not supported by rate card" },
+  ORDER_UNSUPPORTED_MISSING_PSS: { code: "0403", message: "[0403] Unsupported Order", explaination: "missing PSS" },
+  ORDER_UNSUPPORTED_NO_RATING: { code: "0404", message: "[0404] Unsupported Order", explaination: "no valid credential rating" },
+  ORDER_UNSUPPORTED_COUNTRY: { code: "0405", message: "[0405] Unsupported Country", explaination: "unsupported country" },
+
+  // Batch Order (05)
+  BATCH_ORDER_NOT_FOUND: { code: "0501", message: "[0501] Batch Order Not Found", explaination: "batch order not found" },
+  BATCH_ORDER_MISSING_CUSTOMER_NO: { code: "0502", message: "[0502] Missing Customer No.", explaination: "batch order must include customer no." },
+  BATCH_ORDER_MISSING_CREDENTIAL: { code: "0503", message: "[0503] Missing Credential", explaination: "batch order must assign credentials" },
 }

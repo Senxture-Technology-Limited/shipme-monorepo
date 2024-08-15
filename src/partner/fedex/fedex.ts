@@ -1,17 +1,19 @@
-import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
-import { ResultError } from '../../helpers/constants';
-import { FedexOAuthClient } from "./oauth.client";
+import { Channel, CredentialRating, PickupResult, ShipmentOrderResult, TrackResult } from '../../helpers/model';
+import { PARTNER_VERSION, ResultError } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
-import { Mutex } from 'async-mutex';
+import v1Client from './v1/client';
+import scrapper from './scrapper/client';
+import { VendorFuelSurchargeVO } from '../../models/vo';
 
 export default () => ({
   quote,
   submitOrder,
   schedulePickup,
+  track,
+  fetchFuelSurchargeList,
 
   listChannel,
   isSupported,
-  track,
 });
 
 
@@ -21,54 +23,58 @@ export default () => ({
 
 async function quote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
   const client = await getClientByCredential({ credential: credential })
-  return client.rating({ credential: credential, req: req })
+  return client.rate({ credential: credential, req: req })
 }
 
 async function submitOrder({ credential, order }): Promise<ShipmentOrderResult> {
-  throw Error("FedEx submit order not yet supported")
+  const client = await getClientByCredential({ credential: credential })
+  const result = await client.ship({ credential: credential, order: order })
+  try {
+    const pickup = await client.pickup({ credential, order });
+    result.prn = pickup?.prn;
+  } catch (e) {
+    console.error('Failed to schedule pickup', e)
+  }
+
+  return result
 }
 
 async function track({ credential, trackNo }): Promise<[TrackResult, ResultError]> {
-  throw Error("FedEx track not yet supported")
+  const client = await getClientByCredential({ credential: credential })
+  return client.track({ credential, trackNo })
 }
 
 async function schedulePickup(credential, pickup, order, orderId, orderDetailId) {
-  throw Error("FedEx track & update order not yet supported")
+  const client = await getClientByCredential({ credential: credential })
+  return client.pickup({ credential, order })
+}
+
+async function fetchFuelSurchargeList(): Promise<VendorFuelSurchargeVO[]> {
+  return await scrapper.fetchFuelSurchargeList();
 }
 
 async function listChannel({ credential }): Promise<Channel[]> {
   return [];
 }
 
-function isSupported({ vendor }): boolean {
-  return vendor == 'fedex'
+function isSupported(req: RatingReq): boolean {
+  return req.vendor == 'fedex'
 }
 
 /* Internal */
 
-let CLIENT_MAP = {}
-const lock = new Mutex();
-
 interface Client {
-  rating({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]>
+  rate(params: { credential: any, req: RatingReq }): Promise<CredentialRating[]>
+  ship(params: { credential: any, order: any }): Promise<ShipmentOrderResult>
+  pickup(params: { credential: any, order: any }): Promise<PickupResult>
+  track(params: { credential: any, trackNo: string }): Promise<[TrackResult, ResultError]>
 }
 
 async function getClientByCredential({ credential }): Promise<Client> {
-  let client = null;
-  const release = await lock.acquire();
-  try {
-    client = CLIENT_MAP[credential?.partner_version]
-    if (!client) {
-      switch (credential?.partner_version) {
-        default:
-          client = new FedexOAuthClient({ baseUrl: strapi.config.get('vendor.fedex.base_url', '') })
-      }
-
-      CLIENT_MAP[credential?.partner_version] = client
-    }
-  } finally {
-    release();
+  switch (credential?.partner_version) {
+    case PARTNER_VERSION.FEDEX.V1_OAUTH:
+      return v1Client;
+    default:
+      return v1Client;
   }
-
-  return client;
 }

@@ -1,14 +1,16 @@
 import axios from 'axios';
-import moment from 'moment';
+import moment from 'moment-timezone';
 import { countries } from 'countries-list';
 import BigNumber from 'bignumber.js';
 
 import { RatingReq } from "../../helpers/request";
-import { DHL_SERVICE_CODE, PARTNER, PARTNER_VERSION, ResultError, SIGNATURE_TYPE, SOURCE_TYPE, VENDOR, ERRORS, ORDER_STATUS, TND_PAY_BY, TRACKING_STATUS, DHL_TRACKING_STATUS } from '../../helpers/constants';
+import { DHL_SERVICE_CODE, PARTNER, PARTNER_VERSION, ResultError, SIGNATURE_TYPE, SOURCE_TYPE, VENDOR, ERRORS, ORDER_STATUS, TND_PAY_BY, TRACKING_STATUS, DHL_TRACKING_STATUS, SOURCE, ADDITIONAL_SERVICE } from '../../helpers/constants';
 import { CredentialRating, ShipmentOrderDocument, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import PartnerRequestResponseDAO from '../../api/dao/services/PartnerRequestResponseDAO';
 import uploader from '../../helpers/uploader';
 import ShipmentOrderDAO from '../../api/dao/services/ShipmentOrderDAO';
+import FileSvc from '../../api/svc/services/FileSvc';
+import measureUnitSvc from '../../api/svc/services/measure-unit-svc';
 
 const WEIGHT_UNITS = new Map<string, string>([
   ["metric", "KG"],
@@ -18,22 +20,29 @@ const WEIGHT_UNITS = new Map<string, string>([
 export default {
   async rating({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
     const url = strapi.config.get('url.dhl.rating.v1_basic', '')
-    const measureUnitService = await strapi.service('api::measure-unit.measure-unit')
-    const isMetric = await measureUnitService.isMetric(req?.from?.country_a2)
+    const isMetric = await measureUnitSvc.isMetric(req?.from?.country_a2)
 
-    let valueAddedServices = []
+    let valueAddedServiceList = []
 
     const signatureServiceCode = getSignatureServiceCode(req?.signature_type)
-    if (!!signatureServiceCode) valueAddedServices.push({ serviceCode: signatureServiceCode })
+    if (!!signatureServiceCode) valueAddedServiceList.push({ serviceCode: signatureServiceCode })
 
-    if (req?.tax_and_duty?.pay_by == "shipper") {
-      valueAddedServices.push({ serviceCode: DHL_SERVICE_CODE.TAX_AND_DUTY_PAID_BY_SHIPPER })
+    switch (req.additional?.lithium_cells) {
+      case ADDITIONAL_SERVICE.LITHIUM_CELLS.PI966_SECTION_II:
+        valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.PI966_SECTION_II })
+        break;
+      case ADDITIONAL_SERVICE.LITHIUM_CELLS.PI967_SECTION_II:
+        valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.PI967_SECTION_II })
+        break;
     }
+
+    if (req?.tax_and_duty?.pay_by == "shipper") valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.TAX_AND_DUTY_PAID_BY_SHIPPER })
+    if (!!req?.to?.is_residential) valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.RESIDENTIAL_DELIVERY })
 
     let monetaryAmount = [];
     if (req?.declared_val > 0) {
       monetaryAmount.push({ "typeCode": "declaredValue", "value": req.declared_val, "currency": "HKD" })
-      valueAddedServices.push({ "serviceCode": "WO", "localServiceCode": "WO" })
+      valueAddedServiceList.push({ "serviceCode": "WO", "localServiceCode": "WO" })
     }
 
     let reqBody = {
@@ -54,7 +63,7 @@ export default {
         {
           "productCode": req.service,
           "localProductCode": req.service,
-          "valueAddedServices": valueAddedServices,
+          "valueAddedServices": valueAddedServiceList,
         }
       ],
       "payerCountryCode": "HK",
@@ -78,7 +87,11 @@ export default {
 
     try {
       const resp = await post({ credential: credential, url: url, reqBody: reqBody })
-      let products = resp.data.products;
+      if (resp?.status != 200 && resp?.response?.status != 200) {
+        throw resp
+      }
+
+      let products = resp.data?.products;
       if (!products) {
         return null
       }
@@ -88,6 +101,9 @@ export default {
       let breakdown = rate.detailedPriceBreakdown.find(breakdown => breakdown.currencyType == "BILLC").breakdown;
       let billingWeight = Math.max(rate.weight.provided, rate.weight.volumetric)
       let billingWeightUnit = rate.weight.unitOfMeasurement
+      let estimatedTintFrom = rate.deliveryCapabilities?.totalTransitDays || 0
+      let estimatedTintTo = estimatedTintFrom + (rate.deliveryCapabilities?.deliveryAdditionalDays || 0)
+      let estimatedTintDate = moment(rate.deliveryCapabilities?.estimatedDeliveryDateAndTime).format('YYYY-MM-DD')
 
       let itemizedCharges = rate.ItemizedCharges;
       itemizedCharges = itemizedCharges ? itemizedCharges : [];
@@ -130,7 +146,12 @@ export default {
         },
         rateAmount: totalCharges.price,
         rateCurrency: totalCharges.priceCurrency,
-        'now': new Date(),
+        tint: {
+          daysFrom: estimatedTintFrom,
+          daysTo: estimatedTintTo,
+          date: estimatedTintDate,
+        },
+        now: new Date(),
       }
 
       return [result];
@@ -143,9 +164,7 @@ export default {
   },
   async submitOrder({ credential, order }: { credential: any, order: any }): Promise<ShipmentOrderResult> {
     const url = await getUrl('/shipments')
-
-    const measureUnitService = await strapi.service('api::measure-unit.measure-unit')
-    const isMetric = await measureUnitService.isMetric(order?.shipper_country_a2)
+    const isMetric = await measureUnitSvc.isMetric(order?.shipper_country_a2)
 
     let shipper_phone_extension = order.shipper_phone_country_code || ""
     let receiver_phone_extension = order.receiver_phone_country_code || ""
@@ -201,13 +220,21 @@ export default {
     let accountList = [{ "typeCode": "shipper", "number": credential.account_no }]
     let valueAddedServiceList = []
 
-    // TODO: OMG confirm if shipper is residential
     if (!!order.receiver_is_residential) valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.RESIDENTIAL_DELIVERY })
 
     const signatureServiceCode = getSignatureServiceCode(order.signature_type)
     if (!!signatureServiceCode) valueAddedServiceList.push({ serviceCode: signatureServiceCode })
 
-    // TODO: OMG handle duty and tax (consignee, shipper, assigned dhl account)
+    switch (order.additional?.lithium_cells) {
+      case ADDITIONAL_SERVICE.LITHIUM_CELLS.PI966_SECTION_II:
+        valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.PI966_SECTION_II })
+        break;
+      case ADDITIONAL_SERVICE.LITHIUM_CELLS.PI967_SECTION_II:
+        valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.PI967_SECTION_II })
+        break;
+    }
+
+    // Handle Tax & Duty
     const tnd_pay_by = order.tax_and_duty?.pay_by?.trim()
     let tnd_pay_by_acct = order.tax_and_duty?.pay_by_acct?.trim()
     let incoterm = "DDU"
@@ -224,7 +251,7 @@ export default {
         break;
     }
 
-    // TODO: OMG declared value
+    // TODO: declared value
 
     // Handle pickup
     let pickupReq: any = { "isRequested": false }
@@ -264,7 +291,7 @@ export default {
       if (addressLineList.length >= 3) pickupReq.pickupDetails.postalAddress.addressLine3 = addressLineList[2]
     }
 
-    // TODO: OMG handle direct delivery
+    // TODO: handle direct delivery
 
     let invoiceItemList = []
     let declaredValue = new BigNumber(0)
@@ -328,7 +355,6 @@ export default {
               "value": "up to three declaration notes"
             }
           ],
-          "exportReference": `${order.shipme_acct_no || ""} - ${order.billing_weight}`,
           "exportReason": order.invoice?.export_reason,
           "exportReasonType": "permanent",
           "shipmentType": "personal",
@@ -371,6 +397,7 @@ export default {
     let documentImageListForLog = []
     switch (order.invoice?.type) {
       case "required":
+        req.valueAddedServices.push({ serviceCode: DHL_SERVICE_CODE.PAPERLESS })
         req.outputImageProperties.imageOptions.push({
           "typeCode": "invoice",
           "templateName": "COMMERCIAL_INVOICE_P_10",
@@ -381,8 +408,8 @@ export default {
         })
         break;
       case "self_upload":
-        let fileB64 = await strapi.service("api::file.file").downloadFileById(order.invoice?.upload_file_id)
-        // put into document?
+        req.valueAddedServices.push({ serviceCode: DHL_SERVICE_CODE.PAPERLESS })
+        let fileB64 = await FileSvc.downloadFileB64ById(order.invoice?.upload_file_id)
         req.documentImages.push({ typeCode: "CIN", imageFormat: "PDF", content: fileB64 })
         documentImageListForLog.push({ typeCode: "CIN", imageFormat: "PDF", content: `// masked by file id: ${order.invoice?.upload_file_id}` })
         break;
@@ -410,6 +437,9 @@ export default {
     if (!!order.shipper_ref_no) {
       req.customerReferences.push({ "value": order.shipper_ref_no })
     }
+    req.customerReferences.push(
+      { "value": `${order.shipme_acct_no || ""} - ${order.billing_weight}` }
+    );
 
     // Send request to partner
     let partnerRequestResponseDO = await PartnerRequestResponseDAO.create({
@@ -418,6 +448,7 @@ export default {
       url: url,
       request: { ...req, documentImages: documentImageListForLog },
       response: null,
+      source: SOURCE.ORDER,
       source_type: SOURCE_TYPE.ORDER,
       source_id: order.order_id,
     })
@@ -457,7 +488,6 @@ export default {
       throw response
     }
 
-    // TODO: OMG format result
     const resp = response.data
     const trackNo = resp?.shipmentTrackingNumber
     const prn = resp?.dispatchConfirmationNumber
@@ -474,7 +504,7 @@ export default {
     try {
       const url = strapi.config.get('url.dhl.base', '') + '/tracking?shipmentTrackingNumber=' + encodeURI(trackNo) // TODO: consider batch tracking
       const result = await get({ credential, url })
-      if (result.status != 200) throw result // TODO: OMG handle error
+      if (result.status != 200) throw result // TODO: handle error
 
       const shipmentList = result.data?.shipments || []
       if (shipmentList.length <= 0) {
@@ -488,7 +518,7 @@ export default {
       let activityList = []
 
       for (const event of (shipment.events || [])) {
-        const dateTime = moment(event.date + event.time, "YYYY-MM-DDHH:mm:ss");
+        const dateTime = moment.tz(event.date + event.time, "YYYY-MM-DDHH:mm:ss", "Asia/Hong_Kong");
         const address = { countryA3: event.serviceArea?.code };
         const vendorStatus = { typeCode: event.typeCode };
 

@@ -1,21 +1,40 @@
 import axios from 'axios';
 import moment from "moment";
 import { countries } from 'countries-list';
-import CredentialDAO from "../../api/dao/services/CredentialDAO"
+import BigNumber from 'bignumber.js';
+import fs from 'fs';
+import path from 'path';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
+import bwipjs from 'bwip-js';
 
 import upsBasicClient from "./basic.client";
 import upsOAuthClient from "./oauth.client";
 
-import { TND_PAY_BY, TRACKING_STATUS, UPS_TRACKING_STATUS } from '../../helpers/constants';
+import { ORDER_STATUS, TND_PAY_BY, TRACKING_STATUS, UPS_COPY, UPS_TRACKING_STATUS } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
 import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import { VENDOR, ERRORS, ResultError } from '../../helpers/constants';
+import FileSvc from '../../api/svc/services/FileSvc';
+import { VendorFuelSurchargeVO, TintVO } from '../../models/vo';
+import { delay, splitStringAtSpace } from '../../helpers/utils';
+import { ShipmentOrderDetailDO, ShipmentOrderDO } from '../../api/dao/services/models';
+import CredentialDAO from "../../api/dao/services/CredentialDAO"
+import shipmentOrderDetailDao from '../../api/dao/services/shipment-order-detail-dao';
+import shipmentOrderDao from '../../api/dao/services/shipment-order-dao';
+import uploader from '../../helpers/uploader';
 
 export const SERVICE_PACKAGE = new Map<string, string>([
   ["65", "02"], // 65 UPS Saver, 02 Package
   ["08", "02"], // 08 UPS Expedited, 02 Package
   ["07", "02"], // 07 UPS Express, 02 Package
   ["96", "30"], // 96 UPS Worldwide Express Freight, 30 Pallet
+]);
+
+export const SERVICE_LEVEL = new Map<string, string>([
+  ["65", "28"],
+  ["08", "05"],
+  ["07", "01"],
+  ["96", "29"],
 ]);
 
 const SURCHARGE_CODE = new Map<string, string>([
@@ -106,13 +125,16 @@ const WEIGHT_UNITS = new Map<string, string>([
 
 export default () => ({
   quote,
-  getFuelCharges,
   submitOrder,
   schedulePickup,
+  track,
+  fetchFuelSurchargeList,
+  getServiceTint,
 
   listChannel,
   isSupported,
-  track,
+
+  draftUpsCopy,
 });
 
 /**
@@ -280,7 +302,8 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
     reqBody.RateRequest.Shipment.ShipmentServiceOptions["DirectDeliveryOnlyIndicator"] = "1"
   }
 
-  return [await client.rating(credential, reqBody).then(resp => {
+  try {
+    const resp = await client.rating(credential, reqBody)
     let rate = resp.data.RateResponse.RatedShipment;
 
     let totalCharges = rate.TotalCharges;
@@ -338,7 +361,15 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
       },
       rateAmount: totalCharges.MonetaryValue,
       rateCurrency: totalCharges.CurrencyCode,
-      'now': new Date(),
+      now: new Date(),
+    }
+
+    if (!!req.flag?.is_tint_required) {
+      try {
+        result["tint"] = await getServiceTint(credential, req)
+      } catch (e) {
+        console.error("UPS TINT Error", e.response?.status, JSON.stringify(e.response?.data))
+      }
     }
 
     if (negotiatedCharges != null && negotiatedCharges != undefined) {
@@ -350,17 +381,13 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
       result.rateCurrency = result.rate.total.negotiatedCurrency
     }
 
-    return result;
-  }).catch(err => {
+    return [result];
+  } catch (err) {
     if (err.response?.status === 400) {
       throw err.response.headers?.apierrormsg
     }
     throw err
-  })]
-}
-
-function getFuelCharges() {
-  return axios.get("https://www.ups.com/assets/resources/fuel-surcharge/hk.json").then(resp => resp.data)
+  }
 }
 
 async function submitOrder({ credential, order }) {
@@ -565,8 +592,9 @@ async function submitOrder({ credential, order }) {
   if (!!tnd_charge) req.ShipmentRequest.Shipment.PaymentInformation.ShipmentCharge.push(tnd_charge)
 
   // Handle Commercial Invoice
+  let forms = req.ShipmentRequest.Shipment.ShipmentServiceOptions["InternationalForms"] || []
+  let invoiceDetails = {}
   if (order.invoice?.type == "required") {
-    let forms = req.ShipmentRequest.Shipment.ShipmentServiceOptions["InternationalForms"] || []
     forms.push({
       "FormType": "01",
       "InvoiceDate": moment(new Date()).format('YYYYMMDD'),
@@ -604,42 +632,60 @@ async function submitOrder({ credential, order }) {
         },
       },
     })
-
-    req.ShipmentRequest.Shipment.ShipmentServiceOptions["InternationalForms"] = forms
+  } else if (order.invoice?.type == "self_upload") {
+    const { req, resp, documentId, err } = await uploadCommercialInvoice(credential, order.invoice)
+    invoiceDetails = {
+      invoice_req: req,
+      invoice_resp: resp,
+      invoice_err: err,
+    }
+    if (!err && documentId?.length >= 1) {
+      forms.push({ "FormType": "07", "UserCreatedForm": { "DocumentID": documentId[0] } })
+    }
   }
 
-  const detail = (await strapi.entityService.findMany("api::shipment-order-detail.shipment-order-detail", { filters: { order_id: order.order_id }, limit: 1 }))[0] || {}
-  await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
-    data: { vendor_req: req },
-  })
-  const trackNo = detail.vendor_resp?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber
-  await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
-    data: {
-      track_no: trackNo,
-      tracking_status: TRACKING_STATUS.PENDING_PICKUP.code,
-      to_track_at: moment().add(TRACKING_STATUS.PENDING_PICKUP.track_after_mins, "minutes").valueOf(),
-    }
-  })
+  req.ShipmentRequest.Shipment.ShipmentServiceOptions["InternationalForms"] = forms
 
+  let data = { vendor_req: req }
+  if (order.invoice?.type == "self_upload") {
+    data = { ...data, ...invoiceDetails }
+  }
+
+  let detail = await shipmentOrderDetailDao.update({ filter: { order_id: order.order_id }, data: data })
   await client.shipping(credential, req).then(async (resp) => {
-    await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
-      data: { vendor_resp: resp.data },
+    detail = await shipmentOrderDetailDao.updateById({ id: detail.id, data: { vendor_resp: resp.data } })
+    const trackNo = resp.data?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber
+    await shipmentOrderDao.updateById({
+      id: order.id,
+      data: {
+        track_no: trackNo,
+        tracking_status: TRACKING_STATUS.PENDING_PICKUP.code,
+        to_track_at: moment().add(TRACKING_STATUS.PENDING_PICKUP.track_after_mins, "minutes").valueOf(),
+      }
     })
-
     await schedulePickup(credential, order.pickup, order, order.id, detail.id)
-    await uploadCommercialInvoice(credential, order.invoice,
-      detail.id, resp?.data?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber,
-      moment().format("YYYY-MM-DD-HH.mm.ss"),
-      order.service == "96" ? "2" : "1",
-    )
+
+    const orderDO = await shipmentOrderDao.get({ filter: { id: order.id } })
+    const upsCopyBase64 = await draftUpsCopy({ order: orderDO, details: detail })
+    const awbLabelList = await draftUpsAwbLabelList({ order: orderDO, details: detail })
+    const invoice = await draftUpsInvoice({ order: orderDO, details: detail })
+    const documentList = [
+      ...(orderDO.document_list || []),
+      ...awbLabelList,
+      ...invoice,
+      upsCopyBase64,
+    ]
+    await shipmentOrderDao.updateById({ id: orderDO.id, data: { document_list: documentList } })
   }).catch(async (err) => {
     if (err.response?.status === 400) {
-      await strapi.entityService.update("api::shipment-order.shipment-order", order.id, {
-        data: { status: "pending_submit" },
+      const vendorErr = err.response.headers
+      await strapi.entityService.update("api::dao.shipment-order", order.id, {
+        data: {
+          status: ORDER_STATUS.PENDING_SUBMIT,
+          display_err: { order: vendorErr?.apierrormsg || vendorErr?.body?.message || vendorErr?.message },
+        },
       })
-      await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
-        data: { vendor_err: err.response.headers },
-      })
+      detail = await shipmentOrderDetailDao.updateById({ id: detail.id, data: { vendor_err: vendorErr } })
       throw err.response.headers?.apierrormsg
     }
     throw err
@@ -699,7 +745,7 @@ async function track({ credential, trackNo }): Promise<[TrackResult, ResultError
       status: status,
       description: latestStatus?.description,
       activityList: activityList.map(activity => {
-        const dateTime = moment(activity.date + activity.time, "YYYYMMDDHHmmss");
+        const dateTime = moment.tz(activity.date + activity.time, "YYYYMMDDHHmmss", "Asia/Hong_Kong");
         const address = activity.location?.address || {}
         const vendorStatus = activity.status || {}
         return {
@@ -736,6 +782,52 @@ const getClientByCredential = (credential) => {
   }
 }
 
+const getServiceTint = async (credential, req: RatingReq): Promise<TintVO> => {
+  const client = getClientByCredential(credential)
+  let weight = new BigNumber(0)
+  let packageCount = new BigNumber(0)
+  req.package_list.forEach(pkg => {
+    weight = weight.plus(new BigNumber(pkg.weight).times(pkg.quantity))
+    packageCount = packageCount.plus(pkg.quantity)
+  })
+
+  const fromCity = req.from.country_a2 == "HK" ? "Kowloon Bay" : req.from.city
+  const toCity = req.to.country_a2 == "HK" ? "Kowloon Bay" : req.to.city
+
+  const reqBody = {
+    "originCountryCode": req.from.country_a2,
+    "originStateProvince": req.from.sp_code,
+    "originCityName": fromCity,
+    "originPostalCode": req.from.postal_code,
+    "destinationCountryCode": req.to.country_a2,
+    "destinationStateProvince": req.to.sp_code,
+    "destinationCityName": toCity,
+    "destinationPostalCode": req.to.postal_code,
+    "weight": weight.toNumber(),
+    "weightUnitOfMeasure": "KGS",
+    "shipmentContentsValue": "10.5", // TODO: OMG
+    "shipmentContentsCurrencyCode": "HKD",
+    "billType": "03",
+    "shipDate": moment().utcOffset("+08:00").format("YYYY-MM-DD"),
+    "residentialIndicator": req.to.is_residential ? "01" : "02",
+    "avvFlag": true,
+    "numberOfPackages": packageCount.toNumber()
+  }
+  const resp = await client.tint(credential, reqBody);
+  let tint = null
+  for (const service of (resp?.data?.emsResponse?.services || [])) {
+    if (service.serviceLevel == SERVICE_LEVEL.get(req.service)) {
+      if (tint?.deliveryDate >= service.deliveryDate) continue
+      tint = {
+        daysFrom: service.businessTransitDays,
+        daysTo: service.totalTransitDays,
+        date: service.deliveryDate,
+      }
+    }
+  }
+
+  return tint
+}
 
 async function schedulePickup(credential, pickup, order, orderId, orderDetailId) {
   if (!credential || !pickup || !pickup?.is_needed) return
@@ -830,11 +922,10 @@ function cutString(str, length) {
   return str
 }
 
-async function uploadCommercialInvoice(credential, invoice, orderDetailId, transactionId, shipmentDateTime, shipmentType) {
-  if (!credential || !invoice || invoice.type != "self_upload" || !invoice.upload_file_id) return
+async function uploadCommercialInvoice(credential, invoice) {
   const client = getClientByCredential(credential)
 
-  let fileB64 = await strapi.service("api::file.file").downloadFileById(invoice.upload_file_id)
+  let fileB64 = await FileSvc.downloadFileB64ById(invoice.upload_file_id)
   let req = {
     "UPSSecurity": {
       "UsernameToken": {
@@ -848,7 +939,7 @@ async function uploadCommercialInvoice(credential, invoice, orderDetailId, trans
     "UploadRequest": {
       "ShipperNumber": credential.account_no,
       "Request": {
-        "TransactionReference": transactionId,
+        "TransactionReference": {},
       },
       "UserCreatedForm": {
         "UserCreatedFormFileName": "CommercialInvoice.pdf",
@@ -859,113 +950,257 @@ async function uploadCommercialInvoice(credential, invoice, orderDetailId, trans
     }
   }
 
-  await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
-    data: { invoice_req: { ...req, UploadRequest: { ...req.UploadRequest, UserCreatedForm: { ...req.UploadRequest.UserCreatedForm, UserCreatedFormFile: `{{sanitized, file id: ${invoice.upload_file_id}}}` } } } },
-  })
-
-  await client.uploadPaperlessDocument(credential, req).then(async (resp) => {
-    if (resp.data?.Fault) {
-      await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
-        data: {
-          invoice_err: {
-            headers: resp.headers,
-            data: resp.data,
-          }
-        },
-      })
-    } else {
-      await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
-        data: { invoice_resp: resp.data },
-      })
-
-      let documentId = resp.data?.UploadResponse?.FormsHistoryDocumentID?.DocumentID
-      linkUploaded(credential, orderDetailId, transactionId, documentId, shipmentDateTime, shipmentType)
+  const saveReq = { ...req, UploadRequest: { ...req.UploadRequest, UserCreatedForm: { ...req.UploadRequest.UserCreatedForm, UserCreatedFormFile: `{{sanitized, file id: ${invoice.upload_file_id}}}` } } }
+  try {
+    const resp = await client.uploadPaperlessDocument(credential, req)
+    const documentId = resp.data?.UploadResponse?.FormsHistoryDocumentID?.DocumentID
+    return {
+      req: saveReq,
+      resp: resp.data,
+      documentId: Array.isArray(documentId) ? documentId : [documentId],
     }
-  }).catch(async (err) => {
+  } catch (err) {
     if (err.response?.status === 400) {
-      await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
-        data: {
-          invoice_err: {
-            headers: err.response.headers,
-            data: err.response.data,
-          }
-        },
-      })
-      throw err.response.headers?.apierrormsg
-    }
-    throw err
-  })
-}
-
-async function linkUploaded(credential, orderDetailId, transactionId, documentId, shipmentDateTime, shipmentType) {
-  const client = getClientByCredential(credential)
-
-  let req = {
-    "UPSSecurity": {
-      "UsernameToken": {
-        "Username": credential.username,
-        "Password": credential.password
-      },
-      "ServiceAccessToken": {
-        "AccessLicenseNumber": credential.access_key
+      err = {
+        headers: err.response.headers,
+        data: err.response.data,
       }
-    },
-    "PushToImageRepositoryRequest": {
-      "Request": {
-        "TransactionReference": {
-          "CustomerContext": transactionId
-        }
-      },
-      "ShipperNumber": credential.account_no,
-      "FormsHistoryDocumentID": {
-        "DocumentID": documentId,
-      },
-      "ShipmentIdentifier": transactionId,
-      "ShipmentDateAndTime": shipmentDateTime, // "2016-01-18-11.01.07"
-      "ShipmentType": shipmentType, // "1",
-      "TrackingNumber": transactionId
+    }
+
+    return {
+      req: saveReq,
+      err: err,
     }
   }
+}
 
-  await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
-    data: { invoice_linkage_req: req },
-  })
+async function fetchFuelSurchargeList(): Promise<VendorFuelSurchargeVO[]> {
+  const result = await axios.get("https://www.ups.com/assets/resources/fuel-surcharge/hk.json").then(resp => resp.data)
+  let surchargeList: VendorFuelSurchargeVO[] = [];
 
-  await client.paperlessPushImage(credential, req).then(async (resp) => {
-    if (resp.data?.Fault) {
-      await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
-        data: {
-          invoice_linkage_err: {
-            headers: resp.headers,
-            data: resp.data,
-          }
-        },
-      })
-    } else {
-      await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
-        data: { invoice_linkage_resp: resp.data },
-      })
-    }
-  }).catch(async (err) => {
-    if (err.response?.status === 400) {
-      await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
-        data: {
-          invoice_linkage_err: {
-            headers: err.response.headers,
-            data: err.response.data,
-          }
-        },
-      })
-      throw err.response.headers?.apierrormsg
-    }
-    throw err
-  })
+  for (const surcharge of result["FuelSurchargeResponse"]["SurchargeHistory_en"]["RevenueSurchargeHistory"]) {
+    const date = Number(surcharge["Field1"].replaceAll("/", ""));
+    const percentage = (new BigNumber(surcharge["Field2"].replaceAll("%", ""))).dividedBy(new BigNumber(100)).toNumber();
+
+    surchargeList.push({
+      vendor: VENDOR.UPS,
+      date: date,
+      percentage: percentage,
+      country_alpha_2: "HK"
+    })
+  }
+
+  return surchargeList;
 }
 
 async function listChannel({ credential }): Promise<Channel[]> {
   return [];
 }
 
-function isSupported({ vendor }): boolean {
-  return vendor == 'ups'
+function isSupported(req: RatingReq): boolean {
+  return req.vendor == 'ups'
 }
+
+async function draftUpsInvoice(params: { order: ShipmentOrderDO, details: ShipmentOrderDetailDO }) {
+  const { order, details } = params;
+  const result = details?.vendor_resp?.ShipmentResponse?.ShipmentResults
+
+  const base64 = result?.Form?.Image?.GraphicImage
+  if (!!base64) {
+    const uploadedFile = await uploader.uploadBase64Txt(base64)
+    return [{ type: 'invoice', format: 'pdf', file: uploadedFile }]
+  }
+
+  return []
+}
+
+async function draftUpsAwbLabelList(params: { order: ShipmentOrderDO, details: ShipmentOrderDetailDO }) {
+  const { order, details } = params;
+  const result = details?.vendor_resp?.ShipmentResponse?.ShipmentResults
+
+  let packages = result?.PackageResults || []
+  packages = Array.isArray(packages) ? packages : [packages];
+
+  let documentList = []
+  for (let i = 0; i < packages.length; i++) {
+    const result = packages[i];
+    const awbImageBase64 = result?.ShippingLabel?.GraphicImage
+    if (!!awbImageBase64) {
+      const uploadedFile = await uploader.uploadBase64Txt(awbImageBase64)
+      documentList.push({ type: 'label', format: 'png', file: uploadedFile })
+    }
+  }
+
+  return documentList
+}
+
+async function draftUpsCopy(params: { order: ShipmentOrderDO, details: ShipmentOrderDetailDO }) {
+  const { order, details } = params;
+
+  const service = UPS_COPY.services[order.service] || {}
+  const billingWeight = order?.billing_weight
+
+  const shipment = details?.vendor_req?.ShipmentRequest?.Shipment
+  const shipperNumber = shipment?.Shipper?.ShipperNumber
+
+  const shipFrom = shipment?.ShipFrom
+  const fromAddress = shipFrom?.Address
+  const fromAddressLine = fromAddress?.AddressLine
+  const isFromHk = fromAddress.CountryCode.toUpperCase() == "HK"
+
+  const fromCountry = isFromHk ? "HONG KONG SAR, CHINA" : countries[fromAddress.CountryCode]?.name
+
+  const shipTo = shipment?.ShipTo
+  const toAddress = shipTo?.Address
+  const toAddressLine = toAddress?.AddressLine
+  const isToHk = toAddress.CountryCode === "HK"
+  const toCountry = isToHk ? "HONG KONG SAR, CHINA" : countries[toAddress.CountryCode]?.name
+  const toTop = (3 - toAddressLine.length) * 10
+
+  const results = details?.vendor_resp?.ShipmentResponse?.ShipmentResults
+  const pkgResults = Array.isArray(results.PackageResults) ? results.PackageResults : [results.PackageResults]
+
+  var isTrackingNumberMatch = false
+  const trackingNumberList = pkgResults.map((pkg, i) => {
+    if (pkg.TrackingNumber == results.ShipmentIdentificationNumber) {
+      isTrackingNumberMatch = true
+      return null
+    }
+    const index = isTrackingNumberMatch ? i : i + 1
+    return `${index}.${pkg.TrackingNumber}`
+  }).join(" ")
+
+  const barcode = await generateBarcode(results.ShipmentIdentificationNumber);
+  const collectionDate = moment(new Date()).format('DD/MMM/YYYY').toUpperCase()
+
+  /* Write PDF */
+
+  const pdfDoc = await PDFDocument.create();
+  const page = pdfDoc.addPage([400, 600]);
+  const { width, height } = page.getSize();
+  const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  const lineHeight = 7;
+
+  // Draw the image on the entire page
+  const imagePath = path.resolve('./public/pdf-bg.png');
+  const imageBytes = fs.readFileSync(imagePath);
+  const image = await pdfDoc.embedPng(imageBytes);
+  page.drawImage(image, { x: 10, y: 10, width: width - 25, height: height - 25 });
+
+  // shipment
+  page.drawText(service?.display?.toUpperCase(), { x: 155, y: height - 55, size: 6, font: fontBold });
+  page.drawText(service?.symbol?.toUpperCase(), { x: 240, y: height - 57, size: 9, font: fontBold });
+
+  // ship from
+  if (isFromHk) page.drawText(shipperNumber, { x: 77, y: height - 54, size: 6 });
+  page.drawText(shipFrom.AttentionName, { x: 40, y: height - 73, size: 6 });
+  page.drawText(shipFrom.Name, { x: 17, y: height - 82.5, size: 6 });
+  page.drawText(shipFrom.Phone.Number, { x: 37.5, y: height - 92, size: 6 });
+  if (fromAddressLine.length >= 1) page.drawText(fromAddressLine[0], { x: 17, y: height - 101.5, size: 6 });
+  if (fromAddressLine.length >= 2) page.drawText(fromAddressLine[1], { x: 17, y: height - 101.5 - lineHeight, size: 6 });
+  if (fromAddressLine.length >= 3) page.drawText(fromAddressLine[2], { x: 17, y: height - 101.5 - lineHeight * 2, size: 6 });
+  const fromPostalCodeOrCity = fromAddress.PostalCode?.replaceAll("0", "") ? fromAddress.PostalCode : fromAddress.City
+  page.drawText(fromPostalCodeOrCity, { x: 17, y: height - 101.5 - fromAddressLine.length * lineHeight, size: 6 });
+  page.drawText(fromCountry, { x: 17, y: height - 101.5 - (fromAddressLine.length + 1) * lineHeight, size: 6, font: fontBold });
+  page.drawText(fromAddress.CountryCode, { x: 17, y: height - 101.5 - (fromAddressLine.length + 2) * lineHeight, size: 6, font: fontBold });
+
+  // ship to
+  if (!isFromHk) page.drawText(shipperNumber, { x: 77, y: height - 171, size: 6 });
+  page.drawText(shipTo.AttentionName, { x: 40, y: height - 180.5, size: 6 });
+  page.drawText(shipTo.Name, { x: 17, y: height - 190, size: 6 });
+  page.drawText(shipTo.Phone.Number, { x: 37.5, y: height - 199.5, size: 6 });
+  if (toAddressLine.length >= 1) page.drawText(toAddressLine[0], { x: 17, y: height - 209, size: 6 });
+  if (toAddressLine.length >= 2) page.drawText(toAddressLine[1], { x: 17, y: height - 209 - lineHeight, size: 6 });
+  if (toAddressLine.length >= 3) page.drawText(toAddressLine[2], { x: 17, y: height - 209 - lineHeight * 2, size: 6 });
+  const toPostalCodeOrCity = toAddress.PostalCode?.replaceAll("0", "") ? toAddress.PostalCode : toAddress.City
+  page.drawText(toPostalCodeOrCity, { x: 17, y: height - 209 - toAddressLine.length * lineHeight, size: 6 });
+  page.drawText(toCountry, { x: 17, y: height - 209 - (toAddressLine.length + 1) * lineHeight, size: 6, font: fontBold });
+  page.drawText(toAddress.CountryCode, { x: 17, y: height - 209 - (toAddressLine.length + 2) * lineHeight, size: 6, font: fontBold });
+
+  // shipment info
+  page.drawText(`${shipment.Package.length}`, { x: 205, y: height - 82.5, size: 6 });
+  page.drawText("0", { x: 205, y: height - 93, size: 6 });
+  const actualWeight = shipment.Package.reduce((sum, pkg) => { return BigNumber.sum(sum, pkg.PackageWeight.Weight) }, new BigNumber(0)).toFixed(1)
+  page.drawText(`${actualWeight}`, { x: 203, y: height - 103, size: 6 });
+  page.drawText(billingWeight.toFixed(1), { x: 203, y: height - 113, size: 6 });
+
+  splitStringAtSpace(shipment.Description, 40).forEach((line, i) => { page.drawText(line, { x: 156, y: height - 143 - i * lineHeight, size: 6 }) });
+  page.drawText("No", { x: 187, y: height - 200, size: 6 });
+  page.drawText(`${(order.shipme_acct_no || "") + " - " + order.billing_weight}`, { x: 189, y: height - 209, size: 6 });
+  page.drawText(`${order.shipper_ref_no}`, { x: 189, y: height - 223, size: 6 });
+
+  // tracking
+  page.drawText(`${pkgResults[0].TrackingNumber}`, { x: 265, y: height - 59, size: 6 });
+  page.drawText(`${results.ShipmentIdentificationNumber}`, { x: 265, y: height - 83, size: 6 });
+
+  // special instruction
+  const specialInstructionList = ["[X] Package"]
+  const signatureType = shipment?.ShipmentServiceOptions?.DeliveryConfirmation?.DCISType
+  if (signatureType && signatureType == "1") specialInstructionList.push("[X] Signature Required");
+  if (signatureType && signatureType == "2") specialInstructionList.push("[X] Adult Signature Required");
+  if (!!order?.is_direct_delivery_only) specialInstructionList.push("[X] Direct Delivery Only");
+  specialInstructionList.forEach((instruction, i) => { page.drawText(instruction, { x: 264, y: height - 105 - i * lineHeight, size: 6 }) });
+
+  // payment of charges
+  const charges = shipment?.PaymentInformation?.ShipmentCharge || []
+  let dutyAndTaxPaidByType = "Receiver"
+  let dutyAndTaxPaidBy = ""
+  for (let charge of charges) {
+    if (charge.Type == "02") {
+      if (charge.BillReceiver) {
+        dutyAndTaxPaidByType = "Receiver"
+        dutyAndTaxPaidBy = charge.BillReceiver.AccountNumber
+      } else if (charge.BillThirdParty) {
+        dutyAndTaxPaidByType = "Third Party"
+        dutyAndTaxPaidBy = charge.BillThirdParty.AccountNumber
+      } else {
+        dutyAndTaxPaidByType = "Shipper"
+        dutyAndTaxPaidBy = shipperNumber
+      }
+    }
+  }
+  page.drawText(`[X] Bill Transportation to ${isFromHk ? "Shipper" : "Receiver"} ${shipperNumber}`, { x: 264, y: height - 220, size: 5 })
+  page.drawText(`[X] Bill Duty and Tax to ${dutyAndTaxPaidByType} ${dutyAndTaxPaidBy}`, { x: 264, y: height - 220 - lineHeight, size: 5 })
+
+  // bottom
+  splitStringAtSpace(trackingNumberList, 45).forEach((line, i) => {
+    page.drawText(line, { x: 17, y: height - 397 - lineHeight * i, size: 6 })
+  })
+  page.drawText(collectionDate, { x: 57, y: height - 587, size: 6 })
+
+  const barcodeImage = await pdfDoc.embedPng(barcode);
+  const barcodeImageWidth = barcodeImage.width;
+  const barcodeImageHeight = barcodeImage.height;
+  page.drawImage(barcodeImage, { x: 260, y: height - barcodeImageHeight - 350, width: barcodeImageWidth * 0.6, height: barcodeImageHeight * 0.6 });
+  page.drawText(results.ShipmentIdentificationNumber, { x: 290, y: height - barcodeImageHeight - 356, size: 6 })
+
+  // Save PDF
+  const pdfBytes = await pdfDoc.save();
+  const pdfBase64 = Buffer.from(pdfBytes).toString('base64');
+
+  const uploadedFile = await uploader.uploadBase64Txt(pdfBase64)
+  return {
+    type: 'copy',
+    format: 'pdf',
+    file: uploadedFile,
+  }
+}
+
+async function generateBarcode(text): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    bwipjs.toBuffer({
+      bcid: 'code128',       // 條形碼類型
+      text: text,            // 條形碼內容
+      scale: 0.5,              // 縮放比例
+      height: 20,            // 條形碼高度
+      includetext: false,     // 不包含文本
+      textxalign: 'center',  // 文本水平對齊
+    }, (err, png) => {
+      if (err) {
+        reject(err);
+      } else {
+        resolve(png);
+      }
+    });
+  });
+};

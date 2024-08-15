@@ -1,0 +1,329 @@
+import BigNumber from "bignumber.js"
+import { QuotationReq, ShipmentPackageReq } from "../../../models/requests"
+import fuelChargeSvc from "./fuel-charge-svc"
+import { QuotationVO, ServiceChargeVO, VendorRatingVO } from "../../../models/vo"
+import vendorCountryZoneDao from "../../dao/services/vendor-country-zone-dao"
+import { ERRORS } from "../../../helpers/constants"
+import rateCardSvc from "./rate-card-svc"
+import vendorCountryPssDao from "../../dao/services/vendor-country-pss-dao"
+import discountAssignmentDao from "../../dao/services/discount-assignment-dao"
+import { RatingReq } from "../../../helpers/request"
+import { getPartner } from "../../../partner/partner"
+import moment from "moment"
+import measureUnitSvc from "./measure-unit-svc"
+import shipmentOrderSvc from "./shipment-order-svc"
+import shipmentBatchOrderDao from "../../dao/services/shipment-batch-order-dao"
+import { ShipmentBatchOrderDO } from "../../dao/services/models"
+import shipmentOrderDao from "../../dao/services/shipment-order-dao"
+
+export default {
+  create,
+  createInBatch,
+
+  quoteByRateCard,
+  quoteByRateCardInBatch,
+}
+
+async function create(params: { req: any, user: any, isBatchCreate: boolean }): Promise<any> {
+  const { req, user, isBatchCreate } = params
+  const [userType, userId] = getUserTypeAndId(user)
+  // TODO validate req
+  delete req.id;
+  req.user_id = userId;
+  req.status = 'pending';
+  req.vendor_service = `${req.vendor};${req.service}`;
+  return await shipmentOrderSvc.create(req, userType, userId, user.user_tier, isBatchCreate);
+}
+
+async function createInBatch(params: { batchId: number, customerNo: string, remarks: string, orderReqList: any[], user: any }): Promise<any> {
+  const { batchId, customerNo, remarks, orderReqList, user } = params
+  let batchOrderDO: ShipmentBatchOrderDO = null;
+  if (!batchId) {
+    batchOrderDO = await shipmentBatchOrderDao.create({
+      data: {
+        user_id: user.id, 
+        customer_no: customerNo, 
+        remarks: remarks,
+        meta: { shipment_order_id_list: [] },
+      }
+    });
+  } else {
+    batchOrderDO = await shipmentBatchOrderDao.getById({ id: batchId });
+  }
+
+  let resultPromiseList = []
+  for (let req of orderReqList) {
+    const externalId = req.external_id;
+    resultPromiseList.push(
+      create({ req: { ...req, batch_id: batchOrderDO.id }, user: user, isBatchCreate: true })
+        .then((resp) => {
+          if (resp.status != "reviewed") {
+            return { external_id: externalId, error: resp.display_err?.order, id: resp.id };
+          }
+          return { external_id: externalId, order_id: resp.order_id, id: resp.id }
+        }).catch((err) => {
+          return { external_id: externalId, error: err }
+        })
+    );
+  }
+  const resultList = await Promise.all(resultPromiseList)
+  const resultOrderIdList = resultList.reduce((l, r) => { if (!!r.id) l.push(r.id); return l; }, [])
+  let shipmentOrderIdList = batchOrderDO.meta?.shipment_order_id_list || []
+  shipmentOrderIdList = [...shipmentOrderIdList, ...resultOrderIdList];
+  await shipmentBatchOrderDao.updateById({ id: batchOrderDO.id, data: { meta: { shipment_order_id_list: shipmentOrderIdList } } });
+  return { id: batchOrderDO.id, list: resultList }
+}
+
+async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }): Promise<QuotationVO> {
+  const { req } = params;
+  const vendor = req.service.vendor;
+  const fuelChargeDO = params.fuelChargeDO || await fuelChargeSvc.getLatestFuelCharge({ vendor: vendor, justBefore: moment() })
+
+  const fromCountryA2 = req.from.country_a2.toUpperCase()
+  const toCountryA2 = req.to.country_a2.toUpperCase()
+
+  const vendorRatingPromise = !!req.flag?.is_service_required ? quoteVendorRating(req) : null
+
+  const isExport = fromCountryA2 === "HK"
+  const deliveryType = isExport ? 'export' : 'import';
+  const countryAlpha2 = isExport ? toCountryA2 : fromCountryA2
+
+  // find zone of country
+  const zoneDO = await vendorCountryZoneDao.get({
+    filter: { vendor: req.service.vendor, delivery_type: deliveryType, country_alpha_2: countryAlpha2 },
+  })
+  if (!zoneDO) throw ERRORS.ORDER_UNSUPPORTED_COUNTRY.message
+
+  // calculate billable weight
+  const weight = calculateWeight(req.package_list)
+  const rateCardDO = await rateCardSvc.matchRateCardByCustomer({
+    customerNo: req.customer_no,
+    vendor: req.service.vendor,
+    service: req.service.service,
+    zoneDO: zoneDO,
+    isExport: isExport,
+    weight: weight.billable.toNumber(),
+  });
+
+  // get pss and calculate demand surcharge (may contain discount)
+  const vendorCountryPssDO = await vendorCountryPssDao.get({
+    filter: {
+      country_alpha_2: countryAlpha2,
+      vendor: req.service.vendor,
+      service: req.service.service,
+      delivery_type: deliveryType,
+    }
+  })
+  if (!vendorCountryPssDO) throw ERRORS.ORDER_UNSUPPORTED_MISSING_PSS.message
+  let pss = new BigNumber(vendorCountryPssDO.pss).multipliedBy(weight.billable).decimalPlaces(2, BigNumber.ROUND_UP);
+
+  // get pss discount
+  const discountAssignmentDO = await discountAssignmentDao.get({
+    filter: {
+      source_type: 'customer',
+      source_id: req.customer_no,
+      vendor: req.service.vendor,
+      target_type: 'pss',
+      target_id: { $in: [`zone;${zoneDO.zone_code};${deliveryType}`, `country;${countryAlpha2};${deliveryType}`] }
+    }
+  })
+  if (!!discountAssignmentDO) {
+    pss = pss.multipliedBy(new BigNumber(1).minus(discountAssignmentDO.discount)).decimalPlaces(2, BigNumber.ROUND_UP)
+  }
+
+  // get service rating
+  const vendorRating = !!vendorRatingPromise ? await vendorRatingPromise : null
+  const serviceChargeList = vendorRating?.service_list || []
+
+  // calculate prices
+  const price = calculatePrice({
+    billableWeight: weight.billable,
+    rateCardDO: rateCardDO,
+    pss: pss,
+    serviceChargeList: serviceChargeList,
+    fuelChargeDO: fuelChargeDO,
+  })
+
+  return {
+    service: req.service,
+    weight: {
+      billable: weight.billable.toNumber(),
+      actual: weight.actual.toNumber(),
+      dimension: weight.dimension.toNumber(),
+    },
+    price: price.total.decimalPlaces(2, BigNumber.ROUND_UP).toNumber(),
+    breakdown: {
+      base: price.base.toNumber(),
+      pss: pss.toNumber(),
+      fuel: price.fuelCharge.toNumber(),
+      service_list: serviceChargeList,
+    },
+    unit: {
+      weight: "KG",
+      currency: price.ccy,
+    },
+    additional: {
+      from_country_a2: fromCountryA2,
+      to_country_a2: toCountryA2,
+      zone: zoneDO.zone_code,
+      delivery_type: deliveryType,
+    },
+    tint: vendorRating?.tint,
+  }
+}
+
+async function quoteByRateCardInBatch(params: { reqList: QuotationReq[] }): Promise<QuotationVO[]> {
+  const { reqList } = params
+  const now = moment()
+  let fuelChargeDOMap = {}
+  let resultPromiseList = []
+  for (let req of reqList) {
+    let fuelChargeDO = fuelChargeDOMap[req.service.vendor]
+    if (!fuelChargeDOMap[req.service.vendor]) {
+      fuelChargeDO = await fuelChargeSvc.getLatestFuelCharge({ vendor: req.service.vendor, justBefore: now })
+      fuelChargeDOMap[req.service.vendor] = fuelChargeDO
+    }
+    resultPromiseList.push(quoteByRateCard({ req, fuelChargeDO }).catch(e => {
+      console.error("quote by rate card batch:", e)
+      return { service: req.service, error: { message: e } }
+    }))
+  }
+  const resultList = await Promise.all(resultPromiseList)
+  return resultList
+}
+
+/* Internal */
+
+function getUserTypeAndId(user) {
+  return [user.role.name.toLowerCase(), user.id.toString()];
+}
+
+async function quoteVendorRating(req: QuotationReq): Promise<VendorRatingVO> {
+  const ratingReq = await parseQuotationReqToRatingReq(req)
+
+  let filters = { blocked: false, is_without_discount: true, partner: req.service.vendor }
+  if (req.service.vendor == "ups") filters["partner_version"] = { "$ne": "v1_basic" };
+  let credentialList = await strapi.entityService.findMany(
+    "api::credential.credential",
+    { filters: filters, limit: 1 },
+  );
+  if (!credentialList || credentialList.length <= 0) {
+    throw new Error(ERRORS.MISSING_CREDENTIAL_WITHOUT_DISCOUNT.message)
+  }
+
+  const credential = credentialList[0]
+  if (!credential.partner) throw new Error(ERRORS.CREDENTIAL_MISSING_PARTNER.message)
+
+  const partner = await getPartner(credential.partner)
+  let rateList = await partner.quote({ credential, req: ratingReq })
+  rateList = Array.isArray(rateList) ? rateList : [rateList]
+  if (rateList.length <= 0) {
+    throw new Error(ERRORS.ORDER_UNSUPPORTED_NO_RATING.message)
+  }
+  const rate = rateList[0]
+
+  let serviceChargeList = []
+  rate?.rate?.items?.forEach((item) => {
+    if (["FUEL SURCHARGE", "PEAK/DEMAND SEASON", "Fuel Surcharge", "Demand Surcharge"].includes(item?.item)) return
+    if (credential.partner == "dhl" && ["EXPRESS WORLDWIDE"].includes(item?.item)) return
+    if (item?.item == "NO ACCESS POINT") item.item = "DIRECT DELIVERY ONLY"
+    serviceChargeList.push({ code: item?.code, name: item?.item, currency: item?.currency, price: item?.amount })
+  })
+
+  return {
+    service_list: serviceChargeList,
+    tint: rate?.tint,
+  }
+}
+
+async function parseQuotationReqToRatingReq(req: QuotationReq): Promise<RatingReq> {
+  const isMetric = await measureUnitSvc.isMetric(req.from.country_a2)
+  let packageList = req.package_list
+  if (!isMetric) {
+    packageList = packageList.map((pkg) => {
+      return {
+        weight: parseFloat(measureUnitSvc.kgToPound(new BigNumber(pkg.weight)).toFixed(2)),
+        length: parseFloat(measureUnitSvc.cmToInch(new BigNumber(pkg.length)).toFixed(2)),
+        width: parseFloat(measureUnitSvc.cmToInch(new BigNumber(pkg.width)).toFixed(2)),
+        height: parseFloat(measureUnitSvc.cmToInch(new BigNumber(pkg.height)).toFixed(2)),
+        quantity: pkg.quantity,
+      }
+    })
+  }
+
+  return {
+    shipme_acct_no: req.customer_no,
+    from: req.from,
+    to: req.to,
+    package_list: packageList,
+    vendor: req.service.vendor,
+    service: req.service.service,
+    signature_type: req.additional.signature_type,
+    declared_val: req.additional.declared_val,
+    tax_and_duty: { pay_by: req.tax_and_duty.type },
+    is_direct_delivery_only: req.additional.is_direct_delivery_only,
+    invoice: { type: "" },
+    additional: {
+      lithium_cells: req.additional.lithium_cells,
+    },
+    flag: {
+      is_tint_required: req.flag?.is_tint_required,
+      is_service_required: req.flag?.is_service_required,
+    },
+  }
+}
+
+// TODO: consider different vendor may have different dimension calculation
+function calculateWeight(packageList: ShipmentPackageReq[]): { billable: BigNumber, actual: BigNumber, dimension: BigNumber } {
+  const dimensionDivider = 5000
+  let totalBillableWeight = new BigNumber(0)
+  let totalActualWeight = new BigNumber(0)
+  let totalDimensionWeight = new BigNumber(0)
+  packageList.forEach((pkg) => {
+    const dimensionWeight = new BigNumber(pkg.height).multipliedBy(pkg.width).multipliedBy(pkg.length).dividedBy(dimensionDivider)
+    const actualWeight = new BigNumber(pkg.weight)
+    const billableWeight = roundWeight(dimensionWeight.isGreaterThan(actualWeight) ? dimensionWeight : actualWeight)
+    totalBillableWeight = billableWeight.multipliedBy(pkg.quantity).plus(totalBillableWeight)
+    totalActualWeight = actualWeight.multipliedBy(pkg.quantity).plus(totalActualWeight)
+    totalDimensionWeight = dimensionWeight.multipliedBy(pkg.quantity).plus(totalDimensionWeight)
+  })
+
+  return {
+    billable: roundWeight(totalBillableWeight),
+    actual: totalActualWeight,
+    dimension: totalDimensionWeight,
+  }
+}
+
+function roundWeight(weight: BigNumber): BigNumber {
+  if (weight.isLessThanOrEqualTo(20)) return new BigNumber((Math.ceil(weight.multipliedBy(2).toNumber()) / 2).toFixed(1))
+  return weight.integerValue(BigNumber.ROUND_UP)
+}
+
+function calculatePrice(params: {
+  billableWeight: BigNumber, rateCardDO: any, pss: BigNumber, serviceChargeList: ServiceChargeVO[], fuelChargeDO: any
+}): { base: BigNumber, total: BigNumber, fuelCharge: BigNumber, ccy: string } {
+  const { billableWeight, rateCardDO, pss, serviceChargeList, fuelChargeDO } = params;
+
+  // if rate card is not range of weight, use exact price amount
+  let base = new BigNumber(rateCardDO.price_amt)
+  if (rateCardDO.weight_from < rateCardDO.weight_till) {
+    base = base.multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
+  }
+
+  let total = new BigNumber(base).plus(pss);
+  (serviceChargeList || []).forEach((service) => {
+    const serviceAmt = new BigNumber(service?.price)
+    total = total.plus(serviceAmt)
+  });
+  let fuelChargePercentage = new BigNumber(fuelChargeDO.percentage);
+  let fuelCharge = total.multipliedBy(fuelChargePercentage).decimalPlaces(2, BigNumber.ROUND_UP);
+  total = total.plus(fuelCharge);
+
+  return {
+    base: base,
+    total: total,
+    fuelCharge: fuelCharge,
+    ccy: rateCardDO.price_ccy,
+  }
+}

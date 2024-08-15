@@ -32,6 +32,9 @@
     },
     "response": {
       "type": "json"
+    },
+    "source": {
+      "type": "string"
     }
   }
 }

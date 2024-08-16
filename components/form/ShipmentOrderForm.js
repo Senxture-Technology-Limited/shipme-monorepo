@@ -1874,6 +1874,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   title="Confirm:"
                   description="If you accept the quotation provided, you may proceed with placing the order."
                   open={open}
+                  placement="bottom"
                   onConfirm={async () => {
                     setIsCreatingOrder(true);
 

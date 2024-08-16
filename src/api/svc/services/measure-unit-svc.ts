@@ -7,7 +7,6 @@ export default {
   kgToPound,
   inchToCm,
   cmToInch,
-  inchCubeToCmCube,
 }
 
 async function isMetric(country_alpha_2: string) {
@@ -32,9 +31,4 @@ function inchToCm(inch: BigNumber) {
 // cm: only accept big number
 function cmToInch(cm: BigNumber) {
   return cm.dividedBy(new BigNumber(2.54));
-}
-
-// inch cube: only accept big number
-function inchCubeToCmCube(inchCube: BigNumber) {
-  return inchCube.multipliedBy(new BigNumber(16.387064));
 }

@@ -108,7 +108,7 @@ async function shipping({ credential, channel, order }: { credential: any, chann
     sdCity: order.shipper_city || order.shipper_country_a2,
     sdZip: order.shipper_postcode,
     sdEmail: order.shipper_email,
-    decValueCur: "HKD",
+    decValueCur: order.invoice?.ccy,
     pieces: packageList,
     contents: order.spec_good_desc,
     ccPayment: "PP", // PP_寄付/CC_到付/TP_第三方付

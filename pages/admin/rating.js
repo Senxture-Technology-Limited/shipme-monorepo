@@ -62,13 +62,13 @@ function Rating() {
                       service: fields.service,
                       signature_type: fields.signatureType,
                       declared_val: fields.declaredValue,
-                      duty_tax_payer: fields.dutyAndTaxPayer,
+                      tax_and_duty: { pay_by: fields.dutyAndTaxPayer },
                       is_direct_delivery_only: fields.isDirectDeliveryOnly,
                     }, 'admin').then((credentialRating) => {
                       credentialRating?.sort((a, b) => {
                         let aAmt = a?.rate?.total?.negotiatedAmount
                         if (aAmt < 0) aAmt = a?.rate?.total?.amount
-                        
+
                         let bAmt = b?.rate?.total?.negotiatedAmount
                         if (bAmt < 0) bAmt = b?.rate?.total?.amount
 

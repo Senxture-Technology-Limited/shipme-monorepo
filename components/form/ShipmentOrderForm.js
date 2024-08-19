@@ -10,6 +10,7 @@ import { addressService } from "../../services/address.service";
 import { shipmentOrderService } from "../../services/shipment.order.service";
 import { fileService } from "../../services/file.service";
 import customerClient from "../../helpers/customer-client";
+import quotationStore from "../../components/store/quotation-store";
 
 import { useState, useEffect } from 'react';
 import { COMMERCIAL_INVOICE_UNIT_OPTION_MAP, GO_RESP_CODE, VENDOR } from '../../services/constants';
@@ -128,7 +129,50 @@ const defaultInitialValues = {
   is_direct_delivery_only: false,
 }
 
-export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, lang = 'en', forceCreate = false }) {
+export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, lang = 'en', forceCreate = false, quotationKey = null }) {
+  const [open, setOpen] = useState(false);
+  const [confirmLoading, setConfirmLoading] = useState(false);
+
+  if (!!quotationKey) {
+    const data = quotationStore.get({ key: quotationKey });
+    if (!!data) {
+      const q = data?.form || {};
+      const v = data?.quotation || {};
+      values = {
+        shipper_country_a2: q.from.country_a2,
+        shipper_postcode: q.from.postal_code,
+        shipper_spcode: q.from.sp_code,
+        shipper_city: q.from.city,
+        shipper_is_residential: !!q.from.is_residential,
+
+        receiver_country_a2: q.to.country_a2,
+        receiver_postcode: q.to.postal_code,
+        receiver_spcode: q.to.sp_code,
+        receiver_city: q.to.city,
+        receiver_is_residential: !!q.to.is_residential,
+
+        packages: q.package_list.map(pkg => {
+          return {
+            quantity: pkg.quantity,
+            weight: pkg.weight,
+            length: pkg.length,
+            width: pkg.width,
+            height: pkg.height,
+          }
+        }),
+
+        tax_and_duty: { pay_by: q.tax_and_duty?.type },
+        signature_type: q.additional?.signature_type,
+        is_direct_delivery_only: q.additional?.is_direct_delivery_only,
+        additional: {
+          lithium_cells: q.additional?.lithium_cells,
+        },
+
+        vendor_service: `${v.service?.vendor};${v.service?.service}`,
+      };
+    }
+  }
+
   let initialValues = { ...(values || {}) }
   if (!!initialValues.vendor && !!initialValues.service) initialValues.vendor_service = `${initialValues.vendor};${initialValues.service}`
   initialValues = {
@@ -1826,11 +1870,12 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   </Descriptions>
                 </Card>
 
-                <Button
-                  type="primary"
-                  block
-                  disabled={isCreatingOrder}
-                  onClick={async () => {
+                <Popconfirm
+                  title="Confirm:"
+                  description="If you accept the quotation provided, you may proceed with placing the order."
+                  open={open}
+                  placement="bottom"
+                  onConfirm={async () => {
                     setIsCreatingOrder(true);
 
                     try {
@@ -1902,13 +1947,23 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       }
                     } finally {
                       setIsCreatingOrder(false)
+                      setOpen(false)
                     }
 
                   }}
-                  className='mb-3'
+                  okButtonProps={{ loading: confirmLoading }}
+                  onCancel={() => { setOpen(false); }}
                 >
-                  Place Order
-                </Button>
+                  <Button
+                    type="primary"
+                    block
+                    disabled={isCreatingOrder}
+                    onClick={() => { setOpen(true); }}
+                    className='mb-3'
+                  >
+                    Place Order
+                  </Button>
+                </Popconfirm>
               </> : null
             }
 

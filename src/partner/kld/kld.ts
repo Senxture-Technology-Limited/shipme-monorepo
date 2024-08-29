@@ -13,6 +13,8 @@ export default () => ({
   submitOrder,
   schedulePickup,
 
+  handleCredential,
+
   listChannel,
   isSupported,
 });
@@ -58,6 +60,10 @@ async function schedulePickup(credential, pickup, order, orderId, detailId) {
 
 function listChannel({ credential }): Promise<Channel[]> {
   return _omsClient.listChannel({ credential: credential })
+}
+
+function handleCredential(params: { credential: any }): Promise<void> {
+  return;
 }
 
 function isSupported(req: RatingReq): boolean {

@@ -12,6 +12,8 @@ interface Partner {
   submitOrder({ credential, channel, order })
   schedulePickup(credential, pickup, order, orderId, orderDetailId)
 
+  handleCredential(params: { credential: any }): Promise<void>
+
   listChannel({ credential }): Promise<Channel[]>
   isSupported(req: RatingReq): boolean
 }

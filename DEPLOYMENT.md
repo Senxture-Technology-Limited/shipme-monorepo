@@ -1,6 +1,15 @@
 # Deployment Guide
 
 ## Deployment Todo
+### 20240826
+1. env
+   1. FEDEX_ETD_LETTERHEAD_IMAGE_PATH=./assets/images/fedex-etd-transparent.png
+   2. FEDEX_ETD_SIGNATURE_IMAGE_PATH=./assets/images/fedex-etd-transparent.png
+2. grant api
+   1. admin
+      1. v1
+         1. admin: credentialUpdate, credentialCreate
+
 ### 20240724
 1. sql: `UPDATE rate_card_collections SET collection_type = 'freight';`
 2. Grant API rights

@@ -10,6 +10,24 @@ export default {
       },
     },
     {
+      method: 'POST',
+      path: '/v1/admin/credential/create',
+      handler: 'admin.credentialCreate',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
+      path: '/v1/admin/credential/update',
+      handler: 'admin.credentialUpdate',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
       method: 'GET',
       path: '/v1/admin/file/batch-download',
       handler: 'admin.fileBatchDownload',

@@ -171,11 +171,15 @@ export class FedexV1ShipmentClient {
       case COMMERCIAL_INVOICE_TYPE.REQUIRED:
         req.requestedShipment.shippingDocumentSpecification.shippingDocumentTypes.push("COMMERCIAL_INVOICE")
         req.requestedShipment.shippingDocumentSpecification.commercialInvoiceDetail = {
-          "documentFormat": { "docType": "PDF", "stockType": "PAPER_LETTER" }
+          "documentFormat": { "docType": "PDF", "stockType": "PAPER_LETTER" },
+          "customerImageUsages": [
+            // { "id": "OMG", "type": "LETTER_HEAD" }, // TODO: OMG
+            // { "id": "OMG", "type": "SIGNATURE" },
+          ]
         }
         break;
       case COMMERCIAL_INVOICE_TYPE.SELF_UPLOAD:
-        req.requestedShipment.shipmentSpecialServices.specialServiceTypes.push("ELECTRONIC_TRADE_DOCUMENTS")
+        req.requestedShipment.shipmentSpecialServices.specialServiceTypes.push("ELECTRONIC_TRADE_DOCUMENTS");
         const fileId = order.invoice?.upload_file_id;
         const documentReq = {
           "workflowName": "ETDPreshipment",
@@ -508,6 +512,10 @@ interface ShippingDocumentSpecification {
 
 interface DocumentDetail {
   documentFormat: DocumentFormat;
+  customerImageUsages: {
+    id: string;
+    type: string;
+  }[];
 }
 
 interface DocumentFormat {

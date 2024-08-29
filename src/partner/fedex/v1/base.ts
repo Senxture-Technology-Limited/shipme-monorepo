@@ -18,6 +18,7 @@ export interface FedexCredential {
   company: string,
   trackClientId: string,
   trackClientSecret: string,
+  etdImageIdList: string[],
 }
 
 export function getFedexCredential(credential: any, isTest: boolean): FedexCredential {
@@ -40,6 +41,7 @@ export function getFedexCredential(credential: any, isTest: boolean): FedexCrede
     company: details.display_name,
     trackClientId: details.track_client_id,
     trackClientSecret: details.track_client_secret,
+    etdImageIdList: details.etd_image_id_list || [],
   }
 }
 
@@ -49,7 +51,7 @@ export class FedexV1BaseClient {
 
   constructor() {
     this.baseUrl = strapi.config.get("vendor.fedex.base_url")
-    this.testBaseUrl = strapi.config.get("vendor.fedex.test_base_url")
+    this.testBaseUrl = strapi.config.get("vendor.fedex.test_base_url") 
   }
 
   async get(params: { credential: FedexCredential, path: string, credentialType: string }) {

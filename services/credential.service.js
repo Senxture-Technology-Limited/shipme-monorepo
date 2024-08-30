@@ -73,7 +73,7 @@ function get(id) {
  * }}
  */
 function create(req) {
-  return restClient.post(`${baseUrl}/credentials`, req, 'admin').then((resp) => { return resp?.data });
+  return restClient.post(`${baseUrl}/v1/admin/credential/create`, req?.data, 'admin').then((resp) => { return resp?.data });
 }
 
 /**

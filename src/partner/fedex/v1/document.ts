@@ -41,8 +41,9 @@ export class FedexV1DocumentClient {
     const reader = fs.createReadStream(path);
 
     const formData = new FormData();
+    const documentJson = JSON.stringify(document);
+    formData.append('document', documentJson);
     formData.append('attachment', reader);
-    formData.append('document', JSON.stringify(document));
 
     const fedexCredential = getFedexCredential(credential, false)
     try {
@@ -63,11 +64,13 @@ export class FedexV1DocumentClient {
 /* Internal */
 
 export interface ImageDocument {
-  referenceId: string,
-  name: string,
-  contentType: string,
+  document: {
+    referenceId: string,
+    name: string,
+    contentType: string,
+    meta: { imageType: string, imageIndex: string },
+  },
   rules: { workflowName: string },
-  meta: { imageType: string, imageIndex: string },
 }
 
 export interface Document {

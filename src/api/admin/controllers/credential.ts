@@ -13,7 +13,7 @@ async function listChannel(ctx, next) {
     const credentialId = ctx.request.body?.query?.credential_id
     if (!credentialId || isNaN(credentialId)) throw new Error("Invalid Credential ID")
     const credential = await CredentialDAO.getById({ id: credentialId })
-    if (!credential) throw new Error(ERRORS.CREDENTIAL_NOT_FOUND.message);
+  if (!credential) throw new Error(ERRORS.CREDENTIAL_NOT_FOUND.message);
 
     await oisClient().listOptions({ credential: credential, tableNameList: ["bas_good_type", "bas_cocustom_type"] })
 

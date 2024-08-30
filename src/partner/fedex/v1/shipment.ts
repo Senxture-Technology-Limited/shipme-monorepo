@@ -169,12 +169,14 @@ export class FedexV1ShipmentClient {
 
     switch (order.invoice?.type) {
       case COMMERCIAL_INVOICE_TYPE.REQUIRED:
-        req.requestedShipment.shippingDocumentSpecification.shippingDocumentTypes.push("COMMERCIAL_INVOICE")
+        req.requestedShipment.shippingDocumentSpecification.shippingDocumentTypes.push("COMMERCIAL_INVOICE");
+        req.requestedShipment.shipmentSpecialServices.specialServiceTypes.push("ELECTRONIC_TRADE_DOCUMENTS");
+        req.requestedShipment.shipmentSpecialServices.etdDetail.requestedDocumentTypes.push("COMMERCIAL_INVOICE")
         req.requestedShipment.shippingDocumentSpecification.commercialInvoiceDetail = {
           "documentFormat": { "docType": "PDF", "stockType": "PAPER_LETTER" },
           "customerImageUsages": [
-            // { "id": "OMG", "type": "LETTER_HEAD" }, // TODO: OMG
-            // { "id": "OMG", "type": "SIGNATURE" },
+            { "id": "IMAGE_1", "type": "LETTER_HEAD" },
+            { "id": "IMAGE_2", "type": "SIGNATURE" },
           ]
         }
         break;

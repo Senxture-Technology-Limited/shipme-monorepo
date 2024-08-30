@@ -10,6 +10,7 @@ import { FedexV1PickupClient } from "./pickup";
 import { FedexV1TrackingClient } from "./tracking";
 import { ResultError } from "../../../helpers/constants";
 import { FedexV1DocumentClient } from "./document";
+import credentialDao from '../../../api/dao/services/credential-dao';
 
 class FedexV1Client {
   protected baseClient: FedexV1BaseClient;
@@ -53,27 +54,34 @@ class FedexV1Client {
   }
 
   async handleCredential({ credential }) {
-    console.log("OMG")
     const resp = await this.documentClient.uploadImage({
-      credential: credential, path: this.etdLetterheadImagePath, document: {
-        referenceId: uuid(),
-        name: "letterhead.png",
-        contentType: "image/png",
-        rules: { workflowName: "LetterheadSignature" },
-        meta: { imageType: "LETTERHEAD", imageIndex: "IMAGE_1" },
+      credential: credential, path: this.etdLetterheadImagePath,
+      document: {
+        "document": {
+          "referenceId": uuid().toString(),
+          "name": "signature.PNG",
+          "contentType": "image/png",
+          "meta": { "imageType": "SIGNATURE", "imageIndex": "IMAGE_1" }
+        },
+        "rules": { "workflowName": "LetterheadSignature" }
       }
     });
-    console.log("OMG 1", resp);
     const resp2 = await this.documentClient.uploadImage({
-      credential: credential, path: this.etdSignatureImagePath, document: {
-        referenceId: uuid(),
-        name: "signature.png",
-        contentType: "image/png",
-        rules: { workflowName: "LetterheadSignature" },
-        meta: { imageType: "SIGNATURE", imageIndex: "IMAGE_2" },
+      credential: credential, path: this.etdSignatureImagePath, 
+      document: {
+        "document": {
+          "referenceId": uuid().toString(),
+          "name": "letterhead.PNG",
+          "contentType": "image/png",
+          "meta": { "imageType": "LETTERHEAD", "imageIndex": "IMAGE_2" }
+        },
+        "rules": { "workflowName": "LetterheadSignature" }
       }
     });
-    console.log("OMG 2", resp2);
+
+    credentialDao.updateById({ id: credential.id, data: { 
+      details: {...credential.details, etd_image_id_list: [resp.id, resp2.id] }
+    }})
   }
 }
 

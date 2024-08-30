@@ -30,6 +30,7 @@ async function credentialCreate(ctx, next) {
   });
 
   await getPartner(partner).handleCredential({ credential });
+  ctx.body = credential;
 }
 
 async function credentialUpdate(ctx, next) {

@@ -1,6 +1,9 @@
 # Deployment Guide
 
 ## Deployment Todo
+### 20240916
+1. pss.20240916.sql
+
 ### 20240826
 1. env
    1. FEDEX_ETD_LETTERHEAD_IMAGE_PATH=./assets/images/fedex-etd-transparent.png

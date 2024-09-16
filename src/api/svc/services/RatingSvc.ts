@@ -117,7 +117,7 @@ async function quoteServiceRating(req: RatingReq) {
 
   let serviceRating = []
   rate?.rate?.items?.forEach((item) => {
-    if (["FUEL SURCHARGE", "PEAK/DEMAND SEASON", "Fuel Surcharge", "Demand Surcharge"].includes(item?.item)) return
+    if (["fuel surcharge", "peak/demand season", "demand surcharge"].includes(item?.item?.toLowerCase())) return
     if (credential.partner == "dhl" && ["EXPRESS WORLDWIDE"].includes(item?.item)) return
     if (item?.item == "NO ACCESS POINT") item.item = "DIRECT DELIVERY ONLY"
     serviceRating.push({ name: item?.item, currency: item?.currency, amount: item?.amount })

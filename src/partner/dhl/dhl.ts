@@ -12,6 +12,8 @@ export default () => ({
   track,
   fetchFuelSurchargeList,
 
+  handleCredential,
+
   listChannel,
   isSupported,
 });
@@ -43,6 +45,9 @@ async function fetchFuelSurchargeList(): Promise<VendorFuelSurchargeVO[]> {
   return scrapper.fetchFuelSurchargeList();
 }
 
+function handleCredential(params: { credential: any }): Promise<void> {
+  return;
+}
 
 async function listChannel({ credential }): Promise<Channel[]> {
   return [];

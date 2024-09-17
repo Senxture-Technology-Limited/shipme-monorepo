@@ -1,5 +1,22 @@
 import { DO } from "./dao";
 
+export interface CredentialDO extends DO {
+  vendor: string;
+  username: string;
+  password: string;
+  access_key: string;
+  display_name: string;
+  account_no: string;
+  blocked: boolean;
+  remarks: string;
+  is_public: boolean;
+  partner_version: string;
+  details: any;
+  partner: string;
+  vendor_version: string;
+  is_without_discount: boolean;
+}
+
 export interface CredentialAssignmentDO extends DO {
   source_id: string;
   source_type: string;

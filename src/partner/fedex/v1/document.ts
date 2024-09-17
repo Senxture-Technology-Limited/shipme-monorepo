@@ -1,7 +1,7 @@
 import FileSvc from "../../../api/svc/services/FileSvc";
 import { CREDENTIAL_TYPE, FedexV1BaseClient, getFedexCredential } from "./base";
 import FormData from 'form-data';
-
+import fs from 'fs';
 
 export class FedexV1DocumentClient {
   protected baseUrl: string;
@@ -35,9 +35,43 @@ export class FedexV1DocumentClient {
       cleaner();
     }
   }
+
+  async uploadImage(params: { credential: any, path: string, document: ImageDocument }) {
+    const { credential, path, document } = params;
+    const reader = fs.createReadStream(path);
+
+    const formData = new FormData();
+    const documentJson = JSON.stringify(document);
+    formData.append('document', documentJson);
+    formData.append('attachment', reader);
+
+    const fedexCredential = getFedexCredential(credential, false)
+    try {
+      const resp = await this.baseClient.postMultipartForm({
+        credential: fedexCredential,
+        formData: formData,
+        baseUrl: this.baseUrl,
+        path: "/documents/v1/lhsimages/upload",
+        credentialType: CREDENTIAL_TYPE.GENERAL,
+      })
+      return { id: resp.data?.output?.meta?.imageIndex }
+    } catch (e) {
+      console.error('Failed to upload image', e.response?.data?.errors)
+    }
+  }
 }
 
 /* Internal */
+
+export interface ImageDocument {
+  document: {
+    referenceId: string,
+    name: string,
+    contentType: string,
+    meta: { imageType: string, imageIndex: string },
+  },
+  rules: { workflowName: string },
+}
 
 export interface Document {
   workflowName: string,

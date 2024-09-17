@@ -12,6 +12,8 @@ export default () => ({
   track,
   fetchFuelSurchargeList,
 
+  handleCredential,
+
   listChannel,
   isSupported,
 });
@@ -53,6 +55,15 @@ async function fetchFuelSurchargeList(): Promise<VendorFuelSurchargeVO[]> {
   return await scrapper.fetchFuelSurchargeList();
 }
 
+async function handleCredential({ credential }) {
+  const client = await getClientByCredential({ credential: credential });
+
+  const imageIdList = credential.details?.etd_image_id_list
+  if (!imageIdList || imageIdList.length <= 0) await client.handleCredential({ credential });
+
+  return;
+}
+
 async function listChannel({ credential }): Promise<Channel[]> {
   return [];
 }
@@ -68,6 +79,7 @@ interface Client {
   ship(params: { credential: any, order: any }): Promise<ShipmentOrderResult>
   pickup(params: { credential: any, order: any }): Promise<PickupResult>
   track(params: { credential: any, trackNo: string }): Promise<[TrackResult, ResultError]>
+  handleCredential(params: { credential: any }): Promise<void>
 }
 
 async function getClientByCredential({ credential }): Promise<Client> {

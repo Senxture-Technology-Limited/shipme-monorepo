@@ -1,4 +1,7 @@
 import { ERRORS } from "../../../helpers/constants";
+import { getPartner } from "../../../partner/partner";
+import credentialDao from "../../dao/services/credential-dao";
+import CredentialDAO from "../../dao/services/CredentialDAO";
 import { parsePageParams } from "../../dao/services/dao";
 import shipmentOrderDao from "../../dao/services/shipment-order-dao";
 import addressSvc from "../../svc/services/address-svc";
@@ -6,6 +9,8 @@ import FileSvc from "../../svc/services/FileSvc";
 
 export default {
   addressSpCityList,
+  credentialCreate,
+  credentialUpdate,
   fileBatchDownload,
   shipmentList,
 };
@@ -16,6 +21,30 @@ async function addressSpCityList(ctx, next) {
   ctx.body = resp;
 }
 
+async function credentialCreate(ctx, next) {
+  const { partner, partner_version, display_name, account_no, remarks, blocked, is_public, is_without_discount, details } = ctx.request.body;
+  const credential = await credentialDao.create({
+    data: {
+      partner, partner_version, display_name, account_no, remarks, blocked, is_public, is_without_discount, details
+    }
+  });
+
+  await getPartner(partner).handleCredential({ credential });
+  ctx.body = credential;
+}
+
+async function credentialUpdate(ctx, next) {
+  const { id, params } = ctx.request.body;
+  const { partner, partner_version, display_name, account_no, remarks, blocked, is_public, is_without_discount, details } = params;
+  const credential = await credentialDao.updateById({
+    id: id, data: {
+      partner, partner_version, display_name, account_no, remarks, blocked, is_public, is_without_discount, details
+    }
+  });
+
+  await getPartner(partner).handleCredential({ credential });
+  ctx.body = credential;
+}
 
 async function fileBatchDownload(ctx, next) {
   let { id: idList } = ctx.request.query;

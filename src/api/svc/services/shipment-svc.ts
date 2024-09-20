@@ -224,7 +224,7 @@ async function quoteVendorRating(req: QuotationReq): Promise<VendorRatingVO> {
 
   let serviceChargeList = []
   rate?.rate?.items?.forEach((item) => {
-    if (["fuel surcharge", "peak/demand season", "demand surcharge"].includes(item?.item?.toLowerCase())) return
+    if (["fuel surcharge", "peak/demand season", "demand surcharge", "434"].includes(item?.item?.toLowerCase())) return
     if (credential.partner == "dhl" && ["EXPRESS WORLDWIDE"].includes(item?.item)) return
     if (item?.item == "NO ACCESS POINT") item.item = "DIRECT DELIVERY ONLY"
     serviceChargeList.push({ code: item?.code, name: item?.item, currency: item?.currency, price: item?.amount })

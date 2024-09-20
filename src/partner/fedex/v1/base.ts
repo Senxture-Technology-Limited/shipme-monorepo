@@ -22,7 +22,7 @@ export interface FedexCredential {
 }
 
 export function getFedexCredential(credential: any, isTest: boolean): FedexCredential {
-  const details = credential.details
+  const details = credential?.details
   let c = !!isTest ? {
     key: `test_${credential.id}`,
     acctNo: details.test_account_no,

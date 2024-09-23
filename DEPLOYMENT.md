@@ -1,6 +1,9 @@
 # Deployment Guide
 
 ## Deployment Todo
+## 20240920
+1. pss.20240920.sql
+
 ### 20240916
 1. pss.20240916.sql
 

@@ -3,6 +3,59 @@ const { PDFDocument } = require('pdf-lib');
 import UPNG from 'upng-js';
 
 export default {
+  coverUpsSenderDetails: (imageBase64, order) => {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.src = imageBase64;
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        ctx.drawImage(img, 0, 0);
+
+        // Draw a white square
+        const squareHeight = 400;
+        const squareWidth = 430;
+        const squareX = 2;
+        const squareY = 2;
+        ctx.fillStyle = 'white';
+        ctx.fillRect(squareX, squareY, squareWidth, squareHeight);
+
+        // Cover shipper info
+        ctx.font = '20px Arial';
+        ctx.fillStyle = 'black';
+
+        ctx.fillText(`${order.shipper_name?.toUpperCase()}`, 15, 20);
+        ctx.fillText(`${order.shipper_phone_no}`, 15, 40);
+        ctx.fillText(`${order.shipper_company_name?.toUpperCase()}`, 15, 60);
+        ctx.fillText(`${order.shipper_addr?.toUpperCase()}`, 15, 80);
+        ctx.fillText(`${order.shipper_country_a2?.toUpperCase()}`, 15, 100);
+
+        // Cover shipper info
+        ctx.font = 'bold 30px Arial';
+        ctx.fillText(`SHIP TO.`, 15, 161);
+
+        ctx.font = '30px Arial';
+        ctx.fillText(`${order.receiver_name?.toUpperCase()}`, 60, 185);
+        ctx.fillText(`${order.receiver_phone_no}`, 60, 210);
+        ctx.fillText(`${order.receiver_company_name?.toUpperCase()}`, 60, 235);
+        ctx.fillText(`${order.receiver_addr?.toUpperCase()}`, 60, 260);
+        ctx.fillText(`${order.receiver_country_a2?.toUpperCase()}`, 60, 285);
+
+
+        let imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        base64PngOptimize({
+          buffer: imageData.data.buffer,
+          width: imageData.width,
+          height: imageData.height
+        }).then(optimizedBase64 => {
+          resolve(optimizedBase64)
+        })
+      };
+      img.onerror = reject;
+    });
+  },
   rotateBase64Image: (imageBase64, degrees) => {
     return new Promise((resolve, reject) => {
       const img = new Image();

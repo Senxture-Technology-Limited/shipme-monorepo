@@ -79,7 +79,8 @@ async function addUpsToZip(z, order, fileMap, userType) {
   if (awbPngList.length > 0) {
     for (const png of awbPngList) {
       const rotated = await awb.rotateBase64Image(`data:image/png;base64,${png}`, 90)
-      awbPdfList.push(rotated)
+      const covered = await awb.coverUpsSenderDetails(rotated, order)
+      awbPdfList.push(covered)
     }
     z.file(`airwaybill-${order.track_no}.pdf`, awb.base64ImageListToPdf(awbPdfList));
   }

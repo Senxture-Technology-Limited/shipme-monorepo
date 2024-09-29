@@ -212,7 +212,7 @@ export default function CredentialForm({ credential, buttonList }) {
                 options={spCodeOptionList}
                 filterOption={autoCompleteOptionFilter}
                 onChange={() => {
-                  refreshShipperCity()
+                  refreshCity()
                 }}
               />
             </Form.Item>

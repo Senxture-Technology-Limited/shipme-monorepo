@@ -356,6 +356,8 @@ func addShipmentDetailsToExcelInvoice(
 			// ignore fuel charge
 		} else if strings.Contains(strings.ToLower(charge.Title), strings.ToLower(UPSChargeKeywordDemand)) {
 			// ignore demand surcharge (same as peak season surcharge calculated above)
+		} else if strings.Contains(strings.ToLower(charge.Title), strings.ToLower(UPSChargeKeywordSurgeFee)) {
+			// ignore surge fee (same as peak season surcharge calculated above)
 		} else {
 			excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentAdditional1Row+additional), charge.Title)
 			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentAdditional1Row+additional), charge.Amount, 2, 64)

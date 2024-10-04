@@ -113,8 +113,9 @@ const (
 	UPSServiceKeywordExpress   = "express"
 	UPSServiceKeywordExpedited = "expedited"
 
-	UPSChargeKeywordFuel   = "fuel"
-	UPSChargeKeywordDemand = "demand"
+	UPSChargeKeywordFuel     = "fuel"
+	UPSChargeKeywordDemand   = "demand"
+	UPSChargeKeywordSurgeFee = "surge fee"
 )
 
 type UPSService struct {

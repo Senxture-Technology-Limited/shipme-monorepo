@@ -1,9 +1,18 @@
-import { Button, Checkbox, Descriptions, Form, Input, Popconfirm, Select, Space } from "antd";
+import { AutoComplete, Button, Checkbox, Descriptions, Form, Input, Popconfirm, Select, Space } from "antd";
 import { useState } from "react";
 import { vendorService } from "../../services/vendor.service";
 import { MinusCircleOutlined, PlusOutlined } from "@ant-design/icons";
+import countries from "countries-list";
+import { addressService } from "../../services/address.service";
+import { RULES } from "../../services/constants";
 
 const ruleRequired = { required: true, message: "required" }
+
+const countryOptionList = Object.entries(countries.countries).map(([alpha2, country], i) => {
+  return { value: alpha2, label: alpha2 + " - " + country.name }
+})
+
+const autoCompleteOptionFilter = (inputValue, option) => option.label.toUpperCase().indexOf(inputValue.toUpperCase()) !== -1
 
 const PARTNER_VERSION_OPTIONS = {
   ups: [
@@ -28,6 +37,86 @@ export default function CredentialForm({ credential, buttonList }) {
   const [partnerVersion, setPartnerVersion] = useState(credential.partner_version);
 
   const [partnerVersionOptions, setPartnerVersionOptions] = useState(PARTNER_VERSION_OPTIONS[credential?.partner] || [])
+
+  const spCodeMap = addressService.getSpCodeMap()
+  const [spCodeOptionList, setSpCodeOptionList] = useState([])
+  const [spCodeCityMap, setSpCodeCityMap] = useState({});
+  const [cityOptionList, setCityOptionList] = useState([]);
+
+  const [lastPostalCode, setLastPostalcode] = useState("")
+
+  const getCitySpCodeByCountryPostalCode = async (countryCode, postalCode) => {
+    if (!["US", "CA"].includes(countryCode)) {
+      return []
+    }
+
+    let req = {
+      "country_a2": countryCode,
+      "postal_code": postalCode,
+    }
+
+    let resp = await addressService.listSpCity(req, "user");
+    return resp || []
+  }
+
+  const refreshCity = (latestSpCodeCityMap) => {
+    const countryA2 = form.getFieldValue(["details", "address", "country_a2"])
+    const postalCode = form.getFieldValue(["details", "address", "postal_code"])?.trim(" ", "")
+    const spCode = form.getFieldValue(["details", "address", "sp_code"])
+
+    const m = latestSpCodeCityMap || spCodeCityMap
+    const countryMap = m[countryA2] || {}
+    const postalCodeMap = countryMap[postalCode] || {}
+    const citySet = postalCodeMap[spCode]
+
+    setCityOptionList([])
+    if (!citySet || citySet.length <= 0) return
+    const cityList = [...citySet]
+
+    form.setFieldValue(["details", "address", "city"], cityList[0])
+    setCityOptionList(cityList.map(city => { return { value: city, label: city } }))
+  }
+
+  const refreshSpCodeAndCityOptionList = async () => {
+    setSpCodeOptionList([])
+    setCityOptionList([])
+    form.setFieldValue(["details", "address", "sp_code"], "")
+    form.setFieldValue(["details", "address", "city"], "")
+
+    const countryA2 = form.getFieldValue(["details", "address", "country_a2"])
+    const postalCode = form.getFieldValue(["details", "address", "postal_code"])?.trim(" ", "")
+
+    if (!postalCode || postalCode == "" || postalCode == "N/A") {
+      const optionList = spCodeMap[countryA2] && Object.entries(spCodeMap[countryA2]).map(([code, name]) => {
+        return { value: code, label: `${code} (${name})` }
+      })
+      setSpCodeOptionList(optionList || [])
+      return
+    }
+
+    const result = await getCitySpCodeByCountryPostalCode(countryA2, postalCode)
+    let spcodeSet = new Set()
+    let m = { ...spCodeCityMap }
+    result?.map(r => {
+      if (!r.sp_code) return;
+      spcodeSet.add(r.sp_code)
+      let countryMap = m[countryA2] || {}
+      let postalCodeMap = countryMap[postalCode] || {}
+      let citySet = postalCodeMap[r.sp_code] || new Set()
+      citySet.add(r.city)
+
+      postalCodeMap[r.sp_code] = citySet
+      countryMap[postalCode] = postalCodeMap
+      m[countryA2] = countryMap
+    })
+
+    const spCodeOptionList = [...spcodeSet].map(spcode => { return { label: spcode, value: spcode } })
+    setSpCodeOptionList(spCodeOptionList)
+    setSpCodeCityMap(m)
+    spCodeOptionList[0] && form.setFieldValue(["details", "address", "sp_code"], spCodeOptionList[0]?.value)
+
+    refreshCity(m)
+  }
 
   return (
     <>
@@ -86,6 +175,96 @@ export default function CredentialForm({ credential, buttonList }) {
           </Descriptions.Item>
           <Descriptions.Item label="Acct No.">
             <Form.Item name="account_no" rules={[ruleRequired]}><Input /></Form.Item>
+          </Descriptions.Item>
+          <Descriptions.Item label="Address" span={2}>
+            <Form.Item
+              label="Country (國家)"
+              name={["details", "address", "country_a2"]}
+              rules={[ruleRequired]}
+              className='mb-2'
+            >
+              <Select showSearch size='small' options={countryOptionList} onChange={() => {
+                refreshSpCodeAndCityOptionList()
+              }} />
+            </Form.Item>
+
+            <Form.Item
+              label="Postal Code (郵區)"
+              name={["details", "address", "postal_code"]}
+              rules={[ruleRequired]}
+              className='mb-2'
+            >
+              <Input size='small' placeholder="input 'N/A' if not applicable" onBlur={() => {
+                if (form.getFieldValue(["details", "address", "postal_code"]) == lastPostalCode) return
+                setLastPostalcode(form.getFieldValue(["details", "address", "postal_code"]))
+                refreshSpCodeAndCityOptionList()
+              }} />
+            </Form.Item>
+
+            <Form.Item
+              label="State/Province Code (州/省代碼)"
+              name={["details", "address", "sp_code"]}
+              rules={[]}
+              className='mb-2'
+            >
+              <AutoComplete
+                placeholder="e.g. AL, CA, NY, etc."
+                options={spCodeOptionList}
+                filterOption={autoCompleteOptionFilter}
+                onChange={() => {
+                  refreshCity()
+                }}
+              />
+            </Form.Item>
+
+            <Form.Item
+              label="City (城市)"
+              name={["details", "address", "city"]}
+              rules={[RULES.charMax30, RULES.charOnlyAlphabetSpace, RULES.fedexShipperCityMin3(partner)]}
+              className='mb-2'
+            >
+              <AutoComplete
+                size='small'
+                options={cityOptionList}
+              />
+            </Form.Item>
+
+            <Form.Item
+              label="Line 1 (地址 1)"
+              name={["details", "address", "line_1"]}
+              rules={[RULES.required, RULES.charMax35]}
+              className='mb-2'
+            >
+              <Input size='small' placeholder='Unit/Flat, Floor' />
+            </Form.Item>
+
+            <Form.Item
+              label="Line 2 (地址 2)"
+              name={["details", "address", "line_2"]}
+              rules={[RULES.charMax35]}
+              className='mb-2'
+            >
+              <Input size='small' placeholder='Building/Block Number, Street' />
+            </Form.Item>
+
+            <Form.Item
+              label="Line 3 (地址 3)"
+              name={["details", "address", "line_3"]}
+              rules={[RULES.charMax35]}
+              className='mb-2'
+            >
+              <Input size='small' />
+            </Form.Item>
+
+            <Form.Item
+              label="Residential Address (住宅地址)"
+              name={["details", "address", "is_residential"]}
+              rules={[]}
+              className='mb-2'
+              valuePropName="checked"
+            >
+              <Checkbox />
+            </Form.Item>
           </Descriptions.Item>
           <Descriptions.Item label="Remarks" span={2}>
             <Form.Item name="remarks" rules={[]}><Input /></Form.Item>
@@ -162,7 +341,7 @@ const renderCredentialDetailsForm = (partner, partnerVersion) => {
           return renderUpsV2CredentialDetailsForm()
       }
     case 'dhl':
-      switch(partnerVersion) {
+      switch (partnerVersion) {
         case 'v1_basic':
           return renderDhlV1CredentialDetailsForm()
       }
@@ -208,13 +387,13 @@ const renderUpsV2CredentialDetailsForm = () => {
 
 const renderDhlV1CredentialDetailsForm = () => {
   return <>
-  <Descriptions.Item label="Username">
-    <Form.Item name={"username"} rules={[ruleRequired]}><Input /></Form.Item>
-  </Descriptions.Item>
-  <Descriptions.Item label="Password">
-    <Form.Item name={"password"} rules={[ruleRequired]}><Input /></Form.Item>
-  </Descriptions.Item>
-</>
+    <Descriptions.Item label="Username">
+      <Form.Item name={"username"} rules={[ruleRequired]}><Input /></Form.Item>
+    </Descriptions.Item>
+    <Descriptions.Item label="Password">
+      <Form.Item name={"password"} rules={[ruleRequired]}><Input /></Form.Item>
+    </Descriptions.Item>
+  </>
 }
 
 const renderFedexV1CredentialDetailsForm = () => {
@@ -234,7 +413,7 @@ const renderFedexV1CredentialDetailsForm = () => {
     <Descriptions.Item label="Acct No. (TEST)">
       <Form.Item name={["details", "test_account_no"]} rules={[ruleRequired]}><Input /></Form.Item>
     </Descriptions.Item>
-    <Descriptions.Item label=""/>
+    <Descriptions.Item label="" />
     <Descriptions.Item label="Client ID (TEST)">
       <Form.Item name={["details", "test_client_id"]} rules={[ruleRequired]}><Input /></Form.Item>
     </Descriptions.Item>
@@ -269,7 +448,7 @@ const renderKldV1CredentialDetailsForm = () => {
             {fields.map(field => (
               <Space key={field.key} style={{ display: 'flex', marginBottom: 8 }} align="baseline">
                 <Form.Item {...field} name={[field.name, 'channel']} rules={[]}>
-                <Input placeholder="Channel" />
+                  <Input placeholder="Channel" />
                 </Form.Item>
                 <Form.Item {...field} name={[field.name, 'from_country_a2']} rules={[]}>
                   <Select

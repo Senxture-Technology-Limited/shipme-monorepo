@@ -445,6 +445,27 @@ async function submitOrder({ credential, order }) {
   }
   if (!!order.receiver_is_residential) shipTo.Address["ResidentialAddressIndicator"] = "1"
 
+  // TODO: OMG set credential address (depends on isExport)
+  let credentialAddress = credential.details?.address
+  if (!!credentialAddress) {
+    const meta = {
+      "Name": credential.display_name,
+      "Address": {
+        "AddressLine": [credentialAddress.line_1, credentialAddress.line_2, credentialAddress.line_3].filter(line => line),
+        "City": credentialAddress.city,
+        "StateProvinceCode": credentialAddress.sp_code,
+        "PostalCode": credentialAddress.postal_code,
+        "CountryCode": credentialAddress.country_a2,
+      },
+    }
+
+    if (isExport) {
+      shipFrom = { ...shipFrom, ...meta }
+    } else {
+      shipTo = { ...shipTo, ...meta }
+    }
+  }
+
   let shipper = { ...(isExport ? shipFrom : shipTo), "ShipperNumber": credential.account_no }
 
   let isHk = shipper.Address.CountryCode == "HK";

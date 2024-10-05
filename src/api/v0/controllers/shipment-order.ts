@@ -3,7 +3,9 @@
  * shipment-order controller
  */
 
+import moment from "moment";
 import { VENDOR } from "../../../helpers/constants";
+import fuelChargeSvc from "../../svc/services/fuel-charge-svc";
 import ShipmentOrderSvc from "../../svc/services/shipment-order-svc";
 
 export default {
@@ -92,7 +94,7 @@ async function list(ctx, next) {
 async function quote(ctx, next) {
   try {
     const user = ctx.state.user;
-    const fuel_charge = await ShipmentOrderSvc.getLatestFuelCharge({ vendor: VENDOR.UPS, justBefore: new Date()});
+    const fuel_charge = await fuelChargeSvc.getLatestFuelCharge({ vendor: VENDOR.UPS, justBefore: moment()});
 
     const req = ctx.request.body
     ctx.body = await ShipmentOrderSvc.quoteFromRateCard(req, fuel_charge, user.user_tier);

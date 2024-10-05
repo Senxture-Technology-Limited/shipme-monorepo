@@ -1835,7 +1835,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
                   const resp = await shipmentOrderService.quoteByRateCard([req]);
                   const q = Array.isArray(resp) ? resp[0] : resp
-                  if (q.error) {
+                  if (!!q?.error?.message) {
                     message.error(q.error?.message)
                     return
                   }

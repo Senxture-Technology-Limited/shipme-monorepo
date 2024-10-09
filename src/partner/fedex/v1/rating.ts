@@ -114,6 +114,7 @@ export class FedexV1RatingClient {
 
     try {
       const fedexCredential = getFedexCredential(credential, false)
+
       const resp = await this.baseClient.post({ credential: fedexCredential, path: "/rate/v1/rates/quotes", reqBody: reqBody, credentialType: CREDENTIAL_TYPE.GENERAL });
       if (resp?.status != 200) {
         console.error(resp, resp?.data?.errors)
@@ -128,10 +129,6 @@ export class FedexV1RatingClient {
       const accountRate = rateMap['ACCOUNT'] || {}
       const billingWeight = listRate.shipmentRateDetail?.totalBillingWeight?.value
       const billingWeightUnit = listRate.shipmentRateDetail?.totalBillingWeight?.units
-      const commit = data.commit || {}
-      const estimatedDate = moment(commit.dateDetail?.dayFormat)
-      const estimatedDaysFrom = Math.abs(moment().diff(estimatedDate, "days"))
-      const estimatedDaysTo = estimatedDaysFrom + 1
 
       let items = [];
       (listRate.shipmentRateDetail?.surCharges || []).forEach((charge) => {
@@ -182,12 +179,20 @@ export class FedexV1RatingClient {
         },
         rateAmount: accountRate.totalNetCharge,
         rateCurrency: accountRate.currency,
-        tint: {
+        tint: null,
+        now: new Date(),
+      }
+
+      const commit = data.commit || {}
+      if (!!commit.dateDetail?.dayFormat) {
+        const estimatedDate = moment(commit.dateDetail?.dayFormat)
+        const estimatedDaysFrom = Math.abs(moment().diff(estimatedDate, "days"))
+        const estimatedDaysTo = estimatedDaysFrom + 1
+        result.tint = {
           daysFrom: estimatedDaysFrom,
           daysTo: estimatedDaysTo,
           date: estimatedDate.format("YYYY-MM-DD"),
-        },
-        now: new Date(),
+        }
       }
 
       // TODO: OMG, handle duty and tax

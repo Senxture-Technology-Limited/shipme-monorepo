@@ -443,7 +443,7 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
   // Update order
   let toUpdate = {
     tracking_status: trackResult?.status,
-    tracking_latest_desc: trackResult.description,
+    tracking_latest_desc: trackResult?.description,
   }
   order.tracking_status = toUpdate["tracking_status"]
   order.tracking_latest_desc = toUpdate["tracking_latest_desc"]

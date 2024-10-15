@@ -122,7 +122,7 @@ function getKgOrPounds(order) {
 }
 
 function isOrderMetric(order) {
-  return order.shipper_country_a2.toLowerCase() == "HK".toLowerCase()
+  return !["MM", "US", "LR"].includes(order.shipper_country_a2.toUpperCase())
 }
 
 const STATUS_DISPLAY_NAME = {

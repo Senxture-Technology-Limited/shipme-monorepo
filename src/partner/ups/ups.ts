@@ -1133,7 +1133,7 @@ async function draftUpsCopy(params: { order: ShipmentOrderDO, details: ShipmentO
   page.drawText(fromAddress.CountryCode, { x: 17, y: height - 101.5 - (fromAddressLine.length + 2) * lineHeight, size: 6, font: fontBold });
 
   // ship to
-  if (!isFromHk) page.drawText(shipperNumber, { x: 77, y: height - 171, size: 6 });
+  if (!isFromHk) page.drawText(shipperNumber, { x: 77, y: height - 161.5, size: 6 });
   page.drawText(shipTo.AttentionName, { x: 40, y: height - 180.5, size: 6 });
   page.drawText(shipTo.Name, { x: 17, y: height - 190, size: 6 });
   page.drawText(shipTo.Phone.Number, { x: 37.5, y: height - 199.5, size: 6 });

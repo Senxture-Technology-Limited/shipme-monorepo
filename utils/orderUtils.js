@@ -1,6 +1,7 @@
 import JSZip from "jszip";
 import { saveAs } from 'file-saver';
 import awb from "./awb";
+import upsCopy from "./ups.copy";
 import { fileService } from "../services/file.service";
 
 export default {
@@ -93,7 +94,8 @@ async function addUpsToZip(z, order, fileMap, userType) {
   }
 
   if (!!copy) {
-    z.file(`ups-copy-${order.track_no}.pdf`, copy, { base64: true })
+    const covered = await upsCopy.coverUpsCredentialDetails(copy, order)
+    z.file(`ups-copy-${order.track_no}.pdf`, covered, { base64: true })
   } else if (order?.additional?.ups_copy) {
     z.file(`ups-copy-${order.track_no}.pdf`, order?.additional?.ups_copy, { base64: true })
   }

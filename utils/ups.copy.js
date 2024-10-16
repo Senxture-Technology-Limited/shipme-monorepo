@@ -22,20 +22,24 @@ async function coverUpsCredentialDetails(base64, order) {
   const isExport = order.shipper_country_a2.toUpperCase() == "HK"
 
   if (isExport) {
-    // Fill white
-    page.drawRectangle({ x: 17.2, y: 456, width: 130, height: 95, color: rgb(1, 1, 1) });
+    const fromAddressLine = [order.shipper_addr, order.shipper_addr_2, order.shipper_street].filter(line => !!line)
 
-    // // Modify ship from
-    // page.drawText(shipFrom.AttentionName, { x: 40, y: height - 73, size: 6 });
-    // page.drawText(shipFrom.Name, { x: 17, y: height - 82.5, size: 6 });
-    // page.drawText(shipFrom.Phone.Number, { x: 37.5, y: height - 92, size: 6 });
-    // if (fromAddressLine.length >= 1) page.drawText(fromAddressLine[0], { x: 17, y: height - 101.5, size: 6 });
-    // if (fromAddressLine.length >= 2) page.drawText(fromAddressLine[1], { x: 17, y: height - 101.5 - lineHeight, size: 6 });
-    // if (fromAddressLine.length >= 3) page.drawText(fromAddressLine[2], { x: 17, y: height - 101.5 - lineHeight * 2, size: 6 });
-    // const fromPostalCodeOrCity = fromAddress.PostalCode?.replaceAll("0", "") ? fromAddress.PostalCode : fromAddress.City
-    // page.drawText(fromPostalCodeOrCity, { x: 17, y: height - 101.5 - fromAddressLine.length * lineHeight, size: 6 });
-    // page.drawText(fromCountry, { x: 17, y: height - 101.5 - (fromAddressLine.length + 1) * lineHeight, size: 6, font: fontBold });
-    // page.drawText(fromAddress.CountryCode, { x: 17, y: height - 101.5 - (fromAddressLine.length + 2) * lineHeight, size: 6, font: fontBold });
+    // Fill white
+    page.drawRectangle({ x: 17.2, y: 456, width: 130, height: 79, color: rgb(1, 1, 1) });
+
+    // Modify ship from
+    page.drawText("Contact:", { x: 17, y: height - 73, size: 6, font: fontBold });
+    page.drawText(order.shipper_name, { x: 43.5, y: height - 73, size: 6 });
+    page.drawText(order.shipper_company_name, { x: 17, y: height - 82.5, size: 6 });
+    page.drawText("Phone:", { x: 17, y: height - 92, size: 6, font: fontBold });
+    page.drawText(`${order.shipper_phone_country_code}${order.shipper_phone_no}`, { x: 39, y: height - 92, size: 6 });
+    if (fromAddressLine.length >= 1) page.drawText(fromAddressLine[0], { x: 17, y: height - 101.5, size: 6 });
+    if (fromAddressLine.length >= 2) page.drawText(fromAddressLine[1], { x: 17, y: height - 101.5 - lineHeight, size: 6 });
+    if (fromAddressLine.length >= 3) page.drawText(fromAddressLine[2], { x: 17, y: height - 101.5 - lineHeight * 2, size: 6 });
+    const fromPostalCodeOrCity = order.shipper_postcode?.replaceAll("0", "") ? order.shipper_postcode : order.shipper_city
+    page.drawText(fromPostalCodeOrCity, { x: 17, y: height - 101.5 - fromAddressLine.length * lineHeight, size: 6 });
+    page.drawText(countries[order.shipper_country_a2]?.name, { x: 17, y: height - 101.5 - (fromAddressLine.length + 1) * lineHeight, size: 6, font: fontBold });
+    page.drawText(order.shipper_country_a2, { x: 17, y: height - 101.5 - (fromAddressLine.length + 2) * lineHeight, size: 6, font: fontBold });
   } else {
     const toAddressLine = [order.receiver_addr, order.receiver_addr_2, order.receiver_street].filter(line => !!line)
 
@@ -47,7 +51,7 @@ async function coverUpsCredentialDetails(base64, order) {
     page.drawText(order.receiver_name, { x: 43.5, y: height - 180.5, size: 6 });
     page.drawText(order.receiver_company_name, { x: 17, y: height - 190, size: 6 });
     page.drawText("Phone:", { x: 17, y: height - 199.5, size: 6, font: fontBold });
-    page.drawText(`${order.receiver_phone_country_code}${order.receiver_phone_no}`, { x: 42.5, y: height - 199.5, size: 6 });
+    page.drawText(`${order.receiver_phone_country_code}${order.receiver_phone_no}`, { x: 39, y: height - 199.5, size: 6 });
     if (toAddressLine.length >= 1) page.drawText(toAddressLine[0], { x: 17, y: height - 209, size: 6 });
     if (toAddressLine.length >= 2) page.drawText(toAddressLine[1], { x: 17, y: height - 209 - lineHeight, size: 6 });
     if (toAddressLine.length >= 3) page.drawText(toAddressLine[2], { x: 17, y: height - 209 - lineHeight * 2, size: 6 });

@@ -32,7 +32,7 @@ async function coverUpsCredentialDetails(base64, order) {
     page.drawText(order.shipper_name, { x: 43.5, y: height - 73, size: 6 });
     page.drawText(order.shipper_company_name, { x: 17, y: height - 82.5, size: 6 });
     page.drawText("Phone:", { x: 17, y: height - 92, size: 6, font: fontBold });
-    page.drawText(`${order.shipper_phone_country_code}${order.shipper_phone_no}`, { x: 39, y: height - 92, size: 6 });
+    page.drawText(`+${order.shipper_phone_country_code}-${order.shipper_phone_no}`, { x: 39, y: height - 92, size: 6 });
     if (fromAddressLine.length >= 1) page.drawText(fromAddressLine[0], { x: 17, y: height - 101.5, size: 6 });
     if (fromAddressLine.length >= 2) page.drawText(fromAddressLine[1], { x: 17, y: height - 101.5 - lineHeight, size: 6 });
     if (fromAddressLine.length >= 3) page.drawText(fromAddressLine[2], { x: 17, y: height - 101.5 - lineHeight * 2, size: 6 });
@@ -51,7 +51,7 @@ async function coverUpsCredentialDetails(base64, order) {
     page.drawText(order.receiver_name, { x: 43.5, y: height - 180.5, size: 6 });
     page.drawText(order.receiver_company_name, { x: 17, y: height - 190, size: 6 });
     page.drawText("Phone:", { x: 17, y: height - 199.5, size: 6, font: fontBold });
-    page.drawText(`${order.receiver_phone_country_code}${order.receiver_phone_no}`, { x: 39, y: height - 199.5, size: 6 });
+    page.drawText(`+${order.receiver_phone_country_code}-${order.receiver_phone_no}`, { x: 39, y: height - 199.5, size: 6 });
     if (toAddressLine.length >= 1) page.drawText(toAddressLine[0], { x: 17, y: height - 209, size: 6 });
     if (toAddressLine.length >= 2) page.drawText(toAddressLine[1], { x: 17, y: height - 209 - lineHeight, size: 6 });
     if (toAddressLine.length >= 3) page.drawText(toAddressLine[2], { x: 17, y: height - 209 - lineHeight * 2, size: 6 });

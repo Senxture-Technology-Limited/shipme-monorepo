@@ -90,7 +90,11 @@ async function addUpsToZip(z, order, fileMap, userType) {
     z.file(`commerical-invoice-${order.track_no}.pdf`, invoice, { base64: true })
   } else if (!!order?.invoice?.upload_file_id) {
     const base64 = fileMap[order?.invoice?.upload_file_id]
-    z.file(`uploaded-invoice-${order.track_no}.pdf`, base64, { base64: true })
+    if (order?.invoice?.type == "required") {
+      z.file(`commerical-invoice-${order.track_no}.pdf`, base64, { base64: true })
+    } else {
+      z.file(`uploaded-invoice-${order.track_no}.pdf`, base64, { base64: true })
+    }
   }
 
   if (!!copy) {

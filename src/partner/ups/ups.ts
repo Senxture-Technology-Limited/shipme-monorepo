@@ -4,11 +4,12 @@ import { countries } from 'countries-list';
 import BigNumber from 'bignumber.js';
 import fs from 'fs';
 import path from 'path';
-import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import bwipjs from 'bwip-js';
 
 import upsBasicClient from "./basic.client";
 import upsOAuthClient from "./oauth.client";
+import commercialInvoice from "./commercial.invoice";
 
 import { ORDER_STATUS, TND_PAY_BY, TRACKING_STATUS, UPS_COPY, UPS_TRACKING_STATUS } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
@@ -619,43 +620,18 @@ async function submitOrder({ credential, order }) {
   let forms = req.ShipmentRequest.Shipment.ShipmentServiceOptions["InternationalForms"] || []
   let invoiceDetails = {}
   if (order.invoice?.type == "required") {
-    forms.push({
-      "FormType": "01",
-      "InvoiceDate": moment(new Date()).format('YYYYMMDD'),
-      "InvoiceNumber": order.invoice?.invoice_number,
-      "ReasonForExport": order.invoice?.export_reason,
-      "CurrencyCode": order.invoice?.ccy,
-      "Product": order.invoice?.products?.map(product => {
-        return {
-          "Description": product.desc,
-          "CommodityCode": product.hs_code,
-          "Unit": {
-            "Number": `${product.no_of_unit}`,
-            "UnitOfMeasurement": {
-              "Code": product.unit_measurement,
-            },
-            "Value": `${product.unit_value}`,
-          },
-          "OriginCountryCode": product.origin_country_a2,
-        }
-      }),
-      "Contacts": {
-        "SoldTo": {
-          "Name": order.receiver_company_name,
-          "AttentionName": order.receiver_name,
-          "Phone": {
-            "Number": order.receiver_phone_no
-          },
-          "Address": {
-            "AddressLine": shipToAddressLine,
-            "City": order.receiver_city,
-            "StateProvinceCode": order.receiver_spcode,
-            "PostalCode": order.receiver_postcode,
-            "CountryCode": order.receiver_country_a2,
-          }
-        },
-      },
-    })
+    const file = await generateCommercialInvoice(order)
+    await shipmentOrderDao.updateById({ id: order.id, data: { invoice: { ...order?.invoice || {}, upload_file_id: file.id } } })
+    const { req, resp, documentId, err } = await uploadCommercialInvoice(credential, { upload_file_id: file.id })
+    invoiceDetails = {
+      invoice_req: req,
+      invoice_resp: resp,
+      invoice_err: err,
+    }
+    if (!err && documentId?.length >= 1) {
+      forms.push({ "FormType": "07", "UserCreatedForm": { "DocumentID": documentId[0] } })
+    }
+
   } else if (order.invoice?.type == "self_upload") {
     const { req, resp, documentId, err } = await uploadCommercialInvoice(credential, order.invoice)
     invoiceDetails = {
@@ -666,16 +642,26 @@ async function submitOrder({ credential, order }) {
     if (!err && documentId?.length >= 1) {
       forms.push({ "FormType": "07", "UserCreatedForm": { "DocumentID": documentId[0] } })
     }
+  } else {
+    invoiceDetails = {
+      invoice_req: null,
+      invoice_resp: null,
+      invoice_err: null,
+    }
   }
 
   req.ShipmentRequest.Shipment.ShipmentServiceOptions["InternationalForms"] = forms
 
   let data = { vendor_req: req }
-  if (order.invoice?.type == "self_upload") {
+  if (["required", "self_upload"].includes(order.invoice?.type)) {
     data = { ...data, ...invoiceDetails }
   }
 
   let detail = await shipmentOrderDetailDao.update({ filter: { order_id: order.order_id }, data: data })
+  if (!!detail.invoice_err) {
+    throw detail.invoice_err.headers || detail.invoice_err
+  }
+
   await client.shipping(credential, req).then(async (resp) => {
     detail = await shipmentOrderDetailDao.updateById({ id: detail.id, data: { vendor_resp: resp.data } })
     const trackNo = resp.data?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber
@@ -1232,3 +1218,7 @@ async function generateBarcode(text): Promise<Buffer> {
     });
   });
 };
+
+async function generateCommercialInvoice(order) {
+  return commercialInvoice.generateCommercialInvoice(order)
+}

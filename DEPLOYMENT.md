@@ -1,6 +1,9 @@
 # Deployment Guide
 
 ## Deployment Todo
+## 20241106
+1. zone.20241106.sql
+
 ## 20241007
 1. pss.20241007.sql
 

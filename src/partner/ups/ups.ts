@@ -448,7 +448,9 @@ async function submitOrder({ credential, order }) {
 
   // TODO: OMG set credential address (depends on isExport)
   let credentialAddress = credential.details?.address
-  if (!!credentialAddress) {
+  const isCredentialAddressShouldBeUsed = !!isExport && !!credentialAddress
+
+  if (isCredentialAddressShouldBeUsed) { // only use credential address when export && credential address exists
     const meta = {
       "Name": credential.display_name,
       "Address": {
@@ -619,7 +621,8 @@ async function submitOrder({ credential, order }) {
   // Handle Commercial Invoice
   let forms = req.ShipmentRequest.Shipment.ShipmentServiceOptions["InternationalForms"] || []
   let invoiceDetails = {}
-  if (order.invoice?.type == "required") {
+  if (isCredentialAddressShouldBeUsed && order.invoice?.type == "required") {
+    // use credential address if export && credential address exists
     const file = await generateCommercialInvoice(order)
     await shipmentOrderDao.updateById({ id: order.id, data: { invoice: { ...order?.invoice || {}, upload_file_id: file.id } } })
     const { req, resp, documentId, err } = await uploadCommercialInvoice(credential, { upload_file_id: file.id })
@@ -631,7 +634,44 @@ async function submitOrder({ credential, order }) {
     if (!err && documentId?.length >= 1) {
       forms.push({ "FormType": "07", "UserCreatedForm": { "DocumentID": documentId[0] } })
     }
-
+  } else if (order.invoice?.type == "required") {
+    forms.push({
+      "FormType": "01",
+      "InvoiceDate": moment(new Date()).format('YYYYMMDD'),
+      "InvoiceNumber": order.invoice?.invoice_number,
+      "ReasonForExport": order.invoice?.export_reason,
+      "CurrencyCode": order.invoice?.ccy,
+      "Product": order.invoice?.products?.map(product => {
+        return {
+          "Description": product.desc,
+          "CommodityCode": product.hs_code,
+          "Unit": {
+            "Number": `${product.no_of_unit}`,
+            "UnitOfMeasurement": {
+              "Code": product.unit_measurement,
+            },
+            "Value": `${product.unit_value}`,
+          },
+          "OriginCountryCode": product.origin_country_a2,
+        }
+      }),
+      "Contacts": {
+        "SoldTo": {
+          "Name": order.receiver_company_name,
+          "AttentionName": order.receiver_name,
+          "Phone": {
+            "Number": order.receiver_phone_no
+          },
+          "Address": {
+            "AddressLine": shipToAddressLine,
+            "City": order.receiver_city,
+            "StateProvinceCode": order.receiver_spcode,
+            "PostalCode": order.receiver_postcode,
+            "CountryCode": order.receiver_country_a2,
+          }
+        },
+      },
+    })
   } else if (order.invoice?.type == "self_upload") {
     const { req, resp, documentId, err } = await uploadCommercialInvoice(credential, order.invoice)
     invoiceDetails = {
@@ -685,7 +725,7 @@ async function submitOrder({ credential, order }) {
       ...invoice,
       upsCopyBase64,
     ]
-    await shipmentOrderDao.updateById({ id: orderDO.id, data: { document_list: documentList } })
+    await shipmentOrderDao.updateById({ id: orderDO.id, data: { document_list: documentList, additional: { ...order.additional, is_credential_address_used: isCredentialAddressShouldBeUsed } } })
   }).catch(async (err) => {
     if (err.response?.status === 400) {
       const vendorErr = err.response.headers

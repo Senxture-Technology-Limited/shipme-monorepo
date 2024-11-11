@@ -125,6 +125,13 @@ export const UPS_COPY = {
   }
 }
 
+export const UPS_UNIT = {
+  KG: "KGS",
+  POUND: "LBS",
+  CM: "CM",
+  INCH: "IN",
+}
+
 /* DHL */
 export const DHL_SERVICE_CODE = {
   SIGNATURE: 'SA',

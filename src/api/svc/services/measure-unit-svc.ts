@@ -1,7 +1,9 @@
 import BigNumber from 'bignumber.js';
+import { PARTNER, UPS_UNIT } from '../../../helpers/constants';
 
 export default {
   isMetric,
+  getUnitSet,
 
   poundToKg,
   kgToPound,
@@ -9,8 +11,17 @@ export default {
   cmToInch,
 }
 
-async function isMetric(country_alpha_2: string) {
+function isMetric(country_alpha_2: string) {
   return !["MM", "US", "LR"].includes(country_alpha_2);
+}
+
+function getUnitSet(country_alpha_2: string, partner: string): [string, string] {
+  const is = isMetric(country_alpha_2)
+  switch (partner) {
+    case PARTNER.UPS:
+    default:
+  }
+  return is ? [UPS_UNIT.CM, UPS_UNIT.KG] : [UPS_UNIT.INCH, UPS_UNIT.POUND]
 }
 
 // pound: only accept big number

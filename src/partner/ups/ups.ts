@@ -10,7 +10,7 @@ import bwipjs from 'bwip-js';
 import upsBasicClient from "./basic.client";
 import upsOAuthClient from "./oauth.client";
 
-import { ORDER_STATUS, TND_PAY_BY, TRACKING_STATUS, UPS_COPY, UPS_TRACKING_STATUS } from '../../helpers/constants';
+import { ORDER_STATUS, PARTNER, TND_PAY_BY, TRACKING_STATUS, UPS_COPY, UPS_TRACKING_STATUS } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
 import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import { VENDOR, ERRORS, ResultError } from '../../helpers/constants';
@@ -22,6 +22,7 @@ import CredentialDAO from "../../api/dao/services/CredentialDAO"
 import shipmentOrderDetailDao from '../../api/dao/services/shipment-order-detail-dao';
 import shipmentOrderDao from '../../api/dao/services/shipment-order-dao';
 import uploader from '../../helpers/uploader';
+import measureUnitSvc from '../../api/svc/services/measure-unit-svc';
 
 export const SERVICE_PACKAGE = new Map<string, string>([
   ["65", "02"], // 65 UPS Saver, 02 Package
@@ -170,7 +171,6 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
   const client = getClientByCredential(credential)
 
   let packageCode = SERVICE_PACKAGE.has(req.service) ? SERVICE_PACKAGE.get(req.service) : "02"; // default 02 package
-  let isHk = !["MM", "US", "LR"].includes(req?.from?.country_a2);
 
   const from = req.from
   const to = req.to
@@ -180,6 +180,8 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
     const { quantity, ...clone } = pkg;
     package_list.push(...Array(pkg.quantity).fill(clone))
   })
+
+  const [dimensionUnit, weightUnit] = measureUnitSvc.getUnitSet(req.from.country_a2, PARTNER.UPS)
 
   let reqBody = {
     "UPSSecurity": {
@@ -229,7 +231,7 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
           },
           "Dimensions": {
             "UnitOfMeasurement": {
-              "Code": `${isHk ? "CM" : "IN"}`,
+              "Code": `${dimensionUnit}`,
             },
             "Length": `${pkg.length}`,
             "Width": `${pkg.width}`,
@@ -237,7 +239,7 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
           },
           "PackageWeight": {
             "UnitOfMeasurement": {
-              "Code": `${isHk ? "KGS" : "LBS"}`,
+              "Code": `${weightUnit}`,
             },
             "Weight": `${pkg.weight}`
           }
@@ -264,7 +266,7 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
             return accumulator + pkg.weight;
           }, 0)}`,
           "UnitOfMeasurement": {
-            "Code": `${isHk ? "KGS" : "LBS"}`,
+            "Code": `${weightUnit}`,
           }
         },
         "ShipmentServiceOptions": {},
@@ -397,6 +399,7 @@ async function submitOrder({ credential, order }) {
 
   let packageCode = SERVICE_PACKAGE.has(order.service) ? SERVICE_PACKAGE.get(order.service) : "02"; // default 02 package
   let isExport = order.shipper_country_a2 == "HK";
+  const isMetric = measureUnitSvc.isMetric(order.shipper_country_a2)
 
   const shipFromAddressLine = [order.shipper_addr, order.shipper_addr_2, order.shipper_street].filter(line => line);
   const shipToAddressLine = [order.receiver_addr, order.receiver_addr_2, order.receiver_street].filter(line => line);
@@ -445,10 +448,7 @@ async function submitOrder({ credential, order }) {
   if (!!order.receiver_is_residential) shipTo.Address["ResidentialAddressIndicator"] = "1"
 
   let shipper = { ...(isExport ? shipFrom : shipTo), "ShipperNumber": credential.account_no }
-
-  let isHk = shipper.Address.CountryCode == "HK";
-  let dimensionUnit = isHk ? "CM" : "IN";
-  let weightUnit = isHk ? "KGS" : "LBS";
+  const [dimensionUnit, weightUnit] = await measureUnitSvc.getUnitSet(order.shipper_country_a2, PARTNER.UPS)
 
   let packages = []
   for (let pkg of order.packages) {

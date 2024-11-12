@@ -702,10 +702,6 @@ async function submitOrder({ credential, order }) {
   }
 
   let detail = await shipmentOrderDetailDao.update({ filter: { order_id: order.order_id }, data: data })
-  if (!!detail.invoice_err) {
-    throw detail.invoice_err.headers || detail.invoice_err
-  }
-
   await client.shipping(credential, req).then(async (resp) => {
     detail = await shipmentOrderDetailDao.updateById({ id: detail.id, data: { vendor_resp: resp.data } })
     const trackNo = resp.data?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber

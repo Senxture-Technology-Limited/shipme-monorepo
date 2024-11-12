@@ -11,7 +11,7 @@ import upsBasicClient from "./basic.client";
 import upsOAuthClient from "./oauth.client";
 import commercialInvoice from "./commercial.invoice";
 
-import { ORDER_STATUS, PARTNER, TND_PAY_BY, TRACKING_STATUS, UPS_COPY, UPS_TRACKING_STATUS } from '../../helpers/constants';
+import { ORDER_STATUS, PARTNER, TND_PAY_BY, TRACKING_STATUS, UPS_COPY, UPS_TRACKING_STATUS, UPS_UNIT } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
 import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import { VENDOR, ERRORS, ResultError } from '../../helpers/constants';
@@ -401,7 +401,6 @@ async function submitOrder({ credential, order }) {
 
   let packageCode = SERVICE_PACKAGE.has(order.service) ? SERVICE_PACKAGE.get(order.service) : "02"; // default 02 package
   let isExport = order.shipper_country_a2 == "HK";
-  const isMetric = measureUnitSvc.isMetric(order.shipper_country_a2)
 
   const shipFromAddressLine = [order.shipper_addr, order.shipper_addr_2, order.shipper_street].filter(line => line);
   const shipToAddressLine = [order.receiver_addr, order.receiver_addr_2, order.receiver_street].filter(line => line);
@@ -473,11 +472,16 @@ async function submitOrder({ credential, order }) {
   }
 
   let shipper = { ...(isExport ? shipFrom : shipTo), "ShipperNumber": credential.account_no }
-  const [dimensionUnit, weightUnit] = await measureUnitSvc.getUnitSet(order.shipper_country_a2, PARTNER.UPS)
+  const isMetric = await measureUnitSvc.isMetric(order.shipper_country_a2)
 
   let packages = []
   for (let pkg of order.packages) {
     for (let i = 0; i < pkg.quantity; i++) {
+      const pkgWeight = isMetric ? pkg.weight : measureUnitSvc.poundToKg(new BigNumber(pkg.weight)).toFixed(2)
+      const pkgLength = isMetric ? pkg.weight : measureUnitSvc.inchToCm(new BigNumber(pkg.length)).toFixed(2)
+      const pkgWidth = isMetric ? pkg.weight : measureUnitSvc.inchToCm(new BigNumber(pkg.width)).toFixed(2)
+      const pkgHeight = isMetric ? pkg.weight : measureUnitSvc.inchToCm(new BigNumber(pkg.height)).toFixed(2)
+
       packages.push({
         "Description": order.spec_good_desc,
         "Packaging": {
@@ -485,16 +489,16 @@ async function submitOrder({ credential, order }) {
         },
         "PackageWeight": {
           "UnitOfMeasurement": {
-            "Code": `${weightUnit}`,
+            "Code": `${UPS_UNIT.KG}`,
           },
-          "Weight": `${pkg.weight}`,
+          "Weight": `${pkgWeight}`,
         },
         "Dimensions": {
-          "Length": `${pkg.length}`,
-          "Width": `${pkg.width}`,
-          "Height": `${pkg.height}`,
+          "Length": `${pkgLength}`,
+          "Width": `${pkgWidth}`,
+          "Height": `${pkgHeight}`,
           "UnitOfMeasurement": {
-            "Code": `${dimensionUnit}`,
+            "Code": `${UPS_UNIT.CM}`,
           }
         },
         // "PackageServiceOptions": "" // TODO : declare amount

@@ -5,8 +5,10 @@ import UPNG from 'upng-js';
 
 export default {
   coverUpsCredentialDetails: (imageBase64, order) => {
-    const isExport = order.shipper_country_a2?.toLowerCase() == "hk";
-    return isExport ? coverUpsShipFromDetails(imageBase64, order) : coverUpsShipToDetails(imageBase64, order);
+    if (order.shipper_country_a2?.toLowerCase() != "hk") {
+      return imageBase64;
+    }
+    return coverUpsShipFromDetails(imageBase64, order);
   },
   rotateBase64Image: (imageBase64, degrees) => {
     return new Promise((resolve, reject) => {

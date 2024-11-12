@@ -6,6 +6,10 @@ export default {
 }
 
 async function coverUpsCredentialDetails(base64, order) {
+  if (!order?.additional?.is_credential_address_used) {
+    // TODO: OMG no need to cover
+  }
+
   const bytes = await fetch(`data:application/pdf;base64,${base64}`).then((res) => res.arrayBuffer());
 
   // Load the PDF document
@@ -41,24 +45,26 @@ async function coverUpsCredentialDetails(base64, order) {
     page.drawText(countries[order.shipper_country_a2]?.name, { x: 17, y: height - 101.5 - (fromAddressLine.length + 1) * lineHeight, size: 6, font: fontBold });
     page.drawText(order.shipper_country_a2, { x: 17, y: height - 101.5 - (fromAddressLine.length + 2) * lineHeight, size: 6, font: fontBold });
   } else {
-    const toAddressLine = [order.receiver_addr, order.receiver_addr_2, order.receiver_street].filter(line => !!line)
+    // Only cover export
 
-    // Fill white
-    page.drawRectangle({ x: 17.2, y: 238.5, width: 130, height: 190, color: rgb(1, 1, 1) });
+    // const toAddressLine = [order.receiver_addr, order.receiver_addr_2, order.receiver_street].filter(line => !!line)
 
-    // Modify ship to
-    page.drawText("Contact:", { x: 17, y: height - 180.5, size: 6, font: fontBold });
-    page.drawText(order.receiver_name, { x: 43.5, y: height - 180.5, size: 6 });
-    page.drawText(order.receiver_company_name, { x: 17, y: height - 190, size: 6 });
-    page.drawText("Phone:", { x: 17, y: height - 199.5, size: 6, font: fontBold });
-    page.drawText(`+${order.receiver_phone_country_code}-${order.receiver_phone_no}`, { x: 39, y: height - 199.5, size: 6 });
-    if (toAddressLine.length >= 1) page.drawText(toAddressLine[0], { x: 17, y: height - 209, size: 6 });
-    if (toAddressLine.length >= 2) page.drawText(toAddressLine[1], { x: 17, y: height - 209 - lineHeight, size: 6 });
-    if (toAddressLine.length >= 3) page.drawText(toAddressLine[2], { x: 17, y: height - 209 - lineHeight * 2, size: 6 });
-    const toPostalCodeOrCity = order.receiver_postcode?.replaceAll("0", "") ? order.receiver_postcode : order.receiver_city
-    page.drawText(toPostalCodeOrCity, { x: 17, y: height - 209 - toAddressLine.length * lineHeight, size: 6 });
-    page.drawText(countries[order.receiver_country_a2]?.name, { x: 17, y: height - 209 - (toAddressLine.length + 1) * lineHeight, size: 6, font: fontBold });
-    page.drawText(order.receiver_country_a2, { x: 17, y: height - 209 - (toAddressLine.length + 2) * lineHeight, size: 6, font: fontBold });
+    // // Fill white
+    // page.drawRectangle({ x: 17.2, y: 238.5, width: 130, height: 190, color: rgb(1, 1, 1) });
+
+    // // Modify ship to
+    // page.drawText("Contact:", { x: 17, y: height - 180.5, size: 6, font: fontBold });
+    // page.drawText(order.receiver_name, { x: 43.5, y: height - 180.5, size: 6 });
+    // page.drawText(order.receiver_company_name, { x: 17, y: height - 190, size: 6 });
+    // page.drawText("Phone:", { x: 17, y: height - 199.5, size: 6, font: fontBold });
+    // page.drawText(`+${order.receiver_phone_country_code}-${order.receiver_phone_no}`, { x: 39, y: height - 199.5, size: 6 });
+    // if (toAddressLine.length >= 1) page.drawText(toAddressLine[0], { x: 17, y: height - 209, size: 6 });
+    // if (toAddressLine.length >= 2) page.drawText(toAddressLine[1], { x: 17, y: height - 209 - lineHeight, size: 6 });
+    // if (toAddressLine.length >= 3) page.drawText(toAddressLine[2], { x: 17, y: height - 209 - lineHeight * 2, size: 6 });
+    // const toPostalCodeOrCity = order.receiver_postcode?.replaceAll("0", "") ? order.receiver_postcode : order.receiver_city
+    // page.drawText(toPostalCodeOrCity, { x: 17, y: height - 209 - toAddressLine.length * lineHeight, size: 6 });
+    // page.drawText(countries[order.receiver_country_a2]?.name, { x: 17, y: height - 209 - (toAddressLine.length + 1) * lineHeight, size: 6, font: fontBold });
+    // page.drawText(order.receiver_country_a2, { x: 17, y: height - 209 - (toAddressLine.length + 2) * lineHeight, size: 6, font: fontBold });
   }
 
   // Serialize the modified PDF to bytes

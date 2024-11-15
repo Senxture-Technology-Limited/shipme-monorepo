@@ -66,9 +66,9 @@ async function generateCommercialInvoice(order) {
   });
   page.drawText("SHIP TO", { x: 17, y: height - 162, size: 7, font: fontBold });
   page.drawText("Tax ID/VAT No.:", { x: 17, y: height - 165 - fontSizeContent * 1, size: 6, font: fontBold });
-  page.drawText(`${order.invoice?.vat}`, { x: 61, y: height - 165 - fontSizeContent * 1, size: 6, font: fontContent })
+  page.drawText(`${order.invoice?.vat || ""}`, { x: 61, y: height - 165 - fontSizeContent * 1, size: 6, font: fontContent })
   page.drawText("EORI No.:", { x: 17, y: height - 163 - fontLineContent * 2, size: 6, font: fontBold });
-  page.drawText(`${order.invoice?.eori}`, { x: 45, y: height - 163 - fontLineContent * 2, size: 6, font: fontContent })
+  page.drawText(`${order.invoice?.eori || ""}`, { x: 45, y: height - 163 - fontLineContent * 2, size: 6, font: fontContent })
   page.drawText("Contact Name:", { x: 17, y: height - 163 - fontLineContent * 3, size: 6, font: fontBold });
   page.drawText(order.receiver_name, { x: 59, y: height - 163 - fontLineContent * 3, size: 6, font: fontContent })
   page.drawText(order.receiver_company_name, { x: 17, y: height - 163 - fontLineContent * 4, size: 6, font: fontContent })
@@ -110,7 +110,7 @@ async function generateCommercialInvoice(order) {
   });
   page.drawText("SOLD TO INFORMATION", { x: 204, y: height - 162, size: 7, font: fontBold });
   page.drawText("Tax ID/VAT No.:", { x: 204, y: height - 165 - fontSizeContent * 1, size: fontSizeContent, font: fontBold });
-  page.drawText(`${order.invoice?.vat}`, { x: 250, y: height - 165 - fontSizeContent * 1, size: 6, font: fontContent })
+  page.drawText(`${order.invoice?.vat || ""}`, { x: 250, y: height - 165 - fontSizeContent * 1, size: 6, font: fontContent })
   page.drawText("Contact Name:", { x: 204, y: height - 162 - fontLineContent * 2, size: fontSizeContent, font: fontBold });
   page.drawText(order.receiver_name, { x: 246, y: height - 162 - fontLineContent * 2, size: fontSizeContent, font: fontContent })
   page.drawText(order.receiver_company_name, { x: 204, y: height - 162 - fontLineContent * 3, size: fontSizeContent, font: fontContent })
@@ -229,7 +229,7 @@ async function generateCommercialInvoice(order) {
   page.drawText(`Other:`, { x: 277, y: height - line - (fontLineTitle * 6) + 3, size: fontSizeTitle, font: fontBold });
   page.drawText(`0.00`, { x: 300, y: height - line - (fontLineTitle * 6) + 3, size: fontSizeContent, font: fontContent });
   page.drawText(`Total Invoice Amount:`, { x: 229, y: height - line - (fontLineTitle * 7) + 3, size: fontSizeTitle, font: fontBold });
-  page.drawText(`${total.toFixed(2)} KGS`, { x: 300, y: height - line - (fontLineTitle * 7) + 3, size: fontSizeContent, font: fontContent });
+  page.drawText(`${total.toFixed(2)}`, { x: 300, y: height - line - (fontLineTitle * 7) + 3, size: fontSizeContent, font: fontContent });
 
   let quantity = new BigNumber(0)
   let weight = new BigNumber(0)
@@ -246,7 +246,7 @@ async function generateCommercialInvoice(order) {
   page.drawText(`Currency:`, { x: 325, y: height - line - (fontLineTitle * 8), size: fontSizeTitle, font: fontBold });
   page.drawText(`${order.invoice?.ccy}`, { x: 360, y: height - line - (fontLineTitle * 8), size: fontSizeContent, font: fontContent });
   page.drawText(`Total Weight:`, { x: 255, y: height - line - (fontLineTitle * 9), size: fontSizeTitle, font: fontBold });
-  page.drawText(`${weight.toFixed(2)}`, { x: 300, y: height - line - (fontLineTitle * 9), size: fontSizeContent, font: fontContent });
+  page.drawText(`${weight.toFixed(2)} KGS`, { x: 300, y: height - line - (fontLineTitle * 9), size: fontSizeContent, font: fontContent });
 
   // US exclaimer
   if (order?.shipper_country_a2 == "US") {

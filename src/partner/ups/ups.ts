@@ -1163,7 +1163,7 @@ async function draftUpsCopy(params: { order: ShipmentOrderDO, details: ShipmentO
   page.drawText(`[X] Bill Duty and Tax to ${dutyAndTaxPaidByType} ${dutyAndTaxPaidBy}`, { x: 264, y: height - 220 - lineHeight, size: 5 })
 
   // bottom
-  splitStringAtSpace(trackingNumberList, 45).forEach((line, i) => {
+  splitStringAtSpace(trackingNumberList, 75).forEach((line, i) => {
     page.drawText(line, { x: 17, y: height - 397 - lineHeight * i, size: 6 })
   })
   page.drawText(collectionDate, { x: 57, y: height - 587, size: 6 })

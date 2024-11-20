@@ -209,14 +209,15 @@ export class FedexV1ShipmentClient {
     let signatureOption = ""
 
     switch (order.signature_type) {
-      case SIGNATURE_TYPE.NOT_REQUIRED:
-        return;
       case SIGNATURE_TYPE.REQUIRED:
         signatureOption = "DIRECT"
         break;
       case SIGNATURE_TYPE.ADULT_REQUIRED:
         signatureOption = "ADULT"
         break;
+      case SIGNATURE_TYPE.NOT_REQUIRED:
+      default:
+        return;
     }
 
     req.requestedShipment.requestedPackageLineItems = (req.requestedShipment.requestedPackageLineItems || []).map(pkg => {

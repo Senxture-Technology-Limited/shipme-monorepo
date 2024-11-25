@@ -45,6 +45,8 @@ export default function CredentialForm({ credential, buttonList }) {
 
   const [lastPostalCode, setLastPostalcode] = useState("")
 
+  const [isAddressFilled, setIsAddressFilled] = useState(!!credential?.details?.address?.is_filled)
+
   const getCitySpCodeByCountryPostalCode = async (countryCode, postalCode) => {
     if (!["US", "CA"].includes(countryCode)) {
       return []
@@ -178,93 +180,107 @@ export default function CredentialForm({ credential, buttonList }) {
           </Descriptions.Item>
           <Descriptions.Item label="Address" span={2}>
             <Form.Item
-              label="Country (國家)"
-              name={["details", "address", "country_a2"]}
-              rules={[ruleRequired]}
-              className='mb-2'
-            >
-              <Select showSearch size='small' options={countryOptionList} onChange={() => {
-                refreshSpCodeAndCityOptionList()
-              }} />
-            </Form.Item>
-
-            <Form.Item
-              label="Postal Code (郵區)"
-              name={["details", "address", "postal_code"]}
-              rules={[ruleRequired]}
-              className='mb-2'
-            >
-              <Input size='small' placeholder="input 'N/A' if not applicable" onBlur={() => {
-                if (form.getFieldValue(["details", "address", "postal_code"]) == lastPostalCode) return
-                setLastPostalcode(form.getFieldValue(["details", "address", "postal_code"]))
-                refreshSpCodeAndCityOptionList()
-              }} />
-            </Form.Item>
-
-            <Form.Item
-              label="State/Province Code (州/省代碼)"
-              name={["details", "address", "sp_code"]}
-              rules={[]}
-              className='mb-2'
-            >
-              <AutoComplete
-                placeholder="e.g. AL, CA, NY, etc."
-                options={spCodeOptionList}
-                filterOption={autoCompleteOptionFilter}
-                onChange={() => {
-                  refreshCity()
-                }}
-              />
-            </Form.Item>
-
-            <Form.Item
-              label="City (城市)"
-              name={["details", "address", "city"]}
-              rules={[RULES.charMax30, RULES.charOnlyAlphabetSpace, RULES.fedexShipperCityMin3(partner)]}
-              className='mb-2'
-            >
-              <AutoComplete
-                size='small'
-                options={cityOptionList}
-              />
-            </Form.Item>
-
-            <Form.Item
-              label="Line 1 (地址 1)"
-              name={["details", "address", "line_1"]}
-              rules={[RULES.required, RULES.charMax35]}
-              className='mb-2'
-            >
-              <Input size='small' placeholder='Unit/Flat, Floor' />
-            </Form.Item>
-
-            <Form.Item
-              label="Line 2 (地址 2)"
-              name={["details", "address", "line_2"]}
-              rules={[RULES.charMax35]}
-              className='mb-2'
-            >
-              <Input size='small' placeholder='Building/Block Number, Street' />
-            </Form.Item>
-
-            <Form.Item
-              label="Line 3 (地址 3)"
-              name={["details", "address", "line_3"]}
-              rules={[RULES.charMax35]}
-              className='mb-2'
-            >
-              <Input size='small' />
-            </Form.Item>
-
-            <Form.Item
-              label="Residential Address (住宅地址)"
-              name={["details", "address", "is_residential"]}
+              label="Fill Address"
+              name={["details", "address", "is_filled"]}
               rules={[]}
               className='mb-2'
               valuePropName="checked"
             >
-              <Checkbox />
+              <Checkbox onClick={(e) => { setIsAddressFilled(e.target.checked) }} />
             </Form.Item>
+            {
+              isAddressFilled ? <>
+                <Form.Item
+                  label="Country (國家)"
+                  name={["details", "address", "country_a2"]}
+                  rules={[ruleRequired]}
+                  className='mb-2'
+                >
+                  <Select showSearch size='small' options={countryOptionList} onChange={() => {
+                    refreshSpCodeAndCityOptionList()
+                  }} />
+                </Form.Item>
+
+                <Form.Item
+                  label="Postal Code (郵區)"
+                  name={["details", "address", "postal_code"]}
+                  rules={[ruleRequired]}
+                  className='mb-2'
+                >
+                  <Input size='small' placeholder="input 'N/A' if not applicable" onBlur={() => {
+                    if (form.getFieldValue(["details", "address", "postal_code"]) == lastPostalCode) return
+                    setLastPostalcode(form.getFieldValue(["details", "address", "postal_code"]))
+                    refreshSpCodeAndCityOptionList()
+                  }} />
+                </Form.Item>
+
+                <Form.Item
+                  label="State/Province Code (州/省代碼)"
+                  name={["details", "address", "sp_code"]}
+                  rules={[]}
+                  className='mb-2'
+                >
+                  <AutoComplete
+                    placeholder="e.g. AL, CA, NY, etc."
+                    options={spCodeOptionList}
+                    filterOption={autoCompleteOptionFilter}
+                    onChange={() => {
+                      refreshCity()
+                    }}
+                  />
+                </Form.Item>
+
+                <Form.Item
+                  label="City (城市)"
+                  name={["details", "address", "city"]}
+                  rules={[RULES.charMax30, RULES.charOnlyAlphabetSpace, RULES.fedexShipperCityMin3(partner)]}
+                  className='mb-2'
+                >
+                  <AutoComplete
+                    size='small'
+                    options={cityOptionList}
+                  />
+                </Form.Item>
+
+                <Form.Item
+                  label="Line 1 (地址 1)"
+                  name={["details", "address", "line_1"]}
+                  rules={[RULES.required, RULES.charMax35]}
+                  className='mb-2'
+                >
+                  <Input size='small' placeholder='Unit/Flat, Floor' />
+                </Form.Item>
+
+                <Form.Item
+                  label="Line 2 (地址 2)"
+                  name={["details", "address", "line_2"]}
+                  rules={[RULES.charMax35]}
+                  className='mb-2'
+                >
+                  <Input size='small' placeholder='Building/Block Number, Street' />
+                </Form.Item>
+
+                <Form.Item
+                  label="Line 3 (地址 3)"
+                  name={["details", "address", "line_3"]}
+                  rules={[RULES.charMax35]}
+                  className='mb-2'
+                >
+                  <Input size='small' />
+                </Form.Item>
+
+                <Form.Item
+                  label="Residential Address (住宅地址)"
+                  name={["details", "address", "is_residential"]}
+                  rules={[]}
+                  className='mb-2'
+                  valuePropName="checked"
+                >
+                  <Checkbox />
+                </Form.Item>
+              </> : null
+            }
+
           </Descriptions.Item>
           <Descriptions.Item label="Remarks" span={2}>
             <Form.Item name="remarks" rules={[]}><Input /></Form.Item>

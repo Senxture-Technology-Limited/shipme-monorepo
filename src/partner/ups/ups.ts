@@ -4,13 +4,14 @@ import { countries } from 'countries-list';
 import BigNumber from 'bignumber.js';
 import fs from 'fs';
 import path from 'path';
-import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import bwipjs from 'bwip-js';
 
 import upsBasicClient from "./basic.client";
 import upsOAuthClient from "./oauth.client";
+import commercialInvoice from "./commercial.invoice";
 
-import { ORDER_STATUS, TND_PAY_BY, TRACKING_STATUS, UPS_COPY, UPS_TRACKING_STATUS } from '../../helpers/constants';
+import { ORDER_STATUS, PARTNER, TND_PAY_BY, TRACKING_STATUS, UPS_COPY, UPS_TRACKING_STATUS, UPS_UNIT } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
 import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import { VENDOR, ERRORS, ResultError } from '../../helpers/constants';
@@ -22,6 +23,7 @@ import CredentialDAO from "../../api/dao/services/CredentialDAO"
 import shipmentOrderDetailDao from '../../api/dao/services/shipment-order-detail-dao';
 import shipmentOrderDao from '../../api/dao/services/shipment-order-dao';
 import uploader from '../../helpers/uploader';
+import measureUnitSvc from '../../api/svc/services/measure-unit-svc';
 
 export const SERVICE_PACKAGE = new Map<string, string>([
   ["65", "02"], // 65 UPS Saver, 02 Package
@@ -79,6 +81,7 @@ const SURCHARGE_CODE = new Map<string, string>([
   ["410", "RETURN OF DOCUMENT"],
   ["430", "PEAK/DEMAND SEASON"],
   ["431", "ADDITIONAL HANDLING SEASONAL SURCHARGE"],
+  ["434", "SURGE FEE COMMERCIAL"],
   ["440", "SHIP LARGE PACKAGE"],
   ["441", "CARBON NEUTRAL"],
   ["444", "IMPORT CONTROL"],
@@ -170,7 +173,6 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
   const client = getClientByCredential(credential)
 
   let packageCode = SERVICE_PACKAGE.has(req.service) ? SERVICE_PACKAGE.get(req.service) : "02"; // default 02 package
-  let isHk = !["MM", "US", "LR"].includes(req?.from?.country_a2);
 
   const from = req.from
   const to = req.to
@@ -180,6 +182,8 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
     const { quantity, ...clone } = pkg;
     package_list.push(...Array(pkg.quantity).fill(clone))
   })
+
+  const [dimensionUnit, weightUnit] = measureUnitSvc.getUnitSet(req.from.country_a2, PARTNER.UPS)
 
   let reqBody = {
     "UPSSecurity": {
@@ -229,7 +233,7 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
           },
           "Dimensions": {
             "UnitOfMeasurement": {
-              "Code": `${isHk ? "CM" : "IN"}`,
+              "Code": `${dimensionUnit}`,
             },
             "Length": `${pkg.length}`,
             "Width": `${pkg.width}`,
@@ -237,7 +241,7 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
           },
           "PackageWeight": {
             "UnitOfMeasurement": {
-              "Code": `${isHk ? "KGS" : "LBS"}`,
+              "Code": `${weightUnit}`,
             },
             "Weight": `${pkg.weight}`
           }
@@ -264,7 +268,7 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
             return accumulator + pkg.weight;
           }, 0)}`,
           "UnitOfMeasurement": {
-            "Code": `${isHk ? "KGS" : "LBS"}`,
+            "Code": `${weightUnit}`,
           }
         },
         "ShipmentServiceOptions": {},
@@ -444,15 +448,40 @@ async function submitOrder({ credential, order }) {
   }
   if (!!order.receiver_is_residential) shipTo.Address["ResidentialAddressIndicator"] = "1"
 
-  let shipper = { ...(isExport ? shipFrom : shipTo), "ShipperNumber": credential.account_no }
+  // TODO: OMG set credential address (depends on isExport)
+  let credentialAddress = credential.details?.address
+  const isCredentialAddressShouldBeUsed = !!isExport && !!credentialAddress
 
-  let isHk = shipper.Address.CountryCode == "HK";
-  let dimensionUnit = isHk ? "CM" : "IN";
-  let weightUnit = isHk ? "KGS" : "LBS";
+  if (isCredentialAddressShouldBeUsed) { // only use credential address when export && credential address exists
+    const meta = {
+      "Name": credential.display_name,
+      "Address": {
+        "AddressLine": [credentialAddress.line_1, credentialAddress.line_2, credentialAddress.line_3].filter(line => line),
+        "City": credentialAddress.city,
+        "StateProvinceCode": credentialAddress.sp_code,
+        "PostalCode": credentialAddress.postal_code,
+        "CountryCode": credentialAddress.country_a2,
+      },
+    }
+
+    if (isExport) {
+      shipFrom = { ...shipFrom, ...meta }
+    } else {
+      shipTo = { ...shipTo, ...meta }
+    }
+  }
+
+  let shipper = { ...(isExport ? shipFrom : shipTo), "ShipperNumber": credential.account_no }
+  const isMetric = await measureUnitSvc.isMetric(order.shipper_country_a2)
 
   let packages = []
   for (let pkg of order.packages) {
     for (let i = 0; i < pkg.quantity; i++) {
+      const pkgWeight = isMetric ? pkg.weight : measureUnitSvc.poundToKg(new BigNumber(pkg.weight)).toFixed(2)
+      const pkgLength = isMetric ? pkg.weight : measureUnitSvc.inchToCm(new BigNumber(pkg.length)).toFixed(2)
+      const pkgWidth = isMetric ? pkg.weight : measureUnitSvc.inchToCm(new BigNumber(pkg.width)).toFixed(2)
+      const pkgHeight = isMetric ? pkg.weight : measureUnitSvc.inchToCm(new BigNumber(pkg.height)).toFixed(2)
+
       packages.push({
         "Description": order.spec_good_desc,
         "Packaging": {
@@ -460,16 +489,16 @@ async function submitOrder({ credential, order }) {
         },
         "PackageWeight": {
           "UnitOfMeasurement": {
-            "Code": `${weightUnit}`,
+            "Code": `${UPS_UNIT.KG}`,
           },
-          "Weight": `${pkg.weight}`,
+          "Weight": `${pkgWeight}`,
         },
         "Dimensions": {
-          "Length": `${pkg.length}`,
-          "Width": `${pkg.width}`,
-          "Height": `${pkg.height}`,
+          "Length": `${pkgLength}`,
+          "Width": `${pkgWidth}`,
+          "Height": `${pkgHeight}`,
           "UnitOfMeasurement": {
-            "Code": `${dimensionUnit}`,
+            "Code": `${UPS_UNIT.CM}`,
           }
         },
         // "PackageServiceOptions": "" // TODO : declare amount
@@ -596,7 +625,20 @@ async function submitOrder({ credential, order }) {
   // Handle Commercial Invoice
   let forms = req.ShipmentRequest.Shipment.ShipmentServiceOptions["InternationalForms"] || []
   let invoiceDetails = {}
-  if (order.invoice?.type == "required") {
+  if (isCredentialAddressShouldBeUsed && order.invoice?.type == "required") {
+    // use credential address if export && credential address exists
+    const file = await generateCommercialInvoice(order)
+    await shipmentOrderDao.updateById({ id: order.id, data: { invoice: { ...order?.invoice || {}, upload_file_id: file.id } } })
+    const { req, resp, documentId, err } = await uploadCommercialInvoice(credential, { upload_file_id: file.id })
+    invoiceDetails = {
+      invoice_req: req,
+      invoice_resp: resp,
+      invoice_err: err,
+    }
+    if (!err && documentId?.length >= 1) {
+      forms.push({ "FormType": "07", "UserCreatedForm": { "DocumentID": documentId[0] } })
+    }
+  } else if (order.invoice?.type == "required") {
     forms.push({
       "FormType": "01",
       "InvoiceDate": moment(new Date()).format('YYYYMMDD'),
@@ -644,12 +686,18 @@ async function submitOrder({ credential, order }) {
     if (!err && documentId?.length >= 1) {
       forms.push({ "FormType": "07", "UserCreatedForm": { "DocumentID": documentId[0] } })
     }
+  } else {
+    invoiceDetails = {
+      invoice_req: null,
+      invoice_resp: null,
+      invoice_err: null,
+    }
   }
 
   req.ShipmentRequest.Shipment.ShipmentServiceOptions["InternationalForms"] = forms
 
   let data = { vendor_req: req }
-  if (order.invoice?.type == "self_upload") {
+  if (["required", "self_upload"].includes(order.invoice?.type)) {
     data = { ...data, ...invoiceDetails }
   }
 
@@ -677,7 +725,7 @@ async function submitOrder({ credential, order }) {
       ...invoice,
       upsCopyBase64,
     ]
-    await shipmentOrderDao.updateById({ id: orderDO.id, data: { document_list: documentList } })
+    await shipmentOrderDao.updateById({ id: orderDO.id, data: { document_list: documentList, additional: { ...order.additional, is_credential_address_used: isCredentialAddressShouldBeUsed } } })
   }).catch(async (err) => {
     if (err.response?.status === 400) {
       const vendorErr = err.response.headers
@@ -1111,7 +1159,7 @@ async function draftUpsCopy(params: { order: ShipmentOrderDO, details: ShipmentO
   page.drawText(fromAddress.CountryCode, { x: 17, y: height - 101.5 - (fromAddressLine.length + 2) * lineHeight, size: 6, font: fontBold });
 
   // ship to
-  if (!isFromHk) page.drawText(shipperNumber, { x: 77, y: height - 171, size: 6 });
+  if (!isFromHk) page.drawText(shipperNumber, { x: 77, y: height - 161.5, size: 6 });
   page.drawText(shipTo.AttentionName, { x: 40, y: height - 180.5, size: 6 });
   page.drawText(shipTo.Name, { x: 17, y: height - 190, size: 6 });
   page.drawText(shipTo.Phone.Number, { x: 37.5, y: height - 199.5, size: 6 });
@@ -1169,7 +1217,7 @@ async function draftUpsCopy(params: { order: ShipmentOrderDO, details: ShipmentO
   page.drawText(`[X] Bill Duty and Tax to ${dutyAndTaxPaidByType} ${dutyAndTaxPaidBy}`, { x: 264, y: height - 220 - lineHeight, size: 5 })
 
   // bottom
-  splitStringAtSpace(trackingNumberList, 45).forEach((line, i) => {
+  splitStringAtSpace(trackingNumberList, 75).forEach((line, i) => {
     page.drawText(line, { x: 17, y: height - 397 - lineHeight * i, size: 6 })
   })
   page.drawText(collectionDate, { x: 57, y: height - 587, size: 6 })
@@ -1210,3 +1258,7 @@ async function generateBarcode(text): Promise<Buffer> {
     });
   });
 };
+
+async function generateCommercialInvoice(order) {
+  return commercialInvoice.generateCommercialInvoice(order)
+}

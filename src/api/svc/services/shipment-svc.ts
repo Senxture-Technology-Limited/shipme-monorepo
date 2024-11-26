@@ -185,7 +185,7 @@ async function quoteByRateCardInBatch(params: { reqList: QuotationReq[] }): Prom
     }
     resultPromiseList.push(quoteByRateCard({ req, fuelChargeDO }).catch(e => {
       console.error("quote by rate card batch:", e)
-      return { service: req.service, error: { message: e } }
+      return { service: req.service, error: { message: e.message } }
     }))
   }
   const resultList = await Promise.all(resultPromiseList)
@@ -224,7 +224,7 @@ async function quoteVendorRating(req: QuotationReq): Promise<VendorRatingVO> {
 
   let serviceChargeList = []
   rate?.rate?.items?.forEach((item) => {
-    if (["fuel surcharge", "peak/demand season", "demand surcharge", "434"].includes(item?.item?.toLowerCase())) return
+    if (["fuel surcharge", "peak/demand season", "demand surcharge", "surge fee commercial"].includes(item?.item?.toLowerCase())) return
     if (credential.partner == "dhl" && ["EXPRESS WORLDWIDE"].includes(item?.item)) return
     if (item?.item == "NO ACCESS POINT") item.item = "DIRECT DELIVERY ONLY"
     serviceChargeList.push({ code: item?.code, name: item?.item, currency: item?.currency, price: item?.amount })

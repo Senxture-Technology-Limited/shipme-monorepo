@@ -15,6 +15,7 @@ import measureUnitSvc from './measure-unit-svc';
 import rateCardSvc from './rate-card-svc';
 import { v4 as uuid } from 'uuid';
 import shipmentOrderDao from '../../dao/services/shipment-order-dao';
+import fuelChargeSvc from './fuel-charge-svc';
 
 /* To Deprecate */
 
@@ -24,7 +25,6 @@ export default {
   update,
   submitReview,
 
-  getLatestFuelCharge,
   trackAndUpdateOrder,
 }
 
@@ -335,27 +335,8 @@ async function quoteOrderFromVendor(order, isBatchCreate) {
 
   return {
     ...quotation,
-    fuel_charge: await getLatestFuelCharge({ vendor: order.vendor, justBefore: new Date() }),
+    fuel_charge: await fuelChargeSvc.getLatestFuelCharge({ vendor: order.vendor, justBefore: moment() }),
   }
-}
-
-async function getLatestFuelCharge({ vendor, justBefore }: { vendor: string, justBefore: Date }) {
-  let surchargeList = []
-
-  switch (vendor) {
-    // TODO: OMG implement other vendor (e.g. dhl, fedex)
-    case 'ups':
-    default:
-      surchargeList = await strapi.entityService.findMany("api::ups-fuel-surcharge.ups-fuel-surcharge", {
-        filters: {
-          date: { $lte: parseInt(moment(justBefore).format('YYYYMMDD')) }
-        },
-        sort: { date: 'desc' },
-        limit: 1,
-      })
-  }
-
-  return surchargeList[0]
 }
 
 async function submitOrder({ credential, channel, order }) {
@@ -462,7 +443,7 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
   // Update order
   let toUpdate = {
     tracking_status: trackResult?.status,
-    tracking_latest_desc: trackResult.description,
+    tracking_latest_desc: trackResult?.description,
   }
   order.tracking_status = toUpdate["tracking_status"]
   order.tracking_latest_desc = toUpdate["tracking_latest_desc"]

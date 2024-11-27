@@ -450,7 +450,8 @@ async function submitOrder({ credential, order }) {
 
   // TODO: OMG set credential address (depends on isExport)
   let credentialAddress = credential.details?.address
-  const isCredentialAddressShouldBeUsed = !!isExport && !!credentialAddress
+  const isCredentialAddressShouldBeUsed = !!isExport && !!credentialAddress?.is_filled
+  console.log("OMG", isCredentialAddressShouldBeUsed)
 
   if (isCredentialAddressShouldBeUsed) { // only use credential address when export && credential address exists
     const meta = {

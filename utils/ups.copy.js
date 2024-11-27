@@ -7,7 +7,8 @@ export default {
 
 async function coverUpsCredentialDetails(base64, order) {
   if (!order?.additional?.is_credential_address_used) {
-    // TODO: OMG no need to cover
+    // no need to cover
+    return base64
   }
 
   const bytes = await fetch(`data:application/pdf;base64,${base64}`).then((res) => res.arrayBuffer());

@@ -79,6 +79,11 @@ export default {
 }
 
 async function coverUpsShipFromDetails(imageBase64, order) {
+  if (!order?.additional?.is_credential_address_used) {
+    // no need to cover
+    return imageBase64
+  }
+
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.src = imageBase64;

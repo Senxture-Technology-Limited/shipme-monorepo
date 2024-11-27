@@ -478,9 +478,9 @@ async function submitOrder({ credential, order }) {
   for (let pkg of order.packages) {
     for (let i = 0; i < pkg.quantity; i++) {
       const pkgWeight = isMetric ? pkg.weight : measureUnitSvc.poundToKg(new BigNumber(pkg.weight)).toFixed(2)
-      const pkgLength = isMetric ? pkg.weight : measureUnitSvc.inchToCm(new BigNumber(pkg.length)).toFixed(2)
-      const pkgWidth = isMetric ? pkg.weight : measureUnitSvc.inchToCm(new BigNumber(pkg.width)).toFixed(2)
-      const pkgHeight = isMetric ? pkg.weight : measureUnitSvc.inchToCm(new BigNumber(pkg.height)).toFixed(2)
+      const pkgLength = isMetric ? pkg.length : measureUnitSvc.inchToCm(new BigNumber(pkg.length)).toFixed(2)
+      const pkgWidth = isMetric ? pkg.width : measureUnitSvc.inchToCm(new BigNumber(pkg.width)).toFixed(2)
+      const pkgHeight = isMetric ? pkg.height : measureUnitSvc.inchToCm(new BigNumber(pkg.height)).toFixed(2)
 
       packages.push({
         "Description": order.spec_good_desc,

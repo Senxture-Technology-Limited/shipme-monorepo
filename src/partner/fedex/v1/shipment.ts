@@ -99,7 +99,7 @@ export class FedexV1ShipmentClient {
         personName: order.receiver_name,
         phoneNumber: receiver_phone_extension + order.receiver_phone_no,
         companyName: order.receiver_company_name,
-        emailAddress: order.shipper_email,
+        emailAddress: order.receiver_email,
       }
     })
   }

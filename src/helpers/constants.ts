@@ -25,6 +25,9 @@ export const PARTNER_VERSION = {
   KLD: {
     V1: 'v1',
   },
+  K5: {
+    V1: 'v1',
+  },
 }
 
 export const ORDER_STATUS = {

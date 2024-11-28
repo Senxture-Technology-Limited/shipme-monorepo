@@ -1,16 +1,16 @@
 import { Channel, CredentialRating, PickupResult, ShipmentOrderResult, TrackResult } from '../../helpers/model';
-import { PARTNER_VERSION, ResultError } from '../../helpers/constants';
+import { PARTNER_VERSION, ResultError, TRACKING_STATUS } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
 import v1Client from './v1/client';
-import scrapper from './scrapper/client';
-import { VendorFuelSurchargeVO } from '../../models/vo';
+import CredentialDAO from '../../api/dao/services/CredentialDAO';
+import { getPartner } from '../partner';
+import ShipmentOrderDAO from '../../api/dao/services/ShipmentOrderDAO';
+import moment from 'moment';
 
 export default () => ({
   quote,
   submitOrder,
   schedulePickup,
-  track,
-  fetchFuelSurchargeList,
 
   handleCredential,
 
@@ -31,28 +31,30 @@ async function quote({ credential, req }: { credential: any, req: RatingReq }): 
 async function submitOrder({ credential, order }): Promise<ShipmentOrderResult> {
   const client = await getClientByCredential({ credential: credential })
   const result = await client.ship({ credential: credential, order: order })
-  try {
-    const pickup = await client.pickup({ credential, order });
-    result.prn = pickup?.prn;
-  } catch (e) {
-    console.error('Failed to schedule pickup', e)
-  }
+
+  const detail = await strapi.db.query("api::shipment-order-detail.shipment-order-detail").findOne({
+    where: { order_id: order.order_id },
+    limit: 1
+  })
+
+  await schedulePickup(null, order.pickup, order, order.id, detail.id)
+
+  // mark order as pending tracking
+  ShipmentOrderDAO.updateById({
+    id: order.id,
+    params: {
+      track_no: result?.trackNo,
+      tracking_status: TRACKING_STATUS.PENDING_PICKUP.code,
+      to_track_at: moment().add(TRACKING_STATUS.PENDING_PICKUP.track_after_mins, "minutes").valueOf(),
+    }
+  })
 
   return result
 }
 
-async function track({ credential, trackNo }): Promise<[TrackResult, ResultError]> {
-  const client = await getClientByCredential({ credential: credential })
-  return client.track({ credential, trackNo })
-}
-
-async function schedulePickup(credential, pickup, order, orderId, orderDetailId) {
-  const client = await getClientByCredential({ credential: credential })
-  return client.pickup({ credential, order })
-}
-
-async function fetchFuelSurchargeList(): Promise<VendorFuelSurchargeVO[]> {
-  return await scrapper.fetchFuelSurchargeList();
+async function schedulePickup(credential, pickup, order, orderId, detailId) {
+  if (!credential) credential = await CredentialDAO.getCredentialByVendor(order.vendor)
+  return getPartner(order.vendor).schedulePickup(credential, pickup, order, orderId, detailId)
 }
 
 async function handleCredential({ credential }) {
@@ -69,7 +71,7 @@ async function listChannel({ credential }): Promise<Channel[]> {
 }
 
 function isSupported(req: RatingReq): boolean {
-  return req.vendor == 'fedex'
+  return req.vendor == 'k5'
 }
 
 /* Internal */
@@ -77,9 +79,8 @@ function isSupported(req: RatingReq): boolean {
 interface Client {
   rate(params: { credential: any, req: RatingReq }): Promise<CredentialRating[]>
   ship(params: { credential: any, order: any }): Promise<ShipmentOrderResult>
-  pickup(params: { credential: any, order: any }): Promise<PickupResult>
-  track(params: { credential: any, trackNo: string }): Promise<[TrackResult, ResultError]>
   handleCredential(params: { credential: any }): Promise<void>
+  listChannel(params: { credential: any }): Promise<Channel[]>
 }
 
 async function getClientByCredential({ credential }): Promise<Client> {

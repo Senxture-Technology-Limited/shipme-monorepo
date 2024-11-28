@@ -6,13 +6,15 @@ import { Channel, CredentialRating, PickupResult, ShipmentOrderResult, TrackResu
 import { ResultError } from "../../../helpers/constants";
 import credentialDao from '../../../api/dao/services/credential-dao';
 import { K5V1BaseClient } from './base';
+import { K5V1RatingClient } from './rating';
+import { K5V1ShipmentClient } from './shipment';
+import { K5V1ChannelClient } from './channel';
 
 class FedexV1Client {
   protected baseClient: K5V1BaseClient;
-  // protected ratingClient: FedexV1RatingClient;
-  // protected shipmentClient: FedexV1ShipmentClient;
-  // protected pickupClient: FedexV1PickupClient;
-  // protected trackClient: FedexV1TrackingClient;
+  protected ratingClient: K5V1RatingClient;
+  protected shipmentClient: K5V1ShipmentClient;
+  protected channelClient: K5V1ChannelClient;
   // protected documentClient: FedexV1DocumentClient;
 
   protected etdLetterheadImagePath: string;
@@ -20,10 +22,9 @@ class FedexV1Client {
 
   constructor() {
     this.baseClient = new K5V1BaseClient()
-    // this.ratingClient = new FedexV1RatingClient({ baseClient: this.baseClient });
-    // this.shipmentClient = new FedexV1ShipmentClient({ baseClient: this.baseClient });
-    // this.pickupClient = new FedexV1PickupClient({ baseClient: this.baseClient });
-    // this.trackClient = new FedexV1TrackingClient({ baseClient: this.baseClient });
+    this.ratingClient = new K5V1RatingClient({ baseClient: this.baseClient });
+    this.shipmentClient = new K5V1ShipmentClient({ baseClient: this.baseClient });
+    this.channelClient = new K5V1ChannelClient({ baseClient: this.baseClient });
     // this.documentClient = new FedexV1DocumentClient({ baseClient: this.baseClient });
   }
 
@@ -35,22 +36,12 @@ class FedexV1Client {
     return this.shipmentClient.ship({ credential: credential, order: order })
   }
 
-  async pickup(params: { credential: any, order: any }): Promise<PickupResult> {
-    const pickup = params.order?.pickup
-    if (!params.credential || !pickup?.is_needed) return
-    return this.pickupClient.pickup({ credential: params.credential, order: params.order })
-  }
-
-  async track(params: { credential: any, trackNo: string }): Promise<[TrackResult, ResultError]> {
-    return this.trackClient.track({ credential: params.credential, trackNo: params.trackNo })
-  }
-
   async handleCredential({ credential }): Promise<void> {
     return;
   }
 
   async listChannel({ credential }): Promise<Channel[]> {
-    return _omsClient.listChannel({ credential: credential })
+    return this.channelClient.listChannel({ credential: credential })
   }
 }
 

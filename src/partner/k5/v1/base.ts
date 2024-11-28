@@ -1,6 +1,7 @@
 import axios from 'axios';
 import PartnerRequestResponseDAO from '../../../api/dao/services/PartnerRequestResponseDAO';
 import { PARTNER, PARTNER_VERSION } from '../../../helpers/constants';
+import { SERVICE_PACKAGE } from '../../ups/ups';
 
 interface Credential {
   clientId: string,
@@ -20,7 +21,7 @@ export class K5V1BaseClient {
     // set content-type header and data as json in args parameter
     const config = { headers: { "Content-Type": "application/json" } }
     const url = this.baseUrl + path;
-    reqBody["Verify"] = { "Clientid": credential.clientId, "Token": credential.token }
+    const request = { ...reqBody, Verify: { Clientid: credential.clientId, Token: credential.token }};
 
     // save request
     let partnerRequestResponseDO: any = null;
@@ -29,18 +30,17 @@ export class K5V1BaseClient {
         partner: PARTNER.FEDEX,
         partner_version: PARTNER_VERSION.FEDEX.V1_OAUTH,
         url: url,
-        request: { ...reqBody, Verify: { Clientid: "[masked]", Token: "[masked]" } },
+        request: { ...request, Verify: { Clientid: "[masked]", Token: "[masked]" } },
         response: null,
         source: shouldSave.source,
         source_type: shouldSave.source_type,
         source_id: shouldSave.source_id,
       })
-      reqBody = partnerRequestResponseDO.request
     }
 
     let resp: any = null
     try {
-      resp = await axios.post(url, reqBody, config)
+      resp = await axios.post(url, request, config)
     } catch (e) {
       resp = e.response
     }
@@ -54,5 +54,18 @@ export class K5V1BaseClient {
     }
 
     return resp
+  }
+
+  _getPackageType(order) {
+    let packageCode = SERVICE_PACKAGE.has(order.service) ? SERVICE_PACKAGE.get(order.service) : "02"; // default 02 package
+    switch (packageCode) {
+      case "02":
+        packageCode = "PAK"
+        break
+      case "30":
+        packageCode = "WPX"
+        break
+    }
+    if (order.is_document) packageCode = "DOC"
   }
 }

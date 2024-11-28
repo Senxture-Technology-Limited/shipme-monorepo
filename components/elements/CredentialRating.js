@@ -122,10 +122,3 @@ function CredentialRating({ credentialRating }) {
   );
 }
 export default CredentialRating;
-
-
-const KldCredentialRating = () => {
-  return <>
-
-  </>
-}

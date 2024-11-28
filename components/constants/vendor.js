@@ -95,6 +95,12 @@ export const VENDOR_MAP = {
       v1: 'v1 - OMS (Quote), OIS (Order)',
     },
   },
+  k5: {
+    name: 'K5',
+    api_version_map: {
+      v1: 'v1',
+    },
+  },
 }
 
 const getVendorServiceMapFromVendorMap = () => {

@@ -28,6 +28,9 @@ const PARTNER_VERSION_OPTIONS = {
   kld: [
     { value: "v1", label: "v1 - Rating (OMS), Shipping (OIS)" },
   ],
+  k5: [
+    { value: "v1", label: "v1" },
+  ],
 }
 
 export default function CredentialForm({ credential, buttonList }) {
@@ -371,6 +374,11 @@ const renderCredentialDetailsForm = (partner, partnerVersion) => {
         case 'v1':
           return renderKldV1CredentialDetailsForm()
       }
+    case 'k5':
+      switch (partnerVersion) {
+        case 'v1':
+          return renderK5V1CredentialDetailsForm()
+      }
   }
 
   return renderUpsV1CredentialDetailsForm()
@@ -456,6 +464,50 @@ const renderKldV1CredentialDetailsForm = () => {
     </Descriptions.Item>
     <Descriptions.Item label="App Secret (OMS)">
       <Form.Item name={["details", "oms", "app_secret"]} rules={[ruleRequired]}><Input /></Form.Item>
+    </Descriptions.Item>
+    <Descriptions.Item label="Channel">
+      <Form.List name={["details", "channel_list"]}>
+        {(fields, { add, remove }) => {
+          return <>
+            {fields.map(field => (
+              <Space key={field.key} style={{ display: 'flex', marginBottom: 8 }} align="baseline">
+                <Form.Item {...field} name={[field.name, 'channel']} rules={[]}>
+                  <Input placeholder="Channel" />
+                </Form.Item>
+                <Form.Item {...field} name={[field.name, 'from_country_a2']} rules={[]}>
+                  <Select
+                    showSearch
+                    options={countryOptionList}
+                  />
+                </Form.Item>
+                <Form.Item {...field} name={[field.name, 'vendor_service']} rules={[]}>
+                  <Select
+                    showSearch
+                    options={vendorServiceOptionList}
+                  />
+                </Form.Item>
+                <MinusCircleOutlined onClick={() => remove(field.name)} />
+              </Space>
+            ))}
+            <Form.Item>
+              <Button type="dashed" onClick={() => add({ channel: '', from_country_a2: 'HK', vendor_service: 'ups;65' })} block icon={<PlusOutlined />}>
+                Add
+              </Button>
+            </Form.Item>
+          </>
+        }}
+      </Form.List>
+    </Descriptions.Item>
+  </>
+}
+
+const renderK5V1CredentialDetailsForm = () => {
+  return <>
+    <Descriptions.Item label="Client ID">
+      <Form.Item name={["details", "client_id"]} rules={[ruleRequired]}><Input /></Form.Item>
+    </Descriptions.Item>
+    <Descriptions.Item label="Client Secret">
+      <Form.Item name={["details", "client_secret"]} rules={[ruleRequired]}><Input /></Form.Item>
     </Descriptions.Item>
     <Descriptions.Item label="Channel">
       <Form.List name={["details", "channel_list"]}>

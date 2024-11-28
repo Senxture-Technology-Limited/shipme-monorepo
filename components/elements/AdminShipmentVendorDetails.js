@@ -39,6 +39,15 @@ function AdminShipmentVendorDetails({ order }) {
           details={vendor_resp}
         />
       </>
+    case "k5":
+      // TODO: OMG
+      return <>
+        <AdminShipmentKldDetails
+          order={order}
+          order_id={order_id}
+          details={vendor_resp}
+        />
+      </>
     default:
       return <></>;
   }

@@ -62,6 +62,10 @@ async function addToZip(z, order, fileMap, userType) {
     case "kld":
       await addKldToZip(f, order, fileMap, userType)
       break;
+    case "k5":
+      // TODO: OMG
+      await addKldToZip(f, order, fileMap, userType)
+      break;
   }
 }
 

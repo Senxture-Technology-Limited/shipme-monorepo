@@ -26,6 +26,10 @@ export default function ShipmentVendorDetails({ order, userType }) {
     case "kld":
       getDetails = kldGetShipmentDetails
       break
+    case "k5":
+      // TODO: OMG
+      getDetails = kldGetShipmentDetails
+      break
   }
 
   useEffect(() => {

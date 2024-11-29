@@ -32,7 +32,7 @@ async function create(params: { req: any, user: any, isBatchCreate: boolean }): 
   req.user_id = userId;
   req.status = 'pending';
   req.vendor_service = `${req.vendor};${req.service}`;
-  return await shipmentOrderSvc.create(req, userType, userId, user.user_tier, isBatchCreate);
+  return await shipmentOrderSvc.create(req, userType, userId, isBatchCreate);
 }
 
 async function createInBatch(params: { batchId: number, customerNo: string, remarks: string, orderReqList: any[], user: any }): Promise<any> {

@@ -12,9 +12,6 @@
   },
   "pluginOptions": {},
   "attributes": {
-    "user_tier": {
-      "type": "string"
-    },
     "vendor_service": {
       "type": "string"
     },

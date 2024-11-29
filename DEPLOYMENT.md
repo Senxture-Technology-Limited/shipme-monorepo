@@ -1,6 +1,9 @@
 # Deployment Guide
 
 ## Deployment Todo
+## 20241130
+1. Grant right v1: user.userUpdate
+
 ## 20241106
 1. zone.20241106.sql
 

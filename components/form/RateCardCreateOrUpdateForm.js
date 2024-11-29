@@ -72,7 +72,6 @@ function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit }) 
           collectionId: collection?.collection_id,
           name: values.name,
           vendorService: values.vendor_service,
-          userTier: values.user_tier,
           delivery_type: values.delivery_type,
           collectionType: values.collection_type,
           isPublic: values.public,

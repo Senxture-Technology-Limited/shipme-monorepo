@@ -1,7 +1,7 @@
 
-const AccountTable = ({ accountList, userTierMap, onModify }) => {
+const AccountTable = ({ accountList, onModify }) => {
   return (
-    userTierMap && <>
+    <>
       <div className="table-responsive">
         <table className="table">
           <thead>
@@ -10,7 +10,6 @@ const AccountTable = ({ accountList, userTierMap, onModify }) => {
               <th>Email</th>
               <th>Name</th>
               <th>User Type</th>
-              <th>User Tier</th>
               <th>Blocked</th>
               <th>Order Auto Approve</th>
 
@@ -34,7 +33,6 @@ const AccountTable = ({ accountList, userTierMap, onModify }) => {
                       {" " + account?.user_type?.toUpperCase()}
                     </span>
                   </td>
-                  <td>{userTierMap[`${account.user_tier}`]?.display_name || account.user_tier}</td>
                   <td>
                     <div style={{ display: "flex" }}>
                       <div className="form-check form-switch" style={{ margin: "0 auto" }}>

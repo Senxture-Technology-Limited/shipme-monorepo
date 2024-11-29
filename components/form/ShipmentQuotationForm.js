@@ -1,17 +1,13 @@
-import { AutoComplete, Button, Card, Checkbox, Col, Form, Input, InputNumber, message, Popconfirm, Popover, Row, Select, Table } from 'antd';
+import { AutoComplete, Button, Card, Checkbox, Col, Form, Input, InputNumber, message, Popover, Row, Select, Table } from 'antd';
 import Loader from "../elements/Loader";
 import { useState } from "react";
 import { addressService } from '../../services/address.service';
-import { VENDOR_MAP, VENDOR_SERVICE_MAP } from "../constants/vendor";
+import { VENDOR_MAP } from "../constants/vendor";
 import countries from "countries-list";
 import { FILTER_OPTION, RULES } from '../../services/constants';
 import { InfoCircleOutlined, MinusCircleOutlined, PlusOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import { shipmentOrderService } from '../../services/shipment.order.service';
-import BigNumber from 'bignumber.js';
 import ShipmentQuotationCard from '../elements/ShipmentQuotationCard';
-
-// TODO: OMG convert KG/CM to LB/IN if necessary (at the back)
-// TODO: OMG quotation card
 
 /* Initial Values */
 
@@ -60,8 +56,6 @@ export default function ShipmentQuotationForm({ user }) {
   const [form] = Form.useForm();
   const [isLoading, setIsLoading] = useState(false);
 
-  const [vendor, setVendor] = useState(null);
-
   const [fromCountryCode, setFromCountryCode] = useState("");
   const [fromPostalCode, setFromPostalCode] = useState("");
 
@@ -78,6 +72,8 @@ export default function ShipmentQuotationForm({ user }) {
   const [quotationList, setQuotationList] = useState([]);
 
   const [isServiceAllowed, setIsServiceAllowed] = useState(false);
+
+  const [tintWarning, setTintWarning] = useState({});
 
   // Refresh
 
@@ -537,23 +533,12 @@ export default function ShipmentQuotationForm({ user }) {
             <div className="row">
               <div className='col-xxl-6 col-md-6'>
                 <Card title="Shipment (運輸)" bordered={false} className='mb-3 card-shadow'>
-                  {Object.entries(vendorServiceMap).map(([vendor, serviceMap]) => {
-                    return <div key={`shipment-${vendor}`}>
-                      <label className="form-label">{vendor?.toUpperCase()}</label>
-                      {Object.entries(serviceMap).map(([service, name]) => {
-                        return <div key={`shipment-${vendor}-${service}`}>
-                          <Form.Item
-                            name={["_service_map", vendor, service]}
-                            rules={[]}
-                            valuePropName="checked"
-                          >
-                            <Checkbox>{name}</Checkbox>
-                          </Form.Item>
-                        </div>
-                      })}
-                      <div className='mb-2' />
-                    </div>
-                  })}
+                  <ServiceOption
+                    vendorServiceMap={vendorServiceMap}
+                    isTintWarningAllowed={!!user?.config?.is_tint_warning_allowed}
+                    tintWarning={tintWarning}
+                    setTintWarning={setTintWarning}
+                  />
                 </Card>
               </div >
 
@@ -677,10 +662,72 @@ export default function ShipmentQuotationForm({ user }) {
               quotation={quotation}
               form={form}
               i={i}
+              tintWarning={tintWarning}
             />)
           }
         </div>
       </div>
     </>
   );
+}
+
+function ServiceOption({ vendorServiceMap, isTintWarningAllowed, tintWarning, setTintWarning }) {
+  if (!!isTintWarningAllowed) {
+    return <>
+      {
+        Object.entries(vendorServiceMap).map(([vendor, serviceMap]) => {
+          return <div key={`shipment-${vendor}`}>
+            <Row>
+              <Col span={4}>Tint Warn</Col>
+              <Col span={20}><label className="form-label">{vendor?.toUpperCase()}</label></Col>
+            </Row>
+            {Object.entries(serviceMap).map(([service, name]) => {
+              return <div key={`shipment-${vendor}-${service}`}>
+                <Row>
+                  <Col span={4}>
+                    <Checkbox onClick={(e) => {
+                      tintWarning[`${vendor};${service}`] = e.target.checked;
+                      setTintWarning(tintWarning);
+                    }} />
+                  </Col>
+                  <Col span={20}>
+                    <Form.Item
+                      name={["_service_map", vendor, service]}
+                      rules={[]}
+                      valuePropName="checked"
+                    >
+                      <Checkbox>{name}</Checkbox>
+                    </Form.Item>
+                  </Col>
+                </Row>
+              </div>
+            })}
+            <div className='mb-2' />
+          </div>
+        })
+      }
+    </>
+  }
+
+  return <>
+    {
+      Object.entries(vendorServiceMap).map(([vendor, serviceMap]) => {
+        return <div key={`shipment-${vendor}`}>
+          <label className="form-label">{vendor?.toUpperCase()}</label>
+          {Object.entries(serviceMap).map(([service, name]) => {
+            return <div key={`shipment-${vendor}-${service}`}>
+              <Form.Item
+                name={["_service_map", vendor, service]}
+                rules={[]}
+                valuePropName="checked"
+              >
+                <Checkbox>{name}</Checkbox>
+              </Form.Item>
+            </div>
+          })}
+          <div className='mb-2' />
+        </div>
+      })
+    }
+  </>
 }

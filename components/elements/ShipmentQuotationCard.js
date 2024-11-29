@@ -6,7 +6,7 @@ import quotationStore from '../store/quotation-store';
 import { v4 as uuid } from 'uuid';
 import { useRouter } from 'next/router';
 
-export default function ShipmentQuotationCard({ quotation, form, i }) {
+export default function ShipmentQuotationCard({ quotation, form, i, tintWarning }) {
   const router = useRouter();
 
   const [open, setOpen] = useState(false);
@@ -120,7 +120,11 @@ export default function ShipmentQuotationCard({ quotation, form, i }) {
                               <span className="text-dark">Estimated Delivery Date:</span>
                             </p>
                             <p className="mb-0">
-                              <span className="text-dark">{quotation.tint.date} ({quotation.tint.daysFrom == quotation.tint.daysTo ? quotation.tint.daysFrom : `${quotation.tint.daysFrom}-${quotation.tint.daysTo}`} days)</span>
+                              {
+                                !!tintWarning[`${quotation.service.vendor};${quotation.service.service}`] ?
+                                  <span className="mb-0" >Peak Season Unable To Estimate</span> :
+                                  <span className="text-dark">{quotation.tint.date} ({quotation.tint.daysFrom == quotation.tint.daysTo ? quotation.tint.daysFrom : `${quotation.tint.daysFrom}-${quotation.tint.daysTo}`} days)</span>
+                              }
                             </p>
                           </div>
                         </h5> : <></>

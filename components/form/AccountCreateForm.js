@@ -15,7 +15,6 @@ const defaultInitialValues = {
   password: "",
   name: "",
   user_type: "user",
-  user_tier: "",
   order_auto_approve: false,
   config: {
     is_company_name_editable: defaultIsCompanyNameEditable,
@@ -29,11 +28,10 @@ const validationSchema = Yup.object().shape({
   password: Yup.string().test('len', 'Password must be at least 6 characters"', val => val?.length >= 6).required("Password is required"),
   name: Yup.string().required("Name is required"),
   user_type: Yup.string().required("User type is required"),
-  user_tier: Yup.string().when("user_type", { is: "user", then: Yup.string().required("User type is required") }),
   order_auto_approve: Yup.boolean().required("Order Auto Approve is required"),
 });
 
-function AccountCreateForm({ userTierList, onSubmit }) {
+function AccountCreateForm({ onSubmit }) {
   const vendorServiceMap = VENDOR_SERVICE_MAP
   const vendorServiceList = Object.entries(vendorServiceMap)
   let initialValues = { ...defaultInitialValues }
@@ -153,32 +151,6 @@ function AccountCreateForm({ userTierList, onSubmit }) {
               </div>
 
               <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-                <label className="form-label">User Tier</label>
-                <Field
-                  name="user_tier"
-                  as="select"
-                  className={
-                    "form-control" +
-                    (errors.user_tier && touched.user_tier
-                      ? " is-invalid"
-                      : "")
-                  }
-                >
-                  <option value="">-- Select --</option>
-                  {
-                    userTierList.map((data) => {
-                      return <option value={data.id}>{data.userTier.display_name}</option>
-                    })
-                  }
-                </Field>
-                <ErrorMessage
-                  name="user_tier"
-                  component="div"
-                  className="invalid-feedback"
-                />
-              </div>
-
-              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
                 <label className="form-label">Order Auto Approve</label>
                 <div className="form-check form-switch">
                   <Field
@@ -205,6 +177,22 @@ function AccountCreateForm({ userTierList, onSubmit }) {
                 </div>
                 <ErrorMessage
                   name="config.is_company_name_editable"
+                  component="div"
+                  className="invalid-feedback"
+                />
+              </div>
+
+              <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                <label className="form-label">Quotation Tint Warning Optionable</label>
+                <div className="form-check form-switch">
+                  <Field
+                    name="config.is_tint_warning_allowed"
+                    type="checkbox"
+                    className="form-check-input"
+                  />
+                </div>
+                <ErrorMessage
+                  name="config.is_tint_warning_allowed"
                   component="div"
                   className="invalid-feedback"
                 />

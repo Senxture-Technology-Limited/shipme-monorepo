@@ -15,7 +15,7 @@ const validationSchema = Yup.object().shape({
   order_auto_approve: Yup.boolean(),
 });
 
-export default function AccountUpdateForm({ account, userTierList, onUpdate, onDelete, onCancel }) {
+export default function AccountUpdateForm({ account, onUpdate, onDelete, onCancel }) {
   const vendorServiceMap = VENDOR_SERVICE_MAP
   if (!account.order_auto_approve) account.order_auto_approve = false;
   if (!account.config) account.config = {}
@@ -143,32 +143,6 @@ export default function AccountUpdateForm({ account, userTierList, onUpdate, onD
                 </div>
 
                 <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-                  <label className="form-label">User Tier</label>
-                  <Field
-                    name="user_tier"
-                    as="select"
-                    className={
-                      "form-control" +
-                      (errors.user_tier && touched.user_tier
-                        ? " is-invalid"
-                        : "")
-                    }
-                  >
-                    <option value="">-- Select --</option>
-                    {
-                      userTierList.map((data) => {
-                        return <option value={data.id}>{data.userTier.display_name}</option>
-                      })
-                    }
-                  </Field>
-                  <ErrorMessage
-                    name="user_type"
-                    component="div"
-                    className="invalid-feedback"
-                  />
-                </div>
-
-                <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
                   <label className="form-label">Blocked</label>
                   <div className="form-check form-switch">
                     <Field
@@ -211,6 +185,22 @@ export default function AccountUpdateForm({ account, userTierList, onUpdate, onD
                   </div>
                   <ErrorMessage
                     name="config.is_company_name_editable"
+                    component="div"
+                    className="invalid-feedback"
+                  />
+                </div>
+
+                <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+                  <label className="form-label">Quotation Tint Warning Optionable</label>
+                  <div className="form-check form-switch">
+                    <Field
+                      name="config.is_tint_warning_allowed"
+                      type="checkbox"
+                      className="form-check-input"
+                    />
+                  </div>
+                  <ErrorMessage
+                    name="config.is_tint_warning_allowed"
                     component="div"
                     className="invalid-feedback"
                   />

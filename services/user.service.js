@@ -19,6 +19,8 @@ export const userService = {
   count,
   create,
   update,
+
+  updateTintWarning,
 };
 
 function getJwt(userType = null) {
@@ -130,4 +132,8 @@ function create(req) {
  */
 function update(id, req) {
   return restClient.put(`${baseUrl}/users/${id}`, req, 'admin').then((resp) => { return resp?.data });
+}
+
+function updateTintWarning(id, tintWarning) {
+  return restClient.post(`${baseUrl}/v1/user/user/update`, { id: id, tint_warning: tintWarning }, 'user').then((resp) => { return resp?.data });
 }

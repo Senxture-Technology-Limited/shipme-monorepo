@@ -8,6 +8,7 @@ import { FILTER_OPTION, RULES } from '../../services/constants';
 import { InfoCircleOutlined, MinusCircleOutlined, PlusOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import { shipmentOrderService } from '../../services/shipment.order.service';
 import ShipmentQuotationCard from '../elements/ShipmentQuotationCard';
+import { userService } from '../../services/user.service';
 
 /* Initial Values */
 
@@ -73,7 +74,7 @@ export default function ShipmentQuotationForm({ user }) {
 
   const [isServiceAllowed, setIsServiceAllowed] = useState(false);
 
-  const [tintWarning, setTintWarning] = useState({});
+  const [tintWarning, setTintWarning] = useState(user?.config?.tint_warning || {});
 
   // Refresh
 
@@ -534,6 +535,7 @@ export default function ShipmentQuotationForm({ user }) {
               <div className='col-xxl-6 col-md-6'>
                 <Card title="Shipment (運輸)" bordered={false} className='mb-3 card-shadow'>
                   <ServiceOption
+                    user={user}
                     vendorServiceMap={vendorServiceMap}
                     isTintWarningAllowed={!!user?.config?.is_tint_warning_allowed}
                     tintWarning={tintWarning}
@@ -671,7 +673,7 @@ export default function ShipmentQuotationForm({ user }) {
   );
 }
 
-function ServiceOption({ vendorServiceMap, isTintWarningAllowed, tintWarning, setTintWarning }) {
+function ServiceOption({ user, vendorServiceMap, isTintWarningAllowed, tintWarning, setTintWarning }) {
   if (!!isTintWarningAllowed) {
     return <>
       {
@@ -682,13 +684,18 @@ function ServiceOption({ vendorServiceMap, isTintWarningAllowed, tintWarning, se
               <Col span={20}><label className="form-label">{vendor?.toUpperCase()}</label></Col>
             </Row>
             {Object.entries(serviceMap).map(([service, name]) => {
+              const checked = tintWarning[`${vendor};${service}`]
               return <div key={`shipment-${vendor}-${service}`}>
                 <Row>
                   <Col span={4}>
-                    <Checkbox onClick={(e) => {
-                      tintWarning[`${vendor};${service}`] = e.target.checked;
-                      setTintWarning(tintWarning);
-                    }} />
+                    <Checkbox
+                      defaultChecked={checked}
+                      onClick={(e) => {
+                        tintWarning[`${vendor};${service}`] = e.target.checked;
+                        setTintWarning(tintWarning);
+                        userService.updateTintWarning(user.id, tintWarning);
+                      }}
+                    />
                   </Col>
                   <Col span={20}>
                     <Form.Item

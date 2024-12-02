@@ -1,6 +1,9 @@
 # Deployment Guide
 
 ## Deployment Todo
+## 20241202
+1. pss.20241202.sql
+
 ## 20241130
 1. Grant right v1: user.userUpdate
 

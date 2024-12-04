@@ -176,14 +176,18 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
 
   const from = req.from
   const to = req.to
+  const isMetric = await measureUnitSvc.isMetric(from.country_a2);
+
   let package_list = []
   req.package_list?.forEach(pkg => {
     if (!pkg.quantity || pkg.quantity <= 0) return
-    const { quantity, ...clone } = pkg;
-    package_list.push(...Array(pkg.quantity).fill(clone))
-  })
+    const pkgWeight = isMetric ? pkg.weight : measureUnitSvc.poundToKg(new BigNumber(pkg.weight)).toFixed(2)
+    const pkgLength = isMetric ? pkg.length : measureUnitSvc.inchToCm(new BigNumber(pkg.length)).toFixed(2)
+    const pkgWidth = isMetric ? pkg.width : measureUnitSvc.inchToCm(new BigNumber(pkg.width)).toFixed(2)
+    const pkgHeight = isMetric ? pkg.height : measureUnitSvc.inchToCm(new BigNumber(pkg.height)).toFixed(2)
 
-  const [dimensionUnit, weightUnit] = measureUnitSvc.getUnitSet(req.from.country_a2, PARTNER.UPS)
+    package_list.push(...Array(pkg.quantity).fill({ weight: pkgWeight, length: pkgLength, width: pkgWidth, height: pkgHeight }))
+  })
 
   let reqBody = {
     "UPSSecurity": {
@@ -233,7 +237,7 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
           },
           "Dimensions": {
             "UnitOfMeasurement": {
-              "Code": `${dimensionUnit}`,
+              "Code": `${UPS_UNIT.CM}`,
             },
             "Length": `${pkg.length}`,
             "Width": `${pkg.width}`,
@@ -241,7 +245,7 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
           },
           "PackageWeight": {
             "UnitOfMeasurement": {
-              "Code": `${weightUnit}`,
+              "Code": `${UPS_UNIT.KG}`,
             },
             "Weight": `${pkg.weight}`
           }
@@ -268,7 +272,7 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
             return accumulator + pkg.weight;
           }, 0)}`,
           "UnitOfMeasurement": {
-            "Code": `${weightUnit}`,
+            "Code": `${UPS_UNIT.KG}`,
           }
         },
         "ShipmentServiceOptions": {},
@@ -277,6 +281,10 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
   }
   if (!!req.from.is_residential) reqBody.RateRequest.Shipment.ShipFrom.Address["ResidentialAddressIndicator"] = "1"
   if (!!req.to.is_residential) reqBody.RateRequest.Shipment.ShipTo.Address["ResidentialAddressIndicator"] = "1"
+
+  if (req.from.country_a2 != "HK") {
+    reqBody.RateRequest.Shipment.ShipmentServiceOptions["ReturnService"] = { "Code": "9" }
+  }
 
   if (req.signature_type != "") {
     reqBody.RateRequest.Shipment.ShipmentServiceOptions["DeliveryConfirmation"] = {
@@ -451,7 +459,6 @@ async function submitOrder({ credential, order }) {
   // TODO: OMG set credential address (depends on isExport)
   let credentialAddress = credential.details?.address
   const isCredentialAddressShouldBeUsed = !!isExport && !!credentialAddress?.is_filled
-  console.log("OMG", isCredentialAddressShouldBeUsed)
 
   if (isCredentialAddressShouldBeUsed) { // only use credential address when export && credential address exists
     const meta = {
@@ -561,6 +568,10 @@ async function submitOrder({ credential, order }) {
       "Code": "02",
       "Value": order.shipper_ref_no,
     })
+  }
+
+  if (order.shipper_country_a2 != "HK") {
+    req.ShipmentRequest.Shipment["ReturnService"] = { "Code": "9" }
   }
 
   if (order.signature_type != "") {

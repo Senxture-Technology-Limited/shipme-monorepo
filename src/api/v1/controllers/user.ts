@@ -2,6 +2,7 @@ import { ERRORS } from "../../../helpers/constants";
 import { parsePageParams } from "../../dao/services/dao";
 import shipmentBatchOrderDao from "../../dao/services/shipment-batch-order-dao";
 import shipmentOrderDao from "../../dao/services/shipment-order-dao";
+import userDao from "../../dao/services/user-dao";
 import addressSvc from "../../svc/services/address-svc";
 import FileSvc from "../../svc/services/FileSvc";
 import shipmentSvc from "../../svc/services/shipment-svc";
@@ -16,6 +17,8 @@ export default {
   shipmentBatchList,
   shipmentList,
   shipmentQuote,
+
+  userUpdate,
 };
 
 async function addressSpCityList(ctx, next) {
@@ -127,6 +130,27 @@ async function shipmentQuote(ctx, next) {
   }
   try {
     ctx.body = await shipmentSvc.quoteByRateCardInBatch({ reqList: req });
+  } catch (e) {
+    ctx.badRequest(e)
+  }
+  await next();
+}
+
+async function userUpdate(ctx, next) {
+  let req = ctx.request.body
+  let user = ctx.state.user
+  if (req.id != user.id) {
+    ctx.badRequest(ERRORS.INVALID_REQUEST.message)
+    return
+  }
+
+  if (req.hasOwnProperty("tint_warning")) {
+    user.config["tint_warning"] = req.tint_warning
+  }
+
+  try {
+    await userDao.updateById({ id: user.id, data: user });
+    ctx.body = "success"
   } catch (e) {
     ctx.badRequest(e)
   }

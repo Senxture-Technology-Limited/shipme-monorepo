@@ -114,20 +114,21 @@ export default function ShipmentQuotationCard({ quotation, form, i, tintWarning 
                     </Col>
                     <Col xs={24} md={12}>
                       {
-                        !!quotation.tint ? <h5 className="card-title">
-                          <div className="text-end">
-                            <p className="mb-0">
-                              <span className="text-dark">Estimated Delivery Date:</span>
-                            </p>
-                            <p className="mb-0">
-                              {
-                                !!tintWarning[`${quotation.service.vendor};${quotation.service.service}`] ?
-                                  <span className="mb-0" >Peak Season Unable To Estimate</span> :
-                                  <span className="text-dark">{quotation.tint.date} ({quotation.tint.daysFrom == quotation.tint.daysTo ? quotation.tint.daysFrom : `${quotation.tint.daysFrom}-${quotation.tint.daysTo}`} days)</span>
-                              }
-                            </p>
-                          </div>
-                        </h5> : <></>
+                        !!tintWarning[`${quotation.service.vendor};${quotation.service.service}`] ?
+                          <h5 className="card-title">
+                            <div className="text-end">
+                              <p className="mb-0"><span className="text-dark">Estimated Delivery Date:</span></p>
+                              <p className="mb-0"><span className="mb-0" >Peak Season Unable To Estimate</span></p>
+                            </div>
+                          </h5> :
+                          !!quotation.tint ? <h5 className="card-title">
+                            <div className="text-end">
+                              <p className="mb-0"><span className="text-dark">Estimated Delivery Date:</span></p>
+                              <p className="mb-0">
+                                <span className="text-dark">{quotation.tint.date} ({quotation.tint.daysFrom == quotation.tint.daysTo ? quotation.tint.daysFrom : `${quotation.tint.daysFrom}-${quotation.tint.daysTo}`} days)</span>
+                              </p>
+                            </div>
+                          </h5> : <></>
                       }
                     </Col>
                   </Row>

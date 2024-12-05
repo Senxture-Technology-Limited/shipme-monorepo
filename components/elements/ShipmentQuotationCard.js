@@ -19,7 +19,7 @@ export default function ShipmentQuotationCard({ quotation, form, i, tintWarning 
     try {
       const err = Array.isArray(quotation.error?.message?.errors) ? quotation.error.message.errors[0].message : quotation.error.message
       const code = (err.match(/\[(\d+)\]/) || [err])[1];
-      msg = code == "0401" ? "Unsupported (Please contact Shipme if necessary)" : err
+      msg = code.startsWith("04") ? `Unsupported (Please contact Shipme if necessary) [${code}]` : err
     } catch (e) {
       console.log(e)
     }

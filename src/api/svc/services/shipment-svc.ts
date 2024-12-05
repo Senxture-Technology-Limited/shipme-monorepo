@@ -3,7 +3,7 @@ import { QuotationReq, ShipmentPackageReq } from "../../../models/requests"
 import fuelChargeSvc from "./fuel-charge-svc"
 import { QuotationVO, ServiceChargeVO, VendorRatingVO } from "../../../models/vo"
 import vendorCountryZoneDao from "../../dao/services/vendor-country-zone-dao"
-import { ERRORS } from "../../../helpers/constants"
+import { ERRORS, VENDOR } from "../../../helpers/constants"
 import rateCardSvc from "./rate-card-svc"
 import vendorCountryPssDao from "../../dao/services/vendor-country-pss-dao"
 import discountAssignmentDao from "../../dao/services/discount-assignment-dao"
@@ -116,6 +116,9 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
   })
   if (!vendorCountryPssDO) throw ERRORS.ORDER_UNSUPPORTED_MISSING_PSS.message
   let pss = new BigNumber(vendorCountryPssDO.pss).multipliedBy(weight.billable).decimalPlaces(2, BigNumber.ROUND_UP);
+  if (vendor == VENDOR.FEDEX && pss.isLessThanOrEqualTo(new BigNumber(0))) {
+    pss = new BigNumber(7.8)
+  }
 
   // get pss discount
   const discountAssignmentDO = await discountAssignmentDao.get({

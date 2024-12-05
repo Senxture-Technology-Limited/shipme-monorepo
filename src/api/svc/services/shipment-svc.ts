@@ -185,7 +185,7 @@ async function quoteByRateCardInBatch(params: { reqList: QuotationReq[] }): Prom
     }
     resultPromiseList.push(quoteByRateCard({ req, fuelChargeDO }).catch(e => {
       console.error("quote by rate card batch:", e)
-      return { service: req.service, error: { message: e } }
+      return { service: req.service, error: { message: e.message || e } }
     }))
   }
   const resultList = await Promise.all(resultPromiseList)

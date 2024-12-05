@@ -5,6 +5,15 @@
 1. Environment Variable
    1. K5_BASE_URL=https://szmlh.kingtrans.cn
 
+## 20241203
+1. pss.20241203.sql
+
+## 20241202
+1. pss.20241202.sql
+
+## 20241130
+1. Grant right v1: user.userUpdate
+
 ## 20241106
 1. zone.20241106.sql
 

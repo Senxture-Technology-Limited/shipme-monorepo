@@ -97,7 +97,7 @@ async function quote(ctx, next) {
     const fuel_charge = await fuelChargeSvc.getLatestFuelCharge({ vendor: VENDOR.UPS, justBefore: moment()});
 
     const req = ctx.request.body
-    ctx.body = await ShipmentOrderSvc.quoteFromRateCard(req, fuel_charge, user.user_tier);
+    ctx.body = await ShipmentOrderSvc.quoteFromRateCard(req, fuel_charge);
   } catch (err) {
     console.error("quote shipment order", err)
     console.error(err.response?.data)
@@ -116,7 +116,7 @@ async function create(ctx, next) {
     req.status = 'pending';
     [req.vendor, req.service] = req.vendor_service.split(";");
 
-    ctx.body = await ShipmentOrderSvc.create(req, userType, userId, user.user_tier, false);
+    ctx.body = await ShipmentOrderSvc.create(req, userType, userId, false);
   } catch (err) {
     console.error("create shipment order", err)
     ctx.badRequest(err);
@@ -144,9 +144,7 @@ async function update(ctx, next) {
       return
     }
 
-    const data = await ShipmentOrderSvc.update(
-      order, params, userType, userId, user.user_tier,
-    )
+    const data = await ShipmentOrderSvc.update(order, params, userType, userId)
 
     ctx.body = data;
   } catch (err) {

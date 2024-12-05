@@ -4,7 +4,7 @@
 
 import moment from 'moment';
 import { getPartner, getVendor } from '../../../partner/partner';
-import { ERRORS, FINALIZED_TRACKING_STATUS_CODE_LIST, ONGOING_TRACKING_STATUS_CODE_LIST, PARTNER, TRACKING_STATUS } from '../../../helpers/constants';
+import { ERRORS, FINALIZED_TRACKING_STATUS_CODE_LIST, ONGOING_TRACKING_STATUS_CODE_LIST, PARTNER, TRACKING_STATUS, VENDOR } from '../../../helpers/constants';
 import random from '../../../helpers/random';
 import ShipmentOrderDAO from '../../dao/services/ShipmentOrderDAO';
 import amount from '../../../helpers/amount';
@@ -28,11 +28,10 @@ export default {
   trackAndUpdateOrder,
 }
 
-async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
+async function quoteFromRateCard(data, fuelChargeMeta) {
   let req = { ...data }
   // TODO validate req
 
-  // assign order price according to user tier & rate card
   const shipper_country_a2 = req.shipper_country_a2.toUpperCase()
   const receiver_country_a2 = req.receiver_country_a2.toUpperCase()
   const [vendor, service] = req.vendor_service.split(";")
@@ -142,6 +141,9 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
   })
   if (!pssList || pssList.length <= 0) throw ERRORS.ORDER_UNSUPPORTED_MISSING_PSS.message
   let demandSurcharge = (new BigNumber(pssList[0].pss)).multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
+  if (vendor == VENDOR.FEDEX && demandSurcharge.isLessThanOrEqualTo(new BigNumber(0))) {
+    demandSurcharge = new BigNumber(7.8)
+  }
 
   // get pss discount
   const pssDiscountList = await strapi.db.query("api::dao.discount-assignment").findMany({
@@ -185,13 +187,13 @@ async function quoteFromRateCard(data, fuelChargeMeta, userTier) {
   }
 }
 
-async function create(data, userType, userId, userTier, isBatchCreate) {
+async function create(data, userType, userId, isBatchCreate) {
   data.order_id = genAutoId();
 
   data.total_weight = data.packages.reduce((acc, pkg) => acc.plus(new BigNumber(pkg.weight).multipliedBy(pkg.quantity)), new BigNumber(0))
 
   data.credential_rating = await quoteOrderFromVendor(data, isBatchCreate);
-  let quotation = await quoteFromRateCard(data, data.credential_rating?.fuel_charge, userTier);
+  let quotation = await quoteFromRateCard(data, data.credential_rating?.fuel_charge);
   data.billing_weight = quotation.billableWeight;
   data.price_amt = quotation.priceAmt;
   data.price_ccy = quotation.priceCcy;
@@ -234,17 +236,14 @@ async function create(data, userType, userId, userTier, isBatchCreate) {
 
 async function isUserAutoApproveOrder(userId) {
   const user = await strapi.entityService.findOne("plugin::users-permissions.user", userId)
-  if (user.order_auto_approve) return true
-
-  const userTier = await strapi.entityService.findOne("api::user-tier.user-tier", user.user_tier)
-  return userTier.order_auto_approve == true
+  return !!user.order_auto_approve
 }
 
-async function update(order, updateParams, userType, userId, userTier) {
+async function update(order, updateParams, userType, userId) {
   const updatedOrderParams = { ...order, ...updateParams }
   const credentialRating = await quoteOrderFromVendor(updatedOrderParams, false)
   let params = { ...updatedOrderParams, vendor_service: order.vendor + ";" + order.service }
-  let quotation = await quoteFromRateCard(params, credentialRating.fuel_charge, userTier);
+  let quotation = await quoteFromRateCard(params, credentialRating.fuel_charge);
   updateParams.billing_weight = quotation.billableWeight;
   updateParams.price_amt = quotation.priceAmt;
 

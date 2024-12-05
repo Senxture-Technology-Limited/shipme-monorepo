@@ -63,5 +63,14 @@ export default {
         middlewares: [],
       },
     },
+    {
+      method: 'POST',
+      path: '/v1/user/user/update',
+      handler: 'user.userUpdate',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
   ]
 }

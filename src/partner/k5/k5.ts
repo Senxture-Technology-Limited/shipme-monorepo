@@ -1,5 +1,5 @@
 import { Channel, CredentialRating, PickupResult, ShipmentOrderResult, TrackResult } from '../../helpers/model';
-import { PARTNER_VERSION, ResultError, TRACKING_STATUS } from '../../helpers/constants';
+import { PARTNER_VERSION, ResultError, TRACKING_STATUS, VENDOR } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
 import v1Client from './v1/client';
 import CredentialDAO from '../../api/dao/services/CredentialDAO';
@@ -71,7 +71,12 @@ async function listChannel({ credential }): Promise<Channel[]> {
 }
 
 function isSupported(req: RatingReq): boolean {
-  return req.vendor == 'k5'
+  if (![VENDOR.UPS, VENDOR.DHL, VENDOR.FEDEX].includes(req.vendor)) return false
+  if (req.from?.country_a2 != 'HK') return false; // only support export
+  if (req.invoice?.type == "self_upload") return false; // not yet support self upload
+  const lithium_cells = req.additional?.lithium_cells;
+  if (!!lithium_cells && lithium_cells != "") return false;
+  return true;
 }
 
 /* Internal */

@@ -21,7 +21,7 @@ export class K5V1BaseClient {
     // set content-type header and data as json in args parameter
     const config = { headers: { "Content-Type": "application/json" } }
     const url = this.baseUrl + path;
-    const request = { ...reqBody, Verify: { Clientid: credential.clientId, Token: credential.token }};
+    const request = { ...reqBody, Verify: { Clientid: credential.clientId, Token: credential.token } };
 
     // save request
     let partnerRequestResponseDO: any = null;
@@ -56,16 +56,11 @@ export class K5V1BaseClient {
     return resp
   }
 
-  _getPackageType(order) {
-    let packageCode = SERVICE_PACKAGE.has(order.service) ? SERVICE_PACKAGE.get(order.service) : "02"; // default 02 package
-    switch (packageCode) {
-      case "02":
-        packageCode = "PAK"
-        break
-      case "30":
-        packageCode = "WPX"
-        break
+  _getCredential(credential: any): Credential {
+    const details = credential?.details
+    return {
+      clientId: details.client_id,
+      token: details.token,
     }
-    if (order.is_document) packageCode = "DOC"
   }
 }

@@ -10,7 +10,7 @@ import { K5V1RatingClient } from './rating';
 import { K5V1ShipmentClient } from './shipment';
 import { K5V1ChannelClient } from './channel';
 
-class FedexV1Client {
+class K5V1Client {
   protected baseClient: K5V1BaseClient;
   protected ratingClient: K5V1RatingClient;
   protected shipmentClient: K5V1ShipmentClient;
@@ -32,8 +32,8 @@ class FedexV1Client {
     return this.ratingClient.rate({ credential: params.credential, req: params.req })
   }
 
-  async ship({ credential, order }: { credential: any, order: any }): Promise<ShipmentOrderResult> {
-    return this.shipmentClient.ship({ credential: credential, order: order })
+  async ship({ credential, channel, order }: { credential: any, channel: Channel, order: any }): Promise<ShipmentOrderResult> {
+    return this.shipmentClient.ship({ credential: credential, channel: channel, order: order })
   }
 
   async handleCredential({ credential }): Promise<void> {
@@ -45,5 +45,5 @@ class FedexV1Client {
   }
 }
 
-export default new FedexV1Client();
+export default new K5V1Client();
 

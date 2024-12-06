@@ -1,5 +1,9 @@
-import { TND_PAY_BY } from "../../../helpers/constants";
-import { Channel, ShipmentOrderResult } from "../../../helpers/model";
+import PartnerRequestResponseDAO from "../../../api/dao/services/PartnerRequestResponseDAO";
+import ShipmentOrderDAO from "../../../api/dao/services/ShipmentOrderDAO";
+import { ORDER_STATUS, PARTNER, PARTNER_VERSION, SOURCE, SOURCE_TYPE, TND_PAY_BY } from "../../../helpers/constants";
+import downloader from "../../../helpers/downloader";
+import { Channel, ShipmentOrderDocument, ShipmentOrderResult } from "../../../helpers/model";
+import uploader from "../../../helpers/uploader";
 import { K5V1BaseClient } from "./base";
 
 
@@ -16,10 +20,10 @@ export class K5V1ShipmentClient {
 
     // TODO: OMG unit measurement: metric (KG/CM) vs imperial (LB/IN)
 
-    await this.addServiceToReq({ order, req });
-    await this.addAddressToReq({ order, req })
-    await this.addPackagesAndReferenceToReq({ order, req })
-    await this.addCommercialInvoiceToReq({ credential, order, req })
+    // await this.addServiceToReq({ order, req });
+    // await this.addAddressToReq({ order, req })
+    // await this.addPackagesAndReferenceToReq({ order, req })
+    // await this.addCommercialInvoiceToReq({ credential, order, req })
     await this.addSignatureToReq({ order, req })
     await this.addTaxAndDutyToReq({ credential, order, req })
     await this.addVatEoriToReq({ order, req })
@@ -48,7 +52,7 @@ export class K5V1ShipmentClient {
       TotalWeight: "0.54", // TODO: OMG
       TotalValue: "0", // TODO: OMG
       Number: "1", // TODO: OMG
-      GoodsType: this.baseClient._getPackageType(order.service),
+      GoodsType: "WPX",
       Note: "手机壳", // TODO: OMG
       FeePayData: { FeePayType: "PP" },
       TaxPayData: {},
@@ -105,7 +109,7 @@ export class K5V1ShipmentClient {
           "ProductLink": "http://www.xxx.com/product/image-xx",
           "PackageNo": "1",
           "Texture": "Texture",
-          "TransactionUrl": "http://www.xxx.com/product/xx";
+          "TransactionUrl": "http://www.xxx.com/product/xx",
           "Application": "Application",
           "CustomsCode": "Prodno",
           "PeihuoInfo": "时尚夜光背包XL"
@@ -131,7 +135,7 @@ export class K5V1ShipmentClient {
   }
 
   addSignatureToReq({ order, req }) {
-    order.FeeInfo["SignatureOption"] = 
+    // order.FeeInfo["SignatureOption"] = 
   }
 
   addTaxAndDutyToReq({ credential, order, req }) {
@@ -170,5 +174,87 @@ export class K5V1ShipmentClient {
       // req["VatCorpAddress"] = order.invoice?.vat_corp_address
     }
     return req
+  }
+
+  protected async sendReq(params: { credential: any, order: any, req: any }): Promise<ShipmentOrderResult> {
+    const { credential, order, req } = params;
+    const path = "/ship/v1/shipments"
+
+    // save request
+    let partnerRequestResponseDO = await PartnerRequestResponseDAO.create({
+      partner: PARTNER.K5,
+      partner_version: PARTNER_VERSION.K5.V1,
+      url: this.baseClient.baseUrl + path,
+      request: req,
+      response: null,
+      source: SOURCE.ORDER,
+      source_type: SOURCE_TYPE.ORDER,
+      source_id: order.order_id,
+    })
+
+    // send request
+    const fedexCredential = this.baseClient._getCredential(credential)
+    const resp = await this.baseClient.post({
+      credential: fedexCredential, reqBody: req, path: path,
+      shouldSave: { source: SOURCE.ORDER, source_type: SOURCE_TYPE.ORDER, source_id: order.order_id },
+    })
+
+    // save response
+    partnerRequestResponseDO = await PartnerRequestResponseDAO.updateById({
+      id: partnerRequestResponseDO.id,
+      params: { response: { status: resp?.status, headers: resp?.headers, data: resp.data } }
+    })
+    if (resp.status != 200) {
+      let display_err = resp.data?.detail || resp.data?.message
+      if (!display_err && Array.isArray(resp.data?.errors)) display_err = resp.data?.errors[0].code
+      await ShipmentOrderDAO.updateById({
+        id: order.id, params: {
+          status: ORDER_STATUS.PENDING_SUBMIT,
+          display_err: { order: display_err },
+        }
+      })
+      throw resp
+    }
+
+    // parse response and return result
+    const shipment = (resp?.data?.output?.transactionShipments || [])[0];
+    const trackNo = shipment.masterTrackingNumber;
+
+    let documentList = []
+    const documentTypeMap = { "COMMERCIAL_INVOICE": "invoice", "MERGED_LABEL_DOCUMENTS": "label", "LABEL": "label" }
+    let isLabelDocumentExisted = false
+    for (const document of (shipment.shipmentDocuments || [])) {
+      let documentType = documentTypeMap[document.contentType];
+      if (!documentType) continue
+
+      documentList.push({ type: documentType, format: document.docType, url: document.url });
+      if (documentType == "label") isLabelDocumentExisted = true
+    }
+    if (!isLabelDocumentExisted) {
+      for (const piece of (shipment.pieceResponses || [])) {
+        for (const document of (piece.packageDocuments || [])) {
+          let documentType = documentTypeMap[document.contentType];
+          if (!!documentType) documentList.push({ type: documentType, format: document.docType, url: document.url });
+        }
+      }
+    }
+    if (documentList.length > 0) {
+      documentList = await Promise.all(documentList?.map(async (document): Promise<ShipmentOrderDocument> => {
+        const tempPath = await downloader.downloadPdf(document.url)
+        const uploadedFile = await uploader.upload(tempPath, "upload")
+        return {
+          type: document.type?.toLowerCase(),
+          format: document.format?.toLowerCase(),
+          file: uploadedFile,
+        }
+      }))
+    }
+
+    return {
+      orderId: order.order_id,
+      trackNo: trackNo,
+
+      documentList: documentList,
+    }
   }
 }

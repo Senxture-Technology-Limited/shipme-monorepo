@@ -3,6 +3,7 @@ export const PARTNER = {
   DHL: 'dhl',
   FEDEX: 'fedex',
   KLD: 'kld',
+  K5: 'k5',
 }
 
 export const VENDOR = {

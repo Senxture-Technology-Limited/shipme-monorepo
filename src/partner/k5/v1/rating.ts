@@ -35,12 +35,14 @@ export class K5V1RatingClient {
 
     // quote rate
     const resp = await this.baseClient.post({
-      credential,
+      credential: this.baseClient._getCredential(credential),
       reqBody: {
-        "CountryCode": req.to?.country_a2,
-        "Weight": weight.toNumber(),
-        "GoodsType": this.baseClient._getPackageType(req.service),
-        "PostCode": req.to?.postal_code,
+        Data: {
+          "CountryCode": req.to?.country_a2,
+          "Weight": weight.toNumber(),
+          "GoodsType": "WPX",
+          "PostCode": req.to?.postal_code,
+        }
       },
       path: "/PostInterfaceService?method=searchPrice",
       shouldSave: false,
@@ -68,7 +70,7 @@ export class K5V1RatingClient {
     })
 
     return list.filter((rate) => {
-      return channel_list.includes(rate.transType)
+      return channel_list.includes(rate.channelCode)
     }).map((rate) => {
       const base = new BigNumber(rate.feeAmt)
       const total = base.times(new BigNumber(rate.fuel))

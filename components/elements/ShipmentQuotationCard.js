@@ -19,7 +19,7 @@ export default function ShipmentQuotationCard({ quotation, form, i, tintWarning 
     try {
       const err = Array.isArray(quotation.error?.message?.errors) ? quotation.error.message.errors[0].message : quotation.error.message
       const code = (err.match(/\[(\d+)\]/) || [err])[1];
-      msg = code == "0401" ? "Unsupported (Please contact Shipme if necessary)" : err
+      msg = code.startsWith("04") ? `Unsupported (Please contact Shipme if necessary) [${code}]` : err
     } catch (e) {
       console.log(e)
     }
@@ -114,20 +114,21 @@ export default function ShipmentQuotationCard({ quotation, form, i, tintWarning 
                     </Col>
                     <Col xs={24} md={12}>
                       {
-                        !!quotation.tint ? <h5 className="card-title">
-                          <div className="text-end">
-                            <p className="mb-0">
-                              <span className="text-dark">Estimated Delivery Date:</span>
-                            </p>
-                            <p className="mb-0">
-                              {
-                                !!tintWarning[`${quotation.service.vendor};${quotation.service.service}`] ?
-                                  <span className="mb-0" >Peak Season Unable To Estimate</span> :
-                                  <span className="text-dark">{quotation.tint.date} ({quotation.tint.daysFrom == quotation.tint.daysTo ? quotation.tint.daysFrom : `${quotation.tint.daysFrom}-${quotation.tint.daysTo}`} days)</span>
-                              }
-                            </p>
-                          </div>
-                        </h5> : <></>
+                        !!tintWarning[`${quotation.service.vendor};${quotation.service.service}`] ?
+                          <h5 className="card-title">
+                            <div className="text-end">
+                              <p className="mb-0"><span className="text-dark">Estimated Delivery Date:</span></p>
+                              <p className="mb-0"><span className="mb-0" >Peak Season Unable To Estimate</span></p>
+                            </div>
+                          </h5> :
+                          !!quotation.tint ? <h5 className="card-title">
+                            <div className="text-end">
+                              <p className="mb-0"><span className="text-dark">Estimated Delivery Date:</span></p>
+                              <p className="mb-0">
+                                <span className="text-dark">{quotation.tint.date} ({quotation.tint.daysFrom == quotation.tint.daysTo ? quotation.tint.daysFrom : `${quotation.tint.daysFrom}-${quotation.tint.daysTo}`} days)</span>
+                              </p>
+                            </div>
+                          </h5> : <></>
                       }
                     </Col>
                   </Row>

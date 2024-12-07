@@ -5,6 +5,7 @@ import { MinusCircleOutlined, PlusOutlined } from "@ant-design/icons";
 import countries from "countries-list";
 import { addressService } from "../../services/address.service";
 import { RULES } from "../../services/constants";
+import { VENDOR_MAP } from "../constants/vendor";
 
 const ruleRequired = { required: true, message: "required" }
 
@@ -32,6 +33,9 @@ const PARTNER_VERSION_OPTIONS = {
     { value: "v1", label: "v1" },
   ],
 }
+
+const vendorServiceMap = vendorService.getVendorServiceMap()
+const vendorServiceOptionList = Object.entries(vendorServiceMap).map(([key, name]) => { return { value: key, label: name } })
 
 export default function CredentialForm({ credential, buttonList }) {
   const [form] = Form.useForm();
@@ -136,10 +140,7 @@ export default function CredentialForm({ credential, buttonList }) {
                 showSearch
                 size='small'
                 options={[
-                  { value: "ups", label: "UPS" },
-                  { value: "dhl", label: "DHL" },
-                  { value: "fedex", label: "FedEx" },
-                  { value: "kld", label: "KLD" },
+                  ...Object.entries(VENDOR_MAP).map(([key, value]) => { return { value: key, label: value.name } }),
                 ]}
                 filterOption={(input, option) =>
                   option.value.toLowerCase().includes(input.toLowerCase()) ||
@@ -448,8 +449,6 @@ const renderFedexV1CredentialDetailsForm = () => {
 }
 
 const renderKldV1CredentialDetailsForm = () => {
-  const vendorServiceMap = vendorService.getVendorServiceMap()
-  const vendorServiceOptionList = Object.entries(vendorServiceMap).map(([key, name]) => { return { value: key, label: name } })
   const countryOptionList = [{ value: 'HK', label: 'HK - Hong Kong' }]
 
   return <>
@@ -506,8 +505,8 @@ const renderK5V1CredentialDetailsForm = () => {
     <Descriptions.Item label="Client ID">
       <Form.Item name={["details", "client_id"]} rules={[ruleRequired]}><Input /></Form.Item>
     </Descriptions.Item>
-    <Descriptions.Item label="Client Secret">
-      <Form.Item name={["details", "client_secret"]} rules={[ruleRequired]}><Input /></Form.Item>
+    <Descriptions.Item label="Token">
+      <Form.Item name={["details", "token"]} rules={[ruleRequired]}><Input /></Form.Item>
     </Descriptions.Item>
     <Descriptions.Item label="Channel">
       <Form.List name={["details", "channel_list"]}>

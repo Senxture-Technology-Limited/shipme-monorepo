@@ -28,9 +28,9 @@ async function quote({ credential, req }: { credential: any, req: RatingReq }): 
   return client.rate({ credential: credential, req: req })
 }
 
-async function submitOrder({ credential, order }): Promise<ShipmentOrderResult> {
+async function submitOrder({ credential, channel, order }): Promise<ShipmentOrderResult> {
   const client = await getClientByCredential({ credential: credential })
-  const result = await client.ship({ credential: credential, order: order })
+  const result = await client.ship({ credential: credential, channel: channel, order: order })
 
   const detail = await strapi.db.query("api::shipment-order-detail.shipment-order-detail").findOne({
     where: { order_id: order.order_id },
@@ -83,7 +83,7 @@ function isSupported(req: RatingReq): boolean {
 
 interface Client {
   rate(params: { credential: any, req: RatingReq }): Promise<CredentialRating[]>
-  ship(params: { credential: any, order: any }): Promise<ShipmentOrderResult>
+  ship(params: { credential: any, channel: Channel, order: any }): Promise<ShipmentOrderResult>
   handleCredential(params: { credential: any }): Promise<void>
   listChannel(params: { credential: any }): Promise<Channel[]>
 }

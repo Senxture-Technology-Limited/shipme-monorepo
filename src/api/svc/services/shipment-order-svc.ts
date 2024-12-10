@@ -141,7 +141,7 @@ async function quoteFromRateCard(data, fuelChargeMeta) {
   })
   if (!pssList || pssList.length <= 0) throw ERRORS.ORDER_UNSUPPORTED_MISSING_PSS.message
   let demandSurcharge = (new BigNumber(pssList[0].pss)).multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
-  if (vendor == VENDOR.FEDEX && demandSurcharge.isLessThanOrEqualTo(new BigNumber(0))) {
+  if (vendor == VENDOR.FEDEX && demandSurcharge.isLessThan(new BigNumber(7.8)) && !demandSurcharge.isLessThanOrEqualTo(0)) {
     demandSurcharge = new BigNumber(7.8)
   }
 

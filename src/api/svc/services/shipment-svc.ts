@@ -116,7 +116,7 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
   })
   if (!vendorCountryPssDO) throw ERRORS.ORDER_UNSUPPORTED_MISSING_PSS.message
   let pss = new BigNumber(vendorCountryPssDO.pss).multipliedBy(weight.billable).decimalPlaces(2, BigNumber.ROUND_UP);
-  if (vendor == VENDOR.FEDEX && pss.isLessThanOrEqualTo(new BigNumber(0))) {
+  if (vendor == VENDOR.FEDEX && pss.isLessThan(new BigNumber(7.8)) && !pss.isLessThanOrEqualTo(0)) {
     pss = new BigNumber(7.8)
   }
 

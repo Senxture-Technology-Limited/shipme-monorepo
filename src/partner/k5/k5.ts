@@ -74,7 +74,7 @@ async function listChannel({ credential }): Promise<Channel[]> {
 function isSupported(req: RatingReq): boolean {
   if (![VENDOR.UPS, VENDOR.DHL, VENDOR.FEDEX].includes(req.vendor)) return false
   if (req.from?.country_a2 != 'HK') return false; // only support export
-  if (req.invoice?.type == "self_upload") return false; // not yet support self upload
+  if (req.invoice?.type != "required") return false; // not support not_required, self upload
   const lithium_cells = req.additional?.lithium_cells;
   if (!!lithium_cells && lithium_cells != "") return false;
   return true;

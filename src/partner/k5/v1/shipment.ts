@@ -276,11 +276,16 @@ export class K5V1ShipmentClient {
 
   async downloadInvoice(params: { credential: Credential, partnerOrderId: string }) {
     const { credential, partnerOrderId } = params;
-    const path = `/PostInterfaceService?method=printOrderInvoice`
+    const path = `/PostInterfaceService?method=printOrderLabel`
     const resp = await this.baseClient.post({
       credential: credential,
       path: path,
-      reqBody: { "CorpBillidDatas": [{ "CorpBillid": partnerOrderId }] },
+      reqBody:  {
+        "OrderType": "2",
+        "PrintPaper": "a4",
+        "PrintContent": "2",
+        "CorpBillidDatas": [{ "CorpBillid": partnerOrderId }]
+      },
       shouldSave: { source: SOURCE.ORDER, source_type: SOURCE_TYPE.DOCUMENT_INVOICE, source_id: partnerOrderId }
     })
     if (resp.status != 200) throw resp.data?.message || resp.data

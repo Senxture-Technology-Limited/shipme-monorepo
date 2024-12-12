@@ -73,13 +73,17 @@ export const SIGNATURE_TYPE = {
   ADULT_REQUIRED: "2",
 }
 
+// source
 export const SOURCE = {
   ORDER: "order",
 }
 
+// the action type of the source
 export const SOURCE_TYPE = {
   ORDER: "order",
   PICKUP: "pickup",
+  DOCUMENT_AWB: "document_awb",
+  DOCUMENT_INVOICE: "document_invoice",
 }
 
 export const TND_PAY_BY = {

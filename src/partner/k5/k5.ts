@@ -67,7 +67,8 @@ async function handleCredential({ credential }) {
 }
 
 async function listChannel({ credential }): Promise<Channel[]> {
-  return [];
+  const client = await getClientByCredential({ credential: credential });
+  return client.listChannel({ credential: credential });
 }
 
 function isSupported(req: RatingReq): boolean {

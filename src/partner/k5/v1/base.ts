@@ -3,7 +3,7 @@ import PartnerRequestResponseDAO from '../../../api/dao/services/PartnerRequestR
 import { PARTNER, PARTNER_VERSION } from '../../../helpers/constants';
 import { SERVICE_PACKAGE } from '../../ups/ups';
 
-interface Credential {
+export interface Credential {
   clientId: string,
   token: string,
 }
@@ -27,8 +27,8 @@ export class K5V1BaseClient {
     let partnerRequestResponseDO: any = null;
     if (!!shouldSave) {
       partnerRequestResponseDO = await PartnerRequestResponseDAO.create({
-        partner: PARTNER.FEDEX,
-        partner_version: PARTNER_VERSION.FEDEX.V1_OAUTH,
+        partner: PARTNER.K5,
+        partner_version: PARTNER_VERSION.K5.V1,
         url: url,
         request: { ...request, Verify: { Clientid: "[masked]", Token: "[masked]" } },
         response: null,

@@ -1,10 +1,9 @@
-import PartnerRequestResponseDAO from "../../../api/dao/services/PartnerRequestResponseDAO";
 import ShipmentOrderDAO from "../../../api/dao/services/ShipmentOrderDAO";
-import { ORDER_STATUS, PARTNER, PARTNER_VERSION, SOURCE, SOURCE_TYPE, TND_PAY_BY } from "../../../helpers/constants";
+import { ORDER_STATUS, SOURCE, SOURCE_TYPE, TND_PAY_BY } from "../../../helpers/constants";
 import downloader from "../../../helpers/downloader";
 import { Channel, ShipmentOrderDocument, ShipmentOrderResult } from "../../../helpers/model";
 import uploader from "../../../helpers/uploader";
-import { K5V1BaseClient } from "./base";
+import { Credential, K5V1BaseClient } from "./base";
 import BigNumber from 'bignumber.js';
 
 export class K5V1ShipmentClient {
@@ -31,10 +30,17 @@ export class K5V1ShipmentClient {
     // TODO: OMG 電池
 
     const result = await this.sendReq({ credential, order, req: { OrderType: "4", OrderDatas: [req] } })
-
-    // TODO: OMG pickup, and set prn into result
-    // TODO: OMG update track?
     return result
+  }
+
+  async downloadDocuments(params: { credential: Credential, partnerOrderId: string }): Promise<ShipmentOrderDocument[]> {
+    const { credential, partnerOrderId } = params;
+    const awb = await this.downloadAwb({ credential, partnerOrderId })
+    const invoice = await this.downloadInvoice({ credential, partnerOrderId })
+    return [
+      { type: "label", format: "pdf", file: awb },
+      { type: "invoice", format: "pdf", file: invoice },
+    ]
   }
 
   /* Internal */
@@ -45,6 +51,7 @@ export class K5V1ShipmentClient {
       CustomerNumber: `${order.id}`,
       ChannelCode: channel.code,
       CountryCode: order.receiver_country_a2,
+      TotalValue: 0,
       GoodsType: "WPX",
       Note: (order.shipme_acct_no || "") + " - " + order.billing_weight,
       FeePayData: { FeePayType: "PP" },
@@ -133,7 +140,7 @@ export class K5V1ShipmentClient {
       totalQuantity = totalQuantity.plus(pkgQuantity)
     })
     req["Volumes"] = volumeList
-    req["TotalWeight"] = totalWeight.toNumber() 
+    req["TotalWeight"] = totalWeight.toNumber()
     req["Number"] = totalQuantity.toNumber()
   }
 
@@ -182,15 +189,13 @@ export class K5V1ShipmentClient {
 
   protected async sendReq(params: { credential: any, order: any, req: any }): Promise<ShipmentOrderResult> {
     const { credential, order, req } = params;
-    const path = "/ship/v1/shipments"
-
-    // TODO: OMG
-    console.log("OMG", JSON.stringify(req))
-    return null
+    const path = "/PostInterfaceService?method=createOrder"
 
     const k5Credential = this.baseClient._getCredential(credential)
     const resp = await this.baseClient.post({
-      credential: k5Credential, reqBody: req, path: path,
+      credential: k5Credential,
+      reqBody: req,
+      path: path,
       shouldSave: { source: SOURCE.ORDER, source_type: SOURCE_TYPE.ORDER, source_id: order.order_id },
     })
 
@@ -203,48 +208,84 @@ export class K5V1ShipmentClient {
           display_err: { order: display_err },
         }
       })
-      throw resp
+      throw resp.data?.message || resp.data
+    }
+    if (resp?.data?.statusCode != "success") {
+      let display_err = resp.data?.detail || resp.data?.message
+      if (!display_err && Array.isArray(resp.data?.errors)) display_err = resp.data?.errors[0].code
+      await ShipmentOrderDAO.updateById({
+        id: order.id, params: {
+          status: ORDER_STATUS.PENDING_SUBMIT,
+          display_err: { order: display_err },
+        }
+      })
+      throw resp.data?.message || resp.data
     }
 
     // parse response and return result
     const shipment = (resp?.data?.returnDatas || [])[0];
+    if (shipment.statusCode == "error") {
+      await ShipmentOrderDAO.updateById({
+        id: order.id, params: {
+          status: ORDER_STATUS.PENDING_SUBMIT,
+          display_err: { order: shipment.message },
+        }
+      })
+      throw shipment.message || resp.data?.message || resp.data
+    }
+    if (!shipment.trackNumber || !shipment.corpBillid) {
+      await ShipmentOrderDAO.updateById({
+        id: order.id, params: {
+          status: ORDER_STATUS.PENDING_SUBMIT,
+          display_err: { order: 'Please contact admin [0201]' },
+        }
+      })
+      throw resp.data?.message || resp.data
+    }
+
     const trackNo = shipment.trackNumber;
-
-    let documentList = []
-    const documentTypeMap = { "COMMERCIAL_INVOICE": "invoice", "MERGED_LABEL_DOCUMENTS": "label", "LABEL": "label" }
-    let isLabelDocumentExisted = false
-    for (const document of (shipment.shipmentDocuments || [])) {
-      let documentType = documentTypeMap[document.contentType];
-      if (!documentType) continue
-
-      documentList.push({ type: documentType, format: document.docType, url: document.url });
-      if (documentType == "label") isLabelDocumentExisted = true
-    }
-    if (!isLabelDocumentExisted) {
-      for (const piece of (shipment.pieceResponses || [])) {
-        for (const document of (piece.packageDocuments || [])) {
-          let documentType = documentTypeMap[document.contentType];
-          if (!!documentType) documentList.push({ type: documentType, format: document.docType, url: document.url });
-        }
-      }
-    }
-    if (documentList.length > 0) {
-      documentList = await Promise.all(documentList?.map(async (document): Promise<ShipmentOrderDocument> => {
-        const tempPath = await downloader.downloadPdf(document.url)
-        const uploadedFile = await uploader.upload(tempPath, "upload")
-        return {
-          type: document.type?.toLowerCase(),
-          format: document.format?.toLowerCase(),
-          file: uploadedFile,
-        }
-      }))
-    }
+    const partnerOrderId = shipment.corpBillid;
+    let documentList = await this.downloadDocuments({ credential: k5Credential, partnerOrderId: partnerOrderId });
 
     return {
       orderId: order.order_id,
       trackNo: trackNo,
-
       documentList: documentList,
     }
+  }
+
+  async downloadAwb(params: { credential: Credential, partnerOrderId: string }) {
+    const { credential, partnerOrderId } = params;
+    const path = `/PostInterfaceService?method=printOrderLabel`
+    const resp = await this.baseClient.post({
+      credential: credential,
+      path: path,
+      reqBody: {
+        "OrderType": "2",
+        "PrintPaper": "label",
+        "PrintContent": "1",
+        "CorpBillidDatas": [{ "CorpBillid": partnerOrderId }]
+      },
+      shouldSave: { source: SOURCE.ORDER, source_type: SOURCE_TYPE.DOCUMENT_AWB, source_id: partnerOrderId }
+    })
+    if (resp.status != 200) throw resp.data?.message || resp.data
+    const url = resp.data?.url
+    const filePath = await downloader.downloadPdf(url)
+    return await uploader.upload(filePath, "upload")
+  }
+
+  async downloadInvoice(params: { credential: Credential, partnerOrderId: string }) {
+    const { credential, partnerOrderId } = params;
+    const path = `/PostInterfaceService?method=printOrderInvoice`
+    const resp = await this.baseClient.post({
+      credential: credential,
+      path: path,
+      reqBody: { "CorpBillidDatas": [{ "CorpBillid": partnerOrderId }] },
+      shouldSave: { source: SOURCE.ORDER, source_type: SOURCE_TYPE.DOCUMENT_INVOICE, source_id: partnerOrderId }
+    })
+    if (resp.status != 200) throw resp.data?.message || resp.data
+    const url = resp.data?.url
+    const filePath = await downloader.downloadPdf(url)
+    return await uploader.upload(filePath, "upload")
   }
 }

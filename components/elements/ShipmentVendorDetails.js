@@ -189,7 +189,7 @@ async function kldGetShipmentDetails(order, userType) {
   </>
   const shipmentId = order?.track_no
   const prn = order?.prn || order?.pickup_resp?.PickupCreationResponse?.PRN;
-  const isInvoiceUploaded = !!order?.invoice?.upload_file_id ? true : null
+  const isInvoiceUploaded = order?.invoice?.type == 'self_upload' ? false : !!order?.invoice?.upload_file_id ? true : null
 
   return [downloadBtnList, shipmentId, prn, isInvoiceUploaded]
 }

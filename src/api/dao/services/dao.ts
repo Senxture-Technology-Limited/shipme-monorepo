@@ -70,7 +70,7 @@ export class DAO<T> {
   async create(params: { data: any }): Promise<T> {
     try {
       return await strapi.query(this.model).create({
-        data: { ...params.data, createdAt: new Date(), updatedAt: new Date() },
+        data: { ...params.data, createdAt: new Date(), updatedAt: new Date(), publishedAt: new Date() },
       });
     } catch (err) {
       if (err.code === 'ER_DUP_ENTRY') throw ERRORS.SYSTEM_DB_DUPLICATED.message;

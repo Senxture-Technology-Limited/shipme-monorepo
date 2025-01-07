@@ -137,7 +137,7 @@ export default function ShipmentQuotationCard({ quotation, form, i, tintWarning 
                     <div className="text-start">
                       <div className="flex-grow-1">
                         <p className="mb-0">
-                          <span className="text-dark">{quotation.unit.currency} {new BigNumber(quotation.breakdown.base).plus(quotation.breakdown.pss).toNumber()}</span> - FRIEGHT
+                          <span className="text-dark">{quotation.unit.currency} {new BigNumber(quotation.breakdown.base).plus(quotation.breakdown.pss).toNumber()}</span> - FREIGHT
                         </p>
                         <p className="mb-0">
                           <span className="text-dark">{quotation.unit.currency} {quotation.breakdown.fuel}</span> - FUEL SURCHARGE

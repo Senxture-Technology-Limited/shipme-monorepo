@@ -1,3 +1,4 @@
+import { ShipmentOrderDO } from "../../../api/dao/services/models";
 import ShipmentOrderDAO from "../../../api/dao/services/ShipmentOrderDAO";
 import { ORDER_STATUS, SOURCE, SOURCE_TYPE, TND_PAY_BY } from "../../../helpers/constants";
 import downloader from "../../../helpers/downloader";
@@ -33,13 +34,15 @@ export class K5V1ShipmentClient {
     return result
   }
 
-  async downloadDocuments(params: { credential: Credential, partnerOrderId: string }): Promise<ShipmentOrderDocument[]> {
-    const { credential, partnerOrderId } = params;
-    const awb = await this.downloadAwb({ credential, partnerOrderId })
-    const invoice = await this.downloadInvoice({ credential, partnerOrderId })
+  async downloadDocuments(params: { credential: Credential, order: ShipmentOrderDO, partnerOrderId: string }): Promise<ShipmentOrderDocument[]> {
+    const { credential, order, partnerOrderId } = params;
+    const awb = await this.downloadAwb({ credential, orderId: order.order_id, partnerOrderId })
+    const invoice = await this.downloadInvoice({ credential, orderId: order.order_id, partnerOrderId })
+    const copy = await this.downloadUpsCopy({ credential, orderId: order.order_id, partnerOrderId })
     return [
       { type: "label", format: "pdf", file: awb },
       { type: "invoice", format: "pdf", file: invoice },
+      { type: "copy", format: "pdf", file: copy },
     ]
   }
 
@@ -245,7 +248,7 @@ export class K5V1ShipmentClient {
 
     const trackNo = shipment.trackNumber;
     const partnerOrderId = shipment.corpBillid;
-    let documentList = await this.downloadDocuments({ credential: k5Credential, partnerOrderId: partnerOrderId });
+    let documentList = await this.downloadDocuments({ credential: k5Credential, order: order, partnerOrderId: partnerOrderId });
 
     return {
       orderId: order.order_id,
@@ -254,8 +257,8 @@ export class K5V1ShipmentClient {
     }
   }
 
-  async downloadAwb(params: { credential: Credential, partnerOrderId: string }) {
-    const { credential, partnerOrderId } = params;
+  async downloadAwb(params: { credential: Credential, orderId: string, partnerOrderId: string }) {
+    const { credential, orderId, partnerOrderId } = params;
     const path = `/PostInterfaceService?method=printOrderLabel`
     const resp = await this.baseClient.post({
       credential: credential,
@@ -266,7 +269,7 @@ export class K5V1ShipmentClient {
         "PrintContent": "1",
         "CorpBillidDatas": [{ "CorpBillid": partnerOrderId }]
       },
-      shouldSave: { source: SOURCE.ORDER, source_type: SOURCE_TYPE.DOCUMENT_AWB, source_id: partnerOrderId }
+      shouldSave: { source: SOURCE.ORDER, source_type: SOURCE_TYPE.DOCUMENT_AWB, source_id: orderId }
     })
     if (resp.status != 200) throw resp.data?.message || resp.data
     const url = resp.data?.url
@@ -274,19 +277,39 @@ export class K5V1ShipmentClient {
     return await uploader.upload(filePath, "upload")
   }
 
-  async downloadInvoice(params: { credential: Credential, partnerOrderId: string }) {
-    const { credential, partnerOrderId } = params;
+  async downloadInvoice(params: { credential: Credential, orderId: string, partnerOrderId: string }) {
+    const { credential, orderId, partnerOrderId } = params;
     const path = `/PostInterfaceService?method=printOrderLabel`
     const resp = await this.baseClient.post({
       credential: credential,
       path: path,
-      reqBody:  {
+      reqBody: {
         "OrderType": "2",
         "PrintPaper": "a4",
         "PrintContent": "2",
         "CorpBillidDatas": [{ "CorpBillid": partnerOrderId }]
       },
-      shouldSave: { source: SOURCE.ORDER, source_type: SOURCE_TYPE.DOCUMENT_INVOICE, source_id: partnerOrderId }
+      shouldSave: { source: SOURCE.ORDER, source_type: SOURCE_TYPE.DOCUMENT_INVOICE, source_id: orderId }
+    })
+    if (resp.status != 200) throw resp.data?.message || resp.data
+    const url = resp.data?.url
+    const filePath = await downloader.downloadPdf(url)
+    return await uploader.upload(filePath, "upload")
+  }
+
+  async downloadUpsCopy(params: { credential: Credential, orderId: string, partnerOrderId: string }) {
+    const { credential, orderId, partnerOrderId } = params;
+    const path = `/PostInterfaceService?method=printOrderLabel`
+    const resp = await this.baseClient.post({
+      credential: credential,
+      path: path,
+      reqBody: {
+        "OrderType": "2",
+        "PrintPaper": "a4",
+        "PrintContent": "4",
+        "CorpBillidDatas": [{ "CorpBillid": partnerOrderId }]
+      },
+      shouldSave: { source: SOURCE.ORDER, source_type: SOURCE_TYPE.DOCUMENT_COPY, source_id: orderId }
     })
     if (resp.status != 200) throw resp.data?.message || resp.data
     const url = resp.data?.url

@@ -84,6 +84,7 @@ export const SOURCE_TYPE = {
   PICKUP: "pickup",
   DOCUMENT_AWB: "document_awb",
   DOCUMENT_INVOICE: "document_invoice",
+  DOCUMENT_COPY: "document_copy",
 }
 
 export const TND_PAY_BY = {

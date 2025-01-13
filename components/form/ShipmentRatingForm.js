@@ -41,9 +41,6 @@ function ShipmentRatingForm({ isLoading, onSubmit, onError }) {
   let [fromSpAndCityList, setFromSpAndCityList] = useState([]);
   let [toSpAndCityList, setToSpAndCityList] = useState([]);
 
-  let [weightUnit, setWeightUnit] = useState("KG");
-  let [dimensionUnit, setDimensionUnit] = useState("CM");
-
   const isMetric = (fromCountryA2) => !["MM", "US", "LR"].includes(fromCountryA2?.toUpperCase());
 
   const validatePackages = async (values) => {
@@ -193,14 +190,6 @@ function ShipmentRatingForm({ isLoading, onSubmit, onError }) {
                       ? " is-invalid"
                       : "")
                   }
-                  onBlur={() => {
-                    setWeightUnit(isMetric(values.fromCountryCode) ? "KG" : "Pounds")
-                    setDimensionUnit(isMetric(values.fromCountryCode) ? "CM" : "IN")
-                    if (values.fromCountryCode != fromCountryCode && values.fromPostalCode) {
-                      setFromCountryCode(values.fromCountryCode)
-                      validateFromAddress(values, false, false)
-                    }
-                  }}
                 >
                   <option value="">-- SELECT --</option>
                   {Object.entries(countries.countries).map(([alpha2, country], i) => {
@@ -383,7 +372,7 @@ function ShipmentRatingForm({ isLoading, onSubmit, onError }) {
             </div>
 
             <hr className="dropdown-divider my-4" />
-            <h4 className="card-title mb-3">Packages ({weightUnit} / {dimensionUnit})</h4>
+            <h4 className="card-title mb-3">Packages (KG / CM)</h4>
             <FieldArray
               name="packages"
               render={(arrayHelpers) => (

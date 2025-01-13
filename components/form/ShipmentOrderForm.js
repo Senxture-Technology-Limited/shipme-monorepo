@@ -207,11 +207,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const [companyAddressMap, setCompanyAddressMap] = useState({});
   const [userCustomer, setUserCustomer] = useState(null);
 
-  const [weightUnit, setWeightUnit] = useState("");
-  const [lengthUnit, setLengthUnit] = useState("");
-
-  const isMetric = () => !["MM", "US", "LR"].includes(form.getFieldValue("shipper_country_a2")?.toUpperCase())
-
   const getTotalWeightFromPkg = (pkgs) => {
     let total = pkgs.reduce((sum, pkg) => {
       const quantity = new BigNumber(pkg.quantity)
@@ -219,8 +214,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     }, new BigNumber(0))
 
     if (total.isNaN()) total = new BigNumber(0)
-
-    total = isMetric() ? total : total.multipliedBy(new BigNumber(0.453592).toFixed(1))
     return total.toNumber();
   }
 
@@ -251,6 +244,8 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const [receiverCityOptionList, setReceiverCityOptionList] = useState([]);
 
   const [addressCompanyOptionList, setAddressCompanyOptionList] = useState([])
+
+  const [shipperCountryA2, setShipperCountryA2] = useState(initialValues?.shipper_country_a2)
 
   /* Validator */
 
@@ -361,12 +356,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     pickup.is_overweight = false
     for (let i in values.packages) {
       let pkg = values.packages[i]
-      if (isMetric()) {
-        if (pkg.weight > 32) values.is_overweight = true
-      } else {
-        if (pkg.weight > 70) pickup.is_overweight = true
-      }
-
+      if (pkg.weight > 32) values.is_overweight = true
       if (pickup.is_overweight) break
     }
 
@@ -404,16 +394,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     } else {
       form.setFieldValue("receiver_company_name", "")
     }
-  }
-
-  const refreshUnitMeasurement = () => {
-    const weight = isMetric() ? "KG" : "LB"
-    const length = isMetric() ? "CM" : "IN"
-
-    const isSameWeightUnit = weight == weightUnit
-
-    setWeightUnit(weight)
-    setLengthUnit(length)
   }
 
   const refreshPickupDate = (values) => {
@@ -527,6 +507,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     const postalCodeMap = countryMap[postalCode] || {}
     const citySet = postalCodeMap[spCode]
 
+    setShipperCountryA2(countryA2)
     setShipperCityOptionList([])
     if (!citySet || citySet.length <= 0) return
     const cityList = [...citySet]
@@ -723,15 +704,14 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
         packageList = [{}]
       }
       let pkg = packageList[0]
-      const metric = isMetric()
-      if (!pkg.weight) pkg.weight = metric ? 0.5 : 1.1
-      if (!pkg.height) pkg.height = metric ? 10 : 3.9
-      if (!pkg.length) pkg.length = metric ? 10 : 3.9
-      if (!pkg.width) pkg.width = metric ? 10 : 3.9
+      if (!pkg.weight) pkg.weight = 0.5
+      if (!pkg.height) pkg.height = 10
+      if (!pkg.length) pkg.length = 10
+      if (!pkg.width) pkg.width = 10
       packageList[0] = pkg
       form.setFieldValue("packages", packageList)
 
-      form.setFieldValue("spec_good_desc", "Document for international business transaction")
+      form.setFieldValue("spec_good_desc", vendor == "fedex" ? "Document for international business transaction" : "Document")
 
       updateInvoiceType("required")
       form.setFieldValue(["invoice", "invoice_number"], `${form.getFieldValue("shipme_acct_no")}${moment().unix().toString(36).toUpperCase()}`)
@@ -776,7 +756,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   /* Render */
 
   useEffect(() => {
-    refreshUnitMeasurement()
     refreshPickupDate()
     if (userAddressList.length <= 0) refreshAddressList(user.acct_no)
     if (!userCustomer && !values) refreshCustomer(user.acct_no)
@@ -870,7 +849,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   >
                     <Select showSearch size='small' options={countryOptionList} onChange={() => {
                       refreshShipperSpCodeAndCityOptionList()
-                      refreshUnitMeasurement()
                       refreshIsExport()
                       autoFillShipperPhoneCountry()
                     }} />
@@ -1122,7 +1100,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
             <Row gutter={16}>
               <Col xs={24}>
                 <Card
-                  title={`Packages (${weightUnit} / ${lengthUnit})`}
+                  title={`Packages (KG / CM)`}
                   bordered={false}
                   className='mb-3 card-shadow'
                 >
@@ -1667,6 +1645,35 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
               >
                 <Input size='small' placeholder='e.g. IMDE123456789' />
               </Form.Item>
+
+              {
+                ["fedex"].includes(vendor) && ["US"].includes(shipperCountryA2) ? <Form.Item
+                  label={
+                    <>
+                      <Popover placement="topLeft" content={
+                        <p>
+                          EEI is data filed through the Automated <br /> 
+                          Export System (AES) for goods shipped from <br />
+                          the U.S. to a foreign country, including <br />
+                          information about the sender, receiver, <br />
+                          and the exported goods. It is used by the <br />
+                          Census Bureau for trade statistics and by <br />
+                          CBP and BIS for export regulation compliance.
+                        </p>
+                      }>
+                        <InfoCircleOutlined />
+                      </Popover>&nbsp;
+                      EEI No.
+                    </>
+                  }
+                  name={["additional", "eei_no"]}
+                  rules={[ruleRequired]}
+                  className='mb-2'
+                >
+                  <Input size='small' placeholder='e.g. 12-3456789' />
+                </Form.Item> : <></>
+              }
+
 
               {
                 !["fedex"].includes(vendor) ?

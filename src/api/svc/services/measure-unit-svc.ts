@@ -1,7 +1,15 @@
 import BigNumber from 'bignumber.js';
 import { PARTNER, UPS_UNIT } from '../../../helpers/constants';
 
+class Unit {
+  isMetric: boolean;
+  weight: string;
+  dimension: string;
+}
+
 export default {
+  Unit,
+
   isMetric,
   getUnitSet,
 

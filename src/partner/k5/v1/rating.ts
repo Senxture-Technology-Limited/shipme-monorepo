@@ -18,12 +18,12 @@ export class K5V1RatingClient {
 
     // calculate weight and replace package weight by dimension weight if dimension weight is larger
     let weight = (req.package_list || []).reduce((sum, pkg) => {
-      let dimensionWeight = new BigNumber(pkg.height).multipliedBy(pkg.width).multipliedBy(pkg.length).dividedBy(dimensionDivider)
-      let pkgWeight = new BigNumber(pkg.weight)
-      if (!isMetric) {
-        dimensionWeight = dimensionWeight.multipliedBy(2.54).multipliedBy(2.54).multipliedBy(2.54)
-        pkgWeight = pkgWeight.multipliedBy(0.45359237)
-      }
+      const pkgWeight = isMetric ? new BigNumber(pkg.weight) : measureUnitSvc.kgToPound(new BigNumber(pkg.weight))
+      const pkgLength = isMetric ? new BigNumber(pkg.length) : measureUnitSvc.cmToInch(new BigNumber(pkg.length))
+      const pkgWidth = isMetric ? new BigNumber(pkg.width) : measureUnitSvc.cmToInch(new BigNumber(pkg.width))
+      const pkgHeight = isMetric ? new BigNumber(pkg.height) : measureUnitSvc.cmToInch(new BigNumber(pkg.height))
+      const dimensionWeight = pkgHeight.multipliedBy(pkgWidth).multipliedBy(pkgLength).dividedBy(dimensionDivider)
+
       let total = dimensionWeight.isGreaterThan(pkgWeight) ? dimensionWeight : pkgWeight
       total = total.multipliedBy(pkg.quantity)
       return sum.plus(total)

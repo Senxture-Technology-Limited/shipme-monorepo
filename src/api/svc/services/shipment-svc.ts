@@ -240,25 +240,11 @@ async function quoteVendorRating(req: QuotationReq): Promise<VendorRatingVO> {
 }
 
 async function parseQuotationReqToRatingReq(req: QuotationReq): Promise<RatingReq> {
-  const isMetric = await measureUnitSvc.isMetric(req.from.country_a2)
-  let packageList = req.package_list
-  if (!isMetric) {
-    packageList = packageList.map((pkg) => {
-      return {
-        weight: parseFloat(measureUnitSvc.kgToPound(new BigNumber(pkg.weight)).toFixed(2)),
-        length: parseFloat(measureUnitSvc.cmToInch(new BigNumber(pkg.length)).toFixed(2)),
-        width: parseFloat(measureUnitSvc.cmToInch(new BigNumber(pkg.width)).toFixed(2)),
-        height: parseFloat(measureUnitSvc.cmToInch(new BigNumber(pkg.height)).toFixed(2)),
-        quantity: pkg.quantity,
-      }
-    })
-  }
-
   return {
     shipme_acct_no: req.customer_no,
     from: req.from,
     to: req.to,
-    package_list: packageList,
+    package_list: req.package_list,
     vendor: req.service.vendor,
     service: req.service.service,
     signature_type: req.additional.signature_type,

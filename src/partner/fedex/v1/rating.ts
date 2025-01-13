@@ -4,6 +4,7 @@ import { CredentialRating } from "../../../helpers/model";
 import { RatingReq } from "../../../helpers/request";
 import { CREDENTIAL_TYPE, FedexV1BaseClient, getFedexCredential } from "./base";
 import moment from 'moment';
+import BigNumber from 'bignumber.js';
 
 const WEIGHT_UNITS = new Map<string, string>([
   ["metric", "KG"],
@@ -44,10 +45,15 @@ export class FedexV1RatingClient {
 
     // Handle packages
     for (const pkg of req.package_list) {
+      const pkgWeight = isMetric ? pkg.weight : Number(measureUnitSvc.kgToPound(new BigNumber(pkg.weight)).toFixed(2))
+      const pkgLength = isMetric ? pkg.length : Number(measureUnitSvc.cmToInch(new BigNumber(pkg.length)).toFixed(2))
+      const pkgWidth = isMetric ? pkg.width : Number(measureUnitSvc.cmToInch(new BigNumber(pkg.width)).toFixed(2))
+      const pkgHeight = isMetric ? pkg.height : Number(measureUnitSvc.cmToInch(new BigNumber(pkg.height)).toFixed(2))
+
       for (let i = 0; i < pkg.quantity; i++) {
         package_list.push({
-          weight: { value: pkg.weight, units: weightUnit },
-          dimensions: { length: pkg.length, width: pkg.width, height: pkg.height, units: dimensionUnit }, // did not work with this for FedEx testnet
+          weight: { value: pkgWeight, units: weightUnit },
+          dimensions: { length: pkgLength, width: pkgWidth, height: pkgHeight, units: dimensionUnit }, // did not work with this for FedEx testnet
           packageSpecialServices: packageSpecialServices,
         })
       }
@@ -58,7 +64,7 @@ export class FedexV1RatingClient {
         quantityUnits: "PCS",
         weight: {
           units: weightUnit,
-          value: pkg.weight,
+          value: pkgWeight,
         },
         customsValue: { // TODO: OMG TBC
           amount: 100,

@@ -1670,7 +1670,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   rules={[ruleRequired]}
                   className='mb-2'
                 >
-                  <Input size='small' placeholder='e.g. 12-3456789' />
+                  <Input size='small' placeholder='e.g. X20220714987654' />
                 </Form.Item> : <></>
               }
 

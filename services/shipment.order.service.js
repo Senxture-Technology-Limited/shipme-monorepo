@@ -17,9 +17,6 @@ export const shipmentOrderService = {
 
   createInBatch,
 
-  getCmOrInch,
-  getKgOrPounds,
-
   getStatusDisplayName,
   getTrackingStatusDisplayName,
   getTrackNo,
@@ -92,18 +89,6 @@ function submitReview(id, { reviewResult, reviewReason, priceAmt, priceCcy }, us
 
 async function createInBatch({ req }) {
   return await restClient.post(`${baseUrl}/v1/user/shipment/batch-create`, req, USER_TYPE.USER);
-}
-
-function getCmOrInch(order) {
-  return isOrderMetric(order) ? "CM" : "IN";
-}
-
-function getKgOrPounds(order) {
-  return isOrderMetric(order) ? "KG" : "Pounds";
-}
-
-function isOrderMetric(order) {
-  return !["MM", "US", "LR"].includes(order.shipper_country_a2.toUpperCase())
 }
 
 const STATUS_DISPLAY_NAME = {

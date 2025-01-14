@@ -269,7 +269,7 @@ export class FedexV1ShipmentClient {
     req.requestedShipment.shipper.tins = [{ tinType: "PERSONAL_NATIONAL", number: "123567" }]
     req.requestedShipment.customsClearanceDetail.exportDetail = {
       b13AFilingOption: "NOT_REQUIRED",
-      exportComplianceStatement: "NO EEI 30.37(f)",
+      exportComplianceStatement: order.additional?.eei_no,
     }
   }
 

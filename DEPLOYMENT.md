@@ -1,6 +1,10 @@
 # Deployment Guide
 
 ## Deployment Todo
+## 20241126
+1. Environment Variable
+   1. K5_BASE_URL=https://szmlh.kingtrans.cn
+
 ## 20241203
 1. pss.20241203.sql
 

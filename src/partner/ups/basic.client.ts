@@ -42,9 +42,9 @@ export default {
     let config = {
       headers: {
         "Content-Type": "application/json",
-        "AccessLicenseNumber": credential.access_key,
-        "Username": credential.username,
-        "Password": credential.password,
+        "AccessLicenseNumber": credential?.access_key,
+        "Username": credential?.username,
+        "Password": credential?.password,
         "transId": `${Date.now()}`, // TODO : TBC, An identifier unique to the request.
         "transactionSrc": `${Date.now()}`, // TODO : TBC, Identifies the client/source application that is calling
       }

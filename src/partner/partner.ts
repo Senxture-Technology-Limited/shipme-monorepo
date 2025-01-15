@@ -6,6 +6,7 @@ import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../
 import { ResultError, VENDOR } from "../helpers/constants";
 import kld from "./kld/kld";
 import { VendorFuelSurchargeVO } from "../models/vo";
+import k5 from "./k5/k5";
 
 interface Partner {
   quote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]>
@@ -26,6 +27,7 @@ let PARTNER_MAP: PartnerMap = {
   dhl: dhl(),
   fedex: fedex(),
   kld: kld(),
+  k5: k5(),
 }
 
 export function getPartner(partnerId): Partner {

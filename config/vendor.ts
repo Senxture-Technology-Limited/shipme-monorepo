@@ -24,4 +24,7 @@ export default ({ env }) => ({
       signature_image_path: env('FEDEX_ETD_SIGNATURE_IMAGE_PATH'),
     },
   },
+  k5: {
+    base_url: env('K5_BASE_URL'),
+  },
 });

@@ -20,8 +20,6 @@ const WEIGHT_UNITS = new Map<string, string>([
 export default {
   async rating({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
     const url = strapi.config.get('url.dhl.rating.v1_basic', '')
-    const isMetric = await measureUnitSvc.isMetric(req?.from?.country_a2)
-
     let valueAddedServiceList = []
 
     const signatureServiceCode = getSignatureServiceCode(req?.signature_type)
@@ -68,19 +66,20 @@ export default {
       ],
       "payerCountryCode": "HK",
       "plannedShippingDateAndTime": moment().utcOffset("+08:00").format('YYYY-MM-DDTHH:mm:ss[Z]'),
-      "unitOfMeasurement": isMetric ? "metric" : "imperial",
+      "unitOfMeasurement": "metric",
       "isCustomsDeclarable": true, // TODO: TBC
       "getAdditionalInformation": [{ "typeCode": "allValueAddedServices", "isRequested": true }], // TODO: TBC
       "productTypeCode": "all", // TODO: TBC
-      "packages": req.package_list.flatMap(pkg =>
-        Array.from({ length: pkg.quantity }, () => ({
+      "packages": req.package_list.flatMap(pkg => {
+        return Array.from({ length: pkg.quantity }, () => ({
           "weight": pkg.weight,
           "dimensions": {
             "length": pkg.length,
             "width": pkg.width,
-            "height": pkg.height
+            "height": pkg.height,
           }
         }))
+      }
       ),
       "monetaryAmount": monetaryAmount,
     }
@@ -164,7 +163,6 @@ export default {
   },
   async submitOrder({ credential, order }: { credential: any, order: any }): Promise<ShipmentOrderResult> {
     const url = await getUrl('/shipments')
-    const isMetric = await measureUnitSvc.isMetric(order?.shipper_country_a2)
 
     let shipper_phone_extension = order.shipper_phone_country_code || ""
     let receiver_phone_extension = order.receiver_phone_country_code || ""
@@ -360,7 +358,7 @@ export default {
           "shipmentType": "personal",
         },
         "incoterm": incoterm,
-        "unitOfMeasurement": isMetric ? "metric" : "imperial",
+        "unitOfMeasurement": "metric",
         "description": order.spec_good_desc,
       },
       "documentImages": [],
@@ -509,7 +507,7 @@ export default {
       const shipmentList = result.data?.shipments || []
       if (shipmentList.length <= 0) {
         // handle invalid response from ups
-        console.error("UPS response missing shipment", result.data)
+        console.error("DHL response missing shipment", result.data)
         return [null, { ...ERRORS.VENDOR_INVALID_RESP, meta: result.data }]
       }
 

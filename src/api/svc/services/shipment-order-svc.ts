@@ -41,17 +41,12 @@ async function quoteFromRateCard(data, fuelChargeMeta) {
   const serviceRatingPromise = RatingSvc.quoteServiceRating(ratingReq.req)
 
   // calculate billable weight
-  const isMetric = await measureUnitSvc.isMetric(req.shipper_country_a2)
   const dimensionDivider = 5000
 
   let billableWeight = new BigNumber(0)
   req.packages.forEach((pkg) => {
     let dimensionWeight = new BigNumber(pkg.height).multipliedBy(pkg.width).multipliedBy(pkg.length).dividedBy(dimensionDivider)
     let pkgWeight = new BigNumber(pkg.weight)
-    if (!isMetric) {
-      dimensionWeight = dimensionWeight.multipliedBy(2.54).multipliedBy(2.54).multipliedBy(2.54)
-      pkgWeight = pkgWeight.multipliedBy(0.45359237)
-    }
 
     let pkgBillableWeight = dimensionWeight.isGreaterThan(pkgWeight) ? dimensionWeight : pkgWeight
     pkgBillableWeight = pkgBillableWeight.isLessThanOrEqualTo(20)

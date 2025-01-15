@@ -3,6 +3,7 @@ export const PARTNER = {
   DHL: 'dhl',
   FEDEX: 'fedex',
   KLD: 'kld',
+  K5: 'k5',
 }
 
 export const VENDOR = {
@@ -23,6 +24,9 @@ export const PARTNER_VERSION = {
     V1_OAUTH: 'v1_oauth',
   },
   KLD: {
+    V1: 'v1',
+  },
+  K5: {
     V1: 'v1',
   },
 }
@@ -69,13 +73,18 @@ export const SIGNATURE_TYPE = {
   ADULT_REQUIRED: "2",
 }
 
+// source
 export const SOURCE = {
   ORDER: "order",
 }
 
+// the action type of the source
 export const SOURCE_TYPE = {
   ORDER: "order",
   PICKUP: "pickup",
+  DOCUMENT_AWB: "document_awb",
+  DOCUMENT_INVOICE: "document_invoice",
+  DOCUMENT_COPY: "document_copy",
 }
 
 export const TND_PAY_BY = {

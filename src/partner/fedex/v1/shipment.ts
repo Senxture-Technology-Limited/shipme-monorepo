@@ -11,10 +11,11 @@ import downloader from "../../../helpers/downloader";
 import uploader from "../../../helpers/uploader";
 import measureUnitSvc from "../../../api/svc/services/measure-unit-svc";
 
-const WEIGHT_UNITS = new Map<string, string>([
-  ["metric", "KG"],
-  ["imperial", "LBS"],
-])
+class UnitUtils {
+  isMetric: boolean;
+  weightUnit: string;
+  dimensionUnit: string;
+}
 
 export class FedexV1ShipmentClient {
   protected baseClient: FedexV1BaseClient;
@@ -28,26 +29,30 @@ export class FedexV1ShipmentClient {
   async ship({ credential, order }: { credential: any, order: any }): Promise<ShipmentOrderResult> {
     let req = this.getDefaultReq()
 
-    // TODO: OMG unit measurement: metric (KG/CM) vs imperial (LB/IN)
+    const unitUtils = new UnitUtils()
+    unitUtils.isMetric = measureUnitSvc.isMetric(order.shipper_country_a2)
+    unitUtils.weightUnit = unitUtils.isMetric ? 'KG' : 'LB'
+    unitUtils.dimensionUnit = unitUtils.isMetric ? 'CM' : 'IN'
 
     await this.addAccountToReq({ credential, req });
     await this.addServiceToReq({ order, req });
     await this.addAddressToReq({ order, req })
-    await this.addPackagesAndReferenceToReq({ order, req })
-    await this.addCommercialInvoiceToReq({ credential, order, req })
+    await this.addPackagesAndReferenceToReq({ order, req, unitUtils })
+    await this.addCommercialInvoiceToReq({ credential, order, req, unitUtils })
     await this.addSignatureToReq({ order, req })
     await this.addTaxAndDutyToReq({ credential, order, req })
-    // TODO: OMG vat no.
-    // TODO: OMG eori
-    // TODO: OMG direct delivery
-    // TODO: OMG label format
-    // TODO: OMG confirm where is the fedex copy, seems only have copy with pdf but nope for zpl
-    // TODO: OMG 電池
+    await this.addUsEeiToReq({ credential, order, req })
+    // TODO: vat no.
+    // TODO: eori
+    // TODO: direct delivery
+    // TODO: label format
+    // TODO: confirm where is the fedex copy, seems only have copy with pdf but nope for zpl
+    // TODO: 電池
 
     const result = await this.sendReq({ credential, order, req })
 
-    // TODO: OMG pickup, and set prn into result
-    // TODO: OMG update track?
+    // TODO: pickup, and set prn into result
+    // TODO: update track?
     return result
   }
 
@@ -104,12 +109,8 @@ export class FedexV1ShipmentClient {
     })
   }
 
-  protected async addPackagesAndReferenceToReq(params: { order: any, req: ShipmentReq }) {
-    const { order, req } = params;
-
-    const isMetric = await measureUnitSvc.isMetric(order.shipper_country_a2)
-    const weightUnit = isMetric ? 'KG' : 'LB'
-    const dimensionUnit = isMetric ? 'CM' : 'IN'
+  protected async addPackagesAndReferenceToReq(params: { order: any, req: ShipmentReq, unitUtils: UnitUtils }) {
+    const { order, req, unitUtils } = params;
 
     let referenceList: CustomerReference[] = [];
     if (!!order.shipper_ref_no) referenceList.push({ customerReferenceType: "CUSTOMER_REFERENCE", value: order.shipper_ref_no });
@@ -120,11 +121,16 @@ export class FedexV1ShipmentClient {
 
     let packages: PackageLineItem[] = []
     order.packages.forEach((pkg, i) => {
+      const pkgWeight = unitUtils.isMetric ? pkg.weight : Number(measureUnitSvc.kgToPound(new BigNumber(pkg.weight)).toFixed(2))
+      const pkgLength = unitUtils.isMetric ? pkg.length : Number(measureUnitSvc.cmToInch(new BigNumber(pkg.length)).toFixed(2))
+      const pkgWidth = unitUtils.isMetric ? pkg.width : Number(measureUnitSvc.cmToInch(new BigNumber(pkg.width)).toFixed(2))
+      const pkgHeight = unitUtils.isMetric ? pkg.height : Number(measureUnitSvc.cmToInch(new BigNumber(pkg.height)).toFixed(2))
+
       packages.push({
         "sequenceNumber": `${i}`,
         "customerReferences": referenceList,
-        "weight": { "units": weightUnit, "value": pkg.weight },
-        "dimensions": { "length": pkg.length, "width": pkg.width, "height": pkg.height, "units": dimensionUnit },
+        "weight": { "units": unitUtils.weightUnit, "value": pkgWeight },
+        "dimensions": { "length": pkgLength, "width": pkgWidth, "height": pkgHeight, "units": unitUtils.dimensionUnit },
         "groupPackageCount": pkg.quantity,
         "packageSpecialServices": { "specialServiceTypes": [] },
       })
@@ -132,8 +138,8 @@ export class FedexV1ShipmentClient {
     req.requestedShipment.requestedPackageLineItems = packages;
   }
 
-  protected async addCommercialInvoiceToReq(params: { credential: any, order: any, req: ShipmentReq }) {
-    const { credential, order, req } = params;
+  protected async addCommercialInvoiceToReq(params: { credential: any, order: any, req: ShipmentReq, unitUtils: UnitUtils }) {
+    const { credential, order, req, unitUtils } = params;
     const invoice = order.invoice || {}
 
     // set customs clearance even not required commercial invoice
@@ -142,6 +148,7 @@ export class FedexV1ShipmentClient {
     for (let product of (invoice.products || [])) {
       const totalValue = new BigNumber(product.unit_value).times(product.no_of_unit).toNumber();
       totalCustomsValue = totalCustomsValue.plus(totalValue);
+      const productWeight = unitUtils.isMetric ? product.weight : Number(measureUnitSvc.kgToPound(new BigNumber(product.weight)).toFixed(2))
       commodityList.push({
         "unitPrice": { "amount": product.unit_value, "currency": invoice.ccy },
         "numberOfPieces": product.no_of_unit,
@@ -152,7 +159,7 @@ export class FedexV1ShipmentClient {
         "harmonizedCode": product.hs_code,
         "description": product.desc,
         "name": product.desc,
-        "weight": { "units": "KG", "value": product.weight },
+        "weight": { "units": unitUtils.weightUnit, "value": productWeight },
       })
     }
 
@@ -253,6 +260,16 @@ export class FedexV1ShipmentClient {
       case TND_PAY_BY.THIRD_PARTY:
         req.requestedShipment.customsClearanceDetail.dutiesPayment.paymentType = "THIRD_PARTY"
         break;
+    }
+  }
+
+  protected async addUsEeiToReq(params: { credential: any, order: any, req: ShipmentReq }) {
+    const { order, req } = params;
+
+    req.requestedShipment.shipper.tins = [{ tinType: "PERSONAL_NATIONAL", number: "123567" }]
+    req.requestedShipment.customsClearanceDetail.exportDetail = {
+      b13AFilingOption: "NOT_REQUIRED",
+      exportComplianceStatement: "NO EEI 30.37(f)",
     }
   }
 
@@ -410,6 +427,7 @@ interface RequestedShipment {
 interface Shipper {
   address: Address;
   contact: Contact;
+  tins?: { tinType: string; number: string }[];
 }
 
 interface Recipient {
@@ -469,6 +487,10 @@ interface CustomsClearanceDetail {
   commodities: Commodity[];
   totalCustomsValue: AmountWrapper<number>;
   commercialInvoice?: CommercialInvoice;
+  exportDetail?: { 
+    b13AFilingOption?: string;
+    exportComplianceStatement?: string;
+  };
 }
 
 interface DutiesPayment {

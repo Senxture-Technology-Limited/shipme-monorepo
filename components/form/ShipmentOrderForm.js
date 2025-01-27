@@ -54,6 +54,24 @@ const ruleFedexShipperCityMin3 = (vendor) => {
 const ruleFedexReceiverCityMin3 = (vendor) => {
   return { validator: (_, value) => vendor != "fedex" || value?.length >= 3 ? Promise.resolve() : Promise.reject(new Error('minimum 3 characters')), }
 }
+const ruleEeiRequired = (vendor, form) => {
+  return {
+    validator: (_, value) => {
+      if (!!value?.trim()) return Promise.resolve(); // already inputted
+
+      if (vendor != "fedex") return Promise.resolve();
+      if (form.getFieldValue('shipper_country_a2') != "US") return Promise.resolve();
+
+      const productList = form.getFieldValue(['invoice', 'products']) || []
+      const total = productList.reduce((sum, product) => {
+        return sum.plus(new BigNumber(product.no_of_unit).times(new BigNumber(product.unit_value)))
+      }, new BigNumber(0))
+      if (total.isLessThan(new BigNumber(2500))) return Promise.resolve();
+
+      return Promise.reject(new Error('required'))
+    }
+  }
+}
 
 const autoCompleteOptionFilter = (inputValue, option) => option.label.toUpperCase().indexOf(inputValue.toUpperCase()) !== -1
 
@@ -200,6 +218,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const [selfUploadInvoice, setSelfUploadInvoice] = useState(null);
   const [isPickupNeeded, setIsPickupNeeded] = useState(initialValues?.pickup?.is_needed != false);
   const [isPickupAvailable, setIsPickupAvailable] = useState(true);
+  const [isInvoiceCcyDisabled, setIsInvoiceCcyDisabled] = useState(initialValues?.shipper_country_a2 == "US" && initialValues.vendor_service.split(';')[0] == "fedex");
 
   const [allowedTime, setAllowedTime] = useState(null);
 
@@ -617,6 +636,16 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     refreshReceiverCity()
   }
 
+  const refreshInvoiceCurrency = async (_vendor) => {
+    const shouldDisableInvoiceCcy = (_vendor || vendor) == "fedex" && form.getFieldValue("shipper_country_a2") == "US"
+    setIsInvoiceCcyDisabled(shouldDisableInvoiceCcy)
+
+    if (!shouldDisableInvoiceCcy) return;
+
+    form.setFieldValue(["invoice", "ccy"], "USD")
+    setIsInvoiceCcyDisabled(true)
+  }
+
   const getCitySpCodeByCountryPostalCode = async (countryCode, postalCode) => {
     if (!["US", "CA"].includes(countryCode)) {
       return []
@@ -759,6 +788,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     refreshPickupDate()
     if (userAddressList.length <= 0) refreshAddressList(user.acct_no)
     if (!userCustomer && !values) refreshCustomer(user.acct_no)
+    refreshInvoiceCurrency()
   }, [])
 
   return (
@@ -847,10 +877,11 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     rules={[ruleRequired]}
                     className='mb-2'
                   >
-                    <Select showSearch size='small' options={countryOptionList} onChange={() => {
+                    <Select showSearch size='small' options={countryOptionList} onChange={(value) => {
                       refreshShipperSpCodeAndCityOptionList()
                       refreshIsExport()
                       autoFillShipperPhoneCountry()
+                      refreshInvoiceCurrency(null)
                     }} />
                   </Form.Item>
 
@@ -1292,6 +1323,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                         showSearch
                         size='small'
                         options={currencyOptionList}
+                        disabled={isInvoiceCcyDisabled}
                       />
                     </Form.Item>
                     <Form.Item
@@ -1502,7 +1534,8 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   options={allowedVendorServiceOptionList}
                   onChange={(value) => {
                     const _vendor = value.split(';')[0]
-                    setVendor(value.split(';')[0]);
+                    setVendor(_vendor);
+                    refreshInvoiceCurrency(_vendor)
                     if (['dhl'].includes(_vendor)) form.setFieldsValue({ shipper_company_name: null });
                     const products = form.getFieldValue(['invoice', 'products']) || [];
                     const updatedProducts = products.map(product => ({ ...product, unit_measurement: undefined }));
@@ -1652,7 +1685,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     <>
                       <Popover placement="topLeft" content={
                         <p>
-                          EEI is data filed through the Automated <br /> 
+                          EEI is data filed through the Automated <br />
                           Export System (AES) for goods shipped from <br />
                           the U.S. to a foreign country, including <br />
                           information about the sender, receiver, <br />
@@ -1667,7 +1700,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     </>
                   }
                   name={["additional", "eei_no"]}
-                  rules={[ruleRequired]}
+                  rules={[ruleEeiRequired(vendor, form)]}
                   className='mb-2'
                 >
                   <Input size='small' placeholder='X20220714987654' />

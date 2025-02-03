@@ -1,18 +1,19 @@
-import { Col, Popconfirm, Row } from 'antd';
+import { Button, Col, Popover, Row } from 'antd';
 import { useState } from "react";
 import { VENDOR_MAP } from "../constants/vendor";
 import BigNumber from 'bignumber.js';
 import quotationStore from '../store/quotation-store';
 import { v4 as uuid } from 'uuid';
 import { useRouter } from 'next/router';
+import { rateService } from '../../services/rate.service';
+import CredentialRating from './CredentialRating';
 
 export default function ShipmentQuotationCard({ quotation, form, i, tintWarning }) {
   const router = useRouter();
 
-  const [open, setOpen] = useState(false);
-  const [confirmLoading, setConfirmLoading] = useState(false);
+  const vendorMap = VENDOR_MAP[quotation.service.vendor];
 
-  const vendorMap = VENDOR_MAP[quotation.service.vendor]
+  const [rateCard, setRateCard] = useState(null);
 
   let msg = ""
   if (!!quotation.error) {
@@ -59,40 +60,14 @@ export default function ShipmentQuotationCard({ quotation, form, i, tintWarning 
 
   const tndType = form.getFieldValue(["tax_and_duty", "type"])
 
-  /* Popconfirm */
-
-  const showPopconfirm = () => { setOpen(true); };
-
-  const handleOk = () => {
-    setConfirmLoading(true);
-
-    try {
-      const key = uuid();
-      quotationStore.set({ form: form.getFieldsValue(), quotation: quotation, key: key });
-      router.push(`/dashboard/order/create?quotation_key=${key}`);
-    } finally {
-      setConfirmLoading(false);
-    }
-  };
-
-  const handleCancel = () => { setOpen(false); };
-
-  /* Popconfirm */
-
   return <>
     <div className='row' key={`quotation-${i}`}>
       <div className='col-xxl-12'>
-        <Popconfirm
-          title="Confirm:"
-          description="Place order with this quotation?"
-          open={open}
-          onConfirm={handleOk}
-          okButtonProps={{ loading: confirmLoading }}
-          onCancel={handleCancel}
-        >
-          <div className="card" style={{ cursor: "pointer" }} onClick={showPopconfirm}>
-            <div className="card-body">
-              <Row align="middle">
+
+        <div className="card">
+          <div className="card-body">
+            <Popover content={renderOption({ router, form, quotation, setRateCard })} title="Quotation Options" trigger="click">
+              <Row align="middle" style={{ cursor: "pointer" }}>
                 <Col xs={4}>
                   <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                     <img src={vendorMap.logo} className="" style={{
@@ -150,7 +125,7 @@ export default function ShipmentQuotationCard({ quotation, form, i, tintWarning 
                         }
                         {
                           quotation.breakdown.service_list.map(service => {
-                            return getQuotationItem({ vendor: quotation.service.vendor, service })
+                            return renderQuotationItem({ vendor: quotation.service.vendor, service })
                           })
                         }
                       </div>
@@ -172,9 +147,19 @@ export default function ShipmentQuotationCard({ quotation, form, i, tintWarning 
                   </div>
                 </Col>
               </Row>
-            </div>
+            </Popover>
+            {
+              !!rateCard ? <>
+                <hr />
+                <Row align="middle">
+                  <Col xs={24}>
+                    <CredentialRating credentialRating={rateCard.credentialRating} price={rateCard.quotation?.price}/>
+                  </Col>
+                </Row>
+              </> : null
+            }
           </div>
-        </Popconfirm>
+        </div>
       </div>
     </div>
   </>
@@ -199,7 +184,97 @@ const ShipmentQuotationItemMap = {
   },
 }
 
-function getQuotationItem({ vendor, service }) {
+const optionProcessToOrder = ({ router, form, quotation, setOptionLoading }) => {
+  setOptionLoading(true);
+
+  try {
+    const key = uuid();
+    quotationStore.set({ form: form.getFieldsValue(), quotation: quotation, key: key });
+    console.log("OMG", key, quotation, form.getFieldsValue())
+    router.push(`/dashboard/order/create?quotation_key=${key}`);
+  } finally {
+    setOptionLoading(false);
+  }
+};
+
+const optionGetBestRate = async ({ form, quotation, setOptionLoading, setRateCard }) => {
+  setOptionLoading(true)
+
+  try {
+    const fields = form.getFieldsValue()
+
+    const credentialRatingList = await rateService.quote({
+      vendor: quotation.service.vendor,
+      service: quotation.service.service,
+      from: {
+        country_a2: fields.from.country_a2,
+        postal_code: fields.from.postal_code,
+        sp_code: fields.from.sp_code,
+        city: fields.from.city,
+        is_residential: fields.from.is_residential,
+      },
+      to: {
+        country_a2: fields.to.country_a2,
+        postal_code: fields.to.postal_code,
+        sp_code: fields.to.sp_code,
+        city: fields.to.city,
+        is_residential: fields.to.is_residential,
+      },
+      package_list: fields.package_list,
+      signature_type: fields.additional.signature_type,
+      declared_val: fields.additional.declared_val,
+      tax_and_duty: { pay_by: fields.tax_and_duty.type },
+      is_direct_delivery_only: fields.additional.is_direct_delivery_only,
+    }, 'user')
+
+    const credentialRating = credentialRatingList.sort((a, b) => {
+      let aAmt = a?.rate?.total?.negotiatedAmount
+      if (aAmt < 0) aAmt = a?.rate?.total?.amount
+
+      let bAmt = b?.rate?.total?.negotiatedAmount
+      if (bAmt < 0) bAmt = b?.rate?.total?.amount
+
+      if (parseFloat(aAmt) < parseFloat(bAmt)) return -1
+      if (parseFloat(aAmt) > parseFloat(bAmt)) return 1
+      return 0
+    })[0]
+
+    setRateCard({
+      credentialRating: credentialRating,
+      quotation: quotation,
+    })
+  } finally {
+    setOptionLoading(false);
+  }
+}
+
+/* Render -> */
+
+function renderOption({ router, form, quotation, setRateCard }) {
+  const [optionLoading, setOptionLoading] = useState(false);
+
+  return <>
+    <Button
+      color="primary"
+      type="primary"
+      onClick={() => { optionProcessToOrder({ router, form, quotation, setOptionLoading }) }}
+      loading={optionLoading}
+    >
+      Process To Order
+    </Button><br />
+    <Button
+      color="primary"
+      type="primary"
+      onClick={() => { optionGetBestRate({ form, quotation, setOptionLoading, setRateCard }) }}
+      loading={optionLoading}
+      style={{ marginTop: '5px' }}
+    >
+      Show Best Rating
+    </Button>
+  </>
+}
+
+function renderQuotationItem({ vendor, service }) {
   const vendorMap = ShipmentQuotationItemMap[vendor] || {}
   const name = vendorMap[service.code] || service.name.toUpperCase()
 
@@ -208,3 +283,5 @@ function getQuotationItem({ vendor, service }) {
     <span className="text-dark">{service.currency} {service.price}</span> - {name}
   </p>
 }
+
+/* <- Render */

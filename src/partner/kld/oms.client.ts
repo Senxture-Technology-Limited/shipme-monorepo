@@ -4,6 +4,7 @@ import { Channel, CredentialRating } from '../../helpers/model';
 import { BaseClient } from '../base.client';
 import { ERRORS } from '../../helpers/constants';
 import measureUnitSvc from '../../api/svc/services/measure-unit-svc';
+import amount from '../../helpers/amount';
 const crypto = require('crypto');
 const qs = require('qs');
 const { v4: uuid } = require('uuid')
@@ -122,6 +123,7 @@ async function rating({ credential, req }: { credential: any, req: RatingReq }):
           amount: total,
           negotiatedAmount: total,
           negotiatedCurrency: rate.currency,
+          negotiatedAmountInHkd: amount.convert({ amount: new BigNumber(total), fromCurrency: rate.currency, toCurrency: "HKD" }).toNumber(),
         },
         base: {
           currency: rate.currency,

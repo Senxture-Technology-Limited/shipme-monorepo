@@ -38,6 +38,7 @@ export interface RatingAmount {
   amount: number
   negotiatedAmount: number
   negotiatedCurrency: string
+  negotiatedAmountInHkd?: number
 }
 
 export interface RatingItem {

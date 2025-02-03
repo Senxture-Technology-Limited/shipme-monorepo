@@ -153,7 +153,11 @@ export default function ShipmentQuotationCard({ quotation, form, i, tintWarning 
                 <hr />
                 <Row align="middle">
                   <Col xs={24}>
-                    <CredentialRating credentialRating={rateCard.credentialRating} price={rateCard.quotation?.price}/>
+                    <CredentialRating 
+                    credentialRating={rateCard.credentialRating} 
+                    price={rateCard.quotation?.price}
+                    setClose={() => {setRateCard(null)}}
+                    />
                   </Col>
                 </Row>
               </> : null

@@ -1,7 +1,8 @@
 import moment from "moment";
 import BigNumber from 'bignumber.js';
+import { Button } from "antd";
 
-function CredentialRating({ credentialRating, price }) {
+function CredentialRating({ credentialRating, price, setClose }) {
   if (!credentialRating || !credentialRating.credential) return null;
 
   let { credential, channel, rate, billing, fuel_charge, weight } = credentialRating;
@@ -22,8 +23,13 @@ function CredentialRating({ credentialRating, price }) {
   return (
     <>
       <div className="row align-items-center">
-        <h5 className="card-title">
-          {display_name}
+        <h5 className="d-flex justify-content-between card-title">
+          <div className="text-start">
+            {display_name}
+          </div>
+          <div className="text-end">
+            { !!setClose ? <a onClick={setClose}>X</a> : null }
+          </div>
         </h5>
         <div className="d-flex justify-content-between mt-3 mb-3">
           <div className="text-start">
@@ -132,7 +138,7 @@ function renderRevenue({ price, total }) {
   return <>
     <div className="flex-grow-1">
       <h6 className="mb-0">
-        {revenue > 0 ? <span className="circle bg-success"/> : <span className="circle bg-danger"/> } Revenue: {revenue} HKD
+        {revenue > 0 ? <span className="circle bg-success" /> : <span className="circle bg-danger" />} Revenue: {revenue} HKD
       </h6>
     </div>
   </>

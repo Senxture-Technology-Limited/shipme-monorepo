@@ -183,16 +183,16 @@ function AccountCreateForm({ onSubmit }) {
               </div>
 
               <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
-                <label className="form-label">Quotation Tint Warning Optionable</label>
+                <label className="form-label">Admin User</label>
                 <div className="form-check form-switch">
                   <Field
-                    name="config.is_tint_warning_allowed"
+                    name="config.is_admin_user"
                     type="checkbox"
                     className="form-check-input"
                   />
                 </div>
                 <ErrorMessage
-                  name="config.is_tint_warning_allowed"
+                  name="config.is_admin_user"
                   component="div"
                   className="invalid-feedback"
                 />

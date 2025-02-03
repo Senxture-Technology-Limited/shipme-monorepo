@@ -537,7 +537,7 @@ export default function ShipmentQuotationForm({ user }) {
                   <ServiceOption
                     user={user}
                     vendorServiceMap={vendorServiceMap}
-                    isTintWarningAllowed={!!user?.config?.is_tint_warning_allowed}
+                    isTintWarningAllowed={!!user?.config?.is_admin_user}
                     tintWarning={tintWarning}
                     setTintWarning={setTintWarning}
                   />
@@ -661,6 +661,7 @@ export default function ShipmentQuotationForm({ user }) {
         <div className="col-xxl-5">
           {
             quotationList?.map((quotation, i) => <ShipmentQuotationCard
+              user={user}
               quotation={quotation}
               form={form}
               i={i}

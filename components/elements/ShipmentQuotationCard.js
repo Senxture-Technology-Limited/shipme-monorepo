@@ -8,7 +8,7 @@ import { useRouter } from 'next/router';
 import { rateService } from '../../services/rate.service';
 import CredentialRating from './CredentialRating';
 
-export default function ShipmentQuotationCard({ quotation, form, i, tintWarning }) {
+export default function ShipmentQuotationCard({ user, quotation, form, i, tintWarning }) {
   const router = useRouter();
 
   const vendorMap = VENDOR_MAP[quotation.service.vendor];
@@ -66,7 +66,7 @@ export default function ShipmentQuotationCard({ quotation, form, i, tintWarning 
 
         <div className="card">
           <div className="card-body">
-            <Popover content={renderOption({ router, form, quotation, setRateCard })} title="Quotation Options" trigger="click">
+            <Popover content={renderOption({ user, router, form, quotation, setRateCard })} title="Quotation Options" trigger="click">
               <Row align="middle" style={{ cursor: "pointer" }}>
                 <Col xs={4}>
                   <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
@@ -153,10 +153,10 @@ export default function ShipmentQuotationCard({ quotation, form, i, tintWarning 
                 <hr />
                 <Row align="middle">
                   <Col xs={24}>
-                    <CredentialRating 
-                    credentialRating={rateCard.credentialRating} 
-                    price={rateCard.quotation?.price}
-                    setClose={() => {setRateCard(null)}}
+                    <CredentialRating
+                      credentialRating={rateCard.credentialRating}
+                      price={rateCard.quotation?.price}
+                      setClose={() => { setRateCard(null) }}
                     />
                   </Col>
                 </Row>
@@ -253,8 +253,10 @@ const optionGetBestRate = async ({ form, quotation, setOptionLoading, setRateCar
 
 /* Render -> */
 
-function renderOption({ router, form, quotation, setRateCard }) {
+function renderOption({ user, router, form, quotation, setRateCard }) {
   const [optionLoading, setOptionLoading] = useState(false);
+
+  const isServiceAllowed = !!form.getFieldValue(["from", "postal_code"]) && !!form.getFieldValue(["to", "postal_code"])
 
   return <>
     <Button
@@ -265,15 +267,17 @@ function renderOption({ router, form, quotation, setRateCard }) {
     >
       Process To Order
     </Button><br />
-    <Button
-      color="primary"
-      type="primary"
-      onClick={() => { optionGetBestRate({ form, quotation, setOptionLoading, setRateCard }) }}
-      loading={optionLoading}
-      style={{ marginTop: '5px' }}
-    >
-      Show Best Rating
-    </Button>
+    {
+      user?.config?.is_admin_user && isServiceAllowed ? <Button
+        color="primary"
+        type="primary"
+        onClick={() => { optionGetBestRate({ form, quotation, setOptionLoading, setRateCard }) }}
+        loading={optionLoading}
+        style={{ marginTop: '5px' }}
+      >
+        Show Best Rating
+      </Button> : null
+    }
   </>
 }
 

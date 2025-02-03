@@ -190,7 +190,6 @@ const optionProcessToOrder = ({ router, form, quotation, setOptionLoading }) => 
   try {
     const key = uuid();
     quotationStore.set({ form: form.getFieldsValue(), quotation: quotation, key: key });
-    console.log("OMG", key, quotation, form.getFieldsValue())
     router.push(`/dashboard/order/create?quotation_key=${key}`);
   } finally {
     setOptionLoading(false);

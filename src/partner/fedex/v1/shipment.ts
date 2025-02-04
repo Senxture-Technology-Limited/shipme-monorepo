@@ -267,9 +267,15 @@ export class FedexV1ShipmentClient {
     const { order, req } = params;
 
     req.requestedShipment.shipper.tins = [{ tinType: "PERSONAL_NATIONAL", number: "123567" }]
-    req.requestedShipment.customsClearanceDetail.exportDetail = {
-      b13AFilingOption: "NOT_REQUIRED",
-      exportComplianceStatement: "NO EEI 30.37(f)",
+    if (!!order.additional?.eei_no) {
+      req.requestedShipment.customsClearanceDetail.exportDetail = {
+        exportComplianceStatement: order.additional?.eei_no,
+      }
+    } else {
+      req.requestedShipment.customsClearanceDetail.exportDetail = {
+        b13AFilingOption: "NOT_REQUIRED",
+        exportComplianceStatement: "NO_EEI_30_37_A",
+      }
     }
   }
 
@@ -488,8 +494,10 @@ interface CustomsClearanceDetail {
   totalCustomsValue: AmountWrapper<number>;
   commercialInvoice?: CommercialInvoice;
   exportDetail?: { 
+    destinationControlDetail?: any;
     b13AFilingOption?: string;
     exportComplianceStatement?: string;
+    permitNumber?: string;
   };
 }
 

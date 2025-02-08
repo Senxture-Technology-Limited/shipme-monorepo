@@ -1,4 +1,4 @@
-import { Button, Col, Popover, Row } from 'antd';
+import { Button, Col, InputNumber, Popover, Row } from 'antd';
 import { useState } from "react";
 import { VENDOR_MAP } from "../constants/vendor";
 import BigNumber from 'bignumber.js';
@@ -8,12 +8,14 @@ import { useRouter } from 'next/router';
 import { rateService } from '../../services/rate.service';
 import CredentialRating from './CredentialRating';
 
-export default function ShipmentQuotationCard({ user, quotation, form, i, tintWarning }) {
+export default function ShipmentQuotationCard({ user, quotation, setQuotation, form, i, tintWarning }) {
   const router = useRouter();
 
   const vendorMap = VENDOR_MAP[quotation.service.vendor];
 
+  const [displayQuotation, setDisplayQuotation] = useState({...quotation})
   const [rateCard, setRateCard] = useState(null);
+  const [isQuotationAllowToUpdate, setIsQuotationAllowToUpdate] = useState(false)
 
   let msg = ""
   if (!!quotation.error) {
@@ -44,7 +46,7 @@ export default function ShipmentQuotationCard({ user, quotation, form, i, tintWa
               </Col>
               <Col xs={20}>
                 <h5 className="card-title">
-                  {vendorMap.name} - {vendorMap.service_map[quotation.service.service].name}
+                  {vendorMap.name} - {vendorMap.service_map[displayQuotation.service.service].name}
                 </h5>
                 <div className="d-flex justify-content-between mt-3">
                   <div className="text-start">{msg}</div>
@@ -66,7 +68,12 @@ export default function ShipmentQuotationCard({ user, quotation, form, i, tintWa
 
         <div className="card">
           <div className="card-body">
-            <Popover content={renderOption({ user, router, form, quotation, setRateCard })} title="Quotation Options" trigger="click">
+            <Popover
+              content={renderOption({ user, router, form, quotation, setQuotation, setIsQuotationAllowToUpdate, setRateCard })}
+              title="Quotation Options"
+              trigger="click"
+              open={isQuotationAllowToUpdate ? false : null}
+            >
               <Row align="middle" style={{ cursor: "pointer" }}>
                 <Col xs={4}>
                   <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
@@ -84,23 +91,23 @@ export default function ShipmentQuotationCard({ user, quotation, form, i, tintWa
                   <Row>
                     <Col xs={24} md={12}>
                       <h5 className="card-title">
-                        {vendorMap.name} - {vendorMap.service_map[quotation.service.service].name}
+                        {vendorMap.name} - {vendorMap.service_map[displayQuotation.service.service].name}
                       </h5>
                     </Col>
                     <Col xs={24} md={12}>
                       {
-                        !!tintWarning[`${quotation.service.vendor};${quotation.service.service}`] ?
+                        !!tintWarning[`${displayQuotation.service.vendor};${displayQuotation.service.service}`] ?
                           <h5 className="card-title">
                             <div className="text-end">
                               <p className="mb-0"><span className="text-dark">Estimated Delivery Date:</span></p>
                               <p className="mb-0"><span className="mb-0" >Peak Season Unable To Estimate</span></p>
                             </div>
                           </h5> :
-                          !!quotation.tint ? <h5 className="card-title">
+                          !!displayQuotation.tint ? <h5 className="card-title">
                             <div className="text-end">
                               <p className="mb-0"><span className="text-dark">Estimated Delivery Date:</span></p>
                               <p className="mb-0">
-                                <span className="text-dark">{quotation.tint.date} ({quotation.tint.daysFrom == quotation.tint.daysTo ? quotation.tint.daysFrom : `${quotation.tint.daysFrom}-${quotation.tint.daysTo}`} days)</span>
+                                <span className="text-dark">{displayQuotation.tint.date} ({displayQuotation.tint.daysFrom == displayQuotation.tint.daysTo ? displayQuotation.tint.daysFrom : `${displayQuotation.tint.daysFrom}-${displayQuotation.tint.daysTo}`} days)</span>
                               </p>
                             </div>
                           </h5> : <></>
@@ -112,37 +119,84 @@ export default function ShipmentQuotationCard({ user, quotation, form, i, tintWa
                     <div className="text-start">
                       <div className="flex-grow-1">
                         <p className="mb-0">
-                          <span className="text-dark">{quotation.unit.currency} {new BigNumber(quotation.breakdown.base).plus(quotation.breakdown.pss).toNumber()}</span> - FREIGHT
+                          <span className="text-dark">{displayQuotation.unit.currency} {new BigNumber(displayQuotation.breakdown.base).plus(displayQuotation.breakdown.pss).toNumber()}</span> - FREIGHT
                         </p>
                         <p className="mb-0">
-                          <span className="text-dark">{quotation.unit.currency} {quotation.breakdown.fuel}</span> - FUEL SURCHARGE
+                          <span className="text-dark">{displayQuotation.unit.currency} {displayQuotation.breakdown.fuel}</span> - FUEL SURCHARGE
                         </p>
                         {
-                          quotation.service.vendor == "fedex" && tndType == "shipper" ?
+                          displayQuotation.service.vendor == "fedex" && tndType == "shipper" ?
                             <p className="mb-0">
                               <span className="text-dark">Depends on FedEx</span> - DUTY & TAX SURCHARGES
                             </p> : <></>
                         }
                         {
-                          quotation.breakdown.service_list.map(service => {
-                            return renderQuotationItem({ vendor: quotation.service.vendor, service })
+                          displayQuotation.breakdown.service_list.map(service => {
+                            return renderQuotationItem({ vendor: displayQuotation.service.vendor, service })
                           })
                         }
                       </div>
                     </div>
                     <div className="text-end">
                       <p className="mb-0">
-                        <strong style={{ fontSize: 'large' }}>{quotation.unit.currency} {quotation.price}</strong>
+                        <strong style={{ fontSize: 'large', display: 'flex', justifyContent: 'flex-end' }}>
+                          {displayQuotation.unit.currency} {isQuotationAllowToUpdate ? <>
+                            <InputNumber
+                              style={{ marginLeft: '5px' }}
+                              onBlur={(e) => {
+                                let q = {...displayQuotation}
+                                let { base, pss, fuel } = q.breakdown
+
+                                // calculate frieght, fuel surcharge etc. revertly
+                                const price = new BigNumber(e.target.value)
+                                fuel = new BigNumber(fuel)
+                                base = new BigNumber(base)
+                                pss = new BigNumber(pss)
+
+                                const freight = base.plus(pss)
+                                const services = new BigNumber(q.price).minus(freight).minus(fuel)
+                                const fuelChargePercentage = fuel.dividedBy(freight.plus(services))
+                                const basePssPercentage = base.dividedBy(pss)
+                                console.log("OMG1", freight.toNumber(), services.toNumber(), fuelChargePercentage.toNumber())
+
+                                const newFreightServices = price.dividedBy(fuelChargePercentage.plus(new BigNumber(1))).decimalPlaces(2, BigNumber.ROUND_UP)
+                                const newFuel = newFreightServices.times(fuelChargePercentage).decimalPlaces(2, BigNumber.ROUND_UP)
+                                const newFreight = price.minus(newFuel).minus(services)
+                                const newPss = newFreight.dividedBy(basePssPercentage).dividedBy(2).decimalPlaces(2, BigNumber.ROUND_UP)
+                                const newBase = newFreight.minus(newPss)
+
+                                q.price = price.toNumber()
+                                q.breakdown.base = newBase.toNumber()
+                                q.breakdown.pss = newPss.toNumber()
+                                q.breakdown.fuel = newFuel.toNumber()
+
+                                setDisplayQuotation(q)
+                              }}
+                              defaultValue={displayQuotation.price}
+                            />
+                          </> : displayQuotation.price}
+                        </strong>
                       </p>
                       <p className="mb-0">
-                        <span className="circle bg-success" /> Billable: {quotation.weight.billable} KG
+                        <span className="circle bg-success" /> Billable: {displayQuotation.weight.billable} KG
                       </p>
                       <p className="mb-0">
-                        <span className="circle bg-success" /> {quotation.additional.from_country_a2} -{">"} {quotation.additional.to_country_a2}
+                        <span className="circle bg-success" /> {displayQuotation.additional.from_country_a2} -{">"} {displayQuotation.additional.to_country_a2}
                       </p>
                       <p className="mb-0">
-                        <span className="circle bg-success" /> Zone {quotation.additional.zone} ({quotation.additional.delivery_type})
+                        <span className="circle bg-success" /> Zone {displayQuotation.additional.zone} ({displayQuotation.additional.delivery_type})
                       </p>
+                      {isQuotationAllowToUpdate ? <><Button
+                        type='primary'
+                        style={{ marginTop: "5px", marginRight: "0px" }}
+                        onClick={() => {
+                          setQuotation(displayQuotation)
+                          setIsQuotationAllowToUpdate(false)
+                        }}
+                      >
+                        Confirm
+                      </Button>
+                      </> : null}
                     </div>
                   </div>
                 </Col>
@@ -251,32 +305,44 @@ const optionGetBestRate = async ({ form, quotation, setOptionLoading, setRateCar
   }
 }
 
+function optionEditQuotation({ setIsQuotationAllowToUpdate }) {
+  // TODO: OMG
+  setIsQuotationAllowToUpdate(true)
+}
+
 /* Render -> */
 
-function renderOption({ user, router, form, quotation, setRateCard }) {
+function renderOption({ user, router, form, quotation, setQuotation, setIsQuotationAllowToUpdate, setRateCard }) {
   const [optionLoading, setOptionLoading] = useState(false);
 
   const isServiceAllowed = !!form.getFieldValue(["from", "postal_code"]) && !!form.getFieldValue(["to", "postal_code"])
 
+  let optionList = [
+    { children: "Process To Order", onClick: () => { optionProcessToOrder({ router, form, quotation, setOptionLoading }) } },
+  ]
+
+  if (user?.config?.is_admin_user && isServiceAllowed) {
+    optionList.push(
+      { children: "Show Best Rating", onClick: () => { optionGetBestRate({ form, quotation, setOptionLoading, setRateCard }) } },
+      { children: "Edit Quotation", onClick: () => { setIsQuotationAllowToUpdate(true) } },
+    )
+  }
+
+
   return <>
-    <Button
-      color="primary"
-      type="primary"
-      onClick={() => { optionProcessToOrder({ router, form, quotation, setOptionLoading }) }}
-      loading={optionLoading}
-    >
-      Process To Order
-    </Button><br />
     {
-      user?.config?.is_admin_user && isServiceAllowed ? <Button
-        color="primary"
-        type="primary"
-        onClick={() => { optionGetBestRate({ form, quotation, setOptionLoading, setRateCard }) }}
-        loading={optionLoading}
-        style={{ marginTop: '5px' }}
-      >
-        Show Best Rating
-      </Button> : null
+      optionList.map((option, i) => <>
+
+        <Button
+          color="primary"
+          type="primary"
+          loading={optionLoading}
+          style={i >= 1 ? { marginTop: '5px' } : {}}
+          {...option}
+        />
+        <br />
+      </>
+      )
     }
   </>
 }

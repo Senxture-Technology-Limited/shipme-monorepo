@@ -644,7 +644,7 @@ export default function ShipmentQuotationForm({ user }) {
                       }, [])
 
                       const resp = await shipmentOrderService.quoteByRateCard(req)
-                      setQuotationList(resp)
+                      setQuotationList([...resp])
                     } finally {
                       setIsLoading(false)
                     }
@@ -663,6 +663,11 @@ export default function ShipmentQuotationForm({ user }) {
             quotationList?.map((quotation, i) => <ShipmentQuotationCard
               user={user}
               quotation={quotation}
+              setQuotation={(quotation) => {
+                const updatedQuotationList = [...quotationList];
+                updatedQuotationList[i] = quotation;
+                setQuotationList(updatedQuotationList);
+              }}
               form={form}
               i={i}
               tintWarning={tintWarning}

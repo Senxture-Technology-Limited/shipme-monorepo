@@ -157,7 +157,6 @@ export default function ShipmentQuotationCard({ user, quotation, setQuotation, f
                                 const services = new BigNumber(q.price).minus(freight).minus(fuel)
                                 const fuelChargePercentage = fuel.dividedBy(freight.plus(services))
                                 const basePssPercentage = base.dividedBy(pss)
-                                console.log("OMG1", freight.toNumber(), services.toNumber(), fuelChargePercentage.toNumber())
 
                                 const newFreightServices = price.dividedBy(fuelChargePercentage.plus(new BigNumber(1))).decimalPlaces(2, BigNumber.ROUND_UP)
                                 const newFuel = newFreightServices.times(fuelChargePercentage).decimalPlaces(2, BigNumber.ROUND_UP)

@@ -4,11 +4,14 @@ import { useState } from "react";
 import { addressService } from '../../services/address.service';
 import { VENDOR_MAP } from "../constants/vendor";
 import countries from "countries-list";
-import { FILTER_OPTION, RULES } from '../../services/constants';
+import { FILTER_OPTION, RULES, USER_TYPE } from '../../services/constants';
 import { InfoCircleOutlined, MinusCircleOutlined, PlusOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import { shipmentOrderService } from '../../services/shipment.order.service';
 import ShipmentQuotationCard from '../elements/ShipmentQuotationCard';
 import { userService } from '../../services/user.service';
+import quotationService from '../../services/quotation.service';
+import { fileService } from '../../services/file.service';
+import file from '../../utils/file';
 
 /* Initial Values */
 
@@ -644,6 +647,7 @@ export default function ShipmentQuotationForm({ user }) {
                       }, [])
 
                       const resp = await shipmentOrderService.quoteByRateCard(req)
+
                       setQuotationList([...resp])
                     } finally {
                       setIsLoading(false)
@@ -660,20 +664,52 @@ export default function ShipmentQuotationForm({ user }) {
         </div>
         <div className="col-xxl-5">
           {
-            quotationList?.map((quotation, i) => <ShipmentQuotationCard
-              user={user}
-              quotation={quotation}
-              setQuotation={(quotation) => {
-                const updatedQuotationList = [...quotationList];
-                updatedQuotationList[i] = quotation;
-                setQuotationList(updatedQuotationList);
-              }}
-              form={form}
-              i={i}
-              tintWarning={tintWarning}
-            />)
+            quotationList?.length > 0 ?
+              <>
+                {
+                  quotationList?.map((quotation, i) => <ShipmentQuotationCard
+                    user={user}
+                    quotation={quotation}
+                    setQuotation={(quotation) => {
+                      const updatedQuotationList = [...quotationList];
+                      updatedQuotationList[i] = quotation;
+                      setQuotationList(updatedQuotationList);
+                    }}
+                    form={form}
+                    i={i}
+                    tintWarning={tintWarning}
+                  />)
+                }
+                <button
+                  type='primary'
+                  className="btn btn-primary mb-3"
+                  style={{ width: '100%' }}
+                  onClick={async () => {
+                    let req = form.getFieldsValue()
+
+                    const vendorServiceMap = req._service_map
+                    delete req._service_map
+                    req.service_list = Object.entries(vendorServiceMap).reduce((arr, [vendor, serviceMap]) => {
+                      Object.entries(serviceMap).forEach(([service, checked]) => {
+                        if (!!checked) arr.push({ vendor: vendor, service: service })
+                      })
+                      return arr
+                    }, [])
+
+                    let serviceQuotationList = [...quotationList].map((q) => {
+                      if (tintWarning[`${q.service.vendor};${q.service.service}`]) delete q.tint;
+                      return q;
+                    })
+                    const resp = await quotationService.save({ req: req, service_quotation_list: serviceQuotationList })
+                    const png = await fileService.download(resp.png_file_id, USER_TYPE.USER)
+                    file.downloadBase64(png.data, 'quotation.png')
+                  }}
+                >
+                  Generate
+                </button>
+              </> : <></>
           }
-        </div>
+        </div> 
       </div>
     </>
   );

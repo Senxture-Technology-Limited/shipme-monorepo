@@ -50,7 +50,7 @@ export default function ShipmentQuotationCard({ user, quotation, setQuotation, f
                 </h5>
                 <div className="d-flex justify-content-between mt-3">
                   <div className="text-start">{msg}</div>
-                  <div className="text-end"></div>
+                  <div className="text-end"></div> 
                 </div>
               </Col>
             </Row>

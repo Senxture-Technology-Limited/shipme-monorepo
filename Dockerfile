@@ -1,5 +1,5 @@
 # path: ./Dockerfile.prod
-FROM --platform=linux/amd64 node:18-alpine as build
+FROM --platform=linux/amd64 node:18.20.6-alpine as build
 
 # Installing libvips-dev for sharp Compatibility
 RUN apk update 

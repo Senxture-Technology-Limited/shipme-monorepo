@@ -31,6 +31,117 @@ export const PARTNER_VERSION = {
   },
 }
 
+export const PARTNER_MAP = {
+  ups: {
+    logo: './assets/images/partners/ups_logo.png',
+    name: 'UPS',
+    service_map: {
+      '65': {
+        name: 'Saver',
+        upsCopySymbol: '1P',
+        default: true,
+      },
+      '08': {
+        name: 'Expedited',
+        upsCopySymbol: '2',
+      },
+      '07': {
+        name: 'Express',
+        upsCopySymbol: '1',
+      },
+      '96': {
+        name: 'Worldwide Express Freight',
+        upsCopySymbol: '1P',
+      },
+    },
+    api_version_map: {
+      v1_basic: 'v1 - Basic',
+      v2_oauth: 'v2 - OAuth',
+    },
+    zone_map: {
+      '1': 'Zone 1',
+      '2': 'Zone 2',
+      '3': 'Zone 3',
+      '4': 'Zone 4',
+      '5': 'Zone 5',
+      '6': 'Zone 6',
+      '7': 'Zone 7',
+      '8': 'Zone 8',
+      '9': 'Zone 9',
+      '10': 'Zone 10',
+    },
+  },
+  dhl: {
+    logo: './assets/images/partners/dhl_logo.png',
+    name: 'DHL',
+    service_map: {
+      'P': {
+        name: 'Express Worldwide nondoc',
+        default: true,
+      },
+    },
+    api_version_map: {
+      v1_basic: 'v1 - Basic',
+    },
+    zone_map: {
+      '1': 'Zone 1',
+      '2': 'Zone 2',
+      '3': 'Zone 3',
+      '4': 'Zone 4',
+      '5': 'Zone 5',
+      '6': 'Zone 6',
+      '7': 'Zone 7',
+      '8': 'Zone 8',
+      '9': 'Zone 9',
+      '10': 'Zone 10',
+    },
+  },
+  fedex: {
+    logo: './assets/images/partners/fedex_logo.png',
+    name: 'FedEx',
+    api_version_map: {
+      v1_oauth: 'v1 - OAuth',
+    },
+    service_map: {
+      'FEDEX_INTERNATIONAL_PRIORITY': {
+        name: 'FedEx International Priority®',
+        default: true,
+      },
+      'INTERNATIONAL_ECONOMY': {
+        name: 'FedEx International Economy®',
+      },
+      'FEDEX_INTERNATIONAL_CONNECT_PLUS': {
+        name: 'FedEx International Connect Plus®️',
+      },
+      'INTERNATIONAL_PRIORITY_FREIGHT': {
+        name: 'FedEx® International Priority Freight',
+      },
+      'INTERNATIONAL_ECONOMY_FREIGHT': {
+        name: 'FedEx International Economy® Freight',
+      },
+    },
+  },
+}
+
+export const VENDOR_SERVICE_CHARGE_MAP = {
+  ups: {
+    '541': "DIRECT DELIVERY ONLY",
+    '121': "SIGNATURE REQUIRED",
+    '378': "DUTY & TAX SURCHARGE",
+    '270': "RESIDENTIAL DELIVERY",
+  },
+  dhl: {
+    'SA': "SIGNATURE REQUIRED",
+    'SD': "SIGNATURE REQUIRED",
+    'DD': "DUTY & TAX SURCHARGE",
+    'TK': "RESIDENTIAL DELIVERY",
+  },
+  fedex: {
+    'SIGNATURE_OPTION': "SIGNATURE REQUIRED",
+    'RESIDENTIAL_DELIVERY': "RESIDENTIAL DELIVERY",
+  },
+}
+
 export const ORDER_STATUS = {
   PENDING_SUBMIT: 'pending_submit',
   PENDING: 'pending',

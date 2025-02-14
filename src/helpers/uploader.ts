@@ -36,6 +36,16 @@ export default {
     await this.deleteFile(filePath)
     return result
   },
+  async uploadBuffer(buffer, ext) {
+    const filePath = `./.tmp/${uuid()}.${ext}`;
+    const dirPath = path.dirname(filePath);
+    await mkdirAsync(dirPath, { recursive: true });
+
+    const writeFileAsync = promisify(fs.writeFile);
+    await writeFileAsync(filePath, buffer);
+
+    return await this.upload(filePath, 'upload')
+  },
 
   /* Internal */
   getFileDetails(filePath) {

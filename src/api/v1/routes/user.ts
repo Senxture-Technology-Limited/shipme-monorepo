@@ -20,6 +20,15 @@ export default {
     },
     {
       method: 'POST',
+      path: '/v1/user/quotation/save',
+      handler: 'user.quotationSave',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
       path: '/v1/user/shipment/batch-create',
       handler: 'user.shipmentBatchCreate',
       config: {

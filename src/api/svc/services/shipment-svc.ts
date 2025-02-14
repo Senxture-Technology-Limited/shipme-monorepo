@@ -1,7 +1,7 @@
 import BigNumber from "bignumber.js"
 import { QuotationReq, ShipmentPackageReq } from "../../../models/requests"
 import fuelChargeSvc from "./fuel-charge-svc"
-import { QuotationVO, ServiceChargeVO, VendorRatingVO } from "../../../models/vo"
+import { ServiceQuotationVO, ServiceChargeVO, VendorRatingVO } from "../../../models/vo"
 import vendorCountryZoneDao from "../../dao/services/vendor-country-zone-dao"
 import { ERRORS, VENDOR } from "../../../helpers/constants"
 import rateCardSvc from "./rate-card-svc"
@@ -74,7 +74,7 @@ async function createInBatch(params: { batchId: number, customerNo: string, rema
   return { id: batchOrderDO.id, list: resultList }
 }
 
-async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }): Promise<QuotationVO> {
+async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }): Promise<ServiceQuotationVO> {
   const { req } = params;
   const vendor = req.service.vendor;
   const fuelChargeDO = params.fuelChargeDO || await fuelChargeSvc.getLatestFuelCharge({ vendor: vendor, justBefore: moment() })
@@ -166,6 +166,7 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
       currency: price.ccy,
     },
     additional: {
+      tax_and_duty: req.tax_and_duty,
       from_country_a2: fromCountryA2,
       to_country_a2: toCountryA2,
       zone: zoneDO.zone_code,
@@ -175,7 +176,7 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
   }
 }
 
-async function quoteByRateCardInBatch(params: { reqList: QuotationReq[] }): Promise<QuotationVO[]> {
+async function quoteByRateCardInBatch(params: { reqList: QuotationReq[] }): Promise<ServiceQuotationVO[]> {
   const { reqList } = params
   const now = moment()
   let fuelChargeDOMap = {}

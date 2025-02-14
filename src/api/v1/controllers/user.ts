@@ -5,12 +5,15 @@ import shipmentOrderDao from "../../dao/services/shipment-order-dao";
 import userDao from "../../dao/services/user-dao";
 import addressSvc from "../../svc/services/address-svc";
 import FileSvc from "../../svc/services/FileSvc";
+import quotationSvc from "../../svc/services/quotation-svc";
 import shipmentSvc from "../../svc/services/shipment-svc";
 
 export default {
   addressSpCityList,
 
   fileBatchDownload,
+
+  quotationSave,
 
   shipmentBatchCreate,
   shipmentBatchGet,
@@ -36,6 +39,11 @@ async function fileBatchDownload(ctx, next) {
   }
   if (!Array.isArray(idList)) idList = [idList]
   ctx.body = await FileSvc.downloadFileB64ByIdList(idList);
+}
+
+async function quotationSave(ctx, next) {
+  let { req, service_quotation_list: serviceQuotationList } = ctx.request.body
+  ctx.body = await quotationSvc.saveQuotation({ req: req, serviceQuotationList: serviceQuotationList });
 }
 
 async function shipmentBatchCreate(ctx, next) {

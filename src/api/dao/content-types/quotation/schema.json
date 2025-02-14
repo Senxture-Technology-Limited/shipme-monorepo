@@ -1,0 +1,28 @@
+{
+  "kind": "collectionType",
+  "collectionName": "quotations",
+  "info": {
+    "singularName": "quotation",
+    "pluralName": "quotations",
+    "displayName": "Quotation",
+    "description": ""
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "customer_no": {
+      "type": "string"
+    },
+    "request": {
+      "type": "json"
+    },
+    "result": {
+      "type": "json"
+    },
+    "png_file_id": {
+      "type": "string"
+    }
+  }
+}

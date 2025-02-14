@@ -2,21 +2,9 @@
 FROM --platform=linux/amd64 node:18-alpine as build
 
 # Installing libvips-dev for sharp Compatibility
-RUN apk update && apk add \
-    build-base \
-    libtool \
-    glib-dev \
-    cairo-dev \
-    pango-dev \
-    giflib-dev \
-    libjpeg-turbo-dev \
-    libwebp-dev
-    gcc \
-    autoconf \
-    automake \
-    zlib-dev \
-    libpng-dev \
-    vips-dev && rm -rf /var/cache/apk/* > /dev/null 2>&1
+RUN apk update 
+RUN apk add --no-cache vips-dev libpng-dev libjpeg-turbo-dev
+RUN apk add build-base gcc autoconf automake zlib-dev libpng-dev vips-dev && rm -rf /var/cache/apk/* > /dev/null 2>&1
 ARG NODE_ENV=production
 ENV NODE_ENV=${NODE_ENV}
 WORKDIR /opt/

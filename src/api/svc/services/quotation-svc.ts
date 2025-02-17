@@ -83,7 +83,7 @@ async function generatePngByQuotation(params: { quotation: QuotationHistoryDO })
 
     // right
     canva.drawRow(top + 40, true,
-      { type: 'text', params: { text: 'Estimated Delivery Date:', font: 'bold 21px Arial', color: '#152c5b' } },
+      { type: 'text', params: { text: 'Estimated Delivery Date:', font: `bold 21px Helvetica`, color: '#152c5b' } },
       { type: 'space', params: { space: 20 } },
     )
     let estimatedDeliveryDate = 'Peak Season Unable To Estimate'
@@ -92,54 +92,54 @@ async function generatePngByQuotation(params: { quotation: QuotationHistoryDO })
       estimatedDeliveryDate = `${date} (${daysFrom == daysTo ? daysFrom : `${daysFrom}-${daysTo}`} days)`
     }
     canva.drawRow(top + 70, true,
-      { type: 'text', params: { text: estimatedDeliveryDate, font: 'bold 21px Arial', bold: true, color: '#152c5b' } },
+      { type: 'text', params: { text: estimatedDeliveryDate, font: 'bold 21px Helvetica', bold: true, color: '#152c5b' } },
       { type: 'space', params: { space: 20 } },
     )
     canva.drawRow(top + 120, true,
-      { type: 'text', params: { text: `${currency} ${price}`, font: 'bold 21px Arial', bold: true, color: '#152c5b' } },
+      { type: 'text', params: { text: `${currency} ${price}`, font: 'bold 21px Helvetica', bold: true, color: '#152c5b' } },
       { type: 'space', params: { space: 20 } },
     )
     canva.drawRow(top + 150, true,
       { type: 'circle', params: { radius: 5, color: '#51BB25' } },
       { type: 'space', params: { space: 5 } },
-      { type: 'text', params: { text: `Billable: ${billable} KG`, font: '16px Arial', color: '#62759d' } },
+      { type: 'text', params: { text: `Billable: ${billable} KG`, font: '16px Helvetica', color: '#62759d' } },
       { type: 'space', params: { space: 20 } },
     )
     canva.drawRow(top + 175, true,
       { type: 'circle', params: { radius: 5, color: '#51BB25' } },
       { type: 'space', params: { space: 5 } },
-      { type: 'text', params: { text: `${from_country_a2} -> ${to_country_a2}`, font: '16px Arial', color: '#62759d' } },
+      { type: 'text', params: { text: `${from_country_a2} -> ${to_country_a2}`, font: '16px Helvetica', color: '#62759d' } },
       { type: 'space', params: { space: 20 } },
     )
     canva.drawRow(top + 200, true,
       { type: 'circle', params: { radius: 5, color: '#51BB25' } },
       { type: 'space', params: { space: 5 } },
-      { type: 'text', params: { text: `Zone ${zone} (${delivery_type})`, font: '16px Arial', color: '#62759d' } },
+      { type: 'text', params: { text: `Zone ${zone} (${delivery_type})`, font: '16px Helvetica', color: '#62759d' } },
       { type: 'space', params: { space: 20 } },
     )
 
     // left
-    canva.context.font = 'bold 21px Arial';
+    canva.context.font = 'bold 21px Helvetica';
     canva.context.fillStyle = '#152c5b';
     canva.context.fillText(`${partnerMeta.name} - ${partnerMeta.service_map[service]?.name}`, 160, top + 40); // header
 
     const freight = new BigNumber(base).plus(pss).toNumber()
     canva.drawRow(top + 120, false,
       { type: 'space', params: { space: 160 } },
-      { type: 'text', params: { text: `${currency} ${freight}`, font: '16px Arial', color: '#152c5b' } },
-      { type: 'text', params: { text: ' - FREIGHT', font: '16px Arial', color: '#62759d' } },
+      { type: 'text', params: { text: `${currency} ${freight}`, font: '16px Helvetica', color: '#152c5b' } },
+      { type: 'text', params: { text: ' - FREIGHT', font: '16px Helvetica', color: '#62759d' } },
     )
     canva.drawRow(top + 145, false,
       { type: 'space', params: { space: 160 } },
-      { type: 'text', params: { text: `${currency} ${fuel}`, font: '16px Arial', color: '#152c5b' } },
-      { type: 'text', params: { text: ' - FUEL SURCHARGE', font: '16px Arial', color: '#62759d' } },
+      { type: 'text', params: { text: `${currency} ${fuel}`, font: '16px Helvetica', color: '#152c5b' } },
+      { type: 'text', params: { text: ' - FUEL SURCHARGE', font: '16px Helvetica', color: '#62759d' } },
     )
     let count = 2;
     if (vendor == 'fedex' && tax_and_duty?.type == "shipper") {
       canva.drawRow(top + 170, false,
         { type: 'space', params: { space: 160 } },
-        { type: 'text', params: { text: `Depends on FedEx`, font: '16px Arial', color: '#152c5b' } },
-        { type: 'text', params: { text: ' - DUTY & TAX SURCHARGES', font: '16px Arial', color: '#62759d' } },
+        { type: 'text', params: { text: `Depends on FedEx`, font: '16px Helvetica', color: '#152c5b' } },
+        { type: 'text', params: { text: ' - DUTY & TAX SURCHARGES', font: '16px Helvetica', color: '#62759d' } },
       )
       count += 1
     }
@@ -148,8 +148,8 @@ async function generatePngByQuotation(params: { quotation: QuotationHistoryDO })
       const name = vendorMap[vendor_service.code] || vendor_service.name.toUpperCase()
       canva.drawRow(top + 170 + (count - 2) * 25, false,
         { type: 'space', params: { space: 160 } },
-        { type: 'text', params: { text: `${vendor_service.currency} ${vendor_service.price}`, font: '16px Arial', color: '#152c5b' } },
-        { type: 'text', params: { text: ` - ${name}`, font: '16px Arial', color: '#62759d' } },
+        { type: 'text', params: { text: `${vendor_service.currency} ${vendor_service.price}`, font: '16px Helvetica', color: '#152c5b' } },
+        { type: 'text', params: { text: ` - ${name}`, font: '16px Helvetica', color: '#62759d' } },
       )
       count += 1
     }

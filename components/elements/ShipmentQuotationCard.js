@@ -8,14 +8,19 @@ import { useRouter } from 'next/router';
 import { rateService } from '../../services/rate.service';
 import CredentialRating from './CredentialRating';
 
-export default function ShipmentQuotationCard({ user, quotation, setQuotation, form, i, tintWarning }) {
+export default function ShipmentQuotationCard({ user, quotation, setQuotation, form, i, tintWarning, history }) {
   const router = useRouter();
 
   const vendorMap = VENDOR_MAP[quotation.service.vendor];
 
-  const [displayQuotation, setDisplayQuotation] = useState({...quotation})
+  const [displayQuotation, setDisplayQuotation] = useState({ ...quotation })
   const [rateCard, setRateCard] = useState(null);
   const [isQuotationAllowToUpdate, setIsQuotationAllowToUpdate] = useState(false)
+
+  const compareQuotation = history?.result?.find(
+    (result) => result.service.vendor == quotation.service.vendor && result.service.service == quotation.service.service,
+    null,
+  ) || null;
 
   let msg = ""
   if (!!quotation.error) {
@@ -27,198 +32,202 @@ export default function ShipmentQuotationCard({ user, quotation, setQuotation, f
       console.log(e)
     }
 
-    return <div className='row' key={`quotation-${i}`}>
-      <div className='col-xxl-12'>
-        <div className="card">
-          <div className="card-body">
-            <Row align="middle">
-              <Col xs={4}>
-                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                  <img src={vendorMap.logo} className="" style={{
-                    height: '100%',
-                    width: '100%',
-                    maxWidth: '90px',
-                    maxHeight: '90px',
-                    objectFit: 'contain',
-                    paddingRight: '10px',
-                  }} />
-                </div>
-              </Col>
-              <Col xs={20}>
-                <h5 className="card-title">
-                  {vendorMap.name} - {vendorMap.service_map[displayQuotation.service.service].name}
-                </h5>
-                <div className="d-flex justify-content-between mt-3">
-                  <div className="text-start">{msg}</div>
-                  <div className="text-end"></div> 
-                </div>
-              </Col>
-            </Row>
+    return <>
+      <Row align="middle">
+        <Col xs={4}>
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+            <img src={vendorMap.logo} className="" style={{
+              height: '100%',
+              width: '100%',
+              maxWidth: '90px',
+              maxHeight: '90px',
+              objectFit: 'contain',
+              paddingRight: '10px',
+            }} />
           </div>
-        </div>
-      </div>
-    </div>
+        </Col>
+        <Col xs={20}>
+          <h5 className="card-title">
+            {vendorMap.name} - {vendorMap.service_map[displayQuotation.service.service].name}
+          </h5>
+          <div className="d-flex justify-content-between mt-3">
+            <div className="text-start">{msg}</div>
+            <div className="text-end"></div>
+          </div>
+        </Col>
+      </Row>
+    </>
   }
 
   const tndType = form.getFieldValue(["tax_and_duty", "type"])
 
   return <>
-    <div className='row' key={`quotation-${i}`}>
-      <div className='col-xxl-12'>
-
-        <div className="card">
-          <div className="card-body">
-            <Popover
-              content={renderOption({ user, router, form, quotation, setQuotation, setIsQuotationAllowToUpdate, setRateCard })}
-              title="Quotation Options"
-              trigger="click"
-              open={isQuotationAllowToUpdate ? false : null}
-            >
-              <Row align="middle" style={{ cursor: "pointer" }}>
-                <Col xs={4}>
-                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                    <img src={vendorMap.logo} className="" style={{
-                      height: '100%',
-                      width: '100%',
-                      maxWidth: '90px',
-                      maxHeight: '90px',
-                      objectFit: 'contain',
-                      paddingRight: '10px',
-                    }} />
-                  </div>
-                </Col>
-                <Col xs={20}>
-                  <Row>
-                    <Col xs={24} md={12}>
-                      <h5 className="card-title">
-                        {vendorMap.name} - {vendorMap.service_map[displayQuotation.service.service].name}
-                      </h5>
-                    </Col>
-                    <Col xs={24} md={12}>
-                      {
-                        !!tintWarning[`${displayQuotation.service.vendor};${displayQuotation.service.service}`] ?
-                          <h5 className="card-title">
-                            <div className="text-end">
-                              <p className="mb-0"><span className="text-dark">Estimated Delivery Date:</span></p>
-                              <p className="mb-0"><span className="mb-0" >Peak Season Unable To Estimate</span></p>
-                            </div>
-                          </h5> :
-                          !!displayQuotation.tint ? <h5 className="card-title">
-                            <div className="text-end">
-                              <p className="mb-0"><span className="text-dark">Estimated Delivery Date:</span></p>
-                              <p className="mb-0">
-                                <span className="text-dark">{displayQuotation.tint.date} ({displayQuotation.tint.daysFrom == displayQuotation.tint.daysTo ? displayQuotation.tint.daysFrom : `${displayQuotation.tint.daysFrom}-${displayQuotation.tint.daysTo}`} days)</span>
-                              </p>
-                            </div>
-                          </h5> : <></>
-                      }
-                    </Col>
-                  </Row>
-
-                  <div className="d-flex justify-content-between mt-3">
-                    <div className="text-start">
-                      <div className="flex-grow-1">
-                        <p className="mb-0">
-                          <span className="text-dark">{displayQuotation.unit.currency} {new BigNumber(displayQuotation.breakdown.base).plus(displayQuotation.breakdown.pss).toNumber()}</span> - FREIGHT
-                        </p>
-                        <p className="mb-0">
-                          <span className="text-dark">{displayQuotation.unit.currency} {displayQuotation.breakdown.fuel}</span> - FUEL SURCHARGE
-                        </p>
-                        {
-                          displayQuotation.service.vendor == "fedex" && tndType == "shipper" ?
-                            <p className="mb-0">
-                              <span className="text-dark">Depends on FedEx</span> - DUTY & TAX SURCHARGES
-                            </p> : <></>
-                        }
-                        {
-                          displayQuotation.breakdown.service_list.map(service => {
-                            return renderQuotationItem({ vendor: displayQuotation.service.vendor, service })
-                          })
-                        }
-                      </div>
-                    </div>
-                    <div className="text-end">
-                      <p className="mb-0">
-                        <strong style={{ fontSize: 'large', display: 'flex', justifyContent: 'flex-end' }}>
-                          {displayQuotation.unit.currency} {isQuotationAllowToUpdate ? <>
-                            <InputNumber
-                              style={{ marginLeft: '5px' }}
-                              onBlur={(e) => {
-                                let q = {...displayQuotation}
-                                let { base, pss, fuel } = q.breakdown
-
-                                // calculate frieght, fuel surcharge etc. revertly
-                                const price = new BigNumber(e.target.value)
-                                fuel = new BigNumber(fuel)
-                                base = new BigNumber(base)
-                                pss = new BigNumber(pss)
-
-                                const freight = base.plus(pss)
-                                const services = new BigNumber(q.price).minus(freight).minus(fuel)
-                                const fuelChargePercentage = fuel.dividedBy(freight.plus(services))
-                                const basePssPercentage = base.dividedBy(pss)
-
-                                const newFreightServices = price.dividedBy(fuelChargePercentage.plus(new BigNumber(1))).decimalPlaces(2, BigNumber.ROUND_UP)
-                                const newFuel = newFreightServices.times(fuelChargePercentage).decimalPlaces(2, BigNumber.ROUND_UP)
-                                const newFreight = price.minus(newFuel).minus(services)
-                                const newPss = newFreight.dividedBy(basePssPercentage).dividedBy(2).decimalPlaces(2, BigNumber.ROUND_UP)
-                                const newBase = newFreight.minus(newPss)
-
-                                q.price = price.toNumber()
-                                q.breakdown.base = newBase.toNumber()
-                                q.breakdown.pss = newPss.toNumber()
-                                q.breakdown.fuel = newFuel.toNumber()
-
-                                setDisplayQuotation(q)
-                              }}
-                              defaultValue={displayQuotation.price}
-                            />
-                          </> : displayQuotation.price}
-                        </strong>
-                      </p>
-                      <p className="mb-0">
-                        <span className="circle bg-success" /> Billable: {displayQuotation.weight.billable} KG
-                      </p>
-                      <p className="mb-0">
-                        <span className="circle bg-success" /> {displayQuotation.additional.from_country_a2} -{">"} {displayQuotation.additional.to_country_a2}
-                      </p>
-                      <p className="mb-0">
-                        <span className="circle bg-success" /> Zone {displayQuotation.additional.zone} ({displayQuotation.additional.delivery_type})
-                      </p>
-                      {isQuotationAllowToUpdate ? <><Button
-                        type='primary'
-                        style={{ marginTop: "5px", marginRight: "0px" }}
-                        onClick={() => {
-                          setQuotation(displayQuotation)
-                          setIsQuotationAllowToUpdate(false)
-                        }}
-                      >
-                        Confirm
-                      </Button>
-                      </> : null}
-                    </div>
-                  </div>
-                </Col>
-              </Row>
-            </Popover>
-            {
-              !!rateCard ? <>
-                <hr />
-                <Row align="middle">
-                  <Col xs={24}>
-                    <CredentialRating
-                      credentialRating={rateCard.credentialRating}
-                      price={rateCard.quotation?.price}
-                      setClose={() => { setRateCard(null) }}
-                    />
-                  </Col>
-                </Row>
-              </> : null
-            }
+    <Popover
+      content={renderOption({ user, router, form, quotation, setQuotation, setIsQuotationAllowToUpdate, setRateCard })}
+      title="Quotation Options"
+      trigger="click"
+      open={isQuotationAllowToUpdate ? false : null}
+    >
+      <Row align="middle" style={{ cursor: "pointer" }}>
+        <Col xs={4}>
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+            <img src={vendorMap.logo} className="" style={{
+              height: '100%',
+              width: '100%',
+              maxWidth: '90px',
+              maxHeight: '90px',
+              objectFit: 'contain',
+              paddingRight: '10px',
+            }} />
           </div>
-        </div>
-      </div>
-    </div>
+        </Col>
+        <Col xs={20}>
+          <Row>
+            <Col xs={24} md={12}>
+              <h5 className="card-title">
+                {vendorMap.name} - {vendorMap.service_map[displayQuotation.service.service].name}
+              </h5>
+            </Col>
+            <Col xs={24} md={12}>
+              {
+                !!tintWarning[`${displayQuotation.service.vendor};${displayQuotation.service.service}`] ?
+                  <h5 className="card-title">
+                    <div className="text-end">
+                      <p className="mb-0"><span className="text-dark">Estimated Delivery Date:</span></p>
+                      <p className="mb-0"><span className="mb-0" >Peak Season Unable To Estimate</span></p>
+                    </div>
+                  </h5> :
+                  !!displayQuotation.tint ? <h5 className="card-title">
+                    <div className="text-end">
+                      <p className="mb-0"><span className="text-dark">Estimated Delivery Date:</span></p>
+                      <p className="mb-0">
+                        <span className="text-dark">{displayQuotation.tint.date} ({displayQuotation.tint.daysFrom == displayQuotation.tint.daysTo ? displayQuotation.tint.daysFrom : `${displayQuotation.tint.daysFrom}-${displayQuotation.tint.daysTo}`} days)</span>
+                      </p>
+                    </div>
+                  </h5> : <></>
+              }
+            </Col>
+          </Row>
+
+          <div className="d-flex justify-content-between mt-3">
+            <div className="text-start">
+              <div className="flex-grow-1">
+                <p className="mb-0">
+                  <span className="text-dark">{displayQuotation.unit.currency} {new BigNumber(displayQuotation.breakdown.base).plus(displayQuotation.breakdown.pss).toNumber()}</span> - FREIGHT
+                </p>
+                <p className="mb-0">
+                  <span className="text-dark">{displayQuotation.unit.currency} {displayQuotation.breakdown.fuel}</span> - FUEL SURCHARGE
+                </p>
+                {
+                  displayQuotation.service.vendor == "fedex" && tndType == "shipper" ?
+                    <p className="mb-0">
+                      <span className="text-dark">Depends on FedEx</span> - DUTY & TAX SURCHARGES
+                    </p> : <></>
+                }
+                {
+                  displayQuotation.breakdown.service_list.map(service => {
+                    return renderQuotationItem({ vendor: displayQuotation.service.vendor, service })
+                  })
+                }
+              </div>
+            </div>
+            <div className="text-end">
+              <p className="mb-0">
+                <strong style={{ fontSize: 'large', display: 'flex', justifyContent: 'flex-end' }}>
+                  {displayQuotation.unit.currency} {isQuotationAllowToUpdate ? <>
+                    <InputNumber
+                      style={{ marginLeft: '5px' }}
+                      onBlur={(e) => {
+                        let q = { ...displayQuotation }
+                        let { base, pss, fuel } = q.breakdown
+
+                        // calculate frieght, fuel surcharge etc. revertly
+                        const price = new BigNumber(e.target.value)
+                        fuel = new BigNumber(fuel)
+                        base = new BigNumber(base)
+                        pss = new BigNumber(pss)
+
+                        const freight = base.plus(pss)
+                        const services = new BigNumber(q.price).minus(freight).minus(fuel)
+                        const fuelChargePercentage = fuel.dividedBy(freight.plus(services))
+                        const basePssPercentage = base.dividedBy(pss)
+
+                        const newFreightServices = price.dividedBy(fuelChargePercentage.plus(new BigNumber(1))).decimalPlaces(2, BigNumber.ROUND_UP)
+                        const newFuel = newFreightServices.times(fuelChargePercentage).decimalPlaces(2, BigNumber.ROUND_UP)
+                        const newFreight = price.minus(newFuel).minus(services)
+                        const newPss = newFreight.dividedBy(basePssPercentage).dividedBy(2).decimalPlaces(2, BigNumber.ROUND_UP)
+                        const newBase = newFreight.minus(newPss)
+
+                        q.price = price.toNumber()
+                        q.breakdown.base = newBase.toNumber()
+                        q.breakdown.pss = newPss.toNumber()
+                        q.breakdown.fuel = newFuel.toNumber()
+
+                        setDisplayQuotation(q)
+                      }}
+                      defaultValue={displayQuotation.price}
+                    />
+                  </> : displayQuotation.price}
+                </strong>
+              </p>
+              <p className="mb-0">
+                <span className="circle bg-success" /> Billable: {displayQuotation.weight.billable} KG
+              </p>
+              <p className="mb-0">
+                <span className="circle bg-success" /> {displayQuotation.additional.from_country_a2} -{">"} {displayQuotation.additional.to_country_a2}
+              </p>
+              <p className="mb-0">
+                <span className="circle bg-success" /> Zone {displayQuotation.additional.zone} ({displayQuotation.additional.delivery_type})
+              </p>
+              {isQuotationAllowToUpdate ? <><Button
+                type='primary'
+                style={{ marginTop: "5px", marginRight: "0px" }}
+                onClick={() => {
+                  setQuotation(displayQuotation)
+                  setIsQuotationAllowToUpdate(false)
+                }}
+              >
+                Confirm
+              </Button>
+              </> : null}
+            </div>
+          </div>
+        </Col>
+      </Row>
+    </Popover>
+    {
+      !!rateCard ? <>
+        <hr />
+        <Row align="middle">
+          <Col xs={24}>
+            <CredentialRating
+              credentialRating={rateCard.credentialRating}
+              price={rateCard.quotation?.price}
+              setClose={() => { setRateCard(null) }}
+            />
+          </Col>
+        </Row>
+      </> : null
+    }
+    {
+      !!compareQuotation ? <>
+        <hr />
+        <Row align="middle">
+          <Col xs={24}>
+            <h5 className="card-title">Comparison: {history.create_time}</h5>
+            <br />
+            <ShipmentQuotationCard
+              user={user}
+              quotation={compareQuotation}
+              setQuotation={setQuotation}
+              form={form}
+              i={i}
+              tintWarning={tintWarning}
+            />
+          </Col>
+        </Row>
+      </> : null
+    }
   </>
 }
 
@@ -302,11 +311,6 @@ const optionGetBestRate = async ({ form, quotation, setOptionLoading, setRateCar
   } finally {
     setOptionLoading(false);
   }
-}
-
-function optionEditQuotation({ setIsQuotationAllowToUpdate }) {
-  // TODO: OMG
-  setIsQuotationAllowToUpdate(true)
 }
 
 /* Render -> */

@@ -9,9 +9,10 @@ import { InfoCircleOutlined, MinusCircleOutlined, PlusOutlined, QuestionCircleOu
 import { shipmentOrderService } from '../../services/shipment.order.service';
 import ShipmentQuotationCard from '../elements/ShipmentQuotationCard';
 import { userService } from '../../services/user.service';
-import quotationService from '../../services/quotation.service';
 import { fileService } from '../../services/file.service';
 import file from '../../utils/file';
+import quotationHistoryService from '../../services/quotation.history.service';
+import QuotationHistoryTable from '../elements/QuotationHistoryTable';
 
 /* Initial Values */
 
@@ -74,6 +75,8 @@ export default function ShipmentQuotationForm({ user }) {
   const [toSpCityOptionMap, setToSpCityOptionMap] = useState({});
 
   const [quotationList, setQuotationList] = useState([]);
+  const [quotationHistoryResp, setQuotationHistoryResp] = useState(null);
+  const [compareQuotationHistory, setCompareQuotationHistory] = useState(null);
 
   const [isServiceAllowed, setIsServiceAllowed] = useState(false);
 
@@ -629,6 +632,8 @@ export default function ShipmentQuotationForm({ user }) {
                   disabled={isLoading}
                   onClick={async () => {
                     setIsLoading(true)
+                    setQuotationHistoryResp(null)
+                    setCompareQuotationHistory(null)
                     try {
                       await form.validateFields()
 
@@ -646,8 +651,11 @@ export default function ShipmentQuotationForm({ user }) {
                         return arr
                       }, [])
 
-                      const resp = await shipmentOrderService.quoteByRateCard(req)
+                      quotationHistoryService.
+                        list({ req: {} }).
+                        then((resp) => { setQuotationHistoryResp(resp) })
 
+                      const resp = await shipmentOrderService.quoteByRateCard(req)
                       setQuotationList([...resp])
                     } finally {
                       setIsLoading(false)
@@ -664,21 +672,43 @@ export default function ShipmentQuotationForm({ user }) {
         </div>
         <div className="col-xxl-5">
           {
+            !!quotationHistoryResp ? <>
+              <QuotationHistoryTable
+                quotationHistoryList={quotationHistoryResp?.list || []}
+                pagination={quotationHistoryResp?.pagination}
+                onPageChange={() => { }}
+                onRowClick={(history) => { setCompareQuotationHistory(history) }}
+              />
+              <br />
+            </> : null
+          }
+          {
             quotationList?.length > 0 ?
               <>
                 {
-                  quotationList?.map((quotation, i) => <ShipmentQuotationCard
-                    user={user}
-                    quotation={quotation}
-                    setQuotation={(quotation) => {
-                      const updatedQuotationList = [...quotationList];
-                      updatedQuotationList[i] = quotation;
-                      setQuotationList(updatedQuotationList);
-                    }}
-                    form={form}
-                    i={i}
-                    tintWarning={tintWarning}
-                  />)
+                  quotationList?.map((quotation, i) =>
+                    <div className='row' key={`quotation-${i}`}>
+                      <div className='col-xxl-12'>
+                        <div className="card">
+                          <div className="card-body">
+                            <ShipmentQuotationCard
+                              user={user}
+                              quotation={quotation}
+                              setQuotation={(quotation) => {
+                                const updatedQuotationList = [...quotationList];
+                                updatedQuotationList[i] = quotation;
+                                setQuotationList(updatedQuotationList);
+                              }}
+                              form={form}
+                              i={i}
+                              tintWarning={tintWarning}
+                              history={compareQuotationHistory}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )
                 }
                 <button
                   type='primary'
@@ -700,7 +730,7 @@ export default function ShipmentQuotationForm({ user }) {
                       if (tintWarning[`${q.service.vendor};${q.service.service}`]) delete q.tint;
                       return q;
                     })
-                    const resp = await quotationService.save({ req: req, service_quotation_list: serviceQuotationList })
+                    const resp = await quotationHistoryService.save({ req: req, service_quotation_list: serviceQuotationList })
                     const png = await fileService.download(resp.png_file_id, USER_TYPE.USER)
                     file.downloadBase64(png.data, 'quotation.png')
                   }}
@@ -709,7 +739,7 @@ export default function ShipmentQuotationForm({ user }) {
                 </button>
               </> : <></>
           }
-        </div> 
+        </div>
       </div>
     </>
   );

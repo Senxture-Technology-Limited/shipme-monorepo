@@ -1,51 +1,28 @@
-FROM node:18.20.6-alpine as build
+FROM node:18-alpine3.18 as build
 
-# Install system dependencies
-RUN apk add --no-cache \
-    build-base \
-    libtool \
-    autoconf \
-    automake \
-    vips-dev \
-    glib-dev \
-    cairo-dev \
-    pango-dev \
-    giflib-dev \
-    libjpeg-turbo-dev \
-    libpng-dev \
-    libwebp-dev
+# Installing libvips-dev for sharp Compatibility
+RUN apk update && apk add build-base gcc autoconf automake zlib-dev libpng-dev vips-dev && rm -rf /var/cache/apk/* > /dev/null 2>&1
+ARG NODE_ENV=production
+ENV NODE_ENV=${NODE_ENV}
+WORKDIR /opt/
+COPY ./package.json ./yarn.lock ./
+ENV PATH /opt/node_modules/.bin:$PATH
+RUN yarn config set network-timeout 600000 -g && yarn install
+WORKDIR /opt/app
+COPY ./ .
 
-# Set working directory
-WORKDIR /opt
-
-# Copy package files
-COPY package.json yarn.lock ./
-
-# Install Node.js dependencies
-RUN yarn config set network-timeout 600000 -g && yarn install --frozen-lockfile
-
-# Copy application files
-COPY . .
-
-# Build the application
 RUN yarn build
 
+FROM --platform=linux/amd64 node:16-alpine
+RUN apk add vips-dev
+RUN rm -rf /var/cache/apk/*
+ARG NODE_ENV=production
+ENV NODE_ENV=${NODE_ENV}
 
-# Final Stage
-FROM node:18.20.6-alpine
-
-# Install runtime dependencies for sharp
-RUN apk add --no-cache vips-dev libpng-dev libjpeg-turbo-dev
-
-# Set working directory
 WORKDIR /opt/app
-
-# Copy built files and dependencies from the build stage
 COPY --from=build /opt/node_modules ./node_modules
+ENV PATH /opt/node_modules/.bin:$PATH
 COPY --from=build /opt/app ./
-
-# Expose the port
 EXPOSE 1337
 
-# Start the application
 CMD ["yarn", "start"]

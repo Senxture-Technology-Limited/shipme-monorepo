@@ -738,11 +738,12 @@ export default function ShipmentQuotationForm({ user }) {
                         return q;
                       })
                       const resp = await quotationHistoryService.save({ req: req, service_quotation_list: serviceQuotationList })
-                      const png = await fileService.download(resp.png_file_id, USER_TYPE.USER)
-                      file.downloadBase64(png.data, 'quotation.png')
+                      // TODO: OMG, png got some problem
+                      // const png = await fileService.download(resp.png_file_id, USER_TYPE.USER)
+                      // file.downloadBase64(png.data, 'quotation.png')
                     }}
                   >
-                    Generate
+                    Save
                   </button>
                 }
               </> : <></>

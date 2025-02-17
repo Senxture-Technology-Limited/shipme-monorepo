@@ -14,6 +14,7 @@ export default {
   fileBatchDownload,
 
   quotationSave,
+  quotationList,
 
   shipmentBatchCreate,
   shipmentBatchGet,
@@ -44,6 +45,14 @@ async function fileBatchDownload(ctx, next) {
 async function quotationSave(ctx, next) {
   let { req, service_quotation_list: serviceQuotationList } = ctx.request.body
   ctx.body = await quotationSvc.saveQuotation({ req: req, serviceQuotationList: serviceQuotationList });
+}
+
+async function quotationList(ctx, next) {
+  let { filter, pagination } = ctx.request.body
+  const pageParams = await parsePageParams({ ...pagination, order_by_list: [{ column: "createdAt", order: "desc" }] });
+  const result = await quotationSvc.listQuotation({ filter: filter, page: pageParams });
+  let resp = result.toRespResult();
+  ctx.body = resp;
 }
 
 async function shipmentBatchCreate(ctx, next) {

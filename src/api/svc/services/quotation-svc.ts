@@ -4,22 +4,24 @@ import uploader from "../../../helpers/uploader";
 import { BatchQuotationReq } from "../../../models/requests";
 import { ServiceQuotationVO } from "../../../models/vo";
 import { CanvasRenderingContext2D, createCanvas, loadImage } from 'canvas';
-import quotationDao from "../../dao/services/quotation-dao";
-import { QuotationDO } from "../../dao/services/models";
+import quotationHistoryDao from "../../dao/services/quotation-history-dao";
+import { QuotationHistoryDO } from "../../dao/services/models";
 import path from 'path';
 import { Canva } from "../../../helpers/canva";
 import { PARTNER_MAP, VENDOR_SERVICE_CHARGE_MAP } from "../../../helpers/constants";
 import BigNumber from 'bignumber.js';
+import { PageParams } from "../../dao/services/dao";
 
 export default {
   saveQuotation,
   generatePngByQuotation,
+  listQuotation,
 }
 
 async function saveQuotation(params: { req: BatchQuotationReq, serviceQuotationList: ServiceQuotationVO[] }) {
   const { req, serviceQuotationList } = params
 
-  let quotationDO = await quotationDao.create({
+  let quotationHistoryDO = await quotationHistoryDao.create({
     data: {
       date: new Date().toISOString(),
       customer_no: req.customer_no,
@@ -27,16 +29,16 @@ async function saveQuotation(params: { req: BatchQuotationReq, serviceQuotationL
       result: serviceQuotationList,
     }
   })
-  const uploaedFile = await generatePngByQuotation({ quotation: quotationDO });
+  const uploaedFile = await generatePngByQuotation({ quotation: quotationHistoryDO });
   if (!!uploaedFile) {
     // missing service quotation
-    quotationDO = await quotationDao.updateById({ id: quotationDO.id, data: { png_file_id: uploaedFile?.id } })
+    quotationHistoryDO = await quotationHistoryDao.updateById({ id: quotationHistoryDO.id, data: { png_file_id: uploaedFile?.id } })
   }
 
-  return quotationDO
+  return quotationHistoryDO
 }
 
-async function generatePngByQuotation(params: { quotation: QuotationDO }) {
+async function generatePngByQuotation(params: { quotation: QuotationHistoryDO }) {
   const { quotation } = params;
   const { result: serviceQuotationList } = quotation;
 
@@ -165,3 +167,8 @@ async function generatePngByQuotation(params: { quotation: QuotationDO }) {
   return uploadedFile;
 }
 
+async function listQuotation(params: { filter: any, page: PageParams }) {
+  const { filter, page } = params;
+  const result = await quotationHistoryDao.list({ filter, page: page });
+  return result;
+}

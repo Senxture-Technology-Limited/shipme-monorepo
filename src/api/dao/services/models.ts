@@ -42,7 +42,7 @@ export interface FuelSurchargeDO extends DO {
   country_alpha_2: string;
 }
 
-export interface QuotationDO extends DO {
+export interface QuotationHistoryDO extends DO {
   customer_no: string;
   request: any;
   result: any;

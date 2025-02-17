@@ -1,10 +1,10 @@
 {
   "kind": "collectionType",
-  "collectionName": "quotations",
+  "collectionName": "quotation_histories",
   "info": {
-    "singularName": "quotation",
-    "pluralName": "quotations",
-    "displayName": "Quotation",
+    "singularName": "quotation-history",
+    "pluralName": "quotation-histories",
+    "displayName": "Quotation History",
     "description": ""
   },
   "options": {

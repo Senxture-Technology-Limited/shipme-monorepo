@@ -171,6 +171,12 @@ export default function ShipmentQuotationForm({ user }) {
     return [spOptionList, spCityOptionMap]
   }
 
+  const refreshQuotationHistory = (customer_no, page = 1) => {
+    quotationHistoryService.
+      list({ filter: { customer_no: customer_no }, pagination: { page: page, size: 5 } }).
+      then((resp) => { setQuotationHistoryResp(resp) })
+  }
+
   // Validator
 
   const validateService = async () => {
@@ -192,7 +198,10 @@ export default function ShipmentQuotationForm({ user }) {
           <Form
             form={form}
             initialValues={initialValues}
-            onValuesChange={() => { setQuotationList([]) }}
+            onValuesChange={() => {
+              setQuotationList([])
+              setQuotationHistoryResp(null)
+            }}
             rules={[]}
           >
             <div className='row'>
@@ -651,10 +660,7 @@ export default function ShipmentQuotationForm({ user }) {
                         return arr
                       }, [])
 
-                      quotationHistoryService.
-                        list({ req: {} }).
-                        then((resp) => { setQuotationHistoryResp(resp) })
-
+                      refreshQuotationHistory(values.customer_no)
                       const resp = await shipmentOrderService.quoteByRateCard(req)
                       setQuotationList([...resp])
                     } finally {
@@ -672,11 +678,11 @@ export default function ShipmentQuotationForm({ user }) {
         </div>
         <div className="col-xxl-5">
           {
-            !!quotationHistoryResp ? <>
+            !!user?.config?.is_admin_user && !!quotationHistoryResp ? <>
               <QuotationHistoryTable
                 quotationHistoryList={quotationHistoryResp?.list || []}
                 pagination={quotationHistoryResp?.pagination}
-                onPageChange={() => { }}
+                onPageChange={(page) => { refreshQuotationHistory(form.getFieldValue("customer_no"), page) }}
                 onRowClick={(history) => { setCompareQuotationHistory(history) }}
               />
               <br />

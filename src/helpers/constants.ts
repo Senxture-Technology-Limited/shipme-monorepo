@@ -198,6 +198,12 @@ export const SOURCE_TYPE = {
   DOCUMENT_COPY: "document_copy",
 }
 
+export const TRANSPORTATION_PAY_BY = {
+  SHIPPER: "shipper",
+  RECEIVER: "receiver",
+  THIRD_PARTY: "third_party",
+}
+
 export const TND_PAY_BY = {
   SHIPPER: "shipper",
   CONSIGNEE: "consignee",

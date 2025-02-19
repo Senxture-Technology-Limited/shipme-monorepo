@@ -11,7 +11,7 @@ import upsBasicClient from "./basic.client";
 import upsOAuthClient from "./oauth.client";
 import commercialInvoice from "./commercial.invoice";
 
-import { ORDER_STATUS, PARTNER, TND_PAY_BY, TRACKING_STATUS, UPS_COPY, UPS_TRACKING_STATUS, UPS_UNIT } from '../../helpers/constants';
+import { ORDER_STATUS, PARTNER, TND_PAY_BY, TRACKING_STATUS, TRANSPORTATION_PAY_BY, UPS_COPY, UPS_TRACKING_STATUS, UPS_UNIT } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
 import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import { VENDOR, ERRORS, ResultError } from '../../helpers/constants';
@@ -518,15 +518,7 @@ async function submitOrder({ credential, order }) {
         "ShipFrom": shipFrom,
         "ShipTo": shipTo,
         "PaymentInformation": {
-          "ShipmentCharge": [
-            {
-              "Type": "01",
-              "BillShipper": {
-                "AccountNumber": credential.account_no
-              },
-              "BillReceiver": null,
-            }
-          ]
+          "ShipmentCharge": []
         },
         "Service": { "Code": order.service },
         "Package": packages,
@@ -582,6 +574,27 @@ async function submitOrder({ credential, order }) {
   if (!!order.is_direct_delivery_only) {
     req.ShipmentRequest.Shipment.ShipmentServiceOptions["DirectDeliveryOnlyIndicator"] = "1"
   }
+
+  // Handle Transportation Charge
+  const transportationCharge = {
+    "Type": "01",
+    "BillShipper": null,
+    "BillReceiver": null,
+    "BillThirdParty": null,
+  }
+
+  switch (order.additional?.transportation_pay_by) {
+    case TRANSPORTATION_PAY_BY.SHIPPER:
+      transportationCharge.BillShipper = { "AccountNumber": credential.account_no }
+      break;
+    case TRANSPORTATION_PAY_BY.RECEIVER:
+      transportationCharge.BillReceiver = { "AccountNumber": order.additional?.transportation_pay_by_acct }
+      break;
+    case TRANSPORTATION_PAY_BY.THIRD_PARTY:
+      transportationCharge.BillThirdParty = { "AccountNumber": order.additional?.transportation_pay_by_acct }
+      break;
+  }
+  req.ShipmentRequest.Shipment.PaymentInformation.ShipmentCharge.push(transportationCharge)
 
   // Handle Tax & Duty
   const tnd_pay_by = order.tax_and_duty?.pay_by?.trim()

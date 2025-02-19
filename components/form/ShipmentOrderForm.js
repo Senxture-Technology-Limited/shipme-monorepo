@@ -212,6 +212,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const [isExport, setIsExport] = useState(initialValues.shipper_country_a2 ? initialValues.shipper_country_a2 == 'HK' : null)
   const [isDocument, setIsDocument] = useState(false)
   const [tnd_pay_by, setTndPayBy] = useState(initialValues.tax_and_duty?.pay_by)
+  const [transportationPayBy, setTransportationPayBy] = useState(initialValues.additional?.transportation_pay_by)
   const [quotation, setQuotation] = useState(null);
   const [isInvoiceNeeded, setIsInvoiceNeeded] = useState(initialValues?.invoice?.type == "required");
   const [isInvoiceSelfUpload, setIsInvoiceSelfUpload] = useState(initialValues?.invoice?.type == "self_upload");
@@ -1543,6 +1544,38 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   }} />
               </Form.Item>
 
+              {
+                ["ups"].includes(vendor) ?
+                  <Form.Item
+                    label="Transportation Pay By (運費支付)"
+                    name={["additional", "transportation_pay_by"]}
+                    rules={[ruleRequired]}
+                    className='mb-2'
+                  >
+                    <Select showSearch size='small'
+                      options={[
+                        { value: "shipper", label: "Shipper" },
+                        { value: "receiver", label: "Receiver" },
+                        { value: "third_party", label: "Third Party" },
+                      ]}
+                      onChange={(value) => setTransportationPayBy(value)}
+                    />
+                  </Form.Item> : null
+              }
+
+              {
+                ['receiver', 'third_party'].includes(transportationPayBy) ? <>
+                  <Form.Item
+                    label="Transportation Pay By Account (運費支付賬號)"
+                    name={["additional", "transportation_pay_by_acct"]}
+                    rules={[ruleRequired]}
+                    className='mb-2'
+                  >
+                    <Input size='small' />
+                  </Form.Item>
+                </> : null
+              }
+
               <Form.Item
                 label="Tax Paid By (稅金支付)"
                 name={["tax_and_duty", "pay_by"]}
@@ -1706,7 +1739,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   <Input size='small' placeholder='X20220714987654' />
                 </Form.Item> : <></>
               }
-
 
               {
                 !["fedex"].includes(vendor) ?

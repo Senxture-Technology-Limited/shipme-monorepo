@@ -35,8 +35,8 @@ export default {
   * }
   * @returns [ credential rating ]
   */
-async function quote(params: { req: RatingReq, isNegotiatedRateRequired: boolean, isBatchCreate: boolean }): Promise<CredentialRating[]> {
-  const { req, isNegotiatedRateRequired, isBatchCreate } = params;
+async function quote(params: { req: RatingReq, isNegotiatedRateRequired: boolean, isBatchCreate: boolean, isCanadaDefault: boolean }): Promise<CredentialRating[]> {
+  const { req, isNegotiatedRateRequired, isBatchCreate, isCanadaDefault } = params;
   let filters = { blocked: false }
 
   if (isBatchCreate) {
@@ -69,12 +69,16 @@ async function quote(params: { req: RatingReq, isNegotiatedRateRequired: boolean
       filters["is_public"] = true
     }
   }
+  if (!!isCanadaDefault) {
+    filters["is_canada_default"] = true
+  }
 
   // fetching corresponding credentials
   let credentialList = await strapi.entityService.findMany(
     "api::credential.credential",
     { filters: filters },
   );
+  console.log("OMG", filters, credentialList)
   credentialList = credentialList.filter((credential) => {
     return getPartner(credential.partner).isSupported(req)
   })

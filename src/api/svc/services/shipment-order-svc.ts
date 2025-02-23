@@ -313,7 +313,8 @@ function genAutoId() {
 
 async function quoteOrderFromVendor(order, isBatchCreate) {
   const req = await prepareRatingReqFromOrder(order)
-  const credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate })
+  const isCanadaDefault = req?.req?.to?.country_a2 == "CA"
+  const credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isCanadaDefault: isCanadaDefault })
 
   if (!credentialRatingList || credentialRatingList.length <= 0) {
     throw ERRORS.ORDER_UNSUPPORTED_NO_RATING.message

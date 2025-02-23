@@ -591,7 +591,7 @@ async function submitOrder({ credential, order }) {
       transportationCharge.BillReceiver = { "AccountNumber": order.additional?.transportation_pay_by_acct }
       break;
     case TRANSPORTATION_PAY_BY.THIRD_PARTY:
-      transportationCharge.BillThirdParty = { "AccountNumber": order.additional?.transportation_pay_by_acct }
+      transportationCharge.BillThirdParty = { "AccountNumber": credential.details?.transportation_bill_third_party_acct }
       break;
   }
   req.ShipmentRequest.Shipment.PaymentInformation.ShipmentCharge.push(transportationCharge)

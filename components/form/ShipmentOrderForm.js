@@ -1564,7 +1564,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
               }
 
               {
-                ["ups"].includes(vendor) && ['receiver', 'third_party'].includes(transportationPayBy) ? <>
+                ["ups"].includes(vendor) && ['receiver'].includes(transportationPayBy) ? <>
                   <Form.Item
                     label="Transportation Pay By Account (運費支付賬號)"
                     name={["additional", "transportation_pay_by_acct"]}

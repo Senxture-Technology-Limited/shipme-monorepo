@@ -16,6 +16,8 @@ import { useState, useEffect } from 'react';
 import { COMMERCIAL_INVOICE_UNIT_OPTION_MAP, GO_RESP_CODE, VENDOR } from '../../services/constants';
 import { VENDOR_SERVICE_MAP } from '../constants/vendor';
 import Confirm from '../elements/Confirm';
+import BaseTable from '../table/BaseTable';
+import { rateService } from '../../services/rate.service';
 
 const countryCodeList = require('country-codes-list').all()
 const phoneCountryMap = countryCodeList.reduce((m, code) => { m[code.countryCode] = code.countryCallingCode; return m }, {})
@@ -266,6 +268,10 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const [addressCompanyOptionList, setAddressCompanyOptionList] = useState([])
 
   const [shipperCountryA2, setShipperCountryA2] = useState(initialValues?.shipper_country_a2)
+
+  const [credentialRatingList, setCredentialRatingList] = useState([])
+
+  const [isLoading, setIsLoading] = useState(false)
 
   /* Validator */
 
@@ -2036,6 +2042,80 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     Place Order
                   </Button>
                 </Popconfirm>
+                {
+                  !!user?.config?.is_admin_user ? <>
+                    <Button
+                      type="primary"
+                      block
+                      disabled={isLoading}
+                      onClick={() => {
+                        let v = { ...form.getFieldsValue() };
+                        rateService.quote({
+                          vendor: vendor,
+                          from: {
+                            country_a2: v.shipper_country_a2,
+                            postal_code: v.shipper_postcode,
+                            sp_code: v.shipper_spcode,
+                            city: v.shipper_city,
+                            is_residential: v.shipper_is_residential,
+                          },
+                          to: {
+                            country_a2: v.receiver_country_a2,
+                            postal_code: v.receiver_postcode,
+                            sp_code: v.receiver_spcode,
+                            city: v.receiver_city,
+                            is_residential: v.receiver_is_residential,
+                          },
+                          package_list: v.packages,
+                          service: v.vendor_service.split(';')[1],
+                          signature_type: v.signature_type,
+                          declared_val: v.declared_val_amt,
+                          tax_and_duty: { pay_by: v.tax_and_duty?.pay_by },
+                          is_direct_delivery_only: v.is_direct_delivery_only,
+                        }, 'admin').then((credentialRating) => {
+                          credentialRating?.sort((a, b) => {
+                            let aAmt = a?.rate?.total?.negotiatedAmount
+                            if (aAmt < 0) aAmt = a?.rate?.total?.amount
+
+                            let bAmt = b?.rate?.total?.negotiatedAmount
+                            if (bAmt < 0) bAmt = b?.rate?.total?.amount
+
+                            if (parseFloat(aAmt) < parseFloat(bAmt)) return -1
+                            if (parseFloat(aAmt) > parseFloat(bAmt)) return 1
+                            return 0
+                          })
+                          setCredentialRatingList(credentialRating || []);
+                          setIsLoading(false);
+                        })
+                      }}
+                      className='mb-3'
+                    >
+                      Place Order (Specific Credential)
+                    </Button>
+                    {
+                      !!credentialRatingList && credentialRatingList.length > 0 ? <BaseTable
+                        columns={[
+                          { title: 'Account', key: 'account', dataIndex: 'account', className: 'table-column-125' },
+                          { title: 'Name', key: 'name', dataIndex: 'name', className: 'table-column-125' },
+                          { title: 'Negotiated', key: 'negotiated', dataIndex: 'negotiated', className: 'table-column-125' },
+                          { title: 'Total', key: 'total', dataIndex: 'total', className: 'table-column-125' },
+                          {
+                            title: 'Action', key: 'action', render: (text, record) => <PlaceOrderButton user={user} credentialId={record.id} values={values} forceCreate={forceCreate} userAddressList={userAddressList} form={form} validateForm={validateForm} preparePickup={preparePickup} quotation={quotation} safeUploadInvoice={safeUploadInvoice} onSubmit={onSubmit} />,
+                          },
+                        ]}
+                        data={credentialRatingList.map((credentialRating) => {
+                          return {
+                            id: credentialRating?.credential?.id,
+                            account: credentialRating?.credential?.account_no,
+                            name: credentialRating?.credential?.display_name,
+                            negotiated: `${credentialRating?.rate?.total?.negotiatedAmount} ${credentialRating?.rate?.total?.negotiatedCurrency}`,
+                            total: `${credentialRating?.rate?.total?.amount} ${credentialRating?.rate?.total?.currency}`,
+                          }
+                        })}
+                      /> : null
+                    }
+                  </> : null
+                }
               </> : null
             }
 
@@ -2044,4 +2124,104 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
       </Form >
     </>
   );
+}
+
+function PlaceOrderButton({ user, credentialId, values, forceCreate, userAddressList, form, validateForm, preparePickup, quotation, safeUploadInvoice, onSubmit }) {
+  const [open, setOpen] = useState(false)
+  const [isLoading, setIsloading] = useState(false)
+
+  return <>
+    <Popconfirm
+      title="Confirm:"
+      description="If you accept the quotation provided, you may proceed with placing the order."
+      open={open}
+      placement="bottom"
+      onConfirm={async () => {
+        setIsloading(true);
+
+        try {
+          const isValid = await validateForm()
+          if (isValid) {
+            let v = { ...form.getFieldsValue(), pickup: preparePickup() };
+            if (!!v.invoice?.file) delete v.invoice.file;
+            v.quotationPriceAmt = quotation?.priceAmt
+
+            v.invoice = await safeUploadInvoice()
+            v.additional["credential_id"] = credentialId
+            let resp = !values || !!forceCreate ? await shipmentOrderService.create(v, 'user') : await shipmentOrderService.update(values.id, v, 'user')
+
+            let toCreate = []
+            let shipperAddress = v.shipper_company_name ? `${v.shipper_country_a2},${v.shipper_postcode},${v.shipper_spcode},${v.shipper_city},${v.shipper_street},${v.shipper_addr},${v.shipper_addr_2},${v.shipper_is_residential},${v.shipper_name},${v.shipper_email},${v.shipper_phone_country_code},${v.shipper_phone_no}` : null
+            let isShipperAddressExsisted = false
+            let receiverAddress = v.receiver_company_name ? `${v.receiver_country_a2},${v.receiver_postcode},${v.receiver_spcode},${v.receiver_city},${v.receiver_street},${v.receiver_addr},${v.receiver_addr_2},${v.receiver_is_residential},${v.receiver_name},${v.receiver_email},${v.receiver_phone_country_code},${v.receiver_phone_no}` : null
+            let isReceiverAddressExsisted = false
+
+            for (let i in userAddressList) {
+              let address = userAddressList[i]
+              let flattenAddress = `${address.country_a2},${address.postcode},${address.spcode},${address.city},${address.street},${address.line_1},${address.line_2},${address.is_residential},${address.name},${address.email},${address.phone_country},${address.phone}`
+              isShipperAddressExsisted = isShipperAddressExsisted || (shipperAddress == flattenAddress)
+              isReceiverAddressExsisted = isReceiverAddressExsisted || (receiverAddress == flattenAddress)
+
+              if (isShipperAddressExsisted && isReceiverAddressExsisted) break;
+            }
+
+            if (!isShipperAddressExsisted && !!shipperAddress) toCreate.push({
+              country_a2: v.shipper_country_a2,
+              postcode: v.shipper_postcode,
+              spcode: v.shipper_spcode,
+              city: v.shipper_city,
+              street: v.shipper_street,
+              line_1: v.shipper_addr,
+              line_2: v.shipper_addr_2,
+              is_residential: v.shipper_is_residential,
+              company: v.shipper_company_name,
+              name: v.shipper_name,
+              email: v.shipper_email,
+              phone_country: v.shipper_phone_country_code,
+              phone: v.shipper_phone_no,
+              tag: v.shipme_acct_no,
+            })
+
+            if (!isReceiverAddressExsisted && !!receiverAddress) toCreate.push({
+              country_a2: v.receiver_country_a2,
+              postcode: v.receiver_postcode,
+              spcode: v.receiver_spcode,
+              city: v.receiver_city,
+              street: v.receiver_street,
+              line_1: v.receiver_addr,
+              line_2: v.receiver_addr_2,
+              is_residential: v.receiver_is_residential,
+              company: v.receiver_company_name,
+              name: v.receiver_name,
+              email: v.receiver_email,
+              phone_country: v.receiver_phone_country_code,
+              phone: v.receiver_phone_no,
+              tag: v.shipme_acct_no,
+            })
+
+            addressService.batchCreate({
+              userId: user.id,
+              addressList: toCreate,
+              userType: 'user',
+            })
+
+            onSubmit(resp)
+          }
+        } finally {
+          setIsloading(false)
+          setOpen(false)
+        }
+      }}
+      onCancel={() => { setOpen(false); }}
+    >
+      <Button
+        type="primary"
+        block
+        disabled={isLoading}
+        onClick={() => { setOpen(true) }}
+      >
+        Place Order
+      </Button>
+    </Popconfirm>
+  </>
 }

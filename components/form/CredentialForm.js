@@ -396,6 +396,9 @@ const renderUpsV1CredentialDetailsForm = () => {
     <Descriptions.Item label="Access Key">
       <Form.Item name={"access_key"} rules={[]}><Input /></Form.Item>
     </Descriptions.Item>
+    <Descriptions.Item label="Transportation Bill Third Party Account">
+      <Form.Item name={["details", "transportation_bill_third_party_acct"]} rules={[]}><Input /></Form.Item>
+    </Descriptions.Item>
   </>
 }
 
@@ -406,6 +409,9 @@ const renderUpsV2CredentialDetailsForm = () => {
     </Descriptions.Item>
     <Descriptions.Item label="Client Secret">
       <Form.Item name={["details", "client_secret"]} rules={[ruleRequired]}><Input /></Form.Item>
+    </Descriptions.Item>
+    <Descriptions.Item label="Transportation Bill Third Party Account">
+      <Form.Item name={["details", "transportation_bill_third_party_acct"]} rules={[]}><Input /></Form.Item>
     </Descriptions.Item>
   </>
 }

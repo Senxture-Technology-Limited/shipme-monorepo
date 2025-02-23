@@ -78,7 +78,6 @@ async function quote(params: { req: RatingReq, isNegotiatedRateRequired: boolean
     "api::credential.credential",
     { filters: filters },
   );
-  console.log("OMG", filters, credentialList)
   credentialList = credentialList.filter((credential) => {
     return getPartner(credential.partner).isSupported(req)
   })

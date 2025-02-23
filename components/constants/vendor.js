@@ -23,7 +23,6 @@ export const VENDOR_MAP = {
       },
     },
     api_version_map: {
-      v1_basic: 'v1 - Basic',
       v2_oauth: 'v2 - OAuth',
     },
     zone_map: {

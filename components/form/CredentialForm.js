@@ -17,7 +17,6 @@ const autoCompleteOptionFilter = (inputValue, option) => option.label.toUpperCas
 
 const PARTNER_VERSION_OPTIONS = {
   ups: [
-    { value: "v1_basic", label: "v1 - Basic" },
     { value: "v2_oauth", label: "v2 - OAuth" },
   ],
   dhl: [
@@ -356,8 +355,6 @@ const renderCredentialDetailsForm = (partner, partnerVersion) => {
   switch (partner) {
     case 'ups':
       switch (partnerVersion) {
-        case 'v1_basic':
-          return renderUpsV1CredentialDetailsForm()
         case 'v2_oauth':
           return renderUpsV2CredentialDetailsForm()
       }

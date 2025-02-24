@@ -298,7 +298,7 @@ export default function CredentialForm({ credential, buttonList }) {
         <br />
 
         <Descriptions title="Credential" bordered column={{ xxl: 2, xl: 2, lg: 1, md: 1, sm: 1, xs: 1 }} className="mb-3">
-          {renderCredentialDetailsForm(partner, partnerVersion)}
+          {renderCredentialDetailsForm(partner, partnerVersion, credential)}
         </Descriptions>
         <br />
 
@@ -351,12 +351,12 @@ const renderButton = (form, button) => {
   </Button>
 }
 
-const renderCredentialDetailsForm = (partner, partnerVersion) => {
+const renderCredentialDetailsForm = (partner, partnerVersion, credential) => {
   switch (partner) {
     case 'ups':
       switch (partnerVersion) {
         case 'v2_oauth':
-          return renderUpsV2CredentialDetailsForm()
+          return renderUpsV2CredentialDetailsForm(credential)
       }
     case 'dhl':
       switch (partnerVersion) {
@@ -380,27 +380,13 @@ const renderCredentialDetailsForm = (partner, partnerVersion) => {
       }
   }
 
-  return renderUpsV1CredentialDetailsForm()
+  return renderUpsV2CredentialDetailsForm(credential)
 }
 
-const renderUpsV1CredentialDetailsForm = () => {
-  return <>
-    <Descriptions.Item label="Username">
-      <Form.Item name={"username"} rules={[ruleRequired]}><Input /></Form.Item>
-    </Descriptions.Item>
-    <Descriptions.Item label="Password">
-      <Form.Item name={"password"} rules={[ruleRequired]}><Input /></Form.Item>
-    </Descriptions.Item>
-    <Descriptions.Item label="Access Key">
-      <Form.Item name={"access_key"} rules={[]}><Input /></Form.Item>
-    </Descriptions.Item>
-    <Descriptions.Item label="Transportation Bill Third Party Account">
-      <Form.Item name={["details", "transportation_bill_third_party_acct"]} rules={[]}><Input /></Form.Item>
-    </Descriptions.Item>
-  </>
-}
 
-const renderUpsV2CredentialDetailsForm = () => {
+const renderUpsV2CredentialDetailsForm = (credential) => {
+  const [transportationBillType, setTransportationBillType] = useState(credential.details?.transportation_bill?.type)
+
   return <>
     <Descriptions.Item label="Client ID">
       <Form.Item name={["details", "client_id"]} rules={[ruleRequired]}><Input /></Form.Item>
@@ -408,8 +394,104 @@ const renderUpsV2CredentialDetailsForm = () => {
     <Descriptions.Item label="Client Secret">
       <Form.Item name={["details", "client_secret"]} rules={[ruleRequired]}><Input /></Form.Item>
     </Descriptions.Item>
-    <Descriptions.Item label="Transportation Bill Third Party Account">
-      <Form.Item name={["details", "transportation_bill_third_party_acct"]} rules={[]}><Input /></Form.Item>
+    <Descriptions.Item label="Transportation Bill ">
+      <Form.Item name={["details", "transportation_bill", "type"]} rules={[ruleRequired]} className='mb-2'>
+        <Select
+          showSearch
+          options={[
+            { value: 'shipper', label: 'Shipper' },
+            { value: 'third_party', label: 'Third Party' },
+          ]}
+          defaultValue="shipper"
+          onChange={(value) => { setTransportationBillType(value) }}
+        />
+      </Form.Item>
+
+      {
+        transportationBillType == 'third_party' ? <>
+          <Form.Item
+            label="Account (賬號)"
+            name={["details", "transportation_bill", "account"]}
+            rules={[ruleRequired]}
+            className='mb-2'
+          >
+            <Input />
+          </Form.Item>
+
+          <Form.Item
+            label="Country (國家)"
+            name={["details", "transportation_bill", "country_a2"]}
+            rules={[ruleRequired]}
+            className='mb-2'
+          >
+            <Select showSearch size='small' options={countryOptionList} />
+          </Form.Item>
+
+          <Form.Item
+            label="Postal Code (郵區)"
+            name={["details", "transportation_bill", "postal_code"]}
+            rules={[ruleRequired]}
+            className='mb-2'
+          >
+            <Input size='small' placeholder="input 'N/A' if not applicable" />
+          </Form.Item>
+
+          <Form.Item
+            label="State/Province Code (州/省代碼)"
+            name={["details", "transportation_bill", "sp_code"]}
+            rules={[]}
+            className='mb-2'
+          >
+            <Input placeholder="e.g. AL, CA, NY, etc." />
+          </Form.Item>
+
+          <Form.Item
+            label="City (城市)"
+            name={["details", "transportation_bill", "city"]}
+            rules={[RULES.charMax30, RULES.charOnlyAlphabetSpace]}
+            className='mb-2'
+          >
+            <Input size='small' />
+          </Form.Item>
+
+          <Form.Item
+            label="Line 1 (地址 1)"
+            name={["details", "transportation_bill", "line_1"]}
+            rules={[RULES.required, RULES.charMax35]}
+            className='mb-2'
+          >
+            <Input size='small' placeholder='Unit/Flat, Floor' />
+          </Form.Item>
+
+          <Form.Item
+            label="Line 2 (地址 2)"
+            name={["details", "transportation_bill", "line_2"]}
+            rules={[RULES.charMax35]}
+            className='mb-2'
+          >
+            <Input size='small' placeholder='Building/Block Number, Street' />
+          </Form.Item>
+
+          <Form.Item
+            label="Line 3 (地址 3)"
+            name={["details", "transportation_bill", "line_3"]}
+            rules={[RULES.charMax35]}
+            className='mb-2'
+          >
+            <Input size='small' />
+          </Form.Item>
+
+          <Form.Item
+            label="Residential Address (住宅地址)"
+            name={["details", "transportation_bill", "is_residential"]}
+            rules={[]}
+            className='mb-2'
+            valuePropName="checked"
+          >
+            <Checkbox />
+          </Form.Item>
+        </> : null
+      }
     </Descriptions.Item>
   </>
 }

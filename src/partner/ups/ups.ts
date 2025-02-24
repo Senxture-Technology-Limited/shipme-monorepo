@@ -583,15 +583,20 @@ async function submitOrder({ credential, order }) {
     "BillThirdParty": null,
   }
 
-  switch (order.additional?.transportation_pay_by) {
-    case TRANSPORTATION_PAY_BY.SHIPPER:
-      transportationCharge.BillShipper = { "AccountNumber": credential.account_no }
-      break;
-    case TRANSPORTATION_PAY_BY.RECEIVER:
-      transportationCharge.BillReceiver = { "AccountNumber": order.additional?.transportation_pay_by_acct }
-      break;
+  switch (credential.details?.transportation_bill?.type) {     
     case TRANSPORTATION_PAY_BY.THIRD_PARTY:
-      transportationCharge.BillThirdParty = { "AccountNumber": credential.details?.transportation_bill_third_party_acct }
+      const transportationBill = credential.details?.transportation_bill || {}
+      transportationCharge.BillThirdParty = {
+        "AccountNumber": credential.details?.transportation_bill?.account,
+        "Address": {
+          "CountryCode": transportationBill?.country_a2,
+          "PostalCode": transportationBill?.postal_code,
+        },
+      }
+      break;
+    default:
+      // prepay by shipper
+      transportationCharge.BillShipper = { "AccountNumber": credential.account_no }
       break;
   }
   req.ShipmentRequest.Shipment.PaymentInformation.ShipmentCharge.push(transportationCharge)

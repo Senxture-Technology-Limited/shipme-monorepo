@@ -583,7 +583,7 @@ async function submitOrder({ credential, order }) {
     "BillThirdParty": null,
   }
 
-  switch (credential.details?.transportation_bill?.type) {     
+  switch (credential.details?.transportation_bill?.type) {
     case TRANSPORTATION_PAY_BY.THIRD_PARTY:
       const transportationBill = credential.details?.transportation_bill || {}
       transportationCharge.BillThirdParty = {
@@ -1219,6 +1219,8 @@ async function draftUpsCopy(params: { order: ShipmentOrderDO, details: ShipmentO
   const charges = shipment?.PaymentInformation?.ShipmentCharge || []
   let dutyAndTaxPaidByType = "Receiver"
   let dutyAndTaxPaidBy = ""
+  let transportationPaidByType = "Shipper"
+  let transportationPaidBy = shipperNumber
   for (let charge of charges) {
     if (charge.Type == "02") {
       if (charge.BillReceiver) {
@@ -1231,9 +1233,17 @@ async function draftUpsCopy(params: { order: ShipmentOrderDO, details: ShipmentO
         dutyAndTaxPaidByType = "Shipper"
         dutyAndTaxPaidBy = shipperNumber
       }
+    } else if (charge.Type == "01") {
+      if (charge.BillReceiver) {
+        transportationPaidByType = "Receiver"
+        transportationPaidBy = charge.BillReceiver.AccountNumber
+      } else if (charge.BillThirdParty) {
+        transportationPaidByType = "Third Party"
+        transportationPaidBy = charge.BillThirdParty?.AccountNumber
+      }
     }
   }
-  page.drawText(`[X] Bill Transportation to ${isFromHk ? "Shipper" : "Receiver"} ${shipperNumber}`, { x: 264, y: height - 220, size: 5 })
+  page.drawText(`[X] Bill Transportation to ${transportationPaidByType} ${transportationPaidBy}`, { x: 264, y: height - 220, size: 5 })
   page.drawText(`[X] Bill Duty and Tax to ${dutyAndTaxPaidByType} ${dutyAndTaxPaidBy}`, { x: 264, y: height - 220 - lineHeight, size: 5 })
 
   // bottom

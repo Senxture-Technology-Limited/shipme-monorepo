@@ -120,7 +120,7 @@ async function quoteFromRateCard(data, fuelChargeMeta) {
 
   // check if weight < than rate card minimum
   let base = new BigNumber(rateCard.price_amt)
-  if (rateCard.weight_from < rateCard.weight_till) {
+  if (rateCard.weight_from < rateCard.weight_till || !rateCard.weight_till) {
     base = base.multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
   }
 

@@ -1686,31 +1686,44 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
               </Form.Item>
 
               {
-                ["fedex"].includes(vendor) && ["US"].includes(shipperCountryA2) ? <Form.Item
-                  label={
-                    <>
-                      <Popover placement="topLeft" content={
-                        <p>
-                          EEI is data filed through the Automated <br />
-                          Export System (AES) for goods shipped from <br />
-                          the U.S. to a foreign country, including <br />
-                          information about the sender, receiver, <br />
-                          and the exported goods. It is used by the <br />
-                          Census Bureau for trade statistics and by <br />
-                          CBP and BIS for export regulation compliance.
-                        </p>
-                      }>
-                        <InfoCircleOutlined />
-                      </Popover>&nbsp;
-                      EEI No.
-                    </>
-                  }
-                  name={["additional", "eei_no"]}
-                  rules={[ruleEeiRequired(vendor, form)]}
-                  className='mb-2'
-                >
-                  <Input size='small' placeholder='X20220714987654' />
-                </Form.Item> : <></>
+                ["fedex"].includes(vendor) && ["US"].includes(shipperCountryA2) ? <>
+                  <Form.Item
+                    label={
+                      <>
+                        <Popover placement="topLeft" content={
+                          <p>
+                            EEI is data filed through the Automated <br />
+                            Export System (AES) for goods shipped from <br />
+                            the U.S. to a foreign country, including <br />
+                            information about the sender, receiver, <br />
+                            and the exported goods. It is used by the <br />
+                            Census Bureau for trade statistics and by <br />
+                            CBP and BIS for export regulation compliance.
+                          </p>
+                        }>
+                          <InfoCircleOutlined />
+                        </Popover>&nbsp;
+                        EEI No.
+                      </>
+                    }
+                    name={["additional", "eei_no"]}
+                    rules={[ruleEeiRequired(vendor, form)]}
+                    className='mb-2'
+                  >
+                    <Input size='small' placeholder='X20220714987654' />
+                  </Form.Item>
+                  <Form.Item
+                    label="EEI Statement Type"
+                    name={["additional", "eei_statement_type"]}
+                    rules={[ruleEeiRequired(vendor, form)]}
+                    className='mb-2'
+                  >                    
+                    <Select showSearch size='small' options={[
+                      { value: "DEPARTMENT_OF_COMMERCE", label: "Deparment of Commerce" },
+                      { value: "DEPARTMENT_OF_STATE", label: "Department of State" },
+                    ]} />
+                  </Form.Item>
+                </> : <></>
               }
 
               {

@@ -269,6 +269,9 @@ export class FedexV1ShipmentClient {
     req.requestedShipment.shipper.tins = [{ tinType: "PERSONAL_NATIONAL", number: "123567" }]
     if (!!order.additional?.eei_no) {
       req.requestedShipment.customsClearanceDetail.exportDetail = {
+        destinationControlDetail: {
+          statementTypes: order.additional?.eei_statement_type,
+        },
         exportComplianceStatement: order.additional?.eei_no,
       }
     } else {

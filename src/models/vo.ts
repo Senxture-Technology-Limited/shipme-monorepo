@@ -7,7 +7,7 @@ export interface AddressSpCityVO {
   city: string,
 }
 
-export interface QuotationVO {
+export interface ServiceQuotationVO {
   service: VendorServiceVO;
   weight: {
     billable: number;
@@ -26,6 +26,7 @@ export interface QuotationVO {
     currency: string;
   };
   additional: {
+    tax_and_duty: { type: string };
     from_country_a2: string;
     to_country_a2: string;
     zone: string;

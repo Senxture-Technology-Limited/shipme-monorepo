@@ -1,6 +1,10 @@
 # Deployment Guide
 
 ## Deployment Todo
+## 20250217
+1. Grant API Right
+   1. quotation list, save
+
 ## 20241126
 1. Environment Variable
    1. K5_BASE_URL=https://szmlh.kingtrans.cn

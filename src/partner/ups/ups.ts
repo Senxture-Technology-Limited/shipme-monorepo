@@ -11,7 +11,7 @@ import upsBasicClient from "./basic.client";
 import upsOAuthClient from "./oauth.client";
 import commercialInvoice from "./commercial.invoice";
 
-import { ORDER_STATUS, PARTNER, TND_PAY_BY, TRACKING_STATUS, UPS_COPY, UPS_TRACKING_STATUS, UPS_UNIT } from '../../helpers/constants';
+import { ORDER_STATUS, PARTNER, TND_PAY_BY, TRACKING_STATUS, TRANSPORTATION_PAY_BY, UPS_COPY, UPS_TRACKING_STATUS, UPS_UNIT } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
 import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import { VENDOR, ERRORS, ResultError } from '../../helpers/constants';
@@ -518,15 +518,7 @@ async function submitOrder({ credential, order }) {
         "ShipFrom": shipFrom,
         "ShipTo": shipTo,
         "PaymentInformation": {
-          "ShipmentCharge": [
-            {
-              "Type": "01",
-              "BillShipper": {
-                "AccountNumber": credential.account_no
-              },
-              "BillReceiver": null,
-            }
-          ]
+          "ShipmentCharge": []
         },
         "Service": { "Code": order.service },
         "Package": packages,
@@ -582,6 +574,32 @@ async function submitOrder({ credential, order }) {
   if (!!order.is_direct_delivery_only) {
     req.ShipmentRequest.Shipment.ShipmentServiceOptions["DirectDeliveryOnlyIndicator"] = "1"
   }
+
+  // Handle Transportation Charge
+  const transportationCharge = {
+    "Type": "01",
+    "BillShipper": null,
+    "BillReceiver": null,
+    "BillThirdParty": null,
+  }
+
+  switch (credential.details?.transportation_bill?.type) {
+    case TRANSPORTATION_PAY_BY.THIRD_PARTY:
+      const transportationBill = credential.details?.transportation_bill || {}
+      transportationCharge.BillThirdParty = {
+        "AccountNumber": credential.details?.transportation_bill?.account,
+        "Address": {
+          "CountryCode": transportationBill?.country_a2,
+          "PostalCode": transportationBill?.postal_code,
+        },
+      }
+      break;
+    default:
+      // prepay by shipper
+      transportationCharge.BillShipper = { "AccountNumber": credential.account_no }
+      break;
+  }
+  req.ShipmentRequest.Shipment.PaymentInformation.ShipmentCharge.push(transportationCharge)
 
   // Handle Tax & Duty
   const tnd_pay_by = order.tax_and_duty?.pay_by?.trim()
@@ -1201,6 +1219,8 @@ async function draftUpsCopy(params: { order: ShipmentOrderDO, details: ShipmentO
   const charges = shipment?.PaymentInformation?.ShipmentCharge || []
   let dutyAndTaxPaidByType = "Receiver"
   let dutyAndTaxPaidBy = ""
+  let transportationPaidByType = "Shipper"
+  let transportationPaidBy = shipperNumber
   for (let charge of charges) {
     if (charge.Type == "02") {
       if (charge.BillReceiver) {
@@ -1213,9 +1233,17 @@ async function draftUpsCopy(params: { order: ShipmentOrderDO, details: ShipmentO
         dutyAndTaxPaidByType = "Shipper"
         dutyAndTaxPaidBy = shipperNumber
       }
+    } else if (charge.Type == "01") {
+      if (charge.BillReceiver) {
+        transportationPaidByType = "Receiver"
+        transportationPaidBy = charge.BillReceiver.AccountNumber
+      } else if (charge.BillThirdParty) {
+        transportationPaidByType = "Third Party"
+        transportationPaidBy = charge.BillThirdParty?.AccountNumber
+      }
     }
   }
-  page.drawText(`[X] Bill Transportation to ${isFromHk ? "Shipper" : "Receiver"} ${shipperNumber}`, { x: 264, y: height - 220, size: 5 })
+  page.drawText(`[X] Bill Transportation to ${transportationPaidByType} ${transportationPaidBy}`, { x: 264, y: height - 220, size: 5 })
   page.drawText(`[X] Bill Duty and Tax to ${dutyAndTaxPaidByType} ${dutyAndTaxPaidBy}`, { x: 264, y: height - 220 - lineHeight, size: 5 })
 
   // bottom

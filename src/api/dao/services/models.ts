@@ -42,6 +42,12 @@ export interface FuelSurchargeDO extends DO {
   country_alpha_2: string;
 }
 
+export interface QuotationHistoryDO extends DO {
+  customer_no: string;
+  request: any;
+  result: any;
+}
+
 export interface RateCardAssignmentDO extends DO {
   source_type: string;
   source_id: string;

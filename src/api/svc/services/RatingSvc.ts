@@ -35,11 +35,13 @@ export default {
   * }
   * @returns [ credential rating ]
   */
-async function quote(params: { req: RatingReq, isNegotiatedRateRequired: boolean, isBatchCreate: boolean }): Promise<CredentialRating[]> {
-  const { req, isNegotiatedRateRequired, isBatchCreate } = params;
+async function quote(params: { req: RatingReq, isNegotiatedRateRequired: boolean, isBatchCreate: boolean, isCanadaDefault: boolean, specificCredentialId: string }): Promise<CredentialRating[]> {
+  const { req, isNegotiatedRateRequired, isBatchCreate, isCanadaDefault, specificCredentialId } = params;
   let filters = { blocked: false }
 
-  if (isBatchCreate) {
+  if (!!specificCredentialId) {
+    filters["id"] = specificCredentialId
+  } else if (isBatchCreate) {
     if (!req.shipme_acct_no) throw ERRORS.BATCH_ORDER_MISSING_CUSTOMER_NO.message
 
     const assignmentList = await credentialAssignmentDao.all(
@@ -68,6 +70,9 @@ async function quote(params: { req: RatingReq, isNegotiatedRateRequired: boolean
     } else {
       filters["is_public"] = true
     }
+  }
+  if (!specificCredentialId) {
+    if (!!isCanadaDefault) { filters["is_canada_default"] = true }
   }
 
   // fetching corresponding credentials

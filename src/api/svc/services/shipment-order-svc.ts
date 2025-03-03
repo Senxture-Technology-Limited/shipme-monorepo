@@ -236,6 +236,7 @@ async function isUserAutoApproveOrder(userId) {
 
 async function update(order, updateParams, userType, userId) {
   const updatedOrderParams = { ...order, ...updateParams }
+
   const credentialRating = await quoteOrderFromVendor(updatedOrderParams, false)
   let params = { ...updatedOrderParams, vendor_service: order.vendor + ";" + order.service }
   let quotation = await quoteFromRateCard(params, credentialRating.fuel_charge);
@@ -313,7 +314,9 @@ function genAutoId() {
 
 async function quoteOrderFromVendor(order, isBatchCreate) {
   const req = await prepareRatingReqFromOrder(order)
-  const credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate })
+  const isCanadaDefault = req?.req?.to?.country_a2 == "CA"
+  const specificCredentialId = order.additional?.credential_id
+  const credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isCanadaDefault: isCanadaDefault, specificCredentialId: specificCredentialId })
 
   if (!credentialRatingList || credentialRatingList.length <= 0) {
     throw ERRORS.ORDER_UNSUPPORTED_NO_RATING.message

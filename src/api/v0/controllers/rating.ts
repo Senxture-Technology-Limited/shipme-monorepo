@@ -11,7 +11,7 @@ export default {
 async function quote(ctx, next) {
   try {
     let req = ctx.request.body
-    const data = await RatingSvc.quote({ req: req, isNegotiatedRateRequired: false, isBatchCreate: false });
+    const data = await RatingSvc.quote({ req: req, isNegotiatedRateRequired: false, isBatchCreate: false, isCanadaDefault: false, specificCredentialId: null });
     // TODO validate request
 
     ctx.body = data;

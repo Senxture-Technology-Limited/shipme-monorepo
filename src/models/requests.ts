@@ -1,6 +1,10 @@
 
 /* Quotation, quote from rate card */
 
+export interface BatchQuotationReq extends QuotationReq {
+  service_list: ShipmentServiceReq[];
+}
+
 export interface QuotationReq {
   customer_no: string;
   from: ShipmentAddressReq;

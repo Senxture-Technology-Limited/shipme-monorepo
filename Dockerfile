@@ -12,9 +12,6 @@ RUN yarn config set network-timeout 600000 -g && yarn install
 WORKDIR /opt/app
 COPY ./ .
 
-# Install sharp with the correct platform and architecture
-RUN yarn add --platform=linuxmusl --arch=x64 sharp
-
 RUN yarn build
 
 FROM --platform=linux/amd64 node:18-alpine3.18
@@ -27,6 +24,10 @@ WORKDIR /opt/app
 COPY --from=build /opt/node_modules ./node_modules
 ENV PATH /opt/node_modules/.bin:$PATH
 COPY --from=build /opt/app ./
+
+# Install sharp with the correct platform and architecture
+RUN yarn add --platform=linuxmusl --arch=x64 sharp
+
 EXPOSE 1337
 
 CMD ["yarn", "start"]

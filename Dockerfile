@@ -12,10 +12,13 @@ RUN yarn config set network-timeout 600000 -g && yarn install
 WORKDIR /opt/app
 COPY ./ .
 
+# Install sharp with the correct platform and architecture
+RUN yarn add --platform=linuxmusl --arch=x64 sharp
+
 RUN yarn build
 
 FROM --platform=linux/amd64 node:18-alpine3.18
-RUN apk add vips-dev
+RUN apk add --no-cache vips-dev
 RUN rm -rf /var/cache/apk/*
 ARG NODE_ENV=production
 ENV NODE_ENV=${NODE_ENV}

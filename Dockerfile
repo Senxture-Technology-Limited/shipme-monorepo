@@ -2,7 +2,7 @@ FROM node:18-alpine3.18 as build
 
 # Installing libvips-dev for sharp Compatibility
 RUN apk update && apk add build-base gcc autoconf automake zlib-dev libpng-dev vips-dev && rm -rf /var/cache/apk/* > /dev/null 2>&1
-RUN apk add --no-cache fontconfig ttf-dejavu libvips-dev
+RUN apk add --no-cache fontconfig ttf-dejavu
 ARG NODE_ENV=production
 ENV NODE_ENV=${NODE_ENV}
 WORKDIR /opt/
@@ -14,7 +14,7 @@ COPY ./ .
 
 RUN yarn build
 
-FROM --platform=linux/amd64 node:16-alpine
+FROM --platform=linux/amd64 node:18-alpine3.18
 RUN apk add vips-dev
 RUN rm -rf /var/cache/apk/*
 ARG NODE_ENV=production

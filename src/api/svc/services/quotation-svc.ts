@@ -18,24 +18,24 @@ export default {
   listQuotation,
 }
 
-async function saveQuotation(params: { req: BatchQuotationReq, serviceQuotationList: ServiceQuotationVO[] }) {
-  const { req, serviceQuotationList } = params
+async function saveQuotation(params: { req: BatchQuotationReq, serviceQuotationList: ServiceQuotationVO[], credentialRating: any }) {
+  const { req, serviceQuotationList, credentialRating } = params
 
-  let quotationHistoryDO = await quotationHistoryDao.create({
-    data: {
-      date: new Date().toISOString(),
-      customer_no: req.customer_no,
-      request: req,
-      result: serviceQuotationList,
-    }
-  })
-  const uploaedFile = await generatePngByQuotation({ quotation: quotationHistoryDO });
-  if (!!uploaedFile) {
-    // missing service quotation
-    quotationHistoryDO = await quotationHistoryDao.updateById({ id: quotationHistoryDO.id, data: { png_file_id: uploaedFile?.id } })
+  let quotationHistoryDOList = []
+  for (const serviceQuotation of serviceQuotationList) {
+    let quotationHistoryDO = await quotationHistoryDao.create({
+      data: {
+        date: new Date().toISOString(),
+        customer_no: req.customer_no,
+        request: req,
+        result: serviceQuotation,
+        credential_rating: credentialRating,
+      }
+    })
+    quotationHistoryDOList.push(quotationHistoryDO)
   }
 
-  return quotationHistoryDO
+  return quotationHistoryDOList
 }
 
 async function generatePngByQuotation(params: { quotation: QuotationHistoryDO }) {

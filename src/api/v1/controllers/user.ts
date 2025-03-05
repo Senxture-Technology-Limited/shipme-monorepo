@@ -43,8 +43,8 @@ async function fileBatchDownload(ctx, next) {
 }
 
 async function quotationSave(ctx, next) {
-  let { req, service_quotation_list: serviceQuotationList } = ctx.request.body
-  ctx.body = await quotationSvc.saveQuotation({ req: req, serviceQuotationList: serviceQuotationList });
+  let { req, service_quotation_list: serviceQuotationList, credential_rating: credentialRating } = ctx.request.body
+  ctx.body = await quotationSvc.saveQuotation({ req: req, serviceQuotationList: serviceQuotationList, credentialRating: credentialRating });
 }
 
 async function quotationList(ctx, next) {

@@ -46,6 +46,7 @@ export interface QuotationHistoryDO extends DO {
   customer_no: string;
   request: any;
   result: any;
+  credential_rating: any;
 }
 
 export interface RateCardAssignmentDO extends DO {

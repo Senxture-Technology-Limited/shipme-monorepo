@@ -191,6 +191,24 @@ export default function ShipmentQuotationForm({ user }) {
     return false;
   }
 
+  // Save
+  const saveServiceQuotation = async (serviceQuotation, credentialRating) => {
+    let req = form.getFieldsValue()
+
+    const vendorServiceMap = req._service_map
+    delete req._service_map
+    req.service_list = Object.entries(vendorServiceMap).reduce((arr, [vendor, serviceMap]) => {
+      Object.entries(serviceMap).forEach(([service, checked]) => {
+        if (!!checked) arr.push({ vendor: vendor, service: service })
+      })
+      return arr
+    }, [])
+
+    const q = { ...serviceQuotation }
+    if (tintWarning[`${q.service.vendor};${q.service.service}`]) delete q.tint;
+    await quotationHistoryService.save({ req: req, service_quotation_list: [q], credential_rating: credentialRating })
+  }
+
   return (
     <>
       <div className='row'>
@@ -709,42 +727,19 @@ export default function ShipmentQuotationForm({ user }) {
                               i={i}
                               tintWarning={tintWarning}
                               history={compareQuotationHistory}
+                              setHistory={setCompareQuotationHistory}
+                              saveServiceQuotation={(quotation, credentialRating) => {
+                                saveServiceQuotation(quotation, credentialRating).then(() => {
+                                  refreshQuotationHistory(form.getFieldValue("customer_no"))
+                                  message.success("Quotation saved successfully")
+                                })
+                              }}
                             />
                           </div>
                         </div>
                       </div>
                     </div>
                   )
-                }
-                {
-                  !!user?.config?.is_admin_user && <button
-                    type='primary'
-                    className="btn btn-primary mb-3"
-                    style={{ width: '100%' }}
-                    onClick={async () => {
-                      let req = form.getFieldsValue()
-
-                      const vendorServiceMap = req._service_map
-                      delete req._service_map
-                      req.service_list = Object.entries(vendorServiceMap).reduce((arr, [vendor, serviceMap]) => {
-                        Object.entries(serviceMap).forEach(([service, checked]) => {
-                          if (!!checked) arr.push({ vendor: vendor, service: service })
-                        })
-                        return arr
-                      }, [])
-
-                      let serviceQuotationList = [...quotationList].map((q) => {
-                        if (tintWarning[`${q.service.vendor};${q.service.service}`]) delete q.tint;
-                        return q;
-                      })
-                      const resp = await quotationHistoryService.save({ req: req, service_quotation_list: serviceQuotationList })
-                      // TODO: OMG, png got some problem
-                      // const png = await fileService.download(resp.png_file_id, USER_TYPE.USER)
-                      // file.downloadBase64(png.data, 'quotation.png')
-                    }}
-                  >
-                    Save
-                  </button>
                 }
               </> : <></>
           }

@@ -8,7 +8,7 @@ import { useRouter } from 'next/router';
 import { rateService } from '../../services/rate.service';
 import CredentialRating from './CredentialRating';
 
-export default function ShipmentQuotationCard({ user, quotation, setQuotation, form, i, tintWarning, history }) {
+export default function ShipmentQuotationCard({ user, quotation, setQuotation, form, i, tintWarning, history, setHistory, saveServiceQuotation }) {
   const router = useRouter();
 
   const vendorMap = VENDOR_MAP[quotation.service.vendor];
@@ -17,10 +17,9 @@ export default function ShipmentQuotationCard({ user, quotation, setQuotation, f
   const [rateCard, setRateCard] = useState(null);
   const [isQuotationAllowToUpdate, setIsQuotationAllowToUpdate] = useState(false)
 
-  const compareQuotation = history?.result?.find(
-    (result) => result.service.vendor == quotation.service.vendor && result.service.service == quotation.service.service,
-    null,
-  ) || null;
+  const result = history?.result || null
+  const isResultSameVendorService = !!result && result?.service?.vendor == quotation.service.vendor && result?.service?.service == quotation.service.service
+  const compareQuotation = isResultSameVendorService ? result : null
 
   let msg = ""
   if (!!quotation.error) {
@@ -63,7 +62,7 @@ export default function ShipmentQuotationCard({ user, quotation, setQuotation, f
 
   return <>
     <Popover
-      content={renderOption({ user, router, form, quotation, setQuotation, setIsQuotationAllowToUpdate, setRateCard })}
+      content={renderOption({ user, router, form, quotation, setQuotation, setIsQuotationAllowToUpdate, rateCard, setRateCard, saveServiceQuotation })}
       title="Quotation Options"
       trigger="click"
       open={isQuotationAllowToUpdate ? false : null}
@@ -214,7 +213,14 @@ export default function ShipmentQuotationCard({ user, quotation, setQuotation, f
         <hr />
         <Row align="middle">
           <Col xs={24}>
-            <h5 className="card-title">Comparison: {history.create_time}</h5>
+            <h5 className="d-flex justify-content-between card-title">
+              <div className="text-start">
+                Comparison: {history.create_time}
+              </div>
+              <div className="text-end">
+                <a onClick={() => { setHistory(null) }}>X</a>
+              </div>
+            </h5>
             <br />
             <ShipmentQuotationCard
               user={user}
@@ -223,6 +229,14 @@ export default function ShipmentQuotationCard({ user, quotation, setQuotation, f
               form={form}
               i={i}
               tintWarning={tintWarning}
+            />
+          </Col>
+        </Row>
+        <Row align="middle">
+          <Col xs={24}>
+            <CredentialRating
+              credentialRating={history.credential_rating}
+              price={history.result?.price}
             />
           </Col>
         </Row>
@@ -263,51 +277,20 @@ const optionProcessToOrder = ({ router, form, quotation, setOptionLoading }) => 
 };
 
 const optionGetBestRate = async ({ form, quotation, setOptionLoading, setRateCard }) => {
-  setOptionLoading(true)
-
   try {
-    const fields = form.getFieldsValue()
+    setOptionLoading(true)
+    const credentialRating = await getBestRate({ form, quotation })
+    setRateCard({ credentialRating: credentialRating, quotation: quotation })
+  } finally {
+    setOptionLoading(false);
+  }
+}
 
-    const credentialRatingList = await rateService.quote({
-      vendor: quotation.service.vendor,
-      service: quotation.service.service,
-      from: {
-        country_a2: fields.from.country_a2,
-        postal_code: fields.from.postal_code,
-        sp_code: fields.from.sp_code,
-        city: fields.from.city,
-        is_residential: fields.from.is_residential,
-      },
-      to: {
-        country_a2: fields.to.country_a2,
-        postal_code: fields.to.postal_code,
-        sp_code: fields.to.sp_code,
-        city: fields.to.city,
-        is_residential: fields.to.is_residential,
-      },
-      package_list: fields.package_list,
-      signature_type: fields.additional.signature_type,
-      declared_val: fields.additional.declared_val,
-      tax_and_duty: { pay_by: fields.tax_and_duty.type },
-      is_direct_delivery_only: fields.additional.is_direct_delivery_only,
-    }, 'user')
-
-    const credentialRating = credentialRatingList.sort((a, b) => {
-      let aAmt = a?.rate?.total?.negotiatedAmount
-      if (aAmt < 0) aAmt = a?.rate?.total?.amount
-
-      let bAmt = b?.rate?.total?.negotiatedAmount
-      if (bAmt < 0) bAmt = b?.rate?.total?.amount
-
-      if (parseFloat(aAmt) < parseFloat(bAmt)) return -1
-      if (parseFloat(aAmt) > parseFloat(bAmt)) return 1
-      return 0
-    })[0]
-
-    setRateCard({
-      credentialRating: credentialRating,
-      quotation: quotation,
-    })
+const optionSaveQuotation = async ({ form, quotation, rateCard, setOptionLoading, saveServiceQuotation }) => {
+  try {
+    setOptionLoading(true)
+    const credentialRating = !!rateCard ? rateCard.credentialRating : await getBestRate({ form, quotation })
+    await saveServiceQuotation(quotation, credentialRating)
   } finally {
     setOptionLoading(false);
   }
@@ -315,7 +298,7 @@ const optionGetBestRate = async ({ form, quotation, setOptionLoading, setRateCar
 
 /* Render -> */
 
-function renderOption({ user, router, form, quotation, setQuotation, setIsQuotationAllowToUpdate, setRateCard }) {
+function renderOption({ user, router, form, quotation, setQuotation, setIsQuotationAllowToUpdate, rateCard, setRateCard, saveServiceQuotation }) {
   const [optionLoading, setOptionLoading] = useState(false);
 
   const isServiceAllowed = !!form.getFieldValue(["from", "postal_code"]) && !!form.getFieldValue(["to", "postal_code"])
@@ -328,6 +311,7 @@ function renderOption({ user, router, form, quotation, setQuotation, setIsQuotat
     optionList.push(
       { children: "Show Best Rating", onClick: () => { optionGetBestRate({ form, quotation, setOptionLoading, setRateCard }) } },
       { children: "Edit Quotation", onClick: () => { setIsQuotationAllowToUpdate(true) } },
+      { children: "Save Quotation", onClick: async () => { optionSaveQuotation({ form, quotation, rateCard, setOptionLoading, saveServiceQuotation }) } },
     )
   }
 
@@ -361,3 +345,47 @@ function renderQuotationItem({ vendor, service }) {
 }
 
 /* <- Render */
+
+/* Internal -> */
+
+async function getBestRate({ form, quotation }) {
+  const fields = form.getFieldsValue()
+
+  const credentialRatingList = await rateService.quote({
+    vendor: quotation.service.vendor,
+    service: quotation.service.service,
+    from: {
+      country_a2: fields.from.country_a2,
+      postal_code: fields.from.postal_code,
+      sp_code: fields.from.sp_code,
+      city: fields.from.city,
+      is_residential: fields.from.is_residential,
+    },
+    to: {
+      country_a2: fields.to.country_a2,
+      postal_code: fields.to.postal_code,
+      sp_code: fields.to.sp_code,
+      city: fields.to.city,
+      is_residential: fields.to.is_residential,
+    },
+    package_list: fields.package_list,
+    signature_type: fields.additional.signature_type,
+    declared_val: fields.additional.declared_val,
+    tax_and_duty: { pay_by: fields.tax_and_duty.type },
+    is_direct_delivery_only: fields.additional.is_direct_delivery_only,
+  }, 'user')
+
+  return credentialRatingList.sort((a, b) => {
+    let aAmt = a?.rate?.total?.negotiatedAmount
+    if (aAmt < 0) aAmt = a?.rate?.total?.amount
+
+    let bAmt = b?.rate?.total?.negotiatedAmount
+    if (bAmt < 0) bAmt = b?.rate?.total?.amount
+
+    if (parseFloat(aAmt) < parseFloat(bAmt)) return -1
+    if (parseFloat(aAmt) > parseFloat(bAmt)) return 1
+    return 0
+  })[0]
+}
+
+/* <- Internal */

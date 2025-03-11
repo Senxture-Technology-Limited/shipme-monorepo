@@ -314,11 +314,18 @@ function genAutoId() {
 
 async function quoteOrderFromVendor(order, isBatchCreate) {
   const req = await prepareRatingReqFromOrder(order)
-  const isCanadaDefault = req?.req?.to?.country_a2 == "CA"
+  let isCanadaDefault = req?.req?.to?.country_a2 == "CA"
   const specificCredentialId = order.additional?.credential_id
-  const credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isCanadaDefault: isCanadaDefault, specificCredentialId: specificCredentialId })
+  let credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isCanadaDefault: isCanadaDefault, specificCredentialId: specificCredentialId })
+  let isCredentialRatingMissing = !credentialRatingList || credentialRatingList.length <= 0
 
-  if (!credentialRatingList || credentialRatingList.length <= 0) {
+  if (isCanadaDefault && isCredentialRatingMissing) {
+    isCanadaDefault = false
+    credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isCanadaDefault: isCanadaDefault, specificCredentialId: specificCredentialId })
+  }
+
+  isCredentialRatingMissing = !credentialRatingList || credentialRatingList.length <= 0
+  if (isCredentialRatingMissing) {
     throw ERRORS.ORDER_UNSUPPORTED_NO_RATING.message
   }
 

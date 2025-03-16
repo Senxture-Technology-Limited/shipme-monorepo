@@ -265,6 +265,8 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const [receiverCityOptionList, setReceiverCityOptionList] = useState([]);
 
   const [addressCompanyOptionList, setAddressCompanyOptionList] = useState([])
+  const [shipperAddressCompanyOptionList, setShipperAddressCompanyOptionList] = useState([])
+  const [receiverAddressCompanyOptionList, setReceiverAddressCompanyOptionList] = useState([])
 
   const [shipperCountryA2, setShipperCountryA2] = useState(initialValues?.shipper_country_a2)
 
@@ -485,15 +487,19 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
         const list = resp.data || []
         const m = list.reduce((m, data) => {
           const address = data.attributes || {}
-          m[address.company] = { ...address, id: data.id }
+          m[address.company] = m[address.company] || { ...address, id: data.id }
           return m
         }, {})
         setCompanyAddressMap(m)
 
         setUserAddressList(resp.data.map(data => { return { ...data.attributes, id: data.id } }))
-        setAddressCompanyOptionList(Object.entries(m).map(([company, address]) => {
+
+        let shipperAddressCompanyList = []
+        let receiverAddressCompanyList = []
+        let addressCompanyList = []
+        Object.entries(m).forEach(([company, address]) => {
           const label = `${address.company || ''}, ${address.name || ''}, ${address.country_a2 || ''}, ${address.postcode || ''}, ${address.line_1 || ''}`
-          return {
+          const option = {
             value: company,
             label: <>
               <Popconfirm
@@ -518,7 +524,19 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
               {label}
             </>
           }
-        }))
+
+          if (address.meta?.type == 'shipper') {
+            shipperAddressCompanyList.push(option);
+          } else if (address.meta?.type == 'receiver') {
+            receiverAddressCompanyList.push(option);
+          } else {
+            addressCompanyList.push(option);
+          }
+        })
+
+        setShipperAddressCompanyOptionList(shipperAddressCompanyList)
+        setReceiverAddressCompanyOptionList(receiverAddressCompanyList)
+        setAddressCompanyOptionList(addressCompanyList)
       })
   }
 
@@ -826,7 +844,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       size='small'
                       disabled={isExport == true && (!userConfig?.is_company_name_editable || ['dhl'].includes(vendor))}
                       placeholder={isExport == true && (!userConfig?.is_company_name_editable || ['dhl'].includes(vendor)) ? 'Will be auto filled' : ''}
-                      options={addressCompanyOptionList}
+                      options={[...shipperAddressCompanyOptionList, ...addressCompanyOptionList]}
                       onSelect={autoFillShipperAddress}
                     />
                   </Form.Item>
@@ -991,7 +1009,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       size='small'
                       disabled={isExport == false && !userConfig?.is_company_name_editable}
                       placeholder={isExport == false && !userConfig?.is_company_name_editable ? 'Will be auto filled' : ''}
-                      options={addressCompanyOptionList}
+                      options={[...receiverAddressCompanyOptionList, ...addressCompanyOptionList]}
                       onSelect={autoFillReceiverAddress}
                     />
                   </Form.Item>
@@ -1717,7 +1735,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     name={["additional", "eei_statement_type"]}
                     rules={[ruleEeiRequired(vendor, form)]}
                     className='mb-2'
-                  >                    
+                  >
                     <Select showSearch size='small' options={[
                       { value: "DEPARTMENT_OF_COMMERCE", label: "Deparment of Commerce" },
                       { value: "DEPARTMENT_OF_STATE", label: "Department of State" },
@@ -1947,16 +1965,20 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                         let resp = !values || !!forceCreate ? await shipmentOrderService.create(v, 'user') : await shipmentOrderService.update(values.id, v, 'user')
 
                         let toCreate = []
-                        let shipperAddress = v.shipper_company_name ? `${v.shipper_country_a2},${v.shipper_postcode},${v.shipper_spcode},${v.shipper_city},${v.shipper_street},${v.shipper_addr},${v.shipper_addr_2},${v.shipper_is_residential},${v.shipper_name},${v.shipper_email},${v.shipper_phone_country_code},${v.shipper_phone_no}` : null
+                        let shipperAddress = v.shipper_company_name ? `${v.shipper_company_name},${v.shipper_country_a2},${v.shipper_postcode},${v.shipper_spcode},${v.shipper_city},${v.shipper_street},${v.shipper_addr},${v.shipper_addr_2},${v.shipper_is_residential},${v.shipper_name},${v.shipper_email},${v.shipper_phone_country_code},${v.shipper_phone_no}` : null
                         let isShipperAddressExsisted = false
-                        let receiverAddress = v.receiver_company_name ? `${v.receiver_country_a2},${v.receiver_postcode},${v.receiver_spcode},${v.receiver_city},${v.receiver_street},${v.receiver_addr},${v.receiver_addr_2},${v.receiver_is_residential},${v.receiver_name},${v.receiver_email},${v.receiver_phone_country_code},${v.receiver_phone_no}` : null
+                        let receiverAddress = v.receiver_company_name ? `${v.receiver_company_name},${v.receiver_country_a2},${v.receiver_postcode},${v.receiver_spcode},${v.receiver_city},${v.receiver_street},${v.receiver_addr},${v.receiver_addr_2},${v.receiver_is_residential},${v.receiver_name},${v.receiver_email},${v.receiver_phone_country_code},${v.receiver_phone_no}` : null
                         let isReceiverAddressExsisted = false
 
                         for (let i in userAddressList) {
                           let address = userAddressList[i]
-                          let flattenAddress = `${address.country_a2},${address.postcode},${address.spcode},${address.city},${address.street},${address.line_1},${address.line_2},${address.is_residential},${address.name},${address.email},${address.phone_country},${address.phone}`
-                          isShipperAddressExsisted = isShipperAddressExsisted || (shipperAddress == flattenAddress)
-                          isReceiverAddressExsisted = isReceiverAddressExsisted || (receiverAddress == flattenAddress)
+                          let flattenAddress = `${address.company},${address.country_a2},${address.postcode},${address.spcode},${address.city},${address.street},${address.line_1},${address.line_2},${address.is_residential},${address.name},${address.email},${address.phone_country},${address.phone}`
+                          if (address.meta?.type == 'shipper') {
+                            isShipperAddressExsisted = isShipperAddressExsisted || (shipperAddress == flattenAddress)
+                          }
+                          if (address.meta?.type == 'receiver') {
+                            isReceiverAddressExsisted = isReceiverAddressExsisted || (receiverAddress == flattenAddress)
+                          }
 
                           if (isShipperAddressExsisted && isReceiverAddressExsisted) break;
                         }
@@ -1976,6 +1998,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                           phone_country: v.shipper_phone_country_code,
                           phone: v.shipper_phone_no,
                           tag: v.shipme_acct_no,
+                          meta: { type: 'shipper' },
                         })
 
                         if (!isReceiverAddressExsisted && !!receiverAddress) toCreate.push({
@@ -1993,6 +2016,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                           phone_country: v.receiver_phone_country_code,
                           phone: v.receiver_phone_no,
                           tag: v.shipme_acct_no,
+                          meta: { type: 'receiver' },
                         })
 
                         addressService.batchCreate({
@@ -2139,8 +2163,12 @@ function PlaceOrderButton({ user, credentialId, values, forceCreate, userAddress
             for (let i in userAddressList) {
               let address = userAddressList[i]
               let flattenAddress = `${address.country_a2},${address.postcode},${address.spcode},${address.city},${address.street},${address.line_1},${address.line_2},${address.is_residential},${address.name},${address.email},${address.phone_country},${address.phone}`
-              isShipperAddressExsisted = isShipperAddressExsisted || (shipperAddress == flattenAddress)
-              isReceiverAddressExsisted = isReceiverAddressExsisted || (receiverAddress == flattenAddress)
+              if (address.meta?.type == 'shipper') {
+                isShipperAddressExsisted = isShipperAddressExsisted || (shipperAddress == flattenAddress)
+              }
+              if (address.meta?.type == 'receiver') {
+                isReceiverAddressExsisted = isReceiverAddressExsisted || (receiverAddress == flattenAddress)
+              }
 
               if (isShipperAddressExsisted && isReceiverAddressExsisted) break;
             }
@@ -2160,6 +2188,7 @@ function PlaceOrderButton({ user, credentialId, values, forceCreate, userAddress
               phone_country: v.shipper_phone_country_code,
               phone: v.shipper_phone_no,
               tag: v.shipme_acct_no,
+              meta: { type: 'shipper' },
             })
 
             if (!isReceiverAddressExsisted && !!receiverAddress) toCreate.push({
@@ -2177,6 +2206,7 @@ function PlaceOrderButton({ user, credentialId, values, forceCreate, userAddress
               phone_country: v.receiver_phone_country_code,
               phone: v.receiver_phone_no,
               tag: v.shipme_acct_no,
+              meta: { type: 'receiver' },
             })
 
             addressService.batchCreate({

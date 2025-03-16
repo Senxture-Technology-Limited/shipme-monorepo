@@ -656,7 +656,7 @@ async function submitOrder({ credential, order }) {
       invoice_err: err,
     }
     if (!err && documentId?.length >= 1) {
-      forms.push({ "FormType": "07", "UserCreatedForm": { "DocumentID": documentId[0] } })
+      forms.push({ "FormType": isExport ? "07" : "05", "UserCreatedForm": { "DocumentID": documentId[0] } })
     }
   } else if (order.invoice?.type == "required") {
     forms.push({
@@ -704,7 +704,7 @@ async function submitOrder({ credential, order }) {
       invoice_err: err,
     }
     if (!err && documentId?.length >= 1) {
-      forms.push({ "FormType": "07", "UserCreatedForm": { "DocumentID": documentId[0] } })
+      forms.push({ "FormType": isExport ? "07" : "05", "UserCreatedForm": { "DocumentID": documentId[0] } })
     }
   } else {
     invoiceDetails = {
@@ -1158,7 +1158,7 @@ async function draftUpsCopy(params: { order: ShipmentOrderDO, details: ShipmentO
   // Draw the image on the entire page
   const imagePath = path.resolve('./public/pdf-bg.png');
   const imageBytes = fs.readFileSync(imagePath);
-  const image = await pdfDoc.embedPng(imageBytes);
+  const image = await pdfDoc.embedPng(new Uint8Array(imageBytes));
   page.drawImage(image, { x: 10, y: 10, width: width - 25, height: height - 25 });
 
   // shipment
@@ -1252,7 +1252,7 @@ async function draftUpsCopy(params: { order: ShipmentOrderDO, details: ShipmentO
   })
   page.drawText(collectionDate, { x: 57, y: height - 587, size: 6 })
 
-  const barcodeImage = await pdfDoc.embedPng(barcode);
+  const barcodeImage = await pdfDoc.embedPng(new Uint8Array(barcode));
   const barcodeImageWidth = barcodeImage.width;
   const barcodeImageHeight = barcodeImage.height;
   page.drawImage(barcodeImage, { x: 260, y: height - barcodeImageHeight - 350, width: barcodeImageWidth * 0.6, height: barcodeImageHeight * 0.6 });

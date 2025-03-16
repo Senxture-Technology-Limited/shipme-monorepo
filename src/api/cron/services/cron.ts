@@ -9,6 +9,11 @@ export default {
 async function fetchFuelSurchargeList() {
   const prefix = "[CRON JOB] Fetch Fuel Surcharge -- "
 
+  // Sleep random 1 - 300 seconds
+  const sleepTime = Math.floor(Math.random() * 299000) + 1000;
+  console.log(prefix + `Sleep for ${sleepTime} milliseconds`)
+  await new Promise(resolve => setTimeout(resolve, sleepTime));
+
   for (const vendor of Object.values(VENDOR)) {
     console.log(prefix + "Start " + vendor)
 

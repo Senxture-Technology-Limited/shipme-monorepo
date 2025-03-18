@@ -13,7 +13,7 @@ import customerClient from "../../helpers/customer-client";
 import quotationStore from "../../components/store/quotation-store";
 
 import { useState, useEffect } from 'react';
-import { COMMERCIAL_INVOICE_UNIT_OPTION_MAP, GO_RESP_CODE, VENDOR } from '../../services/constants';
+import { COMMERCIAL_INVOICE_UNIT_OPTION_MAP, GO_RESP_CODE, VENDOR, VENDOR_MAP } from '../../services/constants';
 import { VENDOR_SERVICE_MAP } from '../constants/vendor';
 import Confirm from '../elements/Confirm';
 import BaseTable from '../table/BaseTable';
@@ -1274,7 +1274,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                         <Radio.Group onChange={(e) => { updateInvoiceType(e.target.value) }}>
                           <Radio.Button value="" disabled={isDocument}>No Need</Radio.Button>
                           <Radio.Button value="required">Official</Radio.Button>
-                          <Radio.Button value="self_upload" disabled={isDocument}>Upload</Radio.Button>
+                          <Radio.Button value="self_upload" disabled={isDocument || (vendor == 'ups' && !isExport)}>Upload</Radio.Button>
                         </Radio.Group>
                       </Form.Item>
                     </div>

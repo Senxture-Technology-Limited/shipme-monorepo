@@ -59,6 +59,9 @@
     },
     "tag": {
       "type": "string"
+    },
+    "meta": {
+      "type": "json"
     }
   }
 }

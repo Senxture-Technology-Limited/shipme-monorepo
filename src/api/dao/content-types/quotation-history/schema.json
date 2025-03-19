@@ -23,6 +23,9 @@
     },
     "png_file_id": {
       "type": "string"
+    },
+    "credential_rating": {
+      "type": "json"
     }
   }
 }

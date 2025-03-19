@@ -1,8 +1,6 @@
 import moment from "moment";
 import OrderDAO from "../src/dao/OrderDAO";
 import { Pagination } from "../src/dao/common";
-import ups from "../src/partner/ups/ups";
-import BigNumber from "bignumber.js";
 
 export default {
   // Reference: https://docs.strapi.io/dev-docs/configurations/cron
@@ -10,7 +8,7 @@ export default {
   fetchFuelSurchargeList: {
     task: async ({ strapi }) => { await strapi.service("api::cron.cron").fetchFuelSurchargeList(); },
     options: {
-      rule: "0 0 0 * * *", // Every day at 00:00:00
+      rule: "0 18 0 * * *", // Every day at 00:00:00
     },
   },
   trackOrder: {

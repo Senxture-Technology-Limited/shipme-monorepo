@@ -11,6 +11,7 @@ export default {
   addressSpCityList,
   credentialCreate,
   credentialUpdate,
+  fetchFuelSurchargeList,
   fileBatchDownload,
   shipmentList,
 };
@@ -44,6 +45,11 @@ async function credentialUpdate(ctx, next) {
 
   await getPartner(partner).handleCredential({ credential });
   ctx.body = credential;
+}
+
+async function fetchFuelSurchargeList(ctx, next) {
+  await strapi.service("api::cron.cron").fetchFuelSurchargeList();
+  ctx.body = { success: true }
 }
 
 async function fileBatchDownload(ctx, next) {

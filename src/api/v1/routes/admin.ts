@@ -28,6 +28,15 @@ export default {
       },
     },
     {
+      method: 'POST',
+      path: '/v1/admin/fuel/fetch',
+      handler: 'admin.fetchFuelSurchargeList',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
       method: 'GET',
       path: '/v1/admin/file/batch-download',
       handler: 'admin.fileBatchDownload',

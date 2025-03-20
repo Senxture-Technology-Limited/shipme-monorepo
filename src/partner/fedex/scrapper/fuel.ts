@@ -17,6 +17,9 @@ export class FedexFuelScrapper {
         'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
       },
     })
+    console.log("OMG 1", resp.data)
+    console.log("OMG 2", resp.headers)
+    console.log("OMG 3", resp.status)
     const fuelSurchargeList: VendorFuelSurchargeVO[] = [];
     (resp.data?.data || []).forEach(item => {
       const percentage = (new BigNumber(item.surcharge.replaceAll("%", ""))).dividedBy(new BigNumber(100)).toNumber();

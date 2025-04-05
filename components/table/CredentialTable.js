@@ -11,6 +11,15 @@ const CredentialTable = ({ credentialList, pagination, onModify, onPageChange })
     { title: 'Public', key: 'is_public', render: (text, record) => <Switch checked={record.is_public} /> },
     { title: 'Blocked', key: 'blocked', render: (text, record) => <Switch checked={record.blocked} /> },
     { title: 'W/O Discount', key: 'is_without_discount', render: (text, record) => <Switch checked={record.is_without_discount} />, className: 'table-column-100', },
+    {
+      title: 'Default', key: 'default', render: (text, record) => {
+        return <>
+          Canada <Switch checked={record.is_canada_default} /> <br />
+          KLD Pickup <Switch checked={record.is_kld_default} /> <br />
+          K5 Pickup <Switch checked={record.is_k5_default} /> <br />
+        </>
+      }, className: 'table-column-125',
+    },
     { title: 'Remarks', key: 'remarks', dataIndex: 'remarks' },
   ]
   const data = credentialList.map(data => { return { ...data.credential, id: data.id } })

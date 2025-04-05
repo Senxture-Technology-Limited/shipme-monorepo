@@ -12,13 +12,14 @@ const QuotationHistoryTable = ({ quotationHistoryList, pagination, onPageChange,
     { title: 'Service', key: 'service', dataIndex: 'service', className: 'table-column-100' },
     { title: 'Rating (Negotiated)', key: 'rating', dataIndex: 'rating', className: 'table-column-150' },
   ]
+  console.log("OMG quotationHistoryList", quotationHistoryList)
   const data = quotationHistoryList.map((history) => {
     const result = history.result || {}
     let billableWeight = result?.weight?.billable || 0
 
     const ratingTotal = history.credential_rating?.rate?.total || {}
     const rating = !!ratingTotal.negotiatedCurrency && !!ratingTotal.negotiatedAmount ? `${ratingTotal?.negotiatedAmount} ${ratingTotal.negotiatedCurrency}` : 'N/A'
-
+console.log("OMG", result?.service?.vendor, VENDOR_MAP[result?.service?.vendor])
     return {
       id: history.id,
       create_time: moment(new Date(history.createdAt)).format('YYYY-MM-DD'),

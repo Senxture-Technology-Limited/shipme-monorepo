@@ -293,6 +293,8 @@ export default function CredentialForm({ credential, buttonList }) {
             <Form.Item name="is_public" rules={[]} valuePropName="checked"><Checkbox>Public</Checkbox></Form.Item>
             <Form.Item name="is_without_discount" rules={[]} valuePropName="checked"><Checkbox>Without Discount</Checkbox></Form.Item>
             <Form.Item name="is_canada_default" rules={[]} valuePropName="checked"><Checkbox>Canada Default</Checkbox></Form.Item>
+            <Form.Item name="is_kld_default" rules={[]} valuePropName="checked"><Checkbox>KLD Pickup Default</Checkbox></Form.Item>
+            <Form.Item name="is_k5_default" rules={[]} valuePropName="checked"><Checkbox>K5 Pickup Default</Checkbox></Form.Item>
           </Descriptions.Item>
         </Descriptions>
         <br />

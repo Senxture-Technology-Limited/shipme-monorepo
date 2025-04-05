@@ -25,9 +25,6 @@ export class FedexFuelScrapper {
       },
       httpsAgent: proxyAgent,
     })
-    console.log("OMG 1", resp.data)
-    console.log("OMG 2", resp.headers)
-    console.log("OMG 3", resp.status)
     const fuelSurchargeList: VendorFuelSurchargeVO[] = [];
     (resp.data?.data || []).forEach(item => {
       const percentage = (new BigNumber(item.surcharge.replaceAll("%", ""))).dividedBy(new BigNumber(100)).toNumber();

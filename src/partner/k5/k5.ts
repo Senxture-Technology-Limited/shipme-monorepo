@@ -53,6 +53,7 @@ async function submitOrder({ credential, channel, order }): Promise<ShipmentOrde
 }
 
 async function schedulePickup(credential, pickup, order, orderId, detailId) {
+  if (!credential) credential = await CredentialDAO.getCredentialByVendor(order.vendor, { is_k5_default: true })
   if (!credential) credential = await CredentialDAO.getCredentialByVendor(order.vendor)
   return getPartner(order.vendor).schedulePickup(credential, pickup, order, orderId, detailId)
 }

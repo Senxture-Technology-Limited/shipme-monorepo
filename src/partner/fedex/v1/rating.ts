@@ -126,7 +126,8 @@ export class FedexV1RatingClient {
         console.error(resp, resp?.data?.errors)
         return []
       }
-
+      console.log("OMG req", JSON.stringify(reqBody))
+      console.log("OMG resp", JSON.stringify(resp.data))
       const dataList = resp.data?.output?.rateReplyDetails || []
       const data = dataList.length > 0 ? dataList[0] : {}
 

@@ -54,6 +54,7 @@ async function submitOrder({ credential, channel, order }) {
 }
 
 async function schedulePickup(credential, pickup, order, orderId, detailId) {
+  if (!credential) credential = await CredentialDAO.getCredentialByVendor(order.vendor, { is_kld_default: true })
   if (!credential) credential = await CredentialDAO.getCredentialByVendor(order.vendor)
   return getPartner(order.vendor).schedulePickup(credential, pickup, order, orderId, detailId)
 }

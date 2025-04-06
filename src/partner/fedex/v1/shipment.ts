@@ -282,6 +282,24 @@ export class FedexV1ShipmentClient {
     }
   }
 
+  protected async addEoriToReq(params: { order: any, req: ShipmentReq }) {
+    const { order, req } = params;
+    if (!order.invoice?.eori) { return; }
+
+    let tins = req.requestedShipment.shipper.tins || []
+    tins.push({ tinType: "EORI", number: order.invoice?.eori })
+    req.requestedShipment.shipper.tins = tins
+  }
+
+  protected async addVatToReq(params: { order: any, req: ShipmentReq }) {
+    const { order, req } = params;
+    if (!order.invoice?.vat) { return; }
+
+    let tins = req.requestedShipment.shipper.tins || []
+    tins.push({ tinType: "VAT", number: order.invoice?.vat })
+    req.requestedShipment.shipper.tins = tins
+  }
+
   protected async sendReq(params: { credential: any, order: any, req: ShipmentReq }): Promise<ShipmentOrderResult> {
     const { credential, order, req } = params;
     const path = "/ship/v1/shipments"
@@ -496,7 +514,7 @@ interface CustomsClearanceDetail {
   commodities: Commodity[];
   totalCustomsValue: AmountWrapper<number>;
   commercialInvoice?: CommercialInvoice;
-  exportDetail?: { 
+  exportDetail?: {
     destinationControlDetail?: any;
     b13AFilingOption?: string;
     exportComplianceStatement?: string;

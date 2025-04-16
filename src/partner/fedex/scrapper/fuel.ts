@@ -4,13 +4,16 @@ import { VENDOR } from '../../../helpers/constants';
 import { VendorFuelSurchargeVO } from '../../../models/vo';
 import BigNumber from 'bignumber.js';
 import { HttpsProxyAgent } from 'https-proxy-agent';
+import webshare from '../../../client/webshare/webshare';
 
 export class FedexFuelScrapper {
   async fetchFuelSurchargeList(): Promise<VendorFuelSurchargeVO[]> {
+    const proxyList = await webshare.listProxy();
+    const proxy = proxyList[0];
     const proxyAgent = new HttpsProxyAgent({
-      host: '38.154.227.167',
-      port: 5868,
-      auth: 'fapzdozc:3cgryehmdv2d',
+      host: proxy.proxy_address,
+      port: proxy.port,
+      auth: `${proxy.username}:${proxy.password}`,
     });
 
     const url = 'https://www.fedex.com/etc/services/dynamic.express_weekly.apac.dd%20MMMM,%20yyyy.en_hk.false.13.jsonp';
@@ -25,9 +28,6 @@ export class FedexFuelScrapper {
       },
       httpsAgent: proxyAgent,
     })
-    console.log("OMG 1", resp.data)
-    console.log("OMG 2", resp.headers)
-    console.log("OMG 3", resp.status)
     const fuelSurchargeList: VendorFuelSurchargeVO[] = [];
     (resp.data?.data || []).forEach(item => {
       const percentage = (new BigNumber(item.surcharge.replaceAll("%", ""))).dividedBy(new BigNumber(100)).toNumber();

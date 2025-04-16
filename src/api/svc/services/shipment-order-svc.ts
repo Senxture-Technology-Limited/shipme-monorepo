@@ -314,14 +314,21 @@ function genAutoId() {
 
 async function quoteOrderFromVendor(order, isBatchCreate) {
   const req = await prepareRatingReqFromOrder(order)
-  let isCanadaDefault = req?.req?.to?.country_a2 == "CA"
   const specificCredentialId = order.additional?.credential_id
-  let credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isCanadaDefault: isCanadaDefault, specificCredentialId: specificCredentialId })
-  let isCredentialRatingMissing = !credentialRatingList || credentialRatingList.length <= 0
+  let credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isFreightCollect: true, specificCredentialId: specificCredentialId })
 
-  if (isCanadaDefault && isCredentialRatingMissing) {
-    isCanadaDefault = false
-    credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isCanadaDefault: isCanadaDefault, specificCredentialId: specificCredentialId })
+  credentialRatingList = credentialRatingList.filter((credentialRating) => {
+    const transportationBill = credentialRating.credential?.details?.transportation_bill
+    if (transportationBill?.type != "freight_collect") return false
+    if (transportationBill?.country_a2 != req?.req?.to?.country_a2) return false
+    if (transportationBill?.weight_till && transportationBill?.weight_till < order.billing_weight) return false
+    if (transportationBill?.weight_from && transportationBill?.weight_from > order.billing_weight) return false
+    return true
+  })
+
+  let isCredentialRatingMissing = !credentialRatingList || credentialRatingList.length <= 0
+  if (isCredentialRatingMissing) {
+    credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isFreightCollect: false, specificCredentialId: specificCredentialId })
   }
 
   isCredentialRatingMissing = !credentialRatingList || credentialRatingList.length <= 0

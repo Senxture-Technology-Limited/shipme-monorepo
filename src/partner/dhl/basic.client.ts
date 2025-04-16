@@ -120,16 +120,7 @@ export default {
       })
 
       let result = {
-        "credential": {
-          "id": credential.id,
-          "partner": credential.partner,
-          "partner_version": credential.partner_version,
-          "display_name": credential.display_name,
-          "account_no": credential.account_no,
-
-          "channel": null,
-        },
-
+        "credential": credential,
         "rate": {
           "total": {
             "currency": "",

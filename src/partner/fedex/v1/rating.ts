@@ -126,8 +126,6 @@ export class FedexV1RatingClient {
         console.error(resp, resp?.data?.errors)
         return []
       }
-      console.log("OMG req", JSON.stringify(reqBody))
-      console.log("OMG resp", JSON.stringify(resp.data))
       const dataList = resp.data?.output?.rateReplyDetails || []
       const data = dataList.length > 0 ? dataList[0] : {}
 
@@ -156,15 +154,7 @@ export class FedexV1RatingClient {
       })
 
       let result = {
-        credential: {
-          id: credential.id,
-          partner: credential.partner,
-          partner_version: credential.partner_version,
-          display_name: credential.display_name,
-          account_no: credential.account_no,
-
-          channel: null,
-        },
+        credential: credential,
         rate: {
           total: {
             amount: listRate.totalNetChargeWithDutiesAndTaxes,

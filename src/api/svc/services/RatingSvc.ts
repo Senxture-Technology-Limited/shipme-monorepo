@@ -35,8 +35,8 @@ export default {
   * }
   * @returns [ credential rating ]
   */
-async function quote(params: { req: RatingReq, isNegotiatedRateRequired: boolean, isBatchCreate: boolean, isCanadaDefault: boolean, specificCredentialId: string }): Promise<CredentialRating[]> {
-  const { req, isNegotiatedRateRequired, isBatchCreate, isCanadaDefault, specificCredentialId } = params;
+async function quote(params: { req: RatingReq, isNegotiatedRateRequired: boolean, isBatchCreate: boolean, isFreightCollect: boolean, specificCredentialId: string }): Promise<CredentialRating[]> {
+  const { req, isNegotiatedRateRequired, isBatchCreate, isFreightCollect, specificCredentialId } = params;
   let filters = { blocked: false }
 
   if (!!specificCredentialId) {
@@ -72,7 +72,7 @@ async function quote(params: { req: RatingReq, isNegotiatedRateRequired: boolean
     }
   }
   if (!specificCredentialId) {
-    if (!!isCanadaDefault) { filters["is_canada_default"] = true }
+    if (!!isFreightCollect) { filters["is_freight_collect"] = true }
   }
 
   // fetching corresponding credentials

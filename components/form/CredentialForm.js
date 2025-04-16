@@ -1,4 +1,4 @@
-import { AutoComplete, Button, Checkbox, Descriptions, Form, Input, Popconfirm, Select, Space } from "antd";
+import { AutoComplete, Button, Checkbox, Descriptions, Form, Input, InputNumber, Popconfirm, Select, Space } from "antd";
 import { useState } from "react";
 import { vendorService } from "../../services/vendor.service";
 import { MinusCircleOutlined, PlusOutlined } from "@ant-design/icons";
@@ -292,7 +292,7 @@ export default function CredentialForm({ credential, buttonList }) {
             <Form.Item name="blocked" rules={[]} valuePropName="checked"><Checkbox >Blocked</Checkbox></Form.Item>
             <Form.Item name="is_public" rules={[]} valuePropName="checked"><Checkbox>Public</Checkbox></Form.Item>
             <Form.Item name="is_without_discount" rules={[]} valuePropName="checked"><Checkbox>Without Discount</Checkbox></Form.Item>
-            <Form.Item name="is_canada_default" rules={[]} valuePropName="checked"><Checkbox>Canada Default</Checkbox></Form.Item>
+            <Form.Item name="is_freight_collect" rules={[]} valuePropName="checked"><Checkbox>Freight Collect</Checkbox></Form.Item>
             <Form.Item name="is_kld_default" rules={[]} valuePropName="checked"><Checkbox>KLD Pickup Default</Checkbox></Form.Item>
             <Form.Item name="is_k5_default" rules={[]} valuePropName="checked"><Checkbox>K5 Pickup Default</Checkbox></Form.Item>
           </Descriptions.Item>
@@ -403,6 +403,7 @@ const renderUpsV2CredentialDetailsForm = (credential) => {
           options={[
             { value: 'shipper', label: 'Shipper' },
             { value: 'third_party', label: 'Third Party' },
+            { value: 'freight_collect', label: 'Freight Collect' },
           ]}
           defaultValue="shipper"
           onChange={(value) => { setTransportationBillType(value) }}
@@ -410,7 +411,7 @@ const renderUpsV2CredentialDetailsForm = (credential) => {
       </Form.Item>
 
       {
-        transportationBillType == 'third_party' ? <>
+        transportationBillType == 'third_party' || transportationBillType == 'freight_collect' ? <>
           <Form.Item
             label="Account (賬號)"
             name={["details", "transportation_bill", "account"]}
@@ -491,6 +492,26 @@ const renderUpsV2CredentialDetailsForm = (credential) => {
             valuePropName="checked"
           >
             <Checkbox />
+          </Form.Item>
+        </> : null
+      }
+      {
+        transportationBillType == 'freight_collect' ? <>
+          <Form.Item
+            label="Weight From (最少重量) (KG)"
+            name={["details", "transportation_bill", "weight_from"]}
+            rules={[]}
+            className='mb-2'
+          >
+            <InputNumber />
+          </Form.Item>
+          <Form.Item
+            label="Weight To (最大重量) (KG)"
+            name={["details", "transportation_bill", "weight_to"]}
+            rules={[]}
+            className='mb-2'
+          >
+            <InputNumber />
           </Form.Item>
         </> : null
       }

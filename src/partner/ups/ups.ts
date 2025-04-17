@@ -575,10 +575,19 @@ async function submitOrder({ credential, order }) {
     "BillThirdParty": null,
   }
 
+  const transportationBill = credential.details?.transportation_bill || {}
   switch (credential.details?.transportation_bill?.type) {
     case TRANSPORTATION_PAY_BY.THIRD_PARTY:
-      const transportationBill = credential.details?.transportation_bill || {}
       transportationCharge.BillThirdParty = {
+        "AccountNumber": credential.details?.transportation_bill?.account,
+        "Address": {
+          "CountryCode": transportationBill?.country_a2,
+          "PostalCode": transportationBill?.postal_code,
+        },
+      }
+      break;
+    case TRANSPORTATION_PAY_BY.FREIGHT_COLLECT:
+      transportationCharge.BillReceiver = {
         "AccountNumber": credential.details?.transportation_bill?.account,
         "Address": {
           "CountryCode": transportationBill?.country_a2,

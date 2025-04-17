@@ -202,6 +202,7 @@ export const TRANSPORTATION_PAY_BY = {
   SHIPPER: "shipper",
   RECEIVER: "receiver",
   THIRD_PARTY: "third_party",
+  FREIGHT_COLLECT: "friehgt_collect",
 }
 
 export const TND_PAY_BY = {

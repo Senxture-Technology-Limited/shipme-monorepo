@@ -576,7 +576,7 @@ async function submitOrder({ credential, order }) {
   }
 
   const transportationBill = credential.details?.transportation_bill || {}
-  switch (credential.details?.transportation_bill?.type) {
+  switch (transportationBill?.type) {
     case TRANSPORTATION_PAY_BY.THIRD_PARTY:
       transportationCharge.BillThirdParty = {
         "AccountNumber": credential.details?.transportation_bill?.account,

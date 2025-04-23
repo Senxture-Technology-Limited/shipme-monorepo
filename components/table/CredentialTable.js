@@ -14,7 +14,7 @@ const CredentialTable = ({ credentialList, pagination, onModify, onPageChange })
     {
       title: 'Default', key: 'default', render: (text, record) => {
         return <>
-          Canada <Switch checked={record.is_canada_default} /> <br />
+          Freight Collect <Switch checked={record.is_freight_collect} /> <br />
           KLD Pickup <Switch checked={record.is_kld_default} /> <br />
           K5 Pickup <Switch checked={record.is_k5_default} /> <br />
         </>

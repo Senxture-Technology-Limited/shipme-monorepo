@@ -575,7 +575,10 @@ async function submitOrder({ credential, order }) {
     "BillThirdParty": null,
   }
 
-  const transportationBill = credential.details?.transportation_bill || {}
+  let transportationBill = credential.details?.transportation_bill || {}
+  if (transportationBill?.country_a2 != order.receiver_country_a2) {
+    transportationBill = { type: TRANSPORTATION_PAY_BY.SHIPPER }
+  }
   switch (transportationBill?.type) {
     case TRANSPORTATION_PAY_BY.THIRD_PARTY:
       transportationCharge.BillThirdParty = {

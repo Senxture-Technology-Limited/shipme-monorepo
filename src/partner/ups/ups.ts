@@ -576,7 +576,7 @@ async function submitOrder({ credential, order }) {
   }
 
   let transportationBill = credential.details?.transportation_bill || {}
-  if (transportationBill?.country_a2 != order.receiver_country_a2) {
+  if (!isTransportationBillSupported(transportationBill, order)) {
     transportationBill = { type: TRANSPORTATION_PAY_BY.SHIPPER }
   }
   switch (transportationBill?.type) {
@@ -846,6 +846,13 @@ async function track({ credential, trackNo }): Promise<[TrackResult, ResultError
 }
 
 /* Internal Methods */
+
+const isTransportationBillSupported = (transportationBill, order) => {
+  if (transportationBill?.country_a2 != order.receiver_country_a2) return false
+  if (transportationBill?.weight_till && transportationBill?.weight_till < order.billing_weight) return false
+  if (transportationBill?.weight_from && transportationBill?.weight_from > order.billing_weight) return false
+  return true
+}
 
 const getClientByCredential = (credential) => {
   switch (credential?.partner_version) {

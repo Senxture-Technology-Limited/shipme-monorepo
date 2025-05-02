@@ -363,22 +363,22 @@ const renderCredentialDetailsForm = (partner, partnerVersion, credential) => {
     case 'dhl':
       switch (partnerVersion) {
         case 'v1_basic':
-          return renderDhlV1CredentialDetailsForm()
+          return renderDhlV1CredentialDetailsForm(credential)
       }
     case 'fedex':
       switch (partnerVersion) {
         case 'v1_oauth':
-          return renderFedexV1CredentialDetailsForm()
+          return renderFedexV1CredentialDetailsForm(credential)
       }
     case 'kld':
       switch (partnerVersion) {
         case 'v1':
-          return renderKldV1CredentialDetailsForm()
+          return renderKldV1CredentialDetailsForm(credential)
       }
     case 'k5':
       switch (partnerVersion) {
         case 'v1':
-          return renderK5V1CredentialDetailsForm()
+          return renderK5V1CredentialDetailsForm(credential)
       }
   }
 
@@ -519,7 +519,9 @@ const renderUpsV2CredentialDetailsForm = (credential) => {
   </>
 }
 
-const renderDhlV1CredentialDetailsForm = () => {
+const renderDhlV1CredentialDetailsForm = (credential) => {
+  const [transportationBillType, setTransportationBillType] = useState(credential.details?.transportation_bill?.type)
+
   return <>
     <Descriptions.Item label="Username">
       <Form.Item name={"username"} rules={[ruleRequired]}><Input /></Form.Item>
@@ -530,8 +532,10 @@ const renderDhlV1CredentialDetailsForm = () => {
   </>
 }
 
-const renderFedexV1CredentialDetailsForm = () => {
-  return <>
+const renderFedexV1CredentialDetailsForm = (credential) => {
+  const [transportationBillType, setTransportationBillType] = useState(credential.details?.transportation_bill?.type)
+ 
+ return <>
     <Descriptions.Item label="Client ID">
       <Form.Item name={["details", "client_id"]} rules={[ruleRequired]}><Input /></Form.Item>
     </Descriptions.Item>
@@ -556,8 +560,8 @@ const renderFedexV1CredentialDetailsForm = () => {
     </Descriptions.Item>
   </>
 }
-
-const renderKldV1CredentialDetailsForm = () => {
+const renderKldV1CredentialDetailsForm = (credential) => {
+  const [transportationBillType, setTransportationBillType] = useState(credential.details?.transportation_bill?.type)
   const countryOptionList = [{ value: 'HK', label: 'HK - Hong Kong' }]
 
   return <>
@@ -609,7 +613,9 @@ const renderKldV1CredentialDetailsForm = () => {
   </>
 }
 
-const renderK5V1CredentialDetailsForm = () => {
+const renderK5V1CredentialDetailsForm = (credential) => {
+  const [transportationBillType, setTransportationBillType] = useState(credential.details?.transportation_bill?.type)
+  
   return <>
     <Descriptions.Item label="Client ID">
       <Form.Item name={["details", "client_id"]} rules={[ruleRequired]}><Input /></Form.Item>

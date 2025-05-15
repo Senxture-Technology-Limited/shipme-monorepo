@@ -144,6 +144,7 @@ const defaultInitialValues = {
   },
   signature_type: "",
   additional: {
+    is_document: false,
     lithium_cells: "",
   },
   is_direct_delivery_only: false,
@@ -185,6 +186,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
         signature_type: q.additional?.signature_type,
         is_direct_delivery_only: q.additional?.is_direct_delivery_only,
         additional: {
+          is_document: q.additional?.is_document,
           lithium_cells: q.additional?.lithium_cells,
         },
 
@@ -1541,8 +1543,9 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
             >
               <Form.Item
                 label="Document (文件)"
-                name="is_document"
+                name={["additional", "is_document"]}
                 className='mb-2'
+                valuePropName="checked"
               >
                 <Checkbox size='small' onChange={(e) => { updateIsDocument(e.target.checked) }} />
               </Form.Item>

@@ -4,7 +4,7 @@
 
 import moment from 'moment';
 import { getPartner, getVendor } from '../../../partner/partner';
-import { ERRORS, FINALIZED_TRACKING_STATUS_CODE_LIST, ONGOING_TRACKING_STATUS_CODE_LIST, PARTNER, TRACKING_STATUS, VENDOR } from '../../../helpers/constants';
+import { ERRORS, FINALIZED_TRACKING_STATUS_CODE_LIST, ONGOING_TRACKING_STATUS_CODE_LIST, PARTNER, TND_PAY_BY, TRACKING_STATUS, VENDOR } from '../../../helpers/constants';
 import random from '../../../helpers/random';
 import ShipmentOrderDAO from '../../dao/services/ShipmentOrderDAO';
 import amount from '../../../helpers/amount';
@@ -315,7 +315,12 @@ function genAutoId() {
 async function quoteOrderFromVendor(order, isBatchCreate) {
   const req = await prepareRatingReqFromOrder(order)
   const specificCredentialId = order.additional?.credential_id
-  let credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isFreightCollect: true, specificCredentialId: specificCredentialId })
+
+  const isTndPayByConsignee = order.tax_and_duty?.pay_by == TND_PAY_BY.CONSIGNEE
+  let isThirdParty = !!isTndPayByConsignee
+  let isFreightCollect = !isTndPayByConsignee
+
+  let credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isThirdParty: isThirdParty, isFreightCollect: isFreightCollect, specificCredentialId: specificCredentialId })
 
   credentialRatingList = credentialRatingList.filter((credentialRating) => {
     const transportationBill = credentialRating.credential?.details?.transportation_bill
@@ -328,7 +333,7 @@ async function quoteOrderFromVendor(order, isBatchCreate) {
 
   let isCredentialRatingMissing = !credentialRatingList || credentialRatingList.length <= 0
   if (isCredentialRatingMissing) {
-    credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isFreightCollect: false, specificCredentialId: specificCredentialId })
+    credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isFreightCollect: false, isThirdParty: false, specificCredentialId: specificCredentialId })
   }
 
   isCredentialRatingMissing = !credentialRatingList || credentialRatingList.length <= 0

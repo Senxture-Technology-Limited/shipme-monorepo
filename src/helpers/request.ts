@@ -15,6 +15,7 @@ export interface RatingReq {
     type: string
   };
   additional: {
+    is_document?: boolean
     lithium_cells: string
   };
   flag?: {

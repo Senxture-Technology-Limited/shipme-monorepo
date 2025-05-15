@@ -25,12 +25,18 @@ import shipmentOrderDao from '../../api/dao/services/shipment-order-dao';
 import uploader from '../../helpers/uploader';
 import measureUnitSvc from '../../api/svc/services/measure-unit-svc';
 
-export const SERVICE_PACKAGE = new Map<string, string>([
-  ["65", "02"], // 65 UPS Saver, 02 Package
-  ["08", "02"], // 08 UPS Expedited, 02 Package
-  ["07", "02"], // 07 UPS Express, 02 Package
-  ["96", "30"], // 96 UPS Worldwide Express Freight, 30 Pallet
-]);
+export const PACKAGE_TYPE = {
+  PACKAGE: "02",
+  PALLET: "30",
+  LETTER: "01",
+}
+
+export const SERVICE_CODE = {
+  UPS_SAVER: "65",
+  UPS_EXPEDITED: "08",
+  UPS_EXPRESS: "07",
+  UPS_WORLDWIDE_EXPRESS_FREIGHT: "96",
+}
 
 export const SERVICE_LEVEL = new Map<string, string>([
   ["65", "28"],
@@ -172,7 +178,7 @@ export default () => ({
 const quote = async ({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> => {
   const client = getClientByCredential(credential)
 
-  let packageCode = SERVICE_PACKAGE.has(req.service) ? SERVICE_PACKAGE.get(req.service) : "02"; // default 02 package
+  let packageCode = getPackageType(req)
 
   const from = req.from
   const to = req.to
@@ -394,7 +400,7 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
 async function submitOrder({ credential, order }) {
   const client = getClientByCredential(credential)
 
-  let packageCode = SERVICE_PACKAGE.has(order.service) ? SERVICE_PACKAGE.get(order.service) : "02"; // default 02 package
+  let packageCode = getPackageType(order)
   let isExport = order.shipper_country_a2 == "HK";
 
   const shipFromAddressLine = [order.shipper_addr, order.shipper_addr_2, order.shipper_street].filter(line => line);
@@ -845,6 +851,14 @@ async function track({ credential, trackNo }): Promise<[TrackResult, ResultError
   }
 }
 
+export function getPackageType(order) {
+  console.log("OMG", order)
+  if (order?.additional?.is_document) return PACKAGE_TYPE.LETTER
+  if (order?.service == SERVICE_CODE.UPS_WORLDWIDE_EXPRESS_FREIGHT) return PACKAGE_TYPE.PALLET
+  return PACKAGE_TYPE.PACKAGE
+}
+
+
 /* Internal Methods */
 
 const isTransportationBillSupported = (transportationBill, order) => {
@@ -959,7 +973,7 @@ async function schedulePickup(credential, pickup, order, orderId, orderDetailId)
           "ServiceCode": piece.vendor_service.padStart(3, '0'),
           "Quantity": `${piece.quantity}`,
           "DestinationCountryCode": piece.receiver_country_a2,
-          "ContainerCode": SERVICE_PACKAGE.has(piece.vendor_service) ? SERVICE_PACKAGE.get(piece.vendor_service) : "02",
+          "ContainerCode": getPackageType(order)
         }
       }),
       "TotalWeight": {

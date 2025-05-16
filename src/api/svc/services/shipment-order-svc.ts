@@ -324,7 +324,7 @@ async function quoteOrderFromVendor(order, isBatchCreate) {
 
   credentialRatingList = credentialRatingList.filter((credentialRating) => {
     const transportationBill = credentialRating.credential?.details?.transportation_bill
-    if (transportationBill?.type != "freight_collect" || transportationBill?.type != "third_party") return false
+    if (transportationBill?.type != "freight_collect" && transportationBill?.type != "third_party") return false
     if (transportationBill?.country_a2 != req?.req?.to?.country_a2) return false
     if (transportationBill?.weight_till && transportationBill?.weight_till < order.billing_weight) return false
     if (transportationBill?.weight_from && transportationBill?.weight_from > order.billing_weight) return false

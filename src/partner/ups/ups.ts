@@ -857,8 +857,7 @@ async function track({ credential, trackNo }): Promise<[TrackResult, ResultError
 }
 
 export function getPackageType(order) {
-  console.log("OMG", order)
-  if (order?.additional?.is_document) return PACKAGE_TYPE.LETTER
+  // if (order?.additional?.is_document) return PACKAGE_TYPE.LETTER
   if (order?.service == SERVICE_CODE.UPS_WORLDWIDE_EXPRESS_FREIGHT) return PACKAGE_TYPE.PALLET
   return PACKAGE_TYPE.PACKAGE
 }

@@ -596,7 +596,7 @@ async function submitOrder({ credential, order }) {
       }
       break;
     case TRANSPORTATION_PAY_BY.FREIGHT_COLLECT:
-      if (order.tax_and_duty?.pay_by == TND_PAY_BY.CONSIGNEE) {
+      if (order.tax_and_duty?.pay_by == TND_PAY_BY.CONSIGNEE && !order.tax_and_duty?.pay_by_acct) {
         transportationCharge.BillShipper = { "AccountNumber": credential.account_no }
         break
       }

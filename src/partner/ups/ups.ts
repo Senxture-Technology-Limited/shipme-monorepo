@@ -596,17 +596,19 @@ async function submitOrder({ credential, order }) {
       }
       break;
     case TRANSPORTATION_PAY_BY.FREIGHT_COLLECT:
-      if (order.tax_and_duty?.pay_by != TND_PAY_BY.CONSIGNEE) {
-        transportationCharge.BillReceiver = {
-          "AccountNumber": credential.details?.transportation_bill?.account,
-          "Address": {
-            "CountryCode": transportationBill?.country_a2,
-            "PostalCode": transportationBill?.postal_code,
-          },
-        }
-        break;
+      if (order.tax_and_duty?.pay_by == TND_PAY_BY.CONSIGNEE) {
+        transportationCharge.BillShipper = { "AccountNumber": credential.account_no }
+        break
       }
-      // drop to default
+
+      transportationCharge.BillReceiver = {
+        "AccountNumber": credential.details?.transportation_bill?.account,
+        "Address": {
+          "CountryCode": transportationBill?.country_a2,
+          "PostalCode": transportationBill?.postal_code,
+        },
+      }
+      break;
     default:
       // prepay by shipper
       transportationCharge.BillShipper = { "AccountNumber": credential.account_no }

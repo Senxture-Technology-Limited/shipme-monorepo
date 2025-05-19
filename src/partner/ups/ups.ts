@@ -182,7 +182,6 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
 
   const from = req.from
   const to = req.to
-  const isMetric = await measureUnitSvc.isMetric(from.country_a2);
 
   let package_list = []
   req.package_list?.forEach(pkg => {
@@ -581,8 +580,9 @@ async function submitOrder({ credential, order }) {
     "BillThirdParty": null,
   }
 
+  const transporationBillType = order.credential_rating?.transportation?.bill_type
   let transportationBill = credential.details?.transportation_bill || {}
-  if (!isTransportationBillSupported(transportationBill, order)) {
+  if (transporationBillType != transportationBill?.type || !isTransportationBillSupported(transportationBill, order)) {
     transportationBill = { type: TRANSPORTATION_PAY_BY.SHIPPER }
   }
   switch (transportationBill?.type) {
@@ -596,11 +596,6 @@ async function submitOrder({ credential, order }) {
       }
       break;
     case TRANSPORTATION_PAY_BY.FREIGHT_COLLECT:
-      if (order.tax_and_duty?.pay_by == TND_PAY_BY.CONSIGNEE && !order.tax_and_duty?.pay_by_acct) {
-        transportationCharge.BillShipper = { "AccountNumber": credential.account_no }
-        break
-      }
-
       transportationCharge.BillReceiver = {
         "AccountNumber": credential.details?.transportation_bill?.account,
         "Address": {
@@ -630,16 +625,28 @@ async function submitOrder({ credential, order }) {
       tnd_charge.BillShipper = { "AccountNumber": credential.account_no }
       break;
     case TND_PAY_BY.CONSIGNEE:
-      if (!!tnd_pay_by_acct && tnd_pay_by_acct != "") {
-        tnd_charge.BillReceiver = {
+      if (!tnd_pay_by_acct || tnd_pay_by_acct == "") {
+        tnd_charge = null;
+        break;
+      }
+
+      if (transporationBillType == TRANSPORTATION_PAY_BY.FREIGHT_COLLECT) {
+        tnd_charge.BillThirdParty = {
           "AccountNumber": tnd_pay_by_acct,
           "Address": {
             "PostalCode": order.tax_and_duty?.consignee_postcode,
             "CountryCode": order.receiver_country_a2,
           }
         }
-      } else {
-        tnd_charge = null;
+        break;
+      }
+
+      tnd_charge.BillReceiver = {
+        "AccountNumber": tnd_pay_by_acct,
+        "Address": {
+          "PostalCode": order.tax_and_duty?.consignee_postcode,
+          "CountryCode": order.receiver_country_a2,
+        }
       }
       break;
     case TND_PAY_BY.THIRD_PARTY:
@@ -867,8 +874,8 @@ export function getPackageType(order) {
 
 const isTransportationBillSupported = (transportationBill, order) => {
   if (transportationBill?.country_a2 != order.receiver_country_a2) return false
-  if (transportationBill?.weight_till && transportationBill?.weight_till < order.billing_weight) return false
-  if (transportationBill?.weight_from && transportationBill?.weight_from > order.billing_weight) return false
+  if (!!transportationBill?.weight_till && transportationBill?.weight_till < order.billing_weight) return false
+  if (!!transportationBill?.weight_from && transportationBill?.weight_from > order.billing_weight) return false
   return true
 }
 

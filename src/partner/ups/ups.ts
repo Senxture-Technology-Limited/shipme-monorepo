@@ -630,8 +630,8 @@ async function submitOrder({ credential, order }) {
         break;
       }
 
-      if (transporationBillType == TRANSPORTATION_PAY_BY.FREIGHT_COLLECT) {
-        tnd_charge.BillThirdParty = {
+      if (transporationBillType == TRANSPORTATION_PAY_BY.SHIPPER) {
+        tnd_charge.BillReceiver = {
           "AccountNumber": tnd_pay_by_acct,
           "Address": {
             "PostalCode": order.tax_and_duty?.consignee_postcode,
@@ -641,7 +641,7 @@ async function submitOrder({ credential, order }) {
         break;
       }
 
-      tnd_charge.BillReceiver = {
+      tnd_charge.BillThirdParty = {
         "AccountNumber": tnd_pay_by_acct,
         "Address": {
           "PostalCode": order.tax_and_duty?.consignee_postcode,

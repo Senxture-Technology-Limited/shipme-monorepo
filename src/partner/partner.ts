@@ -10,7 +10,7 @@ import k5 from "./k5/k5";
 
 interface Partner {
   quote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]>
-  submitOrder({ credential, channel, order })
+  submitOrder({ credential, channel, order }): Promise<ShipmentOrderResult>
   schedulePickup(credential, pickup, order, orderId, orderDetailId)
 
   handleCredential(params: { credential: any }): Promise<void>

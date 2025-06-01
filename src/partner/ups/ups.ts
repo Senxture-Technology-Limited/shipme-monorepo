@@ -396,7 +396,7 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
   }
 }
 
-async function submitOrder({ credential, order }) {
+async function submitOrder({ credential, order }): Promise<ShipmentOrderResult> {
   const client = getClientByCredential(credential)
 
   let packageCode = getPackageType(order)
@@ -744,7 +744,8 @@ async function submitOrder({ credential, order }) {
   }
 
   let detail = await shipmentOrderDetailDao.update({ filter: { order_id: order.order_id }, data: data })
-  await client.shipping(credential, req).then(async (resp) => {
+  try {
+    const resp = await client.shipping(credential, req)
     detail = await shipmentOrderDetailDao.updateById({ id: detail.id, data: { vendor_resp: resp.data } })
     const trackNo = resp.data?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber
     await shipmentOrderDao.updateById({
@@ -767,8 +768,16 @@ async function submitOrder({ credential, order }) {
       ...invoice,
       upsCopyBase64,
     ]
+
     await shipmentOrderDao.updateById({ id: orderDO.id, data: { document_list: documentList, additional: { ...order.additional, is_credential_address_used: isCredentialAddressShouldBeUsed } } })
-  }).catch(async (err) => {
+
+    return {
+      orderId: order.order_id,
+      trackNo: trackNo,
+
+      documentList: documentList,
+    }
+  } catch (err) {
     if (err.response?.status === 400) {
       const vendorErr = err.response.headers
       await strapi.entityService.update("api::dao.shipment-order", order.id, {
@@ -781,7 +790,7 @@ async function submitOrder({ credential, order }) {
       throw err.response.headers?.apierrormsg
     }
     throw err
-  })
+  }
 }
 
 async function track({ credential, trackNo }): Promise<[TrackResult, ResultError]> {

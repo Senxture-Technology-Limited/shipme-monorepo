@@ -36,6 +36,7 @@ export interface ServiceQuotationVO {
 }
 
 export interface ServiceChargeVO {
+  code?: string;
   name: string;
   price: number;
   currency: string;

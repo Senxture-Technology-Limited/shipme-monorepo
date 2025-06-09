@@ -4,7 +4,7 @@
 
 import moment from 'moment';
 import { getPartner, getVendor } from '../../../partner/partner';
-import { ERRORS, FINALIZED_TRACKING_STATUS_CODE_LIST, ONGOING_TRACKING_STATUS_CODE_LIST, PARTNER, TRACKING_STATUS, VENDOR } from '../../../helpers/constants';
+import { ERRORS, FINALIZED_TRACKING_STATUS_CODE_LIST, ONGOING_TRACKING_STATUS_CODE_LIST, PARTNER, TND_PAY_BY, TRACKING_STATUS, TRANSPORTATION_PAY_BY, VENDOR } from '../../../helpers/constants';
 import random from '../../../helpers/random';
 import ShipmentOrderDAO from '../../dao/services/ShipmentOrderDAO';
 import amount from '../../../helpers/amount';
@@ -314,20 +314,41 @@ function genAutoId() {
 
 async function quoteOrderFromVendor(order, isBatchCreate) {
   const req = await prepareRatingReqFromOrder(order)
-  let isCanadaDefault = req?.req?.to?.country_a2 == "CA"
   const specificCredentialId = order.additional?.credential_id
-  let credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isCanadaDefault: isCanadaDefault, specificCredentialId: specificCredentialId })
+
+  const isTndPayByConsignee = order.tax_and_duty?.pay_by == TND_PAY_BY.CONSIGNEE && !order.tax_and_duty?.pay_by_acct
+  let isThirdParty = !!isTndPayByConsignee
+  let isFreightCollect = !isTndPayByConsignee
+  const filterCredential = (credentialRating) => {
+    const transportationBill = credentialRating.credential?.details?.transportation_bill
+    if (transportationBill?.type != "freight_collect" && transportationBill?.type != "third_party") return false
+    if (transportationBill?.country_a2 != req?.req?.to?.country_a2) return false
+    if (transportationBill?.weight_till && transportationBill?.weight_till < order.billing_weight) return false
+    if (transportationBill?.weight_from && transportationBill?.weight_from > order.billing_weight) return false
+    return true
+  }
+
+  let credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isThirdParty: isThirdParty, isFreightCollect: isFreightCollect, specificCredentialId: specificCredentialId })
+  credentialRatingList = credentialRatingList.filter(filterCredential)
+  let transportationBillType = isFreightCollect ? TRANSPORTATION_PAY_BY.FREIGHT_COLLECT : TRANSPORTATION_PAY_BY.THIRD_PARTY
+
   let isCredentialRatingMissing = !credentialRatingList || credentialRatingList.length <= 0
-
-  if (isCanadaDefault && isCredentialRatingMissing) {
-    isCanadaDefault = false
-    credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isCanadaDefault: isCanadaDefault, specificCredentialId: specificCredentialId })
+  if (isCredentialRatingMissing && isFreightCollect) {
+    // try third party if freight collect is missing
+    credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isFreightCollect: false, isThirdParty: true, specificCredentialId: specificCredentialId })
+    credentialRatingList = credentialRatingList.filter(filterCredential)
+    isCredentialRatingMissing = !credentialRatingList || credentialRatingList.length <= 0
+    transportationBillType = TRANSPORTATION_PAY_BY.THIRD_PARTY
   }
 
-  isCredentialRatingMissing = !credentialRatingList || credentialRatingList.length <= 0
   if (isCredentialRatingMissing) {
-    throw ERRORS.ORDER_UNSUPPORTED_NO_RATING.message
+    // try prepaid if freight collect, third party is missing
+    credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isFreightCollect: false, isThirdParty: false, specificCredentialId: specificCredentialId })
+    isCredentialRatingMissing = !credentialRatingList || credentialRatingList.length <= 0
+    transportationBillType = TRANSPORTATION_PAY_BY.SHIPPER
   }
+
+  if (isCredentialRatingMissing) { throw ERRORS.ORDER_UNSUPPORTED_NO_RATING.message }
 
   let quotation = await credentialRatingList.reduce((prev, curr) => {
     const result = amount.compare({
@@ -340,6 +361,7 @@ async function quoteOrderFromVendor(order, isBatchCreate) {
   return {
     ...quotation,
     fuel_charge: await fuelChargeSvc.getLatestFuelCharge({ vendor: order.vendor, justBefore: moment() }),
+    transportation: { bill_type: transportationBillType },
   }
 }
 

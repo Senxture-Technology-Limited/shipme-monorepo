@@ -41,8 +41,8 @@ async function createInBatch(params: { batchId: number, customerNo: string, rema
   if (!batchId) {
     batchOrderDO = await shipmentBatchOrderDao.create({
       data: {
-        user_id: user.id, 
-        customer_no: customerNo, 
+        user_id: user.id,
+        customer_no: customerNo,
         remarks: remarks,
         meta: { shipment_order_id_list: [] },
       }
@@ -136,7 +136,22 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
 
   // get service rating
   const vendorRating = !!vendorRatingPromise ? await vendorRatingPromise : null
-  const serviceChargeList = vendorRating?.service_list || []
+  let isUpsReturnLabelFeeMissing = vendor == VENDOR.UPS
+  const serviceChargeList = (vendorRating?.service_list || []).map(serviceCharge => {
+    if (vendor == VENDOR.FEDEX) {
+      if (serviceCharge["code"] == "ANCILLARY_FEE") { serviceCharge["price"] = 11.7 }
+    }
+    if (vendor == VENDOR.UPS && serviceCharge["code"] == "250") {
+      isUpsReturnLabelFeeMissing = false
+    }
+    return serviceCharge
+  })
+
+  if (!!isUpsReturnLabelFeeMissing) {
+    const quantity = new BigNumber(req.package_list.reduce((sum, pkg) => sum + pkg.quantity, 0))
+    const price = quantity.times(new BigNumber(8)).toNumber()
+    serviceChargeList.push({ code: "250", name: "PRINT RETURN LABEL", currency: "HKD", price: price })
+  }
 
   // calculate prices
   const price = calculatePrice({

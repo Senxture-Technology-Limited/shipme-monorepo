@@ -17,6 +17,7 @@ export interface Credential {
   partner_version: string
   display_name: string
   account_no: string
+  details: any
 }
 
 export interface Channel {

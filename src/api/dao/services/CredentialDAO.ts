@@ -1,9 +1,9 @@
 const MODEL = "api::credential.credential"
 
 export default {
-  async getCredentialByVendor(vendor: string): Promise<any> {
+  async getCredentialByVendor(vendor: string, filters?: any): Promise<any> {
     const credentialList = await strapi.entityService.findMany("api::credential.credential", {
-      filters: { is_public: true, blocked: false, partner: vendor },
+      filters: { ...filters, is_public: true, blocked: false, partner: vendor },
       limit: 1,
     })
     return credentialList[0]

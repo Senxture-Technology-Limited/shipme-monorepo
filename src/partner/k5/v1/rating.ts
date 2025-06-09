@@ -84,13 +84,7 @@ export class K5V1RatingClient {
       })
 
       return {
-        credential: {
-          id: credential.id,
-          partner: credential.partner,
-          partner_version: credential.partner_version,
-          display_name: credential.display_name,
-          account_no: credential.account_no,
-        },
+        credential: credential,
         channel: {
           code: rate.channelCode,
           displayName: rate.channelName,

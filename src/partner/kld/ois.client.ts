@@ -7,12 +7,12 @@ import moment from "moment";
 import qs from 'qs';
 import { ERRORS, ORDER_STATUS, PARTNER, PARTNER_VERSION, SOURCE, SOURCE_TYPE, TND_PAY_BY, TRACKING_STATUS, VENDOR } from '../../helpers/constants';
 import { Channel, ShipmentOrderDocument, ShipmentOrderResult } from '../../helpers/model';
-import { SERVICE_PACKAGE } from '../ups/ups';
 import BigNumber from 'bignumber.js';
 import PartnerRequestResponseDAO from '../../api/dao/services/PartnerRequestResponseDAO';
 import uploader from '../../helpers/uploader';
 import ShipmentOrderDAO from '../../api/dao/services/ShipmentOrderDAO';
 import downloader from '../../helpers/downloader';
+import { getPackageType, PACKAGE_TYPE } from '../ups/ups';
 
 // Reference: https://help.intelink.net.cn/#/help?systemCode=POS.OIS.C
 export default () => ({
@@ -33,12 +33,12 @@ async function shipping({ credential, channel, order }: { credential: any, chann
   const shipToAddress = [order.receiver_addr, order.receiver_addr_2, order.receiver_street].filter(line => line).join(", ")
   const refNo = (order.shipme_acct_no || "") + " - " + order.billing_weight;
 
-  let packageCode = SERVICE_PACKAGE.has(order.service) ? SERVICE_PACKAGE.get(order.service) : "02"; // default 02 package
+  let packageCode = getPackageType(order);
   switch (packageCode) {
-    case "02":
+    case PACKAGE_TYPE.PACKAGE:
       packageCode = "PAK"
       break
-    case "30":
+    case PACKAGE_TYPE.PALLET:
       packageCode = "WPX"
       break
   }

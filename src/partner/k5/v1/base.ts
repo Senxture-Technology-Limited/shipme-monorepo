@@ -1,7 +1,6 @@
 import axios from 'axios';
 import PartnerRequestResponseDAO from '../../../api/dao/services/PartnerRequestResponseDAO';
 import { PARTNER, PARTNER_VERSION } from '../../../helpers/constants';
-import { SERVICE_PACKAGE } from '../../ups/ups';
 
 export interface Credential {
   clientId: string,

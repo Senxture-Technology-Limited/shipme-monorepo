@@ -23,7 +23,6 @@ export const VENDOR_MAP = {
       },
     },
     api_version_map: {
-      v1_basic: 'v1 - Basic',
       v2_oauth: 'v2 - OAuth',
     },
     zone_map: {
@@ -93,6 +92,12 @@ export const VENDOR_MAP = {
     name: 'KLD',
     api_version_map: {
       v1: 'v1 - OMS (Quote), OIS (Order)',
+    },
+  },
+  k5: {
+    name: 'K5',
+    api_version_map: {
+      v1: 'v1',
     },
   },
 }

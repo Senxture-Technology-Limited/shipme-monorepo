@@ -21,7 +21,7 @@ function Credential() {
     setFormType("")
     setIsLoading(true)
     credentialService.list(page).then(resp => {
-      let newPagination = resp.meta.pagination
+      let newPagination = resp.meta?.pagination
       setCredentialList(resp.data.map(result => ({ id: result.id, credential: result.attributes })))
       setPagination({ page: newPagination.page, size: newPagination.pageSize, total: newPagination.total })
       setIsLoading(false)

@@ -1,8 +1,15 @@
+import { countries } from 'countries-list';
 import jsPDF from 'jspdf';
 const { PDFDocument } = require('pdf-lib');
 import UPNG from 'upng-js';
 
 export default {
+  coverUpsCredentialDetails: (imageBase64, order) => {
+    if (order.shipper_country_a2?.toLowerCase() != "hk") {
+      return imageBase64;
+    }
+    return coverUpsShipFromDetails(imageBase64, order);
+  },
   rotateBase64Image: (imageBase64, degrees) => {
     return new Promise((resolve, reject) => {
       const img = new Image();
@@ -71,6 +78,128 @@ export default {
   },
 }
 
+async function coverUpsShipFromDetails(imageBase64, order) {
+  if (!order?.additional?.is_credential_address_used) {
+    // no need to cover
+    return imageBase64
+  }
+
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.src = imageBase64;
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      ctx.drawImage(img, 0, 0);
+
+      // Draw a white square
+      const squareHeight = 125;
+      const squareWidth = 430;
+      const squareX = 2;
+      const squareY = 2;
+      ctx.fillStyle = 'white';
+      ctx.fillRect(squareX, squareY, squareWidth, squareHeight);
+
+      // Cover shipper info
+      ctx.font = '20px Arial';
+      ctx.fillStyle = 'black';
+
+      let postalCode = order.shipper_postcode?.toUpperCase()
+      if (postalCode == "N/A") postalCode = "NA";
+
+      ctx.fillText(`${order.shipper_name?.toUpperCase()}`, 15, 20);
+      ctx.fillText(`${order.shipper_phone_country_code}${order.shipper_phone_no}`, 15, 40);
+      ctx.fillText(`${order.shipper_company_name?.toUpperCase()}`, 15, 60);
+      ctx.fillText(`${order.shipper_addr?.toUpperCase()}`, 15, 80);
+      const country = countries[order.shipper_country_a2?.toUpperCase()]?.name
+      ctx.fillText(`${order.shipper_city?.toUpperCase() || country} ${order.shipper_spcode?.toUpperCase()} ${postalCode}`, 15, 100);
+      ctx.fillText(`${country}`, 15, 120);
+
+      let imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      base64PngOptimize({
+        buffer: imageData.data.buffer,
+        width: imageData.width,
+        height: imageData.height
+      }).then(optimizedBase64 => {
+        resolve(optimizedBase64)
+      })
+    };
+    img.onerror = reject;
+  });
+}
+
+async function coverUpsShipToDetails(imageBase64, order) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.src = imageBase64;
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      ctx.drawImage(img, 0, 0);
+
+      // Draw a white square
+      const squareHeight = 252;
+      const squareWidth = 780;
+      const squareX = 2;
+      const squareY = 163;
+      ctx.fillStyle = 'white';
+      ctx.fillRect(squareX, squareY, squareWidth, squareHeight);
+
+      let postalCode = order.receiver_postcode?.toUpperCase()
+      if (postalCode == "N/A") postalCode = "NA";
+
+      // Cover shipper info
+      ctx.font = '29px Arial';
+      ctx.fillStyle = 'black';
+      const space = 28;
+      let nextLine = 185;
+
+      ctx.fillText(`${order.receiver_name?.toUpperCase()}`, 60, nextLine);
+      nextLine += space;
+    
+      ctx.fillText(`${order.receiver_phone_country_code}${order.receiver_phone_no}`, 60, nextLine);
+      nextLine += space;
+
+      ctx.fillText(`${order.receiver_company_name?.toUpperCase()}`, 60, nextLine);
+      nextLine += space;
+
+      if (order.receiver_street) {
+        ctx.fillText(`${order.receiver_street?.toUpperCase()}`, 60, nextLine);
+        nextLine += space;
+      }
+      if (order.receiver_addr_2) {
+        ctx.fillText(`${order.receiver_addr_2?.toUpperCase()}`, 60, nextLine);
+        nextLine += space;
+      }
+      if (order.receiver_addr) {
+        ctx.fillText(`${order.receiver_addr?.toUpperCase()}`, 60, nextLine);
+        nextLine += space;
+      }
+
+      ctx.font = 'bold 45px Arial';
+      const country = countries[order.receiver_country_a2?.toUpperCase()]?.name
+
+      nextLine += 10;
+      ctx.fillText(`${order.receiver_city?.toUpperCase() || country} ${order.receiver_spcode?.toUpperCase()} ${postalCode}`, 60, nextLine);
+      nextLine += space + 15;
+      ctx.fillText(`${country?.toUpperCase()}`, 60, nextLine);
+
+      let imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      base64PngOptimize({
+        buffer: imageData.data.buffer,
+        width: imageData.width,
+        height: imageData.height
+      }).then(optimizedBase64 => {
+        resolve(optimizedBase64)
+      })
+    };
+    img.onerror = reject;
+  });
+}
 
 async function base64PngOptimize({ buffer, width, height }) {
   return new Promise((resolve, reject) => {

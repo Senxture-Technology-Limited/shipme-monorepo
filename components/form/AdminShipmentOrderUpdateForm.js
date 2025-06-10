@@ -2,18 +2,6 @@ import moment from "moment";
 import { vendorService } from "../../services/vendor.service";
 
 function AdminShipmentOrderUpdateForm({ order, onQuote }) {
-  const isHk = () => {
-    return !["MM", "US", "LR"].includes(order.shipper_country_a2.toUpperCase())
-  }
-
-  const getCmOrInch = () => {
-    return isHk() ? "CM" : "IN"
-  }
-
-  const getKgOrPounds = () => {
-    return isHk() ? "KG" : "Pounds"
-  }
-
   return (
     <>
       <h4 className="card-title mb-3">Order ({order.order_id})</h4>
@@ -146,8 +134,8 @@ function AdminShipmentOrderUpdateForm({ order, onQuote }) {
           {order.packages?.map((pkg, index) => {
             return <tr>
               <td> Package {index + 1} </td>
-              <td> {pkg.weight + ' (' + getKgOrPounds() + ')'} </td>
-              <td> {pkg.length + ' x ' + pkg.weight + ' x ' + pkg.height + ' (' + getCmOrInch() + ')'} </td>
+              <td> {pkg.weight + ' (KG)'} </td>
+              <td> {pkg.length + ' x ' + pkg.weight + ' x ' + pkg.height + ' (CM)'} </td>
               <td> {pkg.quantity} </td>
             </tr>
           })}

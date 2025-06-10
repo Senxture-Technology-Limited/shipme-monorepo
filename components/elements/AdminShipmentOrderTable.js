@@ -27,7 +27,7 @@ const AdminShipmentOrderTable = ({ orderList, pagination, onPageChange }) => {
       create_time: moment(new Date(order.createdAt)).format('YYYY-MM-DD'),
       user: order.user?.acct_no,
       from_to: order.shipper_country_a2 + ' > ' + order.receiver_country_a2,
-      billing_weight: order.billing_weight + ' ' + shipmentOrderService.getKgOrPounds(order),
+      billing_weight: order.billing_weight + ' KG',
       total_packages: order.packages?.reduce((sum, pkg) => sum.plus(pkg.quantity), new BigNumber(0))?.toNumber(),
       revenue: order.revenue_in_price_ccy && order.price_ccy ? `${order.revenue_in_price_ccy} ${order.price_ccy}` : 'N/A',
       shipping_account: order.credential_rating?.credential?.display_name + (order.credential_rating?.channel ? " (" + order.credential_rating?.channel?.code + ")" : ""),

@@ -73,7 +73,7 @@ function get(id) {
  * }}
  */
 function create(req) {
-  return restClient.post(`${baseUrl}/credentials`, req, 'admin').then((resp) => { return resp?.data });
+  return restClient.post(`${baseUrl}/v1/admin/credential/create`, req?.data, 'admin').then((resp) => { return resp?.data });
 }
 
 /**
@@ -99,7 +99,7 @@ function create(req) {
  * }}
  */
 function update(id, req) {
-  return restClient.put(`${baseUrl}/credentials/${id}`, req, 'admin').then((resp) => { return resp?.data });
+  return restClient.post(`${baseUrl}/v1/admin/credential/update`, { id: id, params: req?.data }, 'admin').then((resp) => { return resp?.data });
 }
 
 /**

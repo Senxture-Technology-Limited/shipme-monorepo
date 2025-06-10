@@ -41,6 +41,8 @@ function ShipmentRatingForm({ isLoading, onSubmit, onError }) {
   let [fromSpAndCityList, setFromSpAndCityList] = useState([]);
   let [toSpAndCityList, setToSpAndCityList] = useState([]);
 
+  const isMetric = (fromCountryA2) => !["MM", "US", "LR"].includes(fromCountryA2?.toUpperCase());
+
   const validatePackages = async (values) => {
     if (values.packages.length <= 0) {
       onError("Minimum: 1 package")
@@ -124,10 +126,6 @@ function ShipmentRatingForm({ isLoading, onSubmit, onError }) {
     return true
   }
 
-  const isHk = () => {
-    return !["MM", "US", "LR"].includes(fromCountryCode)
-  }
-
   return (
     <>
       <Formik
@@ -192,12 +190,6 @@ function ShipmentRatingForm({ isLoading, onSubmit, onError }) {
                       ? " is-invalid"
                       : "")
                   }
-                  onBlur={() => {
-                    if (values.fromCountryCode != fromCountryCode && values.fromPostalCode) {
-                      setFromCountryCode(values.fromCountryCode)
-                      validateFromAddress(values, false, false)
-                    }
-                  }}
                 >
                   <option value="">-- SELECT --</option>
                   {Object.entries(countries.countries).map(([alpha2, country], i) => {
@@ -380,7 +372,7 @@ function ShipmentRatingForm({ isLoading, onSubmit, onError }) {
             </div>
 
             <hr className="dropdown-divider my-4" />
-            <h4 className="card-title mb-3">Packages ({isHk() ? "KG" : "Pounds"} / {isHk() ? "CM" : "IN"})</h4>
+            <h4 className="card-title mb-3">Packages (KG / CM)</h4>
             <FieldArray
               name="packages"
               render={(arrayHelpers) => (

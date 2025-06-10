@@ -1,17 +1,18 @@
-import { AutoComplete, Button, Card, Checkbox, Col, Form, Input, InputNumber, message, Popconfirm, Popover, Row, Select, Table } from 'antd';
+import { AutoComplete, Button, Card, Checkbox, Col, Form, Input, InputNumber, message, Popover, Row, Select, Table } from 'antd';
 import Loader from "../elements/Loader";
 import { useState } from "react";
 import { addressService } from '../../services/address.service';
-import { VENDOR_MAP, VENDOR_SERVICE_MAP } from "../constants/vendor";
+import { VENDOR_MAP } from "../constants/vendor";
 import countries from "countries-list";
-import { FILTER_OPTION, RULES } from '../../services/constants';
+import { FILTER_OPTION, RULES, USER_TYPE } from '../../services/constants';
 import { InfoCircleOutlined, MinusCircleOutlined, PlusOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import { shipmentOrderService } from '../../services/shipment.order.service';
-import BigNumber from 'bignumber.js';
 import ShipmentQuotationCard from '../elements/ShipmentQuotationCard';
-
-// TODO: OMG convert KG/CM to LB/IN if necessary (at the back)
-// TODO: OMG quotation card
+import { userService } from '../../services/user.service';
+import { fileService } from '../../services/file.service';
+import file from '../../utils/file';
+import quotationHistoryService from '../../services/quotation.history.service';
+import QuotationHistoryTable from '../elements/QuotationHistoryTable';
 
 /* Initial Values */
 
@@ -60,8 +61,6 @@ export default function ShipmentQuotationForm({ user }) {
   const [form] = Form.useForm();
   const [isLoading, setIsLoading] = useState(false);
 
-  const [vendor, setVendor] = useState(null);
-
   const [fromCountryCode, setFromCountryCode] = useState("");
   const [fromPostalCode, setFromPostalCode] = useState("");
 
@@ -76,8 +75,12 @@ export default function ShipmentQuotationForm({ user }) {
   const [toSpCityOptionMap, setToSpCityOptionMap] = useState({});
 
   const [quotationList, setQuotationList] = useState([]);
+  const [quotationHistoryResp, setQuotationHistoryResp] = useState(null);
+  const [compareQuotationHistory, setCompareQuotationHistory] = useState(null);
 
   const [isServiceAllowed, setIsServiceAllowed] = useState(false);
+
+  const [tintWarning, setTintWarning] = useState(user?.config?.tint_warning || {});
 
   // Refresh
 
@@ -168,6 +171,12 @@ export default function ShipmentQuotationForm({ user }) {
     return [spOptionList, spCityOptionMap]
   }
 
+  const refreshQuotationHistory = (customer_no, page = 1) => {
+    quotationHistoryService.
+      list({ filter: { customer_no: customer_no }, pagination: { page: page, size: 5 } }).
+      then((resp) => { setQuotationHistoryResp(resp) })
+  }
+
   // Validator
 
   const validateService = async () => {
@@ -182,6 +191,24 @@ export default function ShipmentQuotationForm({ user }) {
     return false;
   }
 
+  // Save
+  const saveServiceQuotation = async (serviceQuotation, credentialRating) => {
+    let req = form.getFieldsValue()
+
+    const vendorServiceMap = req._service_map
+    delete req._service_map
+    req.service_list = Object.entries(vendorServiceMap).reduce((arr, [vendor, serviceMap]) => {
+      Object.entries(serviceMap).forEach(([service, checked]) => {
+        if (!!checked) arr.push({ vendor: vendor, service: service })
+      })
+      return arr
+    }, [])
+
+    const q = { ...serviceQuotation }
+    if (tintWarning[`${q.service.vendor};${q.service.service}`]) delete q.tint;
+    await quotationHistoryService.save({ req: req, service_quotation_list: [q], credential_rating: credentialRating })
+  }
+
   return (
     <>
       <div className='row'>
@@ -189,7 +216,10 @@ export default function ShipmentQuotationForm({ user }) {
           <Form
             form={form}
             initialValues={initialValues}
-            onValuesChange={() => { setQuotationList([]) }}
+            onValuesChange={() => {
+              setQuotationList([])
+              setQuotationHistoryResp(null)
+            }}
             rules={[]}
           >
             <div className='row'>
@@ -537,23 +567,13 @@ export default function ShipmentQuotationForm({ user }) {
             <div className="row">
               <div className='col-xxl-6 col-md-6'>
                 <Card title="Shipment (運輸)" bordered={false} className='mb-3 card-shadow'>
-                  {Object.entries(vendorServiceMap).map(([vendor, serviceMap]) => {
-                    return <div key={`shipment-${vendor}`}>
-                      <label className="form-label">{vendor?.toUpperCase()}</label>
-                      {Object.entries(serviceMap).map(([service, name]) => {
-                        return <div key={`shipment-${vendor}-${service}`}>
-                          <Form.Item
-                            name={["_service_map", vendor, service]}
-                            rules={[]}
-                            valuePropName="checked"
-                          >
-                            <Checkbox>{name}</Checkbox>
-                          </Form.Item>
-                        </div>
-                      })}
-                      <div className='mb-2' />
-                    </div>
-                  })}
+                  <ServiceOption
+                    user={user}
+                    vendorServiceMap={vendorServiceMap}
+                    isTintWarningAllowed={!!user?.config?.is_admin_user}
+                    tintWarning={tintWarning}
+                    setTintWarning={setTintWarning}
+                  />
                 </Card>
               </div >
 
@@ -639,6 +659,8 @@ export default function ShipmentQuotationForm({ user }) {
                   disabled={isLoading}
                   onClick={async () => {
                     setIsLoading(true)
+                    setQuotationHistoryResp(null)
+                    setCompareQuotationHistory(null)
                     try {
                       await form.validateFields()
 
@@ -656,8 +678,9 @@ export default function ShipmentQuotationForm({ user }) {
                         return arr
                       }, [])
 
+                      refreshQuotationHistory(values.customer_no)
                       const resp = await shipmentOrderService.quoteByRateCard(req)
-                      setQuotationList(resp)
+                      setQuotationList([...resp])
                     } finally {
                       setIsLoading(false)
                     }
@@ -673,14 +696,121 @@ export default function ShipmentQuotationForm({ user }) {
         </div>
         <div className="col-xxl-5">
           {
-            quotationList?.map((quotation, i) => <ShipmentQuotationCard
-              quotation={quotation}
-              form={form}
-              i={i}
-            />)
+            !!user?.config?.is_admin_user && !!quotationHistoryResp ? <>
+              <QuotationHistoryTable
+                quotationHistoryList={quotationHistoryResp?.list || []}
+                pagination={quotationHistoryResp?.pagination}
+                onPageChange={(page) => { refreshQuotationHistory(form.getFieldValue("customer_no"), page) }}
+                onRowClick={(history) => { setCompareQuotationHistory(history) }}
+              />
+              <br />
+            </> : null
+          }
+          {
+            quotationList?.length > 0 ?
+              <>
+                {
+                  quotationList?.map((quotation, i) =>
+                    <div className='row' key={`quotation-${i}`}>
+                      <div className='col-xxl-12'>
+                        <div className="card">
+                          <div className="card-body">
+                            <ShipmentQuotationCard
+                              user={user}
+                              quotation={quotation}
+                              setQuotation={(quotation) => {
+                                const updatedQuotationList = [...quotationList];
+                                updatedQuotationList[i] = quotation;
+                                setQuotationList(updatedQuotationList);
+                              }}
+                              form={form}
+                              i={i}
+                              tintWarning={tintWarning}
+                              history={compareQuotationHistory}
+                              setHistory={setCompareQuotationHistory}
+                              saveServiceQuotation={(quotation, credentialRating) => {
+                                saveServiceQuotation(quotation, credentialRating).then(() => {
+                                  refreshQuotationHistory(form.getFieldValue("customer_no"))
+                                  message.success("Quotation saved successfully")
+                                })
+                              }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                }
+              </> : <></>
           }
         </div>
       </div>
     </>
   );
+}
+
+function ServiceOption({ user, vendorServiceMap, isTintWarningAllowed, tintWarning, setTintWarning }) {
+  if (!!isTintWarningAllowed) {
+    return <>
+      {
+        Object.entries(vendorServiceMap).map(([vendor, serviceMap]) => {
+          return <div key={`shipment-${vendor}`}>
+            <Row>
+              <Col span={4}>Tint Warn</Col>
+              <Col span={20}><label className="form-label">{vendor?.toUpperCase()}</label></Col>
+            </Row>
+            {Object.entries(serviceMap).map(([service, name]) => {
+              const checked = tintWarning[`${vendor};${service}`]
+              return <div key={`shipment-${vendor}-${service}`}>
+                <Row>
+                  <Col span={4}>
+                    <Checkbox
+                      defaultChecked={checked}
+                      onClick={(e) => {
+                        tintWarning[`${vendor};${service}`] = e.target.checked;
+                        setTintWarning(tintWarning);
+                        userService.updateTintWarning(user.id, tintWarning);
+                      }}
+                    />
+                  </Col>
+                  <Col span={20}>
+                    <Form.Item
+                      name={["_service_map", vendor, service]}
+                      rules={[]}
+                      valuePropName="checked"
+                    >
+                      <Checkbox>{name}</Checkbox>
+                    </Form.Item>
+                  </Col>
+                </Row>
+              </div>
+            })}
+            <div className='mb-2' />
+          </div>
+        })
+      }
+    </>
+  }
+
+  return <>
+    {
+      Object.entries(vendorServiceMap).map(([vendor, serviceMap]) => {
+        return <div key={`shipment-${vendor}`}>
+          <label className="form-label">{vendor?.toUpperCase()}</label>
+          {Object.entries(serviceMap).map(([service, name]) => {
+            return <div key={`shipment-${vendor}-${service}`}>
+              <Form.Item
+                name={["_service_map", vendor, service]}
+                rules={[]}
+                valuePropName="checked"
+              >
+                <Checkbox>{name}</Checkbox>
+              </Form.Item>
+            </div>
+          })}
+          <div className='mb-2' />
+        </div>
+      })
+    }
+  </>
 }

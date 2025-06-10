@@ -18,18 +18,6 @@ function DashboardShipmentOrderDetails({ user, userConfig, order }) {
   pickup.close_time_dayjs = dayjs(pickup.close_time_dayjs)
   orderInitValues.pickup = pickup
 
-  const isHk = () => {
-    return !["MM", "US", "LR"].includes(order.shipper_country_a2.toUpperCase())
-  }
-
-  const getCmOrInch = () => {
-    return isHk() ? "CM" : "IN"
-  }
-
-  const getKgOrPounds = () => {
-    return isHk() ? "KG" : "Pounds"
-  }
-
   return (
     <>
       {
@@ -197,8 +185,8 @@ function DashboardShipmentOrderDetails({ user, userConfig, order }) {
                 {order.packages?.map((pkg, index) => {
                   return <tr>
                     <td> Package {index + 1} </td>
-                    <td> {pkg.weight + ' (' + getKgOrPounds() + ')'} </td>
-                    <td> {pkg.length + ' x ' + pkg.width + ' x ' + pkg.height + ' (' + getCmOrInch() + ')'} </td>
+                    <td> {pkg.weight + ' (KG)'} </td>
+                    <td> {pkg.length + ' x ' + pkg.width + ' x ' + pkg.height + ' (CM)'} </td>
                     <td> {pkg.quantity} </td>
                   </tr>
                 })}

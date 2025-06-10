@@ -13,9 +13,11 @@ import customerClient from "../../helpers/customer-client";
 import quotationStore from "../../components/store/quotation-store";
 
 import { useState, useEffect } from 'react';
-import { COMMERCIAL_INVOICE_UNIT_OPTION_MAP, GO_RESP_CODE, VENDOR } from '../../services/constants';
+import { COMMERCIAL_INVOICE_UNIT_OPTION_MAP, GO_RESP_CODE, VENDOR, VENDOR_MAP } from '../../services/constants';
 import { VENDOR_SERVICE_MAP } from '../constants/vendor';
 import Confirm from '../elements/Confirm';
+import BaseTable from '../table/BaseTable';
+import { rateService } from '../../services/rate.service';
 
 const countryCodeList = require('country-codes-list').all()
 const phoneCountryMap = countryCodeList.reduce((m, code) => { m[code.countryCode] = code.countryCallingCode; return m }, {})
@@ -53,6 +55,24 @@ const ruleFedexShipperCityMin3 = (vendor) => {
 }
 const ruleFedexReceiverCityMin3 = (vendor) => {
   return { validator: (_, value) => vendor != "fedex" || value?.length >= 3 ? Promise.resolve() : Promise.reject(new Error('minimum 3 characters')), }
+}
+const ruleEeiRequired = (vendor, form) => {
+  return {
+    validator: (_, value) => {
+      if (!!value?.trim()) return Promise.resolve(); // already inputted
+
+      if (vendor != "fedex") return Promise.resolve();
+      if (form.getFieldValue('shipper_country_a2') != "US") return Promise.resolve();
+
+      const productList = form.getFieldValue(['invoice', 'products']) || []
+      const total = productList.reduce((sum, product) => {
+        return sum.plus(new BigNumber(product.no_of_unit).times(new BigNumber(product.unit_value)))
+      }, new BigNumber(0))
+      if (total.isLessThan(new BigNumber(2500))) return Promise.resolve();
+
+      return Promise.reject(new Error('required'))
+    }
+  }
 }
 
 const autoCompleteOptionFilter = (inputValue, option) => option.label.toUpperCase().indexOf(inputValue.toUpperCase()) !== -1
@@ -124,6 +144,7 @@ const defaultInitialValues = {
   },
   signature_type: "",
   additional: {
+    is_document: false,
     lithium_cells: "",
   },
   is_direct_delivery_only: false,
@@ -165,6 +186,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
         signature_type: q.additional?.signature_type,
         is_direct_delivery_only: q.additional?.is_direct_delivery_only,
         additional: {
+          is_document: q.additional?.is_document,
           lithium_cells: q.additional?.lithium_cells,
         },
 
@@ -200,17 +222,13 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const [selfUploadInvoice, setSelfUploadInvoice] = useState(null);
   const [isPickupNeeded, setIsPickupNeeded] = useState(initialValues?.pickup?.is_needed != false);
   const [isPickupAvailable, setIsPickupAvailable] = useState(true);
+  const [isInvoiceCcyDisabled, setIsInvoiceCcyDisabled] = useState(initialValues?.shipper_country_a2 == "US" && initialValues.vendor_service.split(';')[0] == "fedex");
 
   const [allowedTime, setAllowedTime] = useState(null);
 
   const [userAddressList, setUserAddressList] = useState([]);
   const [companyAddressMap, setCompanyAddressMap] = useState({});
   const [userCustomer, setUserCustomer] = useState(null);
-
-  const [weightUnit, setWeightUnit] = useState("");
-  const [lengthUnit, setLengthUnit] = useState("");
-
-  const isMetric = () => !["MM", "US", "LR"].includes(form.getFieldValue("shipper_country_a2")?.toUpperCase())
 
   const getTotalWeightFromPkg = (pkgs) => {
     let total = pkgs.reduce((sum, pkg) => {
@@ -219,8 +237,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     }, new BigNumber(0))
 
     if (total.isNaN()) total = new BigNumber(0)
-
-    total = isMetric() ? total : total.multipliedBy(new BigNumber(0.453592).toFixed(1))
     return total.toNumber();
   }
 
@@ -251,6 +267,14 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const [receiverCityOptionList, setReceiverCityOptionList] = useState([]);
 
   const [addressCompanyOptionList, setAddressCompanyOptionList] = useState([])
+  const [shipperAddressCompanyOptionList, setShipperAddressCompanyOptionList] = useState([])
+  const [receiverAddressCompanyOptionList, setReceiverAddressCompanyOptionList] = useState([])
+
+  const [shipperCountryA2, setShipperCountryA2] = useState(initialValues?.shipper_country_a2)
+
+  const [credentialRatingList, setCredentialRatingList] = useState([])
+
+  const [isLoading, setIsLoading] = useState(false)
 
   /* Validator */
 
@@ -361,12 +385,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     pickup.is_overweight = false
     for (let i in values.packages) {
       let pkg = values.packages[i]
-      if (isMetric()) {
-        if (pkg.weight > 32) values.is_overweight = true
-      } else {
-        if (pkg.weight > 70) pickup.is_overweight = true
-      }
-
+      if (pkg.weight > 32) values.is_overweight = true
       if (pickup.is_overweight) break
     }
 
@@ -404,16 +423,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     } else {
       form.setFieldValue("receiver_company_name", "")
     }
-  }
-
-  const refreshUnitMeasurement = () => {
-    const weight = isMetric() ? "KG" : "LB"
-    const length = isMetric() ? "CM" : "IN"
-
-    const isSameWeightUnit = weight == weightUnit
-
-    setWeightUnit(weight)
-    setLengthUnit(length)
   }
 
   const refreshPickupDate = (values) => {
@@ -480,15 +489,19 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
         const list = resp.data || []
         const m = list.reduce((m, data) => {
           const address = data.attributes || {}
-          m[address.company] = { ...address, id: data.id }
+          m[address.company] = m[address.company] || { ...address, id: data.id }
           return m
         }, {})
         setCompanyAddressMap(m)
 
         setUserAddressList(resp.data.map(data => { return { ...data.attributes, id: data.id } }))
-        setAddressCompanyOptionList(Object.entries(m).map(([company, address]) => {
+
+        let shipperAddressCompanyList = []
+        let receiverAddressCompanyList = []
+        let addressCompanyList = []
+        Object.entries(m).forEach(([company, address]) => {
           const label = `${address.company || ''}, ${address.name || ''}, ${address.country_a2 || ''}, ${address.postcode || ''}, ${address.line_1 || ''}`
-          return {
+          const option = {
             value: company,
             label: <>
               <Popconfirm
@@ -513,7 +526,19 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
               {label}
             </>
           }
-        }))
+
+          if (address.meta?.type == 'shipper') {
+            shipperAddressCompanyList.push(option);
+          } else if (address.meta?.type == 'receiver') {
+            receiverAddressCompanyList.push(option);
+          } else {
+            addressCompanyList.push(option);
+          }
+        })
+
+        setShipperAddressCompanyOptionList(shipperAddressCompanyList)
+        setReceiverAddressCompanyOptionList(receiverAddressCompanyList)
+        setAddressCompanyOptionList(addressCompanyList)
       })
   }
 
@@ -527,6 +552,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     const postalCodeMap = countryMap[postalCode] || {}
     const citySet = postalCodeMap[spCode]
 
+    setShipperCountryA2(countryA2)
     setShipperCityOptionList([])
     if (!citySet || citySet.length <= 0) return
     const cityList = [...citySet]
@@ -636,6 +662,16 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     refreshReceiverCity()
   }
 
+  const refreshInvoiceCurrency = async (_vendor) => {
+    const shouldDisableInvoiceCcy = (_vendor || vendor) == "fedex" && form.getFieldValue("shipper_country_a2") == "US"
+    setIsInvoiceCcyDisabled(shouldDisableInvoiceCcy)
+
+    if (!shouldDisableInvoiceCcy) return;
+
+    form.setFieldValue(["invoice", "ccy"], "USD")
+    setIsInvoiceCcyDisabled(true)
+  }
+
   const getCitySpCodeByCountryPostalCode = async (countryCode, postalCode) => {
     if (!["US", "CA"].includes(countryCode)) {
       return []
@@ -723,15 +759,14 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
         packageList = [{}]
       }
       let pkg = packageList[0]
-      const metric = isMetric()
-      if (!pkg.weight) pkg.weight = metric ? 0.5 : 1.1
-      if (!pkg.height) pkg.height = metric ? 10 : 3.9
-      if (!pkg.length) pkg.length = metric ? 10 : 3.9
-      if (!pkg.width) pkg.width = metric ? 10 : 3.9
+      if (!pkg.weight) pkg.weight = 0.5
+      if (!pkg.height) pkg.height = 10
+      if (!pkg.length) pkg.length = 10
+      if (!pkg.width) pkg.width = 10
       packageList[0] = pkg
       form.setFieldValue("packages", packageList)
 
-      form.setFieldValue("spec_good_desc", "Document for international business transaction")
+      form.setFieldValue("spec_good_desc", vendor == "fedex" ? "Document for international business transaction" : "Document")
 
       updateInvoiceType("required")
       form.setFieldValue(["invoice", "invoice_number"], `${form.getFieldValue("shipme_acct_no")}${moment().unix().toString(36).toUpperCase()}`)
@@ -776,10 +811,10 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   /* Render */
 
   useEffect(() => {
-    refreshUnitMeasurement()
     refreshPickupDate()
     if (userAddressList.length <= 0) refreshAddressList(user.acct_no)
     if (!userCustomer && !values) refreshCustomer(user.acct_no)
+    refreshInvoiceCurrency()
   }, [])
 
   return (
@@ -811,7 +846,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       size='small'
                       disabled={isExport == true && (!userConfig?.is_company_name_editable || ['dhl'].includes(vendor))}
                       placeholder={isExport == true && (!userConfig?.is_company_name_editable || ['dhl'].includes(vendor)) ? 'Will be auto filled' : ''}
-                      options={addressCompanyOptionList}
+                      options={[...shipperAddressCompanyOptionList, ...addressCompanyOptionList]}
                       onSelect={autoFillShipperAddress}
                     />
                   </Form.Item>
@@ -868,11 +903,11 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     rules={[ruleRequired]}
                     className='mb-2'
                   >
-                    <Select showSearch size='small' options={countryOptionList} onChange={() => {
+                    <Select showSearch size='small' options={countryOptionList} onChange={(value) => {
                       refreshShipperSpCodeAndCityOptionList()
-                      refreshUnitMeasurement()
                       refreshIsExport()
                       autoFillShipperPhoneCountry()
+                      refreshInvoiceCurrency(null)
                     }} />
                   </Form.Item>
 
@@ -976,7 +1011,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       size='small'
                       disabled={isExport == false && !userConfig?.is_company_name_editable}
                       placeholder={isExport == false && !userConfig?.is_company_name_editable ? 'Will be auto filled' : ''}
-                      options={addressCompanyOptionList}
+                      options={[...receiverAddressCompanyOptionList, ...addressCompanyOptionList]}
                       onSelect={autoFillReceiverAddress}
                     />
                   </Form.Item>
@@ -1122,7 +1157,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
             <Row gutter={16}>
               <Col xs={24}>
                 <Card
-                  title={`Packages (${weightUnit} / ${lengthUnit})`}
+                  title={`Packages (KG / CM)`}
                   bordered={false}
                   className='mb-3 card-shadow'
                 >
@@ -1241,7 +1276,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                         <Radio.Group onChange={(e) => { updateInvoiceType(e.target.value) }}>
                           <Radio.Button value="" disabled={isDocument}>No Need</Radio.Button>
                           <Radio.Button value="required">Official</Radio.Button>
-                          <Radio.Button value="self_upload" disabled={isDocument}>Upload</Radio.Button>
+                          <Radio.Button value="self_upload" disabled={isDocument || (vendor == 'ups' && !isExport)}>Upload</Radio.Button>
                         </Radio.Group>
                       </Form.Item>
                     </div>
@@ -1261,6 +1296,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                           }
 
                           setSelfUploadInvoice(file)
+                          return false; // Return false to prevent automatic upload
                         }}
                       >
                         <p className="ant-upload-drag-icon">
@@ -1314,6 +1350,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                         showSearch
                         size='small'
                         options={currencyOptionList}
+                        disabled={isInvoiceCcyDisabled}
                       />
                     </Form.Item>
                     <Form.Item
@@ -1506,8 +1543,9 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
             >
               <Form.Item
                 label="Document (文件)"
-                name="is_document"
+                name={["additional", "is_document"]}
                 className='mb-2'
+                valuePropName="checked"
               >
                 <Checkbox size='small' onChange={(e) => { updateIsDocument(e.target.checked) }} />
               </Form.Item>
@@ -1524,7 +1562,8 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   options={allowedVendorServiceOptionList}
                   onChange={(value) => {
                     const _vendor = value.split(';')[0]
-                    setVendor(value.split(';')[0]);
+                    setVendor(_vendor);
+                    refreshInvoiceCurrency(_vendor)
                     if (['dhl'].includes(_vendor)) form.setFieldsValue({ shipper_company_name: null });
                     const products = form.getFieldValue(['invoice', 'products']) || [];
                     const updatedProducts = products.map(product => ({ ...product, unit_measurement: undefined }));
@@ -1667,6 +1706,47 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
               >
                 <Input size='small' placeholder='e.g. IMDE123456789' />
               </Form.Item>
+
+              {
+                ["fedex"].includes(vendor) && ["US"].includes(shipperCountryA2) ? <>
+                  <Form.Item
+                    label={
+                      <>
+                        <Popover placement="topLeft" content={
+                          <p>
+                            EEI is data filed through the Automated <br />
+                            Export System (AES) for goods shipped from <br />
+                            the U.S. to a foreign country, including <br />
+                            information about the sender, receiver, <br />
+                            and the exported goods. It is used by the <br />
+                            Census Bureau for trade statistics and by <br />
+                            CBP and BIS for export regulation compliance.
+                          </p>
+                        }>
+                          <InfoCircleOutlined />
+                        </Popover>&nbsp;
+                        EEI No.
+                      </>
+                    }
+                    name={["additional", "eei_no"]}
+                    rules={[ruleEeiRequired(vendor, form)]}
+                    className='mb-2'
+                  >
+                    <Input size='small' placeholder='X20220714987654' />
+                  </Form.Item>
+                  <Form.Item
+                    label="EEI Statement Type"
+                    name={["additional", "eei_statement_type"]}
+                    rules={[ruleEeiRequired(vendor, form)]}
+                    className='mb-2'
+                  >
+                    <Select showSearch size='small' options={[
+                      { value: "DEPARTMENT_OF_COMMERCE", label: "Deparment of Commerce" },
+                      { value: "DEPARTMENT_OF_STATE", label: "Department of State" },
+                    ]} />
+                  </Form.Item>
+                </> : <></>
+              }
 
               {
                 !["fedex"].includes(vendor) ?
@@ -1835,7 +1915,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
                   const resp = await shipmentOrderService.quoteByRateCard([req]);
                   const q = Array.isArray(resp) ? resp[0] : resp
-                  if (q.error) {
+                  if (!!q?.error?.message) {
                     message.error(q.error?.message)
                     return
                   }
@@ -1889,16 +1969,20 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                         let resp = !values || !!forceCreate ? await shipmentOrderService.create(v, 'user') : await shipmentOrderService.update(values.id, v, 'user')
 
                         let toCreate = []
-                        let shipperAddress = v.shipper_company_name ? `${v.shipper_country_a2},${v.shipper_postcode},${v.shipper_spcode},${v.shipper_city},${v.shipper_street},${v.shipper_addr},${v.shipper_addr_2},${v.shipper_is_residential},${v.shipper_name},${v.shipper_email},${v.shipper_phone_country_code},${v.shipper_phone_no}` : null
+                        let shipperAddress = v.shipper_company_name ? `${v.shipper_company_name},${v.shipper_country_a2},${v.shipper_postcode},${v.shipper_spcode},${v.shipper_city},${v.shipper_street},${v.shipper_addr},${v.shipper_addr_2},${v.shipper_is_residential},${v.shipper_name},${v.shipper_email},${v.shipper_phone_country_code},${v.shipper_phone_no}` : null
                         let isShipperAddressExsisted = false
-                        let receiverAddress = v.receiver_company_name ? `${v.receiver_country_a2},${v.receiver_postcode},${v.receiver_spcode},${v.receiver_city},${v.receiver_street},${v.receiver_addr},${v.receiver_addr_2},${v.receiver_is_residential},${v.receiver_name},${v.receiver_email},${v.receiver_phone_country_code},${v.receiver_phone_no}` : null
+                        let receiverAddress = v.receiver_company_name ? `${v.receiver_company_name},${v.receiver_country_a2},${v.receiver_postcode},${v.receiver_spcode},${v.receiver_city},${v.receiver_street},${v.receiver_addr},${v.receiver_addr_2},${v.receiver_is_residential},${v.receiver_name},${v.receiver_email},${v.receiver_phone_country_code},${v.receiver_phone_no}` : null
                         let isReceiverAddressExsisted = false
 
                         for (let i in userAddressList) {
                           let address = userAddressList[i]
-                          let flattenAddress = `${address.country_a2},${address.postcode},${address.spcode},${address.city},${address.street},${address.line_1},${address.line_2},${address.is_residential},${address.name},${address.email},${address.phone_country},${address.phone}`
-                          isShipperAddressExsisted = isShipperAddressExsisted || (shipperAddress == flattenAddress)
-                          isReceiverAddressExsisted = isReceiverAddressExsisted || (receiverAddress == flattenAddress)
+                          let flattenAddress = `${address.company},${address.country_a2},${address.postcode},${address.spcode},${address.city},${address.street},${address.line_1},${address.line_2},${address.is_residential},${address.name},${address.email},${address.phone_country},${address.phone}`
+                          if (address.meta?.type == 'shipper') {
+                            isShipperAddressExsisted = isShipperAddressExsisted || (shipperAddress == flattenAddress)
+                          }
+                          if (address.meta?.type == 'receiver') {
+                            isReceiverAddressExsisted = isReceiverAddressExsisted || (receiverAddress == flattenAddress)
+                          }
 
                           if (isShipperAddressExsisted && isReceiverAddressExsisted) break;
                         }
@@ -1918,6 +2002,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                           phone_country: v.shipper_phone_country_code,
                           phone: v.shipper_phone_no,
                           tag: v.shipme_acct_no,
+                          meta: { type: 'shipper' },
                         })
 
                         if (!isReceiverAddressExsisted && !!receiverAddress) toCreate.push({
@@ -1935,6 +2020,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                           phone_country: v.receiver_phone_country_code,
                           phone: v.receiver_phone_no,
                           tag: v.shipme_acct_no,
+                          meta: { type: 'receiver' },
                         })
 
                         addressService.batchCreate({
@@ -1964,6 +2050,80 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     Place Order
                   </Button>
                 </Popconfirm>
+                {
+                  !!user?.config?.is_admin_user ? <>
+                    <Button
+                      type="primary"
+                      block
+                      disabled={isLoading}
+                      onClick={() => {
+                        let v = { ...form.getFieldsValue() };
+                        rateService.quote({
+                          vendor: vendor,
+                          from: {
+                            country_a2: v.shipper_country_a2,
+                            postal_code: v.shipper_postcode,
+                            sp_code: v.shipper_spcode,
+                            city: v.shipper_city,
+                            is_residential: v.shipper_is_residential,
+                          },
+                          to: {
+                            country_a2: v.receiver_country_a2,
+                            postal_code: v.receiver_postcode,
+                            sp_code: v.receiver_spcode,
+                            city: v.receiver_city,
+                            is_residential: v.receiver_is_residential,
+                          },
+                          package_list: v.packages,
+                          service: v.vendor_service.split(';')[1],
+                          signature_type: v.signature_type,
+                          declared_val: v.declared_val_amt,
+                          tax_and_duty: { pay_by: v.tax_and_duty?.pay_by },
+                          is_direct_delivery_only: v.is_direct_delivery_only,
+                        }, 'admin').then((credentialRating) => {
+                          credentialRating?.sort((a, b) => {
+                            let aAmt = a?.rate?.total?.negotiatedAmount
+                            if (aAmt < 0) aAmt = a?.rate?.total?.amount
+
+                            let bAmt = b?.rate?.total?.negotiatedAmount
+                            if (bAmt < 0) bAmt = b?.rate?.total?.amount
+
+                            if (parseFloat(aAmt) < parseFloat(bAmt)) return -1
+                            if (parseFloat(aAmt) > parseFloat(bAmt)) return 1
+                            return 0
+                          })
+                          setCredentialRatingList(credentialRating || []);
+                          setIsLoading(false);
+                        })
+                      }}
+                      className='mb-3'
+                    >
+                      Place Order (Specific Credential)
+                    </Button>
+                    {
+                      !!credentialRatingList && credentialRatingList.length > 0 ? <BaseTable
+                        columns={[
+                          { title: 'Account', key: 'account', dataIndex: 'account', className: 'table-column-125' },
+                          { title: 'Name', key: 'name', dataIndex: 'name', className: 'table-column-125' },
+                          { title: 'Negotiated', key: 'negotiated', dataIndex: 'negotiated', className: 'table-column-125' },
+                          { title: 'Total', key: 'total', dataIndex: 'total', className: 'table-column-125' },
+                          {
+                            title: 'Action', key: 'action', render: (text, record) => <PlaceOrderButton user={user} credentialId={record.id} values={values} forceCreate={forceCreate} userAddressList={userAddressList} form={form} validateForm={validateForm} preparePickup={preparePickup} quotation={quotation} safeUploadInvoice={safeUploadInvoice} onSubmit={onSubmit} />,
+                          },
+                        ]}
+                        data={credentialRatingList.map((credentialRating) => {
+                          return {
+                            id: credentialRating?.credential?.id,
+                            account: credentialRating?.credential?.account_no,
+                            name: credentialRating?.credential?.display_name,
+                            negotiated: `${credentialRating?.rate?.total?.negotiatedAmount} ${credentialRating?.rate?.total?.negotiatedCurrency}`,
+                            total: `${credentialRating?.rate?.total?.amount} ${credentialRating?.rate?.total?.currency}`,
+                          }
+                        })}
+                      /> : null
+                    }
+                  </> : null
+                }
               </> : null
             }
 
@@ -1972,4 +2132,110 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
       </Form >
     </>
   );
+}
+
+function PlaceOrderButton({ user, credentialId, values, forceCreate, userAddressList, form, validateForm, preparePickup, quotation, safeUploadInvoice, onSubmit }) {
+  const [open, setOpen] = useState(false)
+  const [isLoading, setIsloading] = useState(false)
+
+  return <>
+    <Popconfirm
+      title="Confirm:"
+      description="If you accept the quotation provided, you may proceed with placing the order."
+      open={open}
+      placement="bottom"
+      onConfirm={async () => {
+        setIsloading(true);
+
+        try {
+          const isValid = await validateForm()
+          if (isValid) {
+            let v = { ...form.getFieldsValue(), pickup: preparePickup() };
+            if (!!v.invoice?.file) delete v.invoice.file;
+            v.quotationPriceAmt = quotation?.priceAmt
+
+            v.invoice = await safeUploadInvoice()
+            v.additional["credential_id"] = credentialId
+            let resp = !values || !!forceCreate ? await shipmentOrderService.create(v, 'user') : await shipmentOrderService.update(values.id, v, 'user')
+
+            let toCreate = []
+            let shipperAddress = v.shipper_company_name ? `${v.shipper_country_a2},${v.shipper_postcode},${v.shipper_spcode},${v.shipper_city},${v.shipper_street},${v.shipper_addr},${v.shipper_addr_2},${v.shipper_is_residential},${v.shipper_name},${v.shipper_email},${v.shipper_phone_country_code},${v.shipper_phone_no}` : null
+            let isShipperAddressExsisted = false
+            let receiverAddress = v.receiver_company_name ? `${v.receiver_country_a2},${v.receiver_postcode},${v.receiver_spcode},${v.receiver_city},${v.receiver_street},${v.receiver_addr},${v.receiver_addr_2},${v.receiver_is_residential},${v.receiver_name},${v.receiver_email},${v.receiver_phone_country_code},${v.receiver_phone_no}` : null
+            let isReceiverAddressExsisted = false
+
+            for (let i in userAddressList) {
+              let address = userAddressList[i]
+              let flattenAddress = `${address.country_a2},${address.postcode},${address.spcode},${address.city},${address.street},${address.line_1},${address.line_2},${address.is_residential},${address.name},${address.email},${address.phone_country},${address.phone}`
+              if (address.meta?.type == 'shipper') {
+                isShipperAddressExsisted = isShipperAddressExsisted || (shipperAddress == flattenAddress)
+              }
+              if (address.meta?.type == 'receiver') {
+                isReceiverAddressExsisted = isReceiverAddressExsisted || (receiverAddress == flattenAddress)
+              }
+
+              if (isShipperAddressExsisted && isReceiverAddressExsisted) break;
+            }
+
+            if (!isShipperAddressExsisted && !!shipperAddress) toCreate.push({
+              country_a2: v.shipper_country_a2,
+              postcode: v.shipper_postcode,
+              spcode: v.shipper_spcode,
+              city: v.shipper_city,
+              street: v.shipper_street,
+              line_1: v.shipper_addr,
+              line_2: v.shipper_addr_2,
+              is_residential: v.shipper_is_residential,
+              company: v.shipper_company_name,
+              name: v.shipper_name,
+              email: v.shipper_email,
+              phone_country: v.shipper_phone_country_code,
+              phone: v.shipper_phone_no,
+              tag: v.shipme_acct_no,
+              meta: { type: 'shipper' },
+            })
+
+            if (!isReceiverAddressExsisted && !!receiverAddress) toCreate.push({
+              country_a2: v.receiver_country_a2,
+              postcode: v.receiver_postcode,
+              spcode: v.receiver_spcode,
+              city: v.receiver_city,
+              street: v.receiver_street,
+              line_1: v.receiver_addr,
+              line_2: v.receiver_addr_2,
+              is_residential: v.receiver_is_residential,
+              company: v.receiver_company_name,
+              name: v.receiver_name,
+              email: v.receiver_email,
+              phone_country: v.receiver_phone_country_code,
+              phone: v.receiver_phone_no,
+              tag: v.shipme_acct_no,
+              meta: { type: 'receiver' },
+            })
+
+            addressService.batchCreate({
+              userId: user.id,
+              addressList: toCreate,
+              userType: 'user',
+            })
+
+            onSubmit(resp)
+          }
+        } finally {
+          setIsloading(false)
+          setOpen(false)
+        }
+      }}
+      onCancel={() => { setOpen(false); }}
+    >
+      <Button
+        type="primary"
+        block
+        disabled={isLoading}
+        onClick={() => { setOpen(true) }}
+      >
+        Place Order
+      </Button>
+    </Popconfirm>
+  </>
 }

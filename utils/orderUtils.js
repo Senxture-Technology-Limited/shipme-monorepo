@@ -1,6 +1,7 @@
 import JSZip from "jszip";
 import { saveAs } from 'file-saver';
 import awb from "./awb";
+import upsCopy from "./ups.copy";
 import { fileService } from "../services/file.service";
 
 export default {
@@ -41,7 +42,7 @@ export default {
     zip.generateAsync({ type: "blob" }).then(function (content) {
       saveAs(content, `${name}.zip`);
     });
-  }
+  },
 }
 
 async function addToZip(z, order, fileMap, userType) {
@@ -59,6 +60,10 @@ async function addToZip(z, order, fileMap, userType) {
       await addFedexToZip(f, order, fileMap, userType)
       break;
     case "kld":
+      await addKldToZip(f, order, fileMap, userType)
+      break;
+    case "k5":
+      // TODO: OMG
       await addKldToZip(f, order, fileMap, userType)
       break;
   }
@@ -79,7 +84,8 @@ async function addUpsToZip(z, order, fileMap, userType) {
   if (awbPngList.length > 0) {
     for (const png of awbPngList) {
       const rotated = await awb.rotateBase64Image(`data:image/png;base64,${png}`, 90)
-      awbPdfList.push(rotated)
+      const covered = await awb.coverUpsCredentialDetails(rotated, order)
+      awbPdfList.push(covered)
     }
     z.file(`airwaybill-${order.track_no}.pdf`, awb.base64ImageListToPdf(awbPdfList));
   }
@@ -88,11 +94,16 @@ async function addUpsToZip(z, order, fileMap, userType) {
     z.file(`commerical-invoice-${order.track_no}.pdf`, invoice, { base64: true })
   } else if (!!order?.invoice?.upload_file_id) {
     const base64 = fileMap[order?.invoice?.upload_file_id]
-    z.file(`uploaded-invoice-${order.track_no}.pdf`, base64, { base64: true })
+    if (order?.invoice?.type == "required") {
+      z.file(`commerical-invoice-${order.track_no}.pdf`, base64, { base64: true })
+    } else {
+      z.file(`uploaded-invoice-${order.track_no}.pdf`, base64, { base64: true })
+    }
   }
 
   if (!!copy) {
-    z.file(`ups-copy-${order.track_no}.pdf`, copy, { base64: true })
+    const covered = await upsCopy.coverUpsCredentialDetails(copy, order)
+    z.file(`ups-copy-${order.track_no}.pdf`, covered, { base64: true })
   } else if (order?.additional?.ups_copy) {
     z.file(`ups-copy-${order.track_no}.pdf`, order?.additional?.ups_copy, { base64: true })
   }

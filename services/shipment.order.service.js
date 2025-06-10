@@ -16,10 +16,6 @@ export const shipmentOrderService = {
   submitReview,
 
   createInBatch,
-  getShipmentDetails,
-
-  getCmOrInch,
-  getKgOrPounds,
 
   getStatusDisplayName,
   getTrackingStatusDisplayName,
@@ -93,36 +89,6 @@ function submitReview(id, { reviewResult, reviewReason, priceAmt, priceCcy }, us
 
 async function createInBatch({ req }) {
   return await restClient.post(`${baseUrl}/v1/user/shipment/batch-create`, req, USER_TYPE.USER);
-}
-
-function getShipmentDetails() {
-  let getDetails = async (order, userType) => { return [null, null, null] }
-  switch (partner) {
-    case "ups":
-      getDetails = upsGetShipmentDetails
-      break
-    case "dhl":
-      getDetails = dhlGetShipmentDetails
-      break
-    case "fedex":
-      getDetails = fedexGetShipmentDetails
-      break
-    case "kld":
-      getDetails = kldGetShipmentDetails
-      break
-  }
-}
-
-function getCmOrInch(order) {
-  return isOrderMetric(order) ? "CM" : "IN";
-}
-
-function getKgOrPounds(order) {
-  return isOrderMetric(order) ? "KG" : "Pounds";
-}
-
-function isOrderMetric(order) {
-  return order.shipper_country_a2.toLowerCase() == "HK".toLowerCase()
 }
 
 const STATUS_DISPLAY_NAME = {

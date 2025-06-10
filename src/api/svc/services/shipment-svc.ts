@@ -136,7 +136,7 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
 
   // get service rating
   const vendorRating = !!vendorRatingPromise ? await vendorRatingPromise : null
-  let isUpsReturnLabelFeeMissing = vendor == VENDOR.UPS
+  let isUpsReturnLabelFeeMissing = vendor == VENDOR.UPS && req.from.country_a2 == "US"
   const serviceChargeList = (vendorRating?.service_list || []).map(serviceCharge => {
     if (vendor == VENDOR.FEDEX) {
       if (serviceCharge["code"] == "ANCILLARY_FEE") { serviceCharge["price"] = 11.7 }

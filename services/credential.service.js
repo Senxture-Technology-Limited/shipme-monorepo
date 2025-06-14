@@ -27,9 +27,15 @@ export const credentialService = {
  *  }
  * }[]}
  */
-function list(page) {
+function list(page, { partner }) {
   if (!page || page <= 0) page = 1
-  return restClient.get(`${baseUrl}/credentials?publicationState=preview&pagination[page]=${page}`, 'admin');
+
+  let query = {}
+  if (!!partner) query[`filters[partner]`] = partner
+
+  // convert query to search params
+  const searchParams = new URLSearchParams(query);
+  return restClient.get(`${baseUrl}/credentials?publicationState=preview&pagination[page]=${page}&${searchParams.toString()}`, 'admin');
 }
 
 /**

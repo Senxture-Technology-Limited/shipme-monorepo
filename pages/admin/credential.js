@@ -64,8 +64,6 @@ function Credential() {
 
                   {
                     isLoading || <>
-                      {/* add x for clear selected partner */}
-                      {partner && <Button icon={<CloseOutlined />} onClick={() => { refresh(1, { newPartner: null }) }} />}
                       <Select
                         placeholder="Select Partner"
                         onChange={(value) => { refresh(1, { newPartner: value }) }}
@@ -73,6 +71,9 @@ function Credential() {
                         style={{ width: 150, marginBottom: 30 }}
                         value={partner}
                       />
+                      {/* without border */}
+                      {partner && <Button icon={<CloseOutlined />} onClick={() => { refresh(1, { newPartner: null }) }} style={{ border: 'none' }} />}
+
                       <CredentialTable
                         credentialList={credentialList}
                         onModify={(credential) => {

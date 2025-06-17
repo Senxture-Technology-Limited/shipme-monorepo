@@ -22,14 +22,14 @@ function Credential() {
   const [openCreateDrawer, setOpenCreateDrawer] = useState(false);
   const [openUpdateDrawer, setOpenUpdateDrawer] = useState(false);
 
-  const refresh = (page, { newPartner }) => {
+  const refresh = (page, newParams = {}) => {
     setFormType("")
     setIsLoading(true)
 
-    const isNewPartner = newPartner !== undefined
-    if (isNewPartner) setPartner(newPartner);
+    const isNewPartner = newParams?.newPartner !== undefined
+    if (isNewPartner) setPartner(newParams.newPartner);
 
-    credentialService.list(page, { partner: isNewPartner ? newPartner : partner }).then(resp => {
+    credentialService.list(page, { partner: isNewPartner ? newParams.newPartner : partner }).then(resp => {
       let newPagination = resp.meta?.pagination
       setCredentialList(resp.data.map(result => ({ id: result.id, credential: result.attributes })))
       setPagination({ page: newPagination.page, size: newPagination.pageSize, total: newPagination.total })
@@ -41,7 +41,7 @@ function Credential() {
     setPagination({ ...pagination, page: page })
   }
 
-  useEffect(() => { refresh(pagination.page, {}) }, [pagination.page]);
+  useEffect(() => { refresh(pagination.page) }, [pagination.page]);
 
   return (
     <>

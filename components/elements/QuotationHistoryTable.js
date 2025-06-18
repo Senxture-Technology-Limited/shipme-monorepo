@@ -25,7 +25,7 @@ const QuotationHistoryTable = ({ quotationHistoryList, pagination, onPageChange,
       from_to: history.request.from.country_a2 + ' > ' + history.request.to.country_a2,
       billable_weight: billableWeight + ' KG',
       vendor: result?.service?.vendor,
-      service: (VENDOR_MAP[result?.service?.vendor] || {}).service_map[result?.service?.service]?.name,
+      service: (VENDOR_MAP[result?.service?.vendor] || {}).service_map?.[result?.service?.service]?.name,
       rating: rating,
 
       result: result,

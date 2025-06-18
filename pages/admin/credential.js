@@ -3,9 +3,11 @@ import LayoutAdmin from "../../components/layout/LayoutAdmin";
 
 import { useEffect, useState } from "react";
 import { credentialService } from "../../services/credential.service";
-import { Button, Pagination } from 'antd';
+import { Button, Pagination, Select } from 'antd';
 import CredentialCreateDrawer from "../../components/drawer/CredentialCreateDrawer";
 import CredentialUpdateDrawer from "../../components/drawer/CredentialUpdateDrawer";
+import { VENDOR_MAP } from "../../components/constants/vendor";
+import { CloseOutlined } from "@ant-design/icons";
 
 function Credential() {
   const [credentialList, setCredentialList] = useState([]);
@@ -14,13 +16,20 @@ function Credential() {
   const [isLoading, setIsLoading] = useState(false);
   const [formType, setFormType] = useState("")
 
+  // filter
+  const [partner, setPartner] = useState(null);
+
   const [openCreateDrawer, setOpenCreateDrawer] = useState(false);
   const [openUpdateDrawer, setOpenUpdateDrawer] = useState(false);
 
-  const refresh = (page) => {
+  const refresh = (page, newParams = {}) => {
     setFormType("")
     setIsLoading(true)
-    credentialService.list(page).then(resp => {
+
+    const isNewPartner = newParams?.newPartner !== undefined
+    if (isNewPartner) setPartner(newParams.newPartner);
+
+    credentialService.list(page, { partner: isNewPartner ? newParams.newPartner : partner }).then(resp => {
       let newPagination = resp.meta?.pagination
       setCredentialList(resp.data.map(result => ({ id: result.id, credential: result.attributes })))
       setPagination({ page: newPagination.page, size: newPagination.pageSize, total: newPagination.total })
@@ -55,6 +64,16 @@ function Credential() {
 
                   {
                     isLoading || <>
+                      <Select
+                        placeholder="Select Partner"
+                        onChange={(value) => { refresh(1, { newPartner: value }) }}
+                        options={Object.entries(VENDOR_MAP).map(([key, vendor]) => ({ label: vendor.name, value: key }))}
+                        style={{ width: 150, marginBottom: 30 }}
+                        value={partner}
+                      />
+                      {/* without border */}
+                      {partner && <Button icon={<CloseOutlined />} onClick={() => { refresh(1, { newPartner: null }) }} style={{ border: 'none' }} />}
+
                       <CredentialTable
                         credentialList={credentialList}
                         onModify={(credential) => {

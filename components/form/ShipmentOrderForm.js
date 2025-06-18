@@ -839,13 +839,13 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   <Form.Item
                     label="Company (公司)"
                     name="shipper_company_name"
-                    rules={[{ required: isExport != true || (userConfig?.is_company_name_editable && !['dhl'].includes(vendor)), message: "required" }, ruleMax35]}
+                    rules={[{ required: isExport != true || (userConfig?.is_company_name_editable), message: "required" }, ruleMax35]}
                     className='mb-2'
                   >
                     <AutoComplete
                       size='small'
-                      disabled={isExport == true && (!userConfig?.is_company_name_editable || ['dhl'].includes(vendor))}
-                      placeholder={isExport == true && (!userConfig?.is_company_name_editable || ['dhl'].includes(vendor)) ? 'Will be auto filled' : ''}
+                      disabled={isExport == true && (!userConfig?.is_company_name_editable )}
+                      placeholder={isExport == true && (!userConfig?.is_company_name_editable) ? 'Will be auto filled' : ''}
                       options={[...shipperAddressCompanyOptionList, ...addressCompanyOptionList]}
                       onSelect={autoFillShipperAddress}
                     />

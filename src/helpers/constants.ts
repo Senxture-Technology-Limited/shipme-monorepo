@@ -329,6 +329,7 @@ export const ERRORS = {
   CREDENTIAL_MISSING_PARTNER: { code: "0102", message: "[0102] Please contact admin.", explaination: "credential is missing 'partner'" },
   CREDENTIAL_INVALID: { code: '0103', message: "[0103] Please contact admin.", explaination: "credential is invalid" },
   CREDENTIAL_NOT_FOUND: { code: '0104', message: "[0104] Please contact admin.", explaination: "credential not found" },
+  CREDENTIAL_JUST_BLOCKED: { code: '0105', message: "[0105] Please retry again.", explaination: "credential is just blocked" },
 
   // Vendor (02)
   VENDOR_INVALID_RESP: { code: "0201", message: "[0201] Please contact admin.", explaination: "vendor returned invalid response" },

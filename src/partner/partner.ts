@@ -3,12 +3,65 @@ import dhl from "./dhl/dhl";
 import fedex from "./fedex/fedex";
 import { RatingReq } from "../helpers/request";
 import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../helpers/model';
-import { ResultError, VENDOR } from "../helpers/constants";
+import { ERRORS, ResultError, VENDOR } from "../helpers/constants";
 import kld from "./kld/kld";
 import { VendorFuelSurchargeVO } from "../models/vo";
 import k5 from "./k5/k5";
+import credentialDao from "../api/dao/services/credential-dao";
 
-interface Partner {
+class Partner {
+  partner: PartnerInterface
+
+  constructor(partner: PartnerInterface) {
+    this.partner = partner
+  }
+
+  async quote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
+    try {
+      return await this.partner.quote({ credential, req })
+    } catch (e) {
+      if (e.response?.status === 401) {
+        credentialDao.updateById({ id: credential.id, data: { blocked: true } })
+        return []
+      }
+      throw e
+    }
+  }
+  async submitOrder({ credential, channel, order }): Promise<ShipmentOrderResult> {
+    try {
+      return await this.partner.submitOrder({ credential, channel, order })
+    } catch (e) {
+      if (e.response?.status === 401) {
+        credentialDao.updateById({ id: credential.id, data: { blocked: true } })
+        throw new Error(ERRORS.CREDENTIAL_JUST_BLOCKED.message)
+      }
+      throw e
+    }
+  }
+  async schedulePickup(credential, pickup, order, orderId, orderDetailId) {
+    try {
+      return await this.partner.schedulePickup(credential, pickup, order, orderId, orderDetailId)
+    } catch (e) {
+      if (e.response?.status === 401) {
+        credentialDao.updateById({ id: credential.id, data: { blocked: true } })
+        throw new Error(ERRORS.CREDENTIAL_JUST_BLOCKED.message)
+      }
+    }
+  }
+
+  async handleCredential(params: { credential: any }): Promise<void> {
+    return await this.partner.handleCredential(params)
+  }
+
+  async listChannel({ credential }): Promise<Channel[]> {
+    return await this.partner.listChannel({ credential })
+  }
+  isSupported(req: RatingReq): boolean {
+    return this.partner.isSupported(req)
+  }
+}
+
+interface PartnerInterface {
   quote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]>
   submitOrder({ credential, channel, order }): Promise<ShipmentOrderResult>
   schedulePickup(credential, pickup, order, orderId, orderDetailId)
@@ -23,11 +76,11 @@ interface PartnerMap {
   [partnerId: string]: Partner;
 }
 let PARTNER_MAP: PartnerMap = {
-  ups: ups(),
-  dhl: dhl(),
-  fedex: fedex(),
-  kld: kld(),
-  k5: k5(),
+  ups: new Partner(ups()),
+  dhl: new Partner(dhl()),
+  fedex: new Partner(fedex()),
+  kld: new Partner(kld()),
+  k5: new Partner(k5()),
 }
 
 export function getPartner(partnerId): Partner {

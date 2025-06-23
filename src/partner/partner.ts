@@ -20,7 +20,7 @@ class Partner {
     try {
       return await this.partner.quote({ credential, req })
     } catch (e) {
-      if (e.response?.status === 401) {
+      if (e?.response?.status === 401) {
         credentialDao.updateById({ id: credential.id, data: { blocked: true } })
         return []
       }

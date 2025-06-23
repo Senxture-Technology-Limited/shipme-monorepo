@@ -16,6 +16,7 @@ import rateCardSvc from './rate-card-svc';
 import { v4 as uuid } from 'uuid';
 import shipmentOrderDao from '../../dao/services/shipment-order-dao';
 import fuelChargeSvc from './fuel-charge-svc';
+import credentialDao from '../../dao/services/credential-dao';
 
 /* To Deprecate */
 
@@ -444,15 +445,17 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
     const credentialId = order.credential_rating.credential.id
     if (!credentialId || !trackNo) return [order, detail]
 
-    credential = await strapi.entityService.findOne("api::credential.credential", credentialId)
+    credential = await credentialDao.getById({ id: credentialId })
   }
-
+  if (credential.blocked) {
+    credential = await credentialDao.get({ filter: { blocked: false, public: true } })
+  }
   const [trackResult, err] = await getVendor(order.vendor).track({ credential, trackNo })
   if (!!err) {
     await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
       data: {
         tracking_warning: {
-          message: err.message,
+          message: err?.message,
           raw: err.meta,
         }
       }

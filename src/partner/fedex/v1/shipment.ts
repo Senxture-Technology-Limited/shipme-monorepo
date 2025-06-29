@@ -1,5 +1,5 @@
 
-import { COMMERCIAL_INVOICE_TYPE, ORDER_STATUS, PARTNER, PARTNER_VERSION, SIGNATURE_TYPE, SOURCE, SOURCE_TYPE, TND_PAY_BY } from "../../../helpers/constants";
+import { COMMERCIAL_INVOICE_TYPE, FEDEX_ERROR_CODE, ORDER_STATUS, PARTNER, PARTNER_VERSION, SIGNATURE_TYPE, SOURCE, SOURCE_TYPE, TND_PAY_BY } from "../../../helpers/constants";
 import { ShipmentOrderDocument, ShipmentOrderResult } from "../../../helpers/model";
 import { CREDENTIAL_TYPE, FedexV1BaseClient, getFedexCredential } from "./base";
 import moment from "moment";
@@ -330,7 +330,7 @@ export class FedexV1ShipmentClient {
     })
     if (resp.status != 200) {
       let display_err = resp.data?.detail || resp.data?.message
-      if (!display_err && Array.isArray(resp.data?.errors)) display_err = resp.data?.errors[0].code
+      if (!display_err && Array.isArray(resp.data?.errors)) display_err = FEDEX_ERROR_CODE[resp.data?.errors[0].code] || resp.data?.errors[0].code
       await ShipmentOrderDAO.updateById({
         id: order.id, params: {
           status: ORDER_STATUS.PENDING_SUBMIT,

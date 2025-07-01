@@ -1,6 +1,12 @@
 # Deployment Guide
 
 ## Deployment Todo
+## 20250702
+1. Environment Variable
+   1. SENDGRID_API_KEY
+   2. SENDGRID_FROM_EMAIL
+   3. SENDGRID_TO_EMAIL
+
 ## 20250217
 1. Grant API Right
    1. quotation list, save

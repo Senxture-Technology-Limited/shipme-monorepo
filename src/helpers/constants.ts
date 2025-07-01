@@ -378,6 +378,11 @@ export const FEDEX_ERROR_CODE = {
   "RECIPIENTS.ADDRESSSTATEORPROVINCECODE.MISMATCH": "State/Province code and address do not match. Please correct and try again.",
 }
 
+// Sendgrid
+export const SENDGRID_TEMPLATE = {
+  SHIPME_INTERNAL: 'd-c8264ff2ce1c454682f2672f4e6d65c7',
+}
+
 /* Result */
 
 export class Result<T> {

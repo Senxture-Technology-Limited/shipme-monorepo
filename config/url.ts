@@ -34,4 +34,9 @@ export default ({ env }) => ({
     key: env('OPENCAGE_API_KEY'),
     base: env('OPENCAGE_BASE_URL'),
   },
+  sendgrid: {
+    apiKey: env('SENDGRID_API_KEY'),
+    from: env('SENDGRID_FROM_EMAIL'),
+    to: env('SENDGRID_TO_EMAIL'),
+  },
 });

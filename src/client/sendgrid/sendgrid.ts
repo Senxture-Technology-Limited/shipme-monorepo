@@ -8,7 +8,7 @@ class Sendgrid {
   private client: SendGridClient;
 
   constructor() {
-    this.client = new SendGridClient(strapi.config.get('url.sendgrid.apiKey', ''));
+    this.client = new SendGridClient();
     this.from = strapi.config.get('url.sendgrid.from', '');
     this.to = strapi.config.get('url.sendgrid.to', '');
   }

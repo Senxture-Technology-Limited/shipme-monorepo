@@ -16,7 +16,7 @@ class Sendgrid {
   /**
    * Send welcome email
    */
-  async sendCredentialBlockedEmail(params: { credential: any }): Promise<any> {
+  async sendCredentialBlockedEmail(params: { credential: any, reason: string }): Promise<any> {
     const { credential } = params;
 
     const options: SendgridEmailTemplateOptions = {
@@ -32,6 +32,7 @@ class Sendgrid {
         <p>Partner: ${PARTNER_MAP[credential.partner].name}</p>
         <p>Account No: ${credential.account_no}</p>
         <p>Display Name: ${credential.display_name}</p>
+        <p>Reason: ${params.reason || 'Unknown'}</p>
         <br/>
         <p>Best regards,</p>
         <p>Shipme Dashboard</p>

@@ -23,7 +23,12 @@ class Partner {
     } catch (e) {
       if (e?.response?.status === 401) {
         credentialDao.updateById({ id: credential.id, data: { blocked: true } })
-        sendgrid.sendCredentialBlockedEmail({ credential: credential })
+
+        let reason = 'Credential details are invalid'
+        if (e?.response?.headers?.apierrorcode == "111580") {
+          reason = 'Credential is blocked'
+        }
+        sendgrid.sendCredentialBlockedEmail({ credential: credential, reason: reason })
         return []
       }
       throw e

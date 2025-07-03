@@ -74,6 +74,7 @@ export class FedexV1BaseClient {
       const url = `${this.getBaseUrl(credential.isTest)}${path}`
       return axios.get(url, config)
     } catch (e) {
+      console.log("OMG 1", e)
       throw e
     }
   }
@@ -141,6 +142,7 @@ export class FedexV1BaseClient {
     try {
       return await axios.post(url, formData, config);
     } catch (e) {
+      console.log("OMG 3", e)
       throw e
     }
   }

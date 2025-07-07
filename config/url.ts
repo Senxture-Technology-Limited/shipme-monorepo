@@ -34,6 +34,10 @@ export default ({ env }) => ({
     key: env('OPENCAGE_API_KEY'),
     base: env('OPENCAGE_BASE_URL'),
   },
+  webshare: {
+    url: env('WEBSHARE_PROXY_URL'),
+    key: env('WEBSHARE_API_KEY'),
+  },
   sendgrid: {
     apiKey: env('SENDGRID_API_KEY'),
     from: env('SENDGRID_FROM_EMAIL'),

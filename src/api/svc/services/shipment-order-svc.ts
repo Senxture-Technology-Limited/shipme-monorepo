@@ -16,6 +16,7 @@ import rateCardSvc from './rate-card-svc';
 import { v4 as uuid } from 'uuid';
 import shipmentOrderDao from '../../dao/services/shipment-order-dao';
 import fuelChargeSvc from './fuel-charge-svc';
+import credentialDao from '../../dao/services/credential-dao';
 
 /* To Deprecate */
 
@@ -41,26 +42,7 @@ async function quoteFromRateCard(data, fuelChargeMeta) {
   const serviceRatingPromise = RatingSvc.quoteServiceRating(ratingReq.req)
 
   // calculate billable weight
-  const dimensionDivider = 5000
-
-  let billableWeight = new BigNumber(0)
-  req.packages.forEach((pkg) => {
-    let dimensionWeight = new BigNumber(pkg.height).multipliedBy(pkg.width).multipliedBy(pkg.length).dividedBy(dimensionDivider)
-    let pkgWeight = new BigNumber(pkg.weight)
-
-    let pkgBillableWeight = dimensionWeight.isGreaterThan(pkgWeight) ? dimensionWeight : pkgWeight
-    pkgBillableWeight = pkgBillableWeight.isLessThanOrEqualTo(20)
-      ? new BigNumber((Math.ceil(pkgBillableWeight.multipliedBy(2).toNumber()) / 2).toFixed(1))
-      : pkgBillableWeight.integerValue(BigNumber.ROUND_UP)
-    pkgBillableWeight = pkgBillableWeight.multipliedBy(pkg.quantity)
-
-    billableWeight = billableWeight.plus(pkgBillableWeight)
-  })
-
-
-  billableWeight = billableWeight.isLessThanOrEqualTo(20)
-    ? new BigNumber((Math.ceil(billableWeight.multipliedBy(2).toNumber()) / 2).toFixed(1))
-    : billableWeight.integerValue(BigNumber.ROUND_UP)
+  const billableWeight = calculateBillableWeight(req.packages)
 
   const isExport = shipper_country_a2 === "HK"
   const deliveryType = isExport ? 'export' : 'import';
@@ -320,11 +302,12 @@ async function quoteOrderFromVendor(order, isBatchCreate) {
   let isThirdParty = !!isTndPayByConsignee
   let isFreightCollect = !isTndPayByConsignee
   const filterCredential = (credentialRating) => {
+    const billableWeight = calculateBillableWeight(order.packages)
     const transportationBill = credentialRating.credential?.details?.transportation_bill
     if (transportationBill?.type != "freight_collect" && transportationBill?.type != "third_party") return false
     if (transportationBill?.country_a2 != req?.req?.to?.country_a2) return false
-    if (transportationBill?.weight_till && transportationBill?.weight_till < order.billing_weight) return false
-    if (transportationBill?.weight_from && transportationBill?.weight_from > order.billing_weight) return false
+    if (transportationBill?.weight_to && transportationBill?.weight_to < billableWeight) return false
+    if (transportationBill?.weight_from && transportationBill?.weight_from > billableWeight) return false
     return true
   }
 
@@ -444,15 +427,17 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
     const credentialId = order.credential_rating.credential.id
     if (!credentialId || !trackNo) return [order, detail]
 
-    credential = await strapi.entityService.findOne("api::credential.credential", credentialId)
+    credential = await credentialDao.getById({ id: credentialId })
   }
-
+  if (credential.blocked) {
+    credential = await credentialDao.get({ filter: { blocked: false, public: true } })
+  }
   const [trackResult, err] = await getVendor(order.vendor).track({ credential, trackNo })
   if (!!err) {
     await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
       data: {
         tracking_warning: {
-          message: err.message,
+          message: err?.message,
           raw: err.meta,
         }
       }
@@ -504,4 +489,28 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
   await strapi.entityService.update("api::dao.shipment-order", order.id, { data: toUpdate })
 
   return [order, detail]
+}
+
+function calculateBillableWeight(packages) {
+  const dimensionDivider = 5000
+  let billableWeight = new BigNumber(0)
+  packages.forEach((pkg) => {
+    let dimensionWeight = new BigNumber(pkg.height).multipliedBy(pkg.width).multipliedBy(pkg.length).dividedBy(dimensionDivider)
+    let pkgWeight = new BigNumber(pkg.weight)
+
+    let pkgBillableWeight = dimensionWeight.isGreaterThan(pkgWeight) ? dimensionWeight : pkgWeight
+    pkgBillableWeight = pkgBillableWeight.isLessThanOrEqualTo(20)
+      ? new BigNumber((Math.ceil(pkgBillableWeight.multipliedBy(2).toNumber()) / 2).toFixed(1))
+      : pkgBillableWeight.integerValue(BigNumber.ROUND_UP)
+    pkgBillableWeight = pkgBillableWeight.multipliedBy(pkg.quantity)
+
+    billableWeight = billableWeight.plus(pkgBillableWeight)
+  })
+
+
+  billableWeight = billableWeight.isLessThanOrEqualTo(20)
+    ? new BigNumber((Math.ceil(billableWeight.multipliedBy(2).toNumber()) / 2).toFixed(1))
+    : billableWeight.integerValue(BigNumber.ROUND_UP)
+
+  return billableWeight
 }

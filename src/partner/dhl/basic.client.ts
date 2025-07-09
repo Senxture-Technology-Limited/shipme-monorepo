@@ -147,7 +147,11 @@ export default {
       return [result];
     } catch (e) {
       if (e?.response?.status === 400) {
-        throw e?.response?.data?.detail?.split(": ").slice(1).join(": ")
+        let message = e?.response?.data?.detail?.split(": ")?.slice(1)?.join(": ")
+        if (!message) {
+          message = e?.response?.data?.reasons?.map(reason => reason.msg)?.join(", ")
+        }
+        throw message || e
       }
       throw e
     }
@@ -551,6 +555,9 @@ async function post({ credential, url, reqBody }) {
   try {
     return await axios.post(url, reqBody, config)
   } catch (e) {
+    e?.response?.data?.reasons?.forEach(reason => {
+      if (reason.msg.includes("Unauthorized")) { e.response.status = 401 }
+    })
     return e
   }
 }

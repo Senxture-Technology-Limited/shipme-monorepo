@@ -8,6 +8,7 @@ import kld from "./kld/kld";
 import { VendorFuelSurchargeVO } from "../models/vo";
 import k5 from "./k5/k5";
 import credentialDao from "../api/dao/services/credential-dao";
+import sendgrid from "../client/sendgrid/sendgrid";
 
 class Partner {
   partner: PartnerInterface
@@ -20,8 +21,14 @@ class Partner {
     try {
       return await this.partner.quote({ credential, req })
     } catch (e) {
-      if (e.response?.status === 401) {
+      if (e?.response?.status === 401) {
         credentialDao.updateById({ id: credential.id, data: { blocked: true } })
+
+        let reason = 'Credential details are invalid'
+        if (e?.response?.headers?.apierrorcode == "111580") {
+          reason = 'Credential is blocked'
+        }
+        sendgrid.sendCredentialBlockedEmail({ credential: credential, reason: reason })
         return []
       }
       throw e

@@ -36,37 +36,55 @@ export default {
 
 
 async function get(credential, url) {
-  const token = await getJWTToken(credential)
+  try {
+    const token = await getJWTToken(credential)
 
-  // set content-type header and data as json in args parameter
-  let config = {
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
-      "transId": `${Date.now()}`, // TODO : TBC, An identifier unique to the request.
-      "transactionSrc": `${Date.now()}`, // TODO : TBC, Identifies the client/source application that is calling
+    // set content-type header and data as json in args parameter
+    let config = {
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+        "transId": `${Date.now()}`, // TODO : TBC, An identifier unique to the request.
+        "transactionSrc": `${Date.now()}`, // TODO : TBC, Identifies the client/source application that is calling
+      }
     }
-  }
 
-  return axios.get(url, config)
+    return await axios.get(url, config)
+  } catch (e) {
+    handleError(e)
+    throw e
+  }
 }
 
 async function post(credential, reqBody, url, headers = {}) {
-  const token = await getJWTToken(credential)
+  try {
+    const token = await getJWTToken(credential)
 
-  // set content-type header and data as json in args parameter
-  let config = {
-    headers: {
-      ...headers,
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
-      "transId": `${Date.now()}`, // TODO : TBC, An identifier unique to the request.
-      "transactionSrc": `${Date.now()}`, // TODO : TBC, Identifies the client/source application that is calling
+    // set content-type header and data as json in args parameter
+    let config = {
+      headers: {
+        ...headers,
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+        "transId": `${Date.now()}`, // TODO : TBC, An identifier unique to the request.
+        "transactionSrc": `${Date.now()}`, // TODO : TBC, Identifies the client/source application that is calling
+      }
     }
-  }
 
-  const resp = await axios.post(url, reqBody, config)
-  return resp
+    const resp = await axios.post(url, reqBody, config)
+    return resp
+  } catch (e) {
+    handleError(e)
+    throw e
+  }
+}
+
+function handleError(e) {
+  switch (e?.response?.headers?.apierrorcode) {
+    case "111580": // Missing or Invalid account number for Payment Details. (= account is blocked)
+      e.response.status = 401
+      throw e
+  }
 }
 
 let JWT_MAP = {}

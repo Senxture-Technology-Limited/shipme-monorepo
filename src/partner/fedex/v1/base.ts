@@ -53,25 +53,30 @@ export class FedexV1BaseClient {
 
   constructor() {
     this.baseUrl = strapi.config.get("vendor.fedex.base_url")
-    this.testBaseUrl = strapi.config.get("vendor.fedex.test_base_url") 
+    this.testBaseUrl = strapi.config.get("vendor.fedex.test_base_url")
   }
 
   async get(params: { credential: FedexCredential, path: string, credentialType: string }) {
-    const { credential, path, credentialType } = params
-    const token = await this.getJWTToken(credential, credentialType)
+    try {
+      const { credential, path, credentialType } = params
+      const token = await this.getJWTToken(credential, credentialType)
 
-    // set content-type header and data as json in args parameter
-    const config = {
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`,
-        "transId": `${Date.now()}`, // TODO : TBC, An identifier unique to the request.
-        "transactionSrc": `${Date.now()}`, // TODO : TBC, Identifies the client/source application that is calling
+      // set content-type header and data as json in args parameter
+      const config = {
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+          "transId": `${Date.now()}`, // TODO : TBC, An identifier unique to the request.
+          "transactionSrc": `${Date.now()}`, // TODO : TBC, Identifies the client/source application that is calling
+        }
       }
-    }
 
-    const url = `${this.getBaseUrl(credential.isTest)}${path}`
-    return axios.get(url, config)
+      const url = `${this.getBaseUrl(credential.isTest)}${path}`
+      return axios.get(url, config)
+    } catch (e) {
+      console.log("OMG 1", e)
+      throw e
+    }
   }
 
   async post(params: { credential: FedexCredential, reqBody: any, path: string, credentialType: string, shouldSave?: any }) {
@@ -134,7 +139,12 @@ export class FedexV1BaseClient {
     }
 
     const url = `${baseUrl || this.getBaseUrl(credential.isTest)}${path}`
-    return await axios.post(url, formData, config);
+    try {
+      return await axios.post(url, formData, config);
+    } catch (e) {
+      console.log("OMG 3", e)
+      throw e
+    }
   }
 
   /* Internal */

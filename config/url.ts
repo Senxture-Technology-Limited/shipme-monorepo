@@ -38,4 +38,9 @@ export default ({ env }) => ({
     url: env('WEBSHARE_PROXY_URL'),
     key: env('WEBSHARE_API_KEY'),
   },
+  sendgrid: {
+    apiKey: env('SENDGRID_API_KEY'),
+    from: env('SENDGRID_FROM_EMAIL'),
+    to: env('SENDGRID_TO_EMAIL'),
+  },
 });

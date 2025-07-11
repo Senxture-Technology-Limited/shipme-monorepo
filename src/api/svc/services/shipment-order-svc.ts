@@ -17,6 +17,8 @@ import { v4 as uuid } from 'uuid';
 import shipmentOrderDao from '../../dao/services/shipment-order-dao';
 import fuelChargeSvc from './fuel-charge-svc';
 import credentialDao from '../../dao/services/credential-dao';
+import sendgrid from '../../../client/sendgrid/sendgrid';
+import customerDao from '../../dao/services/customer-dao';
 
 /* To Deprecate */
 
@@ -487,6 +489,11 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
   order.to_track_at = toUpdate["to_track_at"]
 
   await strapi.entityService.update("api::dao.shipment-order", order.id, { data: toUpdate })
+
+  if (toUpdate.tracking_status != order.tracking_status && toUpdate.tracking_status == TRACKING_STATUS.DELIVERED.code) { // but only want the first time
+    const customer = await customerDao.get({ filter: { acct_no: order.shipme_acct_no } })
+    await sendgrid.sendShipmentDeliveredEmail({ customer: customer, order: order })
+  }
 
   return [order, detail]
 }

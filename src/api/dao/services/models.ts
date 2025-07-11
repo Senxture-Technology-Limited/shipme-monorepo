@@ -23,6 +23,23 @@ export interface CredentialAssignmentDO extends DO {
   credential_id: string;
 }
 
+export interface CustomerDO extends DO {
+  customer_id: string;
+  acct_no: string;
+  company: string;
+  registered_at: Date;
+  manager: string;
+  payment_term_in_days: number;
+  contact_json_list_str: string;
+  address_json_str: string;
+  status: string;
+  discount:string;
+  remarks: string;
+  payment_schedule: string;
+  by_acc: string;
+  credit_limit: string;
+}
+
 export interface DiscountAssignmentDO extends DO {
   discount_type: string;
   source_id: string;

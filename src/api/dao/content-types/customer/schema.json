@@ -53,6 +53,9 @@
     },
     "credit_limit": {
       "type": "string"
+    },
+    "contact_email": {
+      "type": "email"
     }
   }
 }

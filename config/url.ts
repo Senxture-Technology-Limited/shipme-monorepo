@@ -43,4 +43,7 @@ export default ({ env }) => ({
     from: env('SENDGRID_FROM_EMAIL'),
     to: env('SENDGRID_TO_EMAIL'),
   },
+  core: {
+    base: env('SHIPME_CORE_BASE_URL'),
+  }
 });

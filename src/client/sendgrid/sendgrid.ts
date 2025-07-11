@@ -43,19 +43,17 @@ class Sendgrid {
     return this.client.sendDynamicEmailTemplate(options);
   }
 
-  async sendShipmentDeliveredEmail(params: { customer: any, order: any }): Promise<any> {
-    const { customer, order } = params;
-    const contactList = JSON.parse(customer.contact_json_list_str)
-    const contact = contactList.length > 0 ? contactList[0] : null
+  async sendShipmentDeliveredEmail(params: { to: string, name: string, order: any }): Promise<any> {
+    const { to, name, order } = params;
 
     const options: SendgridEmailTemplateOptions = {
-      to: contact?.email || this.to,
+      to: to || this.to,
       from: this.from,
       templateId: SENDGRID_TEMPLATE.SHIPME_INTERNAL,
       dynamicTemplateData: {
-        subject: 'Shipment Delivered' + (!contact ? ` (${customer.acct_no} missing contact email)` : ''),
+        subject: 'Shipment Delivered' + (!to ? ` (${order.shipme_acct_no} missing contact email)` : ''),
         content: `
-        <p>Dear ${contact?.name || customer.company},</p>
+        <p>Dear ${name},</p>
         <br/> 
         <p>Your shipment has been delivered.</p>
         <p>Order ID: ${order.order_id}</p>

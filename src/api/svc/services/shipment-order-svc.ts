@@ -491,8 +491,18 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
   await strapi.entityService.update("api::dao.shipment-order", order.id, { data: toUpdate })
 
   if (toUpdate.tracking_status != order.tracking_status && toUpdate.tracking_status == TRACKING_STATUS.DELIVERED.code) { // but only want the first time
-    const customer = await customerDao.get({ filter: { acct_no: order.shipme_acct_no } })
-    await sendgrid.sendShipmentDeliveredEmail({ customer: customer, order: order })
+    let to = order.shipper_email
+    let name = order.shipper_name
+
+    if (!to) {
+      const customer = await customerDao.get({ filter: { acct_no: order.shipme_acct_no } })
+      const contactList = JSON.parse(customer.contact_json_list_str)
+      const contact = contactList.length > 0 ? contactList[0] : null
+      to = contact?.email
+      name = contact?.name || name
+    }
+
+    await sendgrid.sendShipmentDeliveredEmail({ to: to, name: name, order: order })
   }
 
   return [order, detail]

@@ -222,6 +222,8 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const [selfUploadInvoice, setSelfUploadInvoice] = useState(null);
   const [isPickupNeeded, setIsPickupNeeded] = useState(initialValues?.pickup?.is_needed != false);
   const [isPickupAvailable, setIsPickupAvailable] = useState(true);
+  const [isPi966, setIsPi966] = useState(false);
+  const [isPi967, setIsPi967] = useState(false);
   const [isInvoiceCcyDisabled, setIsInvoiceCcyDisabled] = useState(initialValues?.shipper_country_a2 == "US" && initialValues.vendor_service.split(';')[0] == "fedex");
 
   const [allowedTime, setAllowedTime] = useState(null);
@@ -844,7 +846,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   >
                     <AutoComplete
                       size='small'
-                      disabled={isExport == true && (!userConfig?.is_company_name_editable )}
+                      disabled={isExport == true && (!userConfig?.is_company_name_editable)}
                       placeholder={isExport == true && (!userConfig?.is_company_name_editable) ? 'Will be auto filled' : ''}
                       options={[...shipperAddressCompanyOptionList, ...addressCompanyOptionList]}
                       onSelect={autoFillShipperAddress}
@@ -1749,19 +1751,51 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
               }
 
               {
-                !["fedex"].includes(vendor) ?
+                !["fedex"].includes(vendor) ? <>
                   <Form.Item
                     label="Lithium Cells/Batteries"
                     name={["additional", "lithium_cells"]}
                     rules={[]}
                     className='mb-2'
+                  />
+                  <Form.Item
+                    label="PI966 - Sec II: packed with equipment"
+                    name={["additional", "pi966", "is_required"]}
+                    rules={[]}
+                    className='mb-2'
+                    valuePropName="checked"
+                    style={{ display: 'inline-block', marginRight: '10px' }}
                   >
-                    <Select showSearch size='small' options={[
-                      { value: "", label: "N/A" },
-                      { value: "pi966_2", label: "PI966 - Sec II: packed with equipment" },
-                      { value: "pi967_2", label: "PI967 - Sec II: contained in equipment" },
-                    ]} />
-                  </Form.Item> : null
+                    <Checkbox onChange={(e) => { setIsPi966(e.target.checked) }} />
+                  </Form.Item>
+                  <Form.Item
+                    name={["additional", "pi966", "packages"]}
+                    rules={isPi966 ? [ruleRequired] : []}
+                    className='mb-2'
+                    style={{ display: 'inline-block' }}
+                  >
+                    <Input size='small' placeholder='Quantity of Package' />
+                  </Form.Item>
+                  <br/>
+                  <Form.Item
+                    label="PI967 - Sec II: contained in equipment"
+                    name={["additional", "pi967", "is_required"]}
+                    rules={[]}
+                    className='mb-2'
+                    valuePropName="checked"
+                    style={{ display: 'inline-block', marginRight: '10px' }}
+                  >
+                    <Checkbox onChange={(e) => { setIsPi967(e.target.checked) }} />
+                  </Form.Item>
+                  <Form.Item
+                    name={["additional", "pi967", "packages"]}
+                    rules={isPi967 ? [ruleRequired] : []}
+                    className='mb-2'
+                    style={{ display: 'inline-block' }}
+                  >
+                    <Input size='small' placeholder='Quantity of Package' />
+                  </Form.Item>
+                </> : null
               }
             </Card>
 

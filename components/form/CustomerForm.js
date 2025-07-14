@@ -73,7 +73,7 @@ export default function CustomerForm({ customer, onSubmit, submitBtnText, onCanc
                       <Form.Item {...field} name={[field.name, 'contact_name']} rules={[{ required: true, message: 'missing' }]}>
                         <Input placeholder="Name" />
                       </Form.Item>
-                      <Form.Item {...field} name={[field.name, 'email']} rules={[]}>
+                      <Form.Item {...field} name={[field.name, 'email']} rules={[{ required: true, message: 'missing' }]}>
                         <Input placeholder="Email" />
                       </Form.Item>
                       <Form.Item {...field} name={[field.name, 'phone_no']} rules={[]}>

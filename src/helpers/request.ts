@@ -17,6 +17,14 @@ export interface RatingReq {
   additional: {
     is_document?: boolean
     lithium_cells: string
+    pi966: {
+      is_required: boolean
+      packages: number
+    }
+    pi967: {
+      is_required: boolean
+      packages: number
+    }
   };
   flag?: {
     is_tint_required?: boolean;

@@ -25,13 +25,12 @@ export default {
     const signatureServiceCode = getSignatureServiceCode(req?.signature_type)
     if (!!signatureServiceCode) valueAddedServiceList.push({ serviceCode: signatureServiceCode })
 
-    switch (req.additional?.lithium_cells) {
-      case ADDITIONAL_SERVICE.LITHIUM_CELLS.PI966_SECTION_II:
-        valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.PI966_SECTION_II })
-        break;
-      case ADDITIONAL_SERVICE.LITHIUM_CELLS.PI967_SECTION_II:
-        valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.PI967_SECTION_II })
-        break;
+    // Lithium Cells
+    if (req?.additional?.pi966?.is_required) {
+      valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.PI966_SECTION_II })
+    }
+    if (req?.additional?.pi967?.is_required) {
+      valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.PI967_SECTION_II })
     }
 
     if (req?.tax_and_duty?.pay_by == "shipper") valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.TAX_AND_DUTY_PAID_BY_SHIPPER })
@@ -212,19 +211,29 @@ export default {
     // Handle value added services
     let accountList = [{ "typeCode": "shipper", "number": credential.account_no }]
     let valueAddedServiceList = []
+    let dangerousGoodPrefix = "Content:"
 
     if (!!order.receiver_is_residential) valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.RESIDENTIAL_DELIVERY })
 
     const signatureServiceCode = getSignatureServiceCode(order.signature_type)
     if (!!signatureServiceCode) valueAddedServiceList.push({ serviceCode: signatureServiceCode })
 
-    switch (order.additional?.lithium_cells) {
-      case ADDITIONAL_SERVICE.LITHIUM_CELLS.PI966_SECTION_II:
-        valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.PI966_SECTION_II })
-        break;
-      case ADDITIONAL_SERVICE.LITHIUM_CELLS.PI967_SECTION_II:
-        valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.PI967_SECTION_II })
-        break;
+    // Lithium Cells
+    if (order?.additional?.pi966?.is_required) {
+      const description = `${dangerousGoodPrefix} ${order?.additional?.pi966?.packages} package LITHIUM ION BATTERIES IN COMPLIANCE WITH SECTION II OF PI 966`
+      valueAddedServiceList.push({
+        serviceCode: DHL_SERVICE_CODE.PI966_SECTION_II,
+        dangerousGoods: [{ "contentId": DHL_SERVICE_CODE.PI966_SECTION_II, "customDescription": description }]
+      })
+      dangerousGoodPrefix = ""
+    }
+    if (order?.additional?.pi967?.is_required) {
+      const description = `${dangerousGoodPrefix} ${order?.additional?.pi967?.packages} packages LITHIUM ION BATTERIES IN COMPLIANCE WITH SECTION II OF PI 967`
+      valueAddedServiceList.push({
+        serviceCode: DHL_SERVICE_CODE.PI967_SECTION_II,
+        dangerousGoods: [{ "contentId": DHL_SERVICE_CODE.PI967_SECTION_II, "customDescription": description }]
+      })
+      dangerousGoodPrefix = ""
     }
 
     // Handle Tax & Duty

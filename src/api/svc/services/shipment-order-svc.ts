@@ -395,6 +395,8 @@ async function prepareRatingReqFromOrder(order): Promise<{ req: RatingReq, isNeg
       },
       additional: {
         lithium_cells: order.additional?.lithium_cells,
+        pi966: order.additional?.pi966,
+        pi967: order.additional?.pi967,
       },
     },
     isNegotiatedRateRequired: true

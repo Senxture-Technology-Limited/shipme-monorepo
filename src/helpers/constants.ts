@@ -261,6 +261,7 @@ export const UPS_UNIT = {
 
 /* DHL */
 export const DHL_SERVICE_CODE = {
+  NO_SIGNATURE_REQUIRED: 'SX',
   SIGNATURE: 'SA',
   ADULT_SIGNATURE: 'SD',
   RESIDENTIAL_DELIVERY: 'TK',

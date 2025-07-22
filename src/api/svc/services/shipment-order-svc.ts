@@ -17,6 +17,8 @@ import { v4 as uuid } from 'uuid';
 import shipmentOrderDao from '../../dao/services/shipment-order-dao';
 import fuelChargeSvc from './fuel-charge-svc';
 import credentialDao from '../../dao/services/credential-dao';
+import sendgrid from '../../../client/sendgrid/sendgrid';
+import customerDao from '../../dao/services/customer-dao';
 
 /* To Deprecate */
 
@@ -393,6 +395,8 @@ async function prepareRatingReqFromOrder(order): Promise<{ req: RatingReq, isNeg
       },
       additional: {
         lithium_cells: order.additional?.lithium_cells,
+        pi966: order.additional?.pi966,
+        pi967: order.additional?.pi967,
       },
     },
     isNegotiatedRateRequired: true
@@ -487,6 +491,21 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
   order.to_track_at = toUpdate["to_track_at"]
 
   await strapi.entityService.update("api::dao.shipment-order", order.id, { data: toUpdate })
+
+  if (toUpdate.tracking_status != order.tracking_status && toUpdate.tracking_status == TRACKING_STATUS.DELIVERED.code) { // but only want the first time
+    let to = order.shipper_email
+    let name = order.shipper_name
+
+    if (!to) {
+      const customer = await customerDao.get({ filter: { acct_no: order.shipme_acct_no } })
+      const contactList = JSON.parse(customer.contact_json_list_str)
+      const contact = contactList.length > 0 ? contactList[0] : null
+      to = contact?.email
+      name = contact?.name || name
+    }
+
+    await sendgrid.sendShipmentDeliveredEmail({ to: to, name: name, order: order })
+  }
 
   return [order, detail]
 }

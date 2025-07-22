@@ -23,6 +23,14 @@ export interface QuotationReq {
 
 export interface ShipmentAdditionalReq {
   lithium_cells: string;
+  pi966: {
+    is_required: boolean;
+    packages: number;
+  };
+  pi967: {
+    is_required: boolean;
+    packages: number;
+  };
   is_direct_delivery_only: boolean;
   signature_type: string;
   declared_val: number;

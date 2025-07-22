@@ -12,7 +12,7 @@ export default ({ env }) => ({
     upload: {
       v1_basic: env('UPS_V1_BASIC_UPLOAD_URL'),
       v2_oauth: env('UPS_V2_OAUTH_UPLOAD_URL'),
-    }
+    },
   },
   dhl: {
     base: env('DHL_BASE_URL'),
@@ -43,4 +43,7 @@ export default ({ env }) => ({
     from: env('SENDGRID_FROM_EMAIL'),
     to: env('SENDGRID_TO_EMAIL'),
   },
+  core: {
+    base: env('SHIPME_CORE_BASE_URL'),
+  }
 });

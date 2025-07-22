@@ -270,6 +270,8 @@ async function parseQuotationReqToRatingReq(req: QuotationReq): Promise<RatingRe
     invoice: { type: "" },
     additional: {
       lithium_cells: req.additional.lithium_cells,
+      pi966: req.additional.pi966,
+      pi967: req.additional.pi967,
     },
     flag: {
       is_tint_required: req.flag?.is_tint_required,

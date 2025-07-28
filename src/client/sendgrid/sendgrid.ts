@@ -1,5 +1,6 @@
 import { PARTNER, PARTNER_MAP, SENDGRID_TEMPLATE } from '../../helpers/constants';
 import SendGridClient, { SendgridEmailTemplateOptions } from './client';
+import moment from "moment";
 
 
 class Sendgrid {
@@ -46,6 +47,17 @@ class Sendgrid {
   async sendShipmentDeliveredEmail(params: { to: string, name: string, order: any }): Promise<any> {
     const { to, name, order } = params;
 
+    let timeline = ""
+    for (const activity of (order.tracking?.activityList || [])) {
+      const dateTime = moment.tz(activity?.unixMillis, "Asia/Hong_Kong");
+      const address = activity.address || {}
+      let display = address.countryA2 || address.countryA3
+      timeline += `<p>${dateTime.format('YYYY-MM-DD')} ${dateTime.format('hh:mm A')} : <strong>${activity.description}</strong> (${display})</p><br/>`;
+    }
+
+    const partner = PARTNER_MAP[order.vendor]
+    const service = partner.service_map[order.service]
+
     const options: SendgridEmailTemplateOptions = {
       to: to || this.to,
       from: this.from,
@@ -56,9 +68,14 @@ class Sendgrid {
         <p>Dear ${name},</p>
         <br/> 
         <p>Your shipment has been delivered.</p>
-        <p>Order ID: ${order.order_id}</p>
-        <p>Tracking Number: ${order.track_no}</p>
-        <p>Tracking Status: ${order.tracking_status}</p>
+        <br/>
+        <p><strong>Service:</strong> ${partner.name} ${service.name}</p>
+        <p><strong>Tracking Number:</strong> ${order.track_no}</p>
+        <p><strong>Tracking Status:</strong> ${order.tracking_status}</p>
+        <br/>
+        ${timeline}
+        <br/>
+        <p>If you have any enquiries about this shipment, please contact your sales manager.</p>
         <br/>
         <p>Best regards,</p>
         <p>Shipme</p>

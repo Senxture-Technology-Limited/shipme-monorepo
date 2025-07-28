@@ -19,6 +19,7 @@ import fuelChargeSvc from './fuel-charge-svc';
 import credentialDao from '../../dao/services/credential-dao';
 import sendgrid from '../../../client/sendgrid/sendgrid';
 import customerDao from '../../dao/services/customer-dao';
+import shipmentOrderDetailDao from '../../dao/services/shipment-order-detail-dao';
 
 /* To Deprecate */
 
@@ -492,7 +493,10 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
 
   await strapi.entityService.update("api::dao.shipment-order", order.id, { data: toUpdate })
 
-  if (toUpdate.tracking_status != order.tracking_status && toUpdate.tracking_status == TRACKING_STATUS.DELIVERED.code) { // but only want the first time
+  if (toUpdate.tracking_status != order.tracking_status && toUpdate.tracking_status == TRACKING_STATUS.DELIVERED.code) {
+    // get details of order
+    const details = await shipmentOrderDetailDao.get({ filter: { order_id: order.order_id } })
+    order = { ...details, ...order }
     let to = order.shipper_email
     let name = order.shipper_name
 

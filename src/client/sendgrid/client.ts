@@ -24,12 +24,6 @@ export class SendGridClient {
    */
   async sendDynamicEmailTemplate(options: SendgridEmailTemplateOptions): Promise<any> {
     try {
-      console.log('SendGrid email options:', options.from);
-      console.log('SendGrid email options:', options.to);
-      console.log('SendGrid email options:', options.templateId);
-      console.log('SendGrid email options:', options.dynamicTemplateData);
-      console.log('SendGrid email options:', this.apiKey);
-
       const msg = {
         to: options.to,
         from: options.from,

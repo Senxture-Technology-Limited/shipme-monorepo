@@ -497,7 +497,7 @@ const renderUpsV2CredentialDetailsForm = (credential) => {
         </> : null
       }
       {
-        transportationBillType == 'freight_collect' ? <>
+        transportationBillType == 'third_party' || transportationBillType == 'freight_collect' ? <>
           <Form.Item
             label="Weight From (最少重量) (KG)"
             name={["details", "transportation_bill", "weight_from"]}

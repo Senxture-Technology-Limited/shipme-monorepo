@@ -95,7 +95,7 @@ function Customer() {
           open={!!customer}
           onClose={() => { setCustomer(null) }}
           onUpdate={() => {
-            refreshCustomer(customer.id)
+            refreshCustomer(customer.customer_id)
             refreshCustomerList(customerPagination.page)
           }}
         />

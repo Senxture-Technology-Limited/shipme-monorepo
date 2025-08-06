@@ -45,7 +45,15 @@ class Sendgrid {
   }
 
   async sendShipmentDeliveredEmail(params: { to: string, name: string, order: any }): Promise<any> {
-    const { to, name, order } = params;
+    return this.sendShipmentTrackingStatusEmail({...params, subject: "Shipment Delivered", headline: "Your shipment has been delivered."});
+  }
+
+  async sendShipmentImportPickupEmail(params: { to: string, name: string, order: any }): Promise<any> {
+    return this.sendShipmentTrackingStatusEmail({...params, subject: "Shipment Picked up", headline: "Your shipment has been picked up."});
+  }
+
+  async sendShipmentTrackingStatusEmail(params: { to: string, name: string, order: any, subject: string, headline: string }): Promise<any> {
+    const { to, name, order, subject, headline } = params;
 
     let timeline = ""
     for (const activity of (order.tracking?.activityList || [])) {
@@ -63,11 +71,11 @@ class Sendgrid {
       from: this.from,
       templateId: SENDGRID_TEMPLATE.SHIPME_INTERNAL,
       dynamicTemplateData: {
-        subject: 'Shipment Delivered' + (!to ? ` (${order.shipme_acct_no} missing contact email)` : ''),
+        subject: subject + (!to ? ` (${order.shipme_acct_no} missing contact email)` : ''),
         content: `
         <p>Dear ${name},</p>
         <br/> 
-        <p>Your shipment has been delivered.</p>
+        <p>${headline}</p>
         <br/>
         <p><strong>Service:</strong> ${partner.name} ${service.name}</p>
         <p><strong>Tracking Number:</strong> ${order.track_no}</p>

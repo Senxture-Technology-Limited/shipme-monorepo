@@ -45,14 +45,14 @@ class Sendgrid {
   }
 
   async sendShipmentDeliveredEmail(params: { to: string, name: string, order: any }): Promise<any> {
-    return this.sendShipmentTrackingStatusEmail({...params, subject: "Shipment Delivered", headline: "Your shipment has been delivered."});
+    return this.sendShipmentTrackingStatusEmail({ ...params, subject: "Shipment Delivered", headline: "Your shipment has been delivered." });
   }
 
   async sendShipmentImportPickupEmail(params: { to: string, name: string, order: any }): Promise<any> {
-    return this.sendShipmentTrackingStatusEmail({...params, subject: "Shipment Picked up", headline: "Your shipment has been picked up."});
+    return this.sendShipmentTrackingStatusEmail({ ...params, subject: "Shipment Picked up", headline: "Your shipment has been picked up.", isBccAdmin: true });
   }
 
-  async sendShipmentTrackingStatusEmail(params: { to: string, name: string, order: any, subject: string, headline: string }): Promise<any> {
+  async sendShipmentTrackingStatusEmail(params: { to: string, name: string, order: any, subject: string, headline: string, isBccAdmin?: boolean }): Promise<any> {
     const { to, name, order, subject, headline } = params;
 
     let timeline = ""
@@ -90,6 +90,8 @@ class Sendgrid {
         `,
       },
     };
+
+    if (!!params.isBccAdmin) options.bcc = this.to;
 
     return this.client.sendDynamicEmailTemplate(options);
   }

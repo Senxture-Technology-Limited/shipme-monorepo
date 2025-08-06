@@ -2,6 +2,7 @@
 export interface SendgridEmailTemplateOptions {
   to: string | string[];
   from: string;
+  bcc?: string | string[];
   templateId?: string;
   dynamicTemplateData?: Record<string, any>;
 }
@@ -27,6 +28,7 @@ export class SendGridClient {
       const msg = {
         to: options.to,
         from: options.from,
+        bcc: options.bcc,
         templateId: options.templateId,
         dynamicTemplateData: options.dynamicTemplateData,
       };

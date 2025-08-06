@@ -461,54 +461,7 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
     tracking_status: trackResult?.status,
     tracking_latest_desc: trackResult?.description,
   }
-
-  // send notification
-  try {
-    if (toUpdate.tracking_status != order.tracking_status) {
-      switch (toUpdate.tracking_status) {
-        case TRACKING_STATUS.DELIVERED.code:
-          // get details of order
-          const details = await shipmentOrderDetailDao.get({ filter: { order_id: order.order_id } })
-          order = { ...details, ...order }
-          let to = order.shipper_email
-          let name = order.shipper_name
-
-          if (!to) {
-            const customer = await customerDao.get({ filter: { acct_no: order.shipme_acct_no } })
-            const contactList = JSON.parse(customer.contact_json_list_str)
-            const contact = contactList.length > 0 ? contactList[0] : null
-            to = contact?.email
-            name = contact?.name || name
-          }
-
-          await sendgrid.sendShipmentDeliveredEmail({ to: to, name: name, order: order })
-          break;
-        case TRACKING_STATUS.PROCESSING.code:
-          if (!isExportOrder(order)) { // send email for import order pickup
-            // get details of order
-            const details = await shipmentOrderDetailDao.get({ filter: { order_id: order.order_id } })
-            order = { ...details, ...order }
-            let to = order.receiver_email
-            let name = order.receiver_name
-
-            if (!to) {
-              const customer = await customerDao.get({ filter: { acct_no: order.shipme_acct_no } })
-              const contactList = JSON.parse(customer.contact_json_list_str)
-              const contact = contactList.length > 0 ? contactList[0] : null
-              to = contact?.email
-              name = contact?.name || name
-            }
-
-            await sendgrid.sendShipmentImportPickupEmail({ to: to, name: name, order: order })
-          }
-          break;
-      }
-    }
-  } catch (e) {
-    console.error("error when notification, but avoid to break the process", e)
-  }
-
-  // update order
+  const originalTrackingStatus = order.tracking_status
   order.tracking_status = toUpdate["tracking_status"]
   order.tracking_latest_desc = toUpdate["tracking_latest_desc"]
   if (err?.code == ERRORS.TRACKING_NOT_FOUND.code || toUpdate.tracking_status == TRACKING_STATUS.ERROR.code) {
@@ -540,6 +493,53 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
   order.to_track_at = toUpdate["to_track_at"]
 
   await strapi.entityService.update("api::dao.shipment-order", order.id, { data: toUpdate })
+
+  // send notification
+  try {
+    if (toUpdate.tracking_status != originalTrackingStatus) {
+      switch (toUpdate.tracking_status) {
+        case TRACKING_STATUS.DELIVERED.code:
+          // get details of order
+          const details = await shipmentOrderDetailDao.get({ filter: { order_id: order.order_id } })
+          order = { ...details, ...order }
+          let to = order.shipper_email
+          let name = order.shipper_company_name
+
+          if (!to) {
+            const customer = await customerDao.get({ filter: { acct_no: order.shipme_acct_no } })
+            const contactList = JSON.parse(customer.contact_json_list_str)
+            const contact = contactList.length > 0 ? contactList[0] : null
+            to = contact?.email
+            name = contact?.name || name
+          }
+
+          await sendgrid.sendShipmentDeliveredEmail({ to: to, name: name, order: order })
+          break;
+        case TRACKING_STATUS.PROCESSING.code:
+          if (!isExportOrder(order)) { // send email for import order pickup
+            // get details of order
+            const details = await shipmentOrderDetailDao.get({ filter: { order_id: order.order_id } })
+            order = { ...details, ...order }
+            let to = order.receiver_email
+            let name = order.receiver_company_name
+
+            if (!to) {
+              const customer = await customerDao.get({ filter: { acct_no: order.shipme_acct_no } })
+              const contactList = JSON.parse(customer.contact_json_list_str)
+              const contact = contactList.length > 0 ? contactList[0] : null
+              to = contact?.email
+              name = contact?.name || name
+            }
+
+            await sendgrid.sendShipmentImportPickupEmail({ to: to, name: name, order: order })
+          }
+          break;
+      }
+    }
+  } catch (e) {
+    console.error("error when notification, but avoid to break the process", e)
+  }
+
 
   return [order, detail]
 }

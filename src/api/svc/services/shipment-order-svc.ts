@@ -306,7 +306,8 @@ async function quoteOrderFromVendor(order, isBatchCreate) {
   let isFreightCollect = !isTndPayByConsignee
   const filterCredential = (credentialRating) => {
     const billableWeight = calculateBillableWeight(order.packages)
-    const transportationBill = credentialRating.credential?.details?.transportation_bill
+    const credential = credentialRating.credential
+    const transportationBill = credential?.details?.transportation_bill
     if (transportationBill?.type != "freight_collect" && transportationBill?.type != "third_party") return false
     if (transportationBill?.country_a2 != req?.req?.to?.country_a2) return false
     if (transportationBill?.weight_to && transportationBill?.weight_to < billableWeight) return false
@@ -333,6 +334,19 @@ async function quoteOrderFromVendor(order, isBatchCreate) {
     isCredentialRatingMissing = !credentialRatingList || credentialRatingList.length <= 0
     transportationBillType = TRANSPORTATION_PAY_BY.SHIPPER
   }
+
+  credentialRatingList = credentialRatingList.filter((credentialRating) => {
+    const details = credentialRating.credential.details
+    const dailyLimit = details?.daily_limit
+    if (!dailyLimit || dailyLimit.billable_weight <= 0) return true // n
+
+    const dailyUsage = credentialRating.credential.cache?.daily_usage || {}
+    if (!dailyUsage || !dailyUsage.billable_weight || !dailyUsage.date) return true
+    if (dailyLimit.billable_weight > dailyUsage.billable_weight) return true // limit not exceeded
+    if (dailyUsage.date != moment().format("YYYY-MM-DD")) return true // used date is not today
+
+    return false
+  })
 
   if (isCredentialRatingMissing) { throw ERRORS.ORDER_UNSUPPORTED_NO_RATING.message }
 
@@ -364,6 +378,21 @@ async function submitOrder({ credential, channel, order }) {
       document_list: shipmentOrderResult?.documentList,
     }
   })
+
+  const cache = credential?.cache
+  const today = moment().format("YYYY-MM-DD")
+  const dailyUsageDate = cache?.daily_usage?.date
+  const dailyUsage = dailyUsageDate == today ? {...cache?.daily_usage} : {}
+  credentialDao.updateById({ id: order.credential_rating?.credential?.id, data: {
+    cache: {
+      ...cache, 
+      daily_usage:{
+        ...dailyUsage,
+        billable_weight: (dailyUsage?.billable_weight || 0) + order.billing_weight,
+        date: moment().format("YYYY-MM-DD"),
+      }
+    },
+  }})
 }
 
 async function prepareRatingReqFromOrder(order): Promise<{ req: RatingReq, isNegotiatedRateRequired: boolean }> {

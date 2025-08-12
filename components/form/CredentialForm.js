@@ -300,8 +300,14 @@ export default function CredentialForm({ credential, buttonList }) {
         </Descriptions>
         <br />
 
-        <Descriptions title="Credential" bordered column={{ xxl: 2, xl: 2, lg: 1, md: 1, sm: 1, xs: 1 }} className="mb-3">
+        <Descriptions title="Credential" bordered column={{ xxl: 1, xl: 1, lg: 1, md: 1, sm: 1, xs: 1 }} className="mb-3">
           {renderCredentialDetailsForm(partner, partnerVersion, credential)}
+          <Descriptions.Item label="Daily Limit (每天限制)">
+            <Form.Item
+              label="Billable Weight (計價重量) (KG)"
+              name={["details", "daily_limit", "billable_weight"]}
+            ><InputNumber /></Form.Item>
+          </Descriptions.Item>
         </Descriptions>
         <br />
 
@@ -535,8 +541,8 @@ const renderDhlV1CredentialDetailsForm = (credential) => {
 
 const renderFedexV1CredentialDetailsForm = (credential) => {
   const [transportationBillType, setTransportationBillType] = useState(credential.details?.transportation_bill?.type)
- 
- return <>
+
+  return <>
     <Descriptions.Item label="Client ID">
       <Form.Item name={["details", "client_id"]} rules={[ruleRequired]}><Input /></Form.Item>
     </Descriptions.Item>
@@ -616,7 +622,7 @@ const renderKldV1CredentialDetailsForm = (credential) => {
 
 const renderK5V1CredentialDetailsForm = (credential) => {
   const [transportationBillType, setTransportationBillType] = useState(credential.details?.transportation_bill?.type)
-  
+
   return <>
     <Descriptions.Item label="Client ID">
       <Form.Item name={["details", "client_id"]} rules={[ruleRequired]}><Input /></Form.Item>

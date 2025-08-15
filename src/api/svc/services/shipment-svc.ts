@@ -139,7 +139,7 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
   let isUpsReturnLabelFeeMissing = vendor == VENDOR.UPS && req.from.country_a2 == "US"
   const serviceChargeList = (vendorRating?.service_list || []).map(serviceCharge => {
     if (vendor == VENDOR.FEDEX) {
-      if (serviceCharge["code"] == "ANCILLARY_FEE") { serviceCharge["price"] = 11.7 }
+      if (serviceCharge["code"] == "ANCILLARY_FEE") { serviceCharge["price"] = 19.4 } // US Inbound Processing Fee
     }
     if (vendor == VENDOR.UPS && serviceCharge["code"] == "250") {
       isUpsReturnLabelFeeMissing = false

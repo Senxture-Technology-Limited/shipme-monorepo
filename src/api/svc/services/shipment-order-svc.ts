@@ -464,7 +464,7 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
     credential = await credentialDao.getById({ id: credentialId })
   }
   if (credential.blocked) {
-    credential = await credentialDao.get({ filter: { blocked: false, public: true } })
+    credential = await credentialDao.get({ filter: { blocked: false, is_public: true } })
   }
   const [trackResult, err] = await getVendor(order.vendor).track({ credential, trackNo })
   if (!!err) {

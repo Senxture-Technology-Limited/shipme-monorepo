@@ -25,7 +25,7 @@ export default {
     return post(credential, reqBody, url)
   },
   async track(credential, upsOrderID) {
-    let url = strapi.config.get('url.ups.base', '') + `/api/track/v1/details/${upsOrderID}`;
+    let url = strapi.config.get('url.ups.tracking.v2_oauth', '') + `/${upsOrderID}`;
     return get(credential, url);
   },
   async tint(credential, reqBody): Promise<any> {

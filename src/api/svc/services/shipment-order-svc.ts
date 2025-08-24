@@ -17,7 +17,7 @@ import { v4 as uuid } from 'uuid';
 import shipmentOrderDao from '../../dao/services/shipment-order-dao';
 import fuelChargeSvc from './fuel-charge-svc';
 import credentialDao from '../../dao/services/credential-dao';
-import sendgrid from '../../../client/sendgrid/sendgrid';
+import sendgrid from '../../sendgrid/services/sendgrid';
 import customerDao from '../../dao/services/customer-dao';
 import shipmentOrderDetailDao from '../../dao/services/shipment-order-detail-dao';
 
@@ -30,6 +30,8 @@ export default {
   submitReview,
 
   trackAndUpdateOrder,
+
+  isExportOrder,
 }
 
 async function quoteFromRateCard(data, fuelChargeMeta) {

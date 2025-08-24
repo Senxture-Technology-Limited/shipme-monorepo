@@ -1,17 +1,21 @@
-import { PARTNER, PARTNER_MAP, SENDGRID_TEMPLATE } from '../../helpers/constants';
+import { PARTNER, PARTNER_MAP, SENDGRID_TEMPLATE } from '../../../helpers/constants';
 import SendGridClient, { SendgridEmailTemplateOptions } from './client';
 import moment from "moment";
 
 
 class Sendgrid {
-  private to: string;
-  private from: string;
   private client: SendGridClient;
 
   constructor() {
     this.client = new SendGridClient();
-    this.from = strapi.config.get('url.sendgrid.from', '');
-    this.to = strapi.config.get('url.sendgrid.to', '');
+  }
+
+  private getFrom(): string {
+    return strapi.config.get('url.sendgrid.from', '');
+  }
+
+  private getTo(): string {
+    return strapi.config.get('url.sendgrid.to', '');
   }
 
   /**
@@ -21,8 +25,8 @@ class Sendgrid {
     const { credential } = params;
 
     const options: SendgridEmailTemplateOptions = {
-      to: this.to,
-      from: this.from,
+      to: this.getTo(),
+      from: this.getFrom(),
       templateId: SENDGRID_TEMPLATE.SHIPME_INTERNAL,
       dynamicTemplateData: {
         subject: 'Credential Blocked!',
@@ -42,6 +46,10 @@ class Sendgrid {
     };
 
     return this.client.sendDynamicEmailTemplate(options);
+  }
+
+  async sendFollowUpProcessingOrderEmail(params: { to: string, name: string, order: any, daysAgo: number }): Promise<any> {
+    return this.sendShipmentTrackingStatusEmail({ ...params, subject: `Follow Up Processing Order (${params.daysAgo} days)`, headline: `Your shipment is processing (${params.daysAgo} days)`, isBccAdmin: true });
   }
 
   async sendShipmentDeliveredEmail(params: { to: string, name: string, order: any }): Promise<any> {
@@ -67,8 +75,8 @@ class Sendgrid {
     const service = partner.service_map[order.service]
 
     const options: SendgridEmailTemplateOptions = {
-      to: to || this.to,
-      from: this.from,
+      to: to || this.getTo(),
+      from: this.getFrom(),
       templateId: SENDGRID_TEMPLATE.SHIPME_INTERNAL,
       dynamicTemplateData: {
         subject: subject + (!to ? ` (${order.shipme_acct_no} missing contact email)` : ''),
@@ -91,7 +99,7 @@ class Sendgrid {
       },
     };
 
-    if (!!params.isBccAdmin) options.bcc = this.to;
+    if (!!params.isBccAdmin) options.bcc = this.getTo();
 
     return this.client.sendDynamicEmailTemplate(options);
   }

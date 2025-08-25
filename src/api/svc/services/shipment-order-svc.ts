@@ -321,21 +321,21 @@ async function quoteOrderFromVendor(order, isBatchCreate) {
   credentialRatingList = credentialRatingList.filter(filterCredential)
   let transportationBillType = isFreightCollect ? TRANSPORTATION_PAY_BY.FREIGHT_COLLECT : TRANSPORTATION_PAY_BY.THIRD_PARTY
 
-  let isCredentialRatingMissing = !credentialRatingList || credentialRatingList.length <= 0
-  if (isCredentialRatingMissing && isFreightCollect) {
+  const isCredentialRatingMissing = (list) => !list || list.length <= 0
+  if (isCredentialRatingMissing(credentialRatingList) && isFreightCollect) {
     // try third party if freight collect is missing
     credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isFreightCollect: false, isThirdParty: true, specificCredentialId: specificCredentialId })
     credentialRatingList = credentialRatingList.filter(filterCredential)
-    isCredentialRatingMissing = !credentialRatingList || credentialRatingList.length <= 0
     transportationBillType = TRANSPORTATION_PAY_BY.THIRD_PARTY
   }
 
-  if (isCredentialRatingMissing) {
+  if (isCredentialRatingMissing(credentialRatingList)) {
     // try prepaid if freight collect, third party is missing
     credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isFreightCollect: false, isThirdParty: false, specificCredentialId: specificCredentialId })
-    isCredentialRatingMissing = !credentialRatingList || credentialRatingList.length <= 0
     transportationBillType = TRANSPORTATION_PAY_BY.SHIPPER
   }
+
+  if (isCredentialRatingMissing) { throw ERRORS.ORDER_UNSUPPORTED_NO_RATING.message }
 
   credentialRatingList = credentialRatingList.filter((credentialRating) => {
     const details = credentialRating.credential.details
@@ -349,8 +349,6 @@ async function quoteOrderFromVendor(order, isBatchCreate) {
 
     return false
   })
-
-  if (isCredentialRatingMissing) { throw ERRORS.ORDER_UNSUPPORTED_NO_RATING.message }
 
   let quotation = await credentialRatingList.reduce((prev, curr) => {
     const result = amount.compare({

@@ -1,6 +1,10 @@
 # Deployment Guide
 
 ## Deployment Todo
+## 20250825
+1. Environment Variable
+   1. UPS_V2_OAUTH_TRACKING_URL=https://onlinetools.ups.com/api/track/v1/details
+
 ## 20250702
 1. Environment Variable
    1. SENDGRID_API_KEY

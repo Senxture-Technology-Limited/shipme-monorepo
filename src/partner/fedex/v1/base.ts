@@ -74,6 +74,11 @@ export class FedexV1BaseClient {
       const url = `${this.getBaseUrl(credential.isTest)}${path}`
       return axios.get(url, config)
     } catch (e) {
+      for (const err of (e.response?.data?.errors || [])) {
+        if (err.code == 'ACCOUNT.NUMBER.MISMATCH') {
+          e.response.status = 401
+        }
+      }
       throw e
     }
   }
@@ -115,6 +120,12 @@ export class FedexV1BaseClient {
     try {
       resp = await axios.post(url, reqBody, config)
     } catch (e) {
+      for (const err of (e.response?.data?.errors || [])) {
+        if (err.code == 'ACCOUNT.NUMBER.MISMATCH') {
+          e.response.status = 401
+          throw e
+        }
+      }
       resp = e.response
     }
 

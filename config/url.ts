@@ -13,6 +13,9 @@ export default ({ env }) => ({
       v1_basic: env('UPS_V1_BASIC_UPLOAD_URL'),
       v2_oauth: env('UPS_V2_OAUTH_UPLOAD_URL'),
     },
+    tracking: {
+      v2_oauth: env('UPS_V2_OAUTH_TRACKING_URL'),
+    },
   },
   dhl: {
     base: env('DHL_BASE_URL'),

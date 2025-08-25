@@ -17,8 +17,9 @@ import { v4 as uuid } from 'uuid';
 import shipmentOrderDao from '../../dao/services/shipment-order-dao';
 import fuelChargeSvc from './fuel-charge-svc';
 import credentialDao from '../../dao/services/credential-dao';
-import sendgrid from '../../../client/sendgrid/sendgrid';
+import sendgrid from '../../sendgrid/services/sendgrid';
 import customerDao from '../../dao/services/customer-dao';
+import shipmentOrderDetailDao from '../../dao/services/shipment-order-detail-dao';
 
 /* To Deprecate */
 
@@ -29,6 +30,8 @@ export default {
   submitReview,
 
   trackAndUpdateOrder,
+
+  isExportOrder,
 }
 
 async function quoteFromRateCard(data, fuelChargeMeta) {
@@ -305,7 +308,8 @@ async function quoteOrderFromVendor(order, isBatchCreate) {
   let isFreightCollect = !isTndPayByConsignee
   const filterCredential = (credentialRating) => {
     const billableWeight = calculateBillableWeight(order.packages)
-    const transportationBill = credentialRating.credential?.details?.transportation_bill
+    const credential = credentialRating.credential
+    const transportationBill = credential?.details?.transportation_bill
     if (transportationBill?.type != "freight_collect" && transportationBill?.type != "third_party") return false
     if (transportationBill?.country_a2 != req?.req?.to?.country_a2) return false
     if (transportationBill?.weight_to && transportationBill?.weight_to < billableWeight) return false
@@ -317,23 +321,34 @@ async function quoteOrderFromVendor(order, isBatchCreate) {
   credentialRatingList = credentialRatingList.filter(filterCredential)
   let transportationBillType = isFreightCollect ? TRANSPORTATION_PAY_BY.FREIGHT_COLLECT : TRANSPORTATION_PAY_BY.THIRD_PARTY
 
-  let isCredentialRatingMissing = !credentialRatingList || credentialRatingList.length <= 0
-  if (isCredentialRatingMissing && isFreightCollect) {
+  const isCredentialRatingMissing = (list) => !list || list.length <= 0
+  if (isCredentialRatingMissing(credentialRatingList) && isFreightCollect) {
     // try third party if freight collect is missing
     credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isFreightCollect: false, isThirdParty: true, specificCredentialId: specificCredentialId })
     credentialRatingList = credentialRatingList.filter(filterCredential)
-    isCredentialRatingMissing = !credentialRatingList || credentialRatingList.length <= 0
     transportationBillType = TRANSPORTATION_PAY_BY.THIRD_PARTY
   }
 
-  if (isCredentialRatingMissing) {
+  if (isCredentialRatingMissing(credentialRatingList)) {
     // try prepaid if freight collect, third party is missing
     credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isFreightCollect: false, isThirdParty: false, specificCredentialId: specificCredentialId })
-    isCredentialRatingMissing = !credentialRatingList || credentialRatingList.length <= 0
     transportationBillType = TRANSPORTATION_PAY_BY.SHIPPER
   }
 
   if (isCredentialRatingMissing) { throw ERRORS.ORDER_UNSUPPORTED_NO_RATING.message }
+
+  credentialRatingList = credentialRatingList.filter((credentialRating) => {
+    const details = credentialRating.credential.details
+    const dailyLimit = details?.daily_limit
+    if (!dailyLimit || dailyLimit.billable_weight <= 0) return true // n
+
+    const dailyUsage = credentialRating.credential.cache?.daily_usage || {}
+    if (!dailyUsage || !dailyUsage.billable_weight || !dailyUsage.date) return true
+    if (dailyLimit.billable_weight > dailyUsage.billable_weight) return true // limit not exceeded
+    if (dailyUsage.date != moment().format("YYYY-MM-DD")) return true // used date is not today
+
+    return false
+  })
 
   let quotation = await credentialRatingList.reduce((prev, curr) => {
     const result = amount.compare({
@@ -363,6 +378,21 @@ async function submitOrder({ credential, channel, order }) {
       document_list: shipmentOrderResult?.documentList,
     }
   })
+
+  const cache = credential?.cache
+  const today = moment().format("YYYY-MM-DD")
+  const dailyUsageDate = cache?.daily_usage?.date
+  const dailyUsage = dailyUsageDate == today ? {...cache?.daily_usage} : {}
+  credentialDao.updateById({ id: order.credential_rating?.credential?.id, data: {
+    cache: {
+      ...cache, 
+      daily_usage:{
+        ...dailyUsage,
+        billable_weight: (dailyUsage?.billable_weight || 0) + order.billing_weight,
+        date: moment().format("YYYY-MM-DD"),
+      }
+    },
+  }})
 }
 
 async function prepareRatingReqFromOrder(order): Promise<{ req: RatingReq, isNegotiatedRateRequired: boolean }> {
@@ -434,7 +464,7 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
     credential = await credentialDao.getById({ id: credentialId })
   }
   if (credential.blocked) {
-    credential = await credentialDao.get({ filter: { blocked: false, public: true } })
+    credential = await credentialDao.get({ filter: { blocked: false, is_public: true } })
   }
   const [trackResult, err] = await getVendor(order.vendor).track({ credential, trackNo })
   if (!!err) {
@@ -455,11 +485,12 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
     detail.tracking = trackResult
   }
 
-  // Update order
+  // prepare to update order
   let toUpdate = {
     tracking_status: trackResult?.status,
     tracking_latest_desc: trackResult?.description,
   }
+  const originalTrackingStatus = order.tracking_status
   order.tracking_status = toUpdate["tracking_status"]
   order.tracking_latest_desc = toUpdate["tracking_latest_desc"]
   if (err?.code == ERRORS.TRACKING_NOT_FOUND.code || toUpdate.tracking_status == TRACKING_STATUS.ERROR.code) {
@@ -492,20 +523,52 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
 
   await strapi.entityService.update("api::dao.shipment-order", order.id, { data: toUpdate })
 
-  if (toUpdate.tracking_status != order.tracking_status && toUpdate.tracking_status == TRACKING_STATUS.DELIVERED.code) { // but only want the first time
-    let to = order.shipper_email
-    let name = order.shipper_name
+  // send notification
+  try {
+    if (toUpdate.tracking_status != originalTrackingStatus) {
+      switch (toUpdate.tracking_status) {
+        case TRACKING_STATUS.DELIVERED.code:
+          // get details of order
+          const details = await shipmentOrderDetailDao.get({ filter: { order_id: order.order_id } })
+          order = { ...details, ...order }
+          let to = order.shipper_email
+          let name = order.shipper_company_name
 
-    if (!to) {
-      const customer = await customerDao.get({ filter: { acct_no: order.shipme_acct_no } })
-      const contactList = JSON.parse(customer.contact_json_list_str)
-      const contact = contactList.length > 0 ? contactList[0] : null
-      to = contact?.email
-      name = contact?.name || name
+          if (!to) {
+            const customer = await customerDao.get({ filter: { acct_no: order.shipme_acct_no } })
+            const contactList = JSON.parse(customer.contact_json_list_str)
+            const contact = contactList.length > 0 ? contactList[0] : null
+            to = contact?.email
+            name = contact?.name || name
+          }
+
+          await sendgrid.sendShipmentDeliveredEmail({ to: to, name: name, order: order })
+          break;
+        case TRACKING_STATUS.PROCESSING.code:
+          if (!isExportOrder(order)) { // send email for import order pickup
+            // get details of order
+            const details = await shipmentOrderDetailDao.get({ filter: { order_id: order.order_id } })
+            order = { ...details, ...order }
+            let to = order.receiver_email
+            let name = order.receiver_company_name
+
+            if (!to) {
+              const customer = await customerDao.get({ filter: { acct_no: order.shipme_acct_no } })
+              const contactList = JSON.parse(customer.contact_json_list_str)
+              const contact = contactList.length > 0 ? contactList[0] : null
+              to = contact?.email
+              name = contact?.name || name
+            }
+
+            await sendgrid.sendShipmentImportPickupEmail({ to: to, name: name, order: order })
+          }
+          break;
+      }
     }
-
-    await sendgrid.sendShipmentDeliveredEmail({ to: to, name: name, order: order })
+  } catch (e) {
+    console.error("error when notification, but avoid to break the process", e)
   }
+
 
   return [order, detail]
 }
@@ -532,4 +595,8 @@ function calculateBillableWeight(packages) {
     : billableWeight.integerValue(BigNumber.ROUND_UP)
 
   return billableWeight
+}
+
+function isExportOrder(order) {
+  return order.shipper_country_a2 == "HK"
 }

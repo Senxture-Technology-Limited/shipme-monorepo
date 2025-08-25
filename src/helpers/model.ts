@@ -18,6 +18,7 @@ export interface Credential {
   display_name: string
   account_no: string
   details: any
+  cache: any
 }
 
 export interface Channel {

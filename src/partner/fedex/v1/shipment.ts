@@ -42,8 +42,8 @@ export class FedexV1ShipmentClient {
     await this.addSignatureToReq({ order, req })
     await this.addTaxAndDutyToReq({ credential, order, req })
     await this.addUsEeiToReq({ credential, order, req })
-    // TODO: vat no.
-    // TODO: eori
+    // await this.addVatToReq({ order, req })
+    // await this.addEoriToReq({ order, req })
     // TODO: direct delivery
     // TODO: label format
     // TODO: confirm where is the fedex copy, seems only have copy with pdf but nope for zpl

@@ -8,7 +8,7 @@ import kld from "./kld/kld";
 import { VendorFuelSurchargeVO } from "../models/vo";
 import k5 from "./k5/k5";
 import credentialDao from "../api/dao/services/credential-dao";
-import sendgrid from "../client/sendgrid/sendgrid";
+import sendgrid from "../api/sendgrid/services/sendgrid";
 
 class Partner {
   partner: PartnerInterface

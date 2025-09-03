@@ -19,7 +19,7 @@ import FileSvc from '../../api/svc/services/FileSvc';
 import { VendorFuelSurchargeVO, TintVO } from '../../models/vo';
 import { delay, splitStringAtSpace } from '../../helpers/utils';
 import { ShipmentOrderDetailDO, ShipmentOrderDO } from '../../api/dao/services/models';
-import CredentialDAO from "../../api/dao/services/CredentialDAO"
+import credentialDao from "../../api/dao/services/CredentialDAO"
 import shipmentOrderDetailDao from '../../api/dao/services/shipment-order-detail-dao';
 import shipmentOrderDao from '../../api/dao/services/shipment-order-dao';
 import uploader from '../../helpers/uploader';
@@ -794,7 +794,7 @@ async function submitOrder({ credential, order }): Promise<ShipmentOrderResult> 
 }
 
 async function track({ credential, trackNo }): Promise<[TrackResult, ResultError]> {
-  if (!credential || credential.partner != VENDOR.UPS) credential = await CredentialDAO.getCredentialByVendor(VENDOR.UPS)
+  if (!credential || credential.partner != VENDOR.UPS) credential = await credentialDao.getCredentialByVendor(VENDOR.UPS)
   const client = getClientByCredential(credential)
 
   try {
@@ -946,6 +946,11 @@ const getServiceTint = async (credential, req: RatingReq): Promise<TintVO> => {
 
 async function schedulePickup(credential, pickup, order, orderId, orderDetailId) {
   if (!credential || !pickup || !pickup?.is_needed) return
+  const pickupCredentialId = credential.details?.pickup?.credential_id
+  let pickupCredential = !!pickupCredentialId ? await credentialDao.getById({ id: pickupCredentialId }) : null
+  if (!pickupCredential || !!pickupCredential.blocked) pickupCredential = credential  
+  credential = pickupCredential
+
   const client = getClientByCredential(credential)
 
   let pickupCity = pickup.shipper_city || pickup.shipper_country_a2

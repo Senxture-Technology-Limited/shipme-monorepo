@@ -199,7 +199,7 @@ export class FedexV1RatingClient {
       return [result];
     } catch (e) {
       // TODO: OMG handle error
-      console.error(e?.response?.data?.errors || e)
+      console.error(e?.response?.data, e?.response?.data?.errors || e)
       throw e.data
     }
   }

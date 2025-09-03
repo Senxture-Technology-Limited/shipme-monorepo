@@ -7,6 +7,7 @@ const baseUrl = `${publicRuntimeConfig.apiUrl}`;
 
 export const credentialService = {
   list,
+  all,
   get,
   create,
   update,
@@ -36,6 +37,15 @@ function list(page, { partner }) {
   // convert query to search params
   const searchParams = new URLSearchParams(query);
   return restClient.get(`${baseUrl}/credentials?publicationState=preview&pagination[page]=${page}&${searchParams.toString()}`, 'admin');
+}
+
+function all({ partner }) {
+  let query = {}
+  if (!!partner) query[`filters[partner]`] = partner
+
+  // convert query to search params
+  const searchParams = new URLSearchParams(query);
+  return restClient.get(`${baseUrl}/credentials?publicationState=preview&${searchParams.toString()}&pagination[page]=1&pagination[pageSize]=999999`, 'admin');
 }
 
 /**

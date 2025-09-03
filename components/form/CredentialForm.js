@@ -1,11 +1,12 @@
 import { AutoComplete, Button, Checkbox, Descriptions, Form, Input, InputNumber, Popconfirm, Select, Space } from "antd";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { vendorService } from "../../services/vendor.service";
 import { MinusCircleOutlined, PlusOutlined } from "@ant-design/icons";
 import countries from "countries-list";
 import { addressService } from "../../services/address.service";
 import { RULES } from "../../services/constants";
 import { VENDOR_MAP } from "../constants/vendor";
+import { credentialService } from "../../services/credential.service";
 
 const ruleRequired = { required: true, message: "required" }
 
@@ -52,6 +53,8 @@ export default function CredentialForm({ credential, buttonList }) {
   const [lastPostalCode, setLastPostalcode] = useState("")
 
   const [isAddressFilled, setIsAddressFilled] = useState(!!credential?.details?.address?.is_filled)
+
+  const [allCredentialList, setAllCredentialList] = useState([])
 
   const getCitySpCodeByCountryPostalCode = async (countryCode, postalCode) => {
     if (!["US", "CA"].includes(countryCode)) {
@@ -126,6 +129,14 @@ export default function CredentialForm({ credential, buttonList }) {
     refreshCity(m)
   }
 
+  const refreshAllCredentialList = async () => {
+    await credentialService.all({}).then(resp => { setAllCredentialList(resp?.data || []) })
+  }
+
+  useEffect(() => {
+    refreshAllCredentialList()
+  }, [])
+
   return (
     <>
       <Form
@@ -142,7 +153,7 @@ export default function CredentialForm({ credential, buttonList }) {
                   ...Object.entries(VENDOR_MAP).map(([key, value]) => { return { value: key, label: value.name } }),
                 ]}
                 filterOption={(input, option) =>
-                  option.value.toLowerCase().includes(input.toLowerCase()) ||
+                  String(option.value).toLowerCase().includes(input.toLowerCase()) ||
                   option.label.toLowerCase().includes(input.toLowerCase())
                 }
                 onChange={(e) => {
@@ -166,7 +177,7 @@ export default function CredentialForm({ credential, buttonList }) {
                 size='small'
                 options={partnerVersionOptions}
                 filterOption={(input, option) =>
-                  option.value.toLowerCase().includes(input.toLowerCase()) ||
+                  String(option.value).toLowerCase().includes(input.toLowerCase()) ||
                   option.label.toLowerCase().includes(input.toLowerCase())
                 }
                 onChange={(e) => {
@@ -307,6 +318,22 @@ export default function CredentialForm({ credential, buttonList }) {
               label="Billable Weight (計價重量) (KG)"
               name={["details", "daily_limit", "billable_weight"]}
             ><InputNumber /></Form.Item>
+          </Descriptions.Item>
+          <Descriptions.Item label="Pickup (取貨)">
+            <Form.Item
+              label="Credential (取貨帳號)"
+              name={["details", "pickup", "credential_id"]}
+            >
+              <Select
+                showSearch
+                filterOption={(input, option) =>
+                  option.label.toLowerCase().includes(input.toLowerCase())
+                }
+                size='small'
+                options={allCredentialList.filter(c => c.attributes.partner == partner && c.id != credential.id && !c.attributes.blocked).map(c => { return { value: c.id, label: `${c.attributes.account_no} - ${c.attributes.display_name}` } })}
+              />
+            </Form.Item>
+            <Button type='primary' onClick={() => { form.setFieldValue(["details", "pickup", "credential_id"], null) }}>Clear</Button>
           </Descriptions.Item>
         </Descriptions>
         <br />

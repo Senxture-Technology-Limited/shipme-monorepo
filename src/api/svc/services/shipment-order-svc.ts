@@ -335,7 +335,7 @@ async function quoteOrderFromVendor(order, isBatchCreate) {
     transportationBillType = TRANSPORTATION_PAY_BY.SHIPPER
   }
 
-  if (isCredentialRatingMissing) { throw ERRORS.ORDER_UNSUPPORTED_NO_RATING.message }
+  if (isCredentialRatingMissing(credentialRatingList)) { throw ERRORS.ORDER_UNSUPPORTED_NO_RATING.message }
 
   credentialRatingList = credentialRatingList.filter((credentialRating) => {
     const details = credentialRating.credential.details

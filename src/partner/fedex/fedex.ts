@@ -4,6 +4,7 @@ import { RatingReq } from "../../helpers/request";
 import v1Client from './v1/client';
 import scrapper from './scrapper/client';
 import { VendorFuelSurchargeVO } from '../../models/vo';
+import credentialDao from '../../api/dao/services/credential-dao';
 
 export default () => ({
   quote,
@@ -32,6 +33,11 @@ async function submitOrder({ credential, order }): Promise<ShipmentOrderResult> 
   const client = await getClientByCredential({ credential: credential })
   const result = await client.ship({ credential: credential, order: order })
   try {
+    const pickupCredentialId = credential.details?.pickup?.credential_id
+    let pickupCredential = !!pickupCredentialId ? await credentialDao.getById({ id: pickupCredentialId }) : null
+    if (!pickupCredential || !!pickupCredential.blocked) pickupCredential = credential
+    credential = pickupCredential
+
     const pickup = await client.pickup({ credential, order });
     result.prn = pickup?.prn;
   } catch (e) {

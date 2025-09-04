@@ -335,13 +335,13 @@ async function quoteOrderFromVendor(order, isBatchCreate) {
     transportationBillType = TRANSPORTATION_PAY_BY.SHIPPER
   }
 
-  if (isCredentialRatingMissing) { throw ERRORS.ORDER_UNSUPPORTED_NO_RATING.message }
+  if (isCredentialRatingMissing(credentialRatingList)) { throw ERRORS.ORDER_UNSUPPORTED_NO_RATING.message }
 
   credentialRatingList = credentialRatingList.filter((credentialRating) => {
     const details = credentialRating.credential.details
     const dailyLimit = details?.daily_limit
     if (!dailyLimit || dailyLimit.billable_weight <= 0) return true // n
-
+    
     const dailyUsage = credentialRating.credential.cache?.daily_usage || {}
     if (!dailyUsage || !dailyUsage.billable_weight || !dailyUsage.date) return true
     if (dailyLimit.billable_weight > dailyUsage.billable_weight) return true // limit not exceeded
@@ -349,6 +349,8 @@ async function quoteOrderFromVendor(order, isBatchCreate) {
 
     return false
   })
+
+  if (isCredentialRatingMissing(credentialRatingList)) { throw ERRORS.ORDER_UNSUPPORTED_NO_RATING.message }
 
   let quotation = await credentialRatingList.reduce((prev, curr) => {
     const result = amount.compare({

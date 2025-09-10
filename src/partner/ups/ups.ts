@@ -123,6 +123,7 @@ const SURCHARGE_CODE = new Map<string, string>([
   ["555", "UPS PREMIER SILVER"],
   ["556", "UPS PREMIER GOLD"],
   ["557", "UPS PREMIER PLATINUM"],
+  ["553", "INTERNATIONAL PROCESSING FEE"],
   ["558", "DDU OVERSIZE"],
 ])
 

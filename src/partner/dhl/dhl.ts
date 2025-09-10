@@ -38,7 +38,7 @@ async function track({ credential, trackNo }): Promise<[TrackResult, ResultError
 }
 
 async function schedulePickup(credential, pickup, order, orderId, orderDetailId) {
-  throw Error("DHL track & update order not yet supported")
+  throw Error("DHL schedule pickup not yet supported")
 }
 
 async function fetchFuelSurchargeList(): Promise<VendorFuelSurchargeVO[]> {

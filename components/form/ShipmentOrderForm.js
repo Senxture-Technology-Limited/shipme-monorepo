@@ -674,6 +674,17 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     setIsInvoiceCcyDisabled(true)
   }
 
+  const checkCountry = (countryA2) => {
+    if (countryA2 == "VN") {
+      Modal.confirm({
+        title: "Vietnam Postal Code",
+        content: <>Please enter postal code with 5 digit for fedEx, 6 digit for UPS</>,
+        onCancel: () => { },
+        onOk: () => { },
+      })
+    }
+  }
+
   const getCitySpCodeByCountryPostalCode = async (countryCode, postalCode) => {
     if (!["US", "CA"].includes(countryCode)) {
       return []
@@ -910,6 +921,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       refreshIsExport()
                       autoFillShipperPhoneCountry()
                       refreshInvoiceCurrency(null)
+                      checkCountry(value)
                     }} />
                   </Form.Item>
 
@@ -1070,9 +1082,10 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     rules={[ruleRequired]}
                     className='mb-2'
                   >
-                    <Select showSearch size='small' options={countryOptionList} onChange={() => {
+                    <Select showSearch size='small' options={countryOptionList} onChange={(value) => {
                       refreshReceiverSpCodeAndCityOptionList()
                       autoFillReceiverPhoneCountry()
+                      checkCountry(value)
                     }} />
                   </Form.Item>
 
@@ -1776,7 +1789,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   >
                     <Input size='small' placeholder='Quantity of Package' />
                   </Form.Item>
-                  <br/>
+                  <br />
                   <Form.Item
                     label="PI967 - Sec II: contained in equipment"
                     name={["additional", "pi967", "is_required"]}

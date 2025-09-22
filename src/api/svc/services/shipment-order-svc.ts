@@ -199,14 +199,16 @@ async function create(data, userType, userId, isBatchCreate) {
   try {
     const isAutoApprove = await isUserAutoApproveOrder(order.user_id)
     if (isAutoApprove) {
-      order = await submitReview({
-        order,
-        reviewResult: "approved",
-        reviewReason: "Auto Approve",
-        priceCcy: "HKD",
-        userType: "system",
-        userId: "system"
-      })
+      if (order.revenue_in_price_ccy > 0) {
+        order = await submitReview({
+          order,
+          reviewResult: "approved",
+          reviewReason: "Auto Approve",
+          priceCcy: "HKD",
+          userType: "system",
+          userId: "system"
+        })
+      }
     }
   } catch (err) {
     console.error("auto approve order", err)
@@ -247,14 +249,16 @@ async function update(order, updateParams, userType, userId) {
   try {
     const isAutoApprove = await isUserAutoApproveOrder(order.user_id)
     if (isAutoApprove) {
-      updated = await submitReview({
-        order: updated,
-        reviewResult: "approved",
-        reviewReason: "Auto Approve",
-        priceCcy: "HKD",
-        userType: "system",
-        userId: "system"
-      })
+      if (order.revenue_in_price_ccy > 0) {
+        updated = await submitReview({
+          order: updated,
+          reviewResult: "approved",
+          reviewReason: "Auto Approve",
+          priceCcy: "HKD",
+          userType: "system",
+          userId: "system"
+        })
+      }
     }
   } catch (err) {
     console.error("update auto approve order", err)
@@ -341,7 +345,7 @@ async function quoteOrderFromVendor(order, isBatchCreate) {
     const details = credentialRating.credential.details
     const dailyLimit = details?.daily_limit
     if (!dailyLimit || dailyLimit.billable_weight <= 0) return true // n
-    
+
     const dailyUsage = credentialRating.credential.cache?.daily_usage || {}
     if (!dailyUsage || !dailyUsage.billable_weight || !dailyUsage.date) return true
     if (dailyLimit.billable_weight > dailyUsage.billable_weight) return true // limit not exceeded
@@ -384,17 +388,19 @@ async function submitOrder({ credential, channel, order }) {
   const cache = credential?.cache
   const today = moment().format("YYYY-MM-DD")
   const dailyUsageDate = cache?.daily_usage?.date
-  const dailyUsage = dailyUsageDate == today ? {...cache?.daily_usage} : {}
-  credentialDao.updateById({ id: order.credential_rating?.credential?.id, data: {
-    cache: {
-      ...cache, 
-      daily_usage:{
-        ...dailyUsage,
-        billable_weight: (dailyUsage?.billable_weight || 0) + order.billing_weight,
-        date: moment().format("YYYY-MM-DD"),
-      }
-    },
-  }})
+  const dailyUsage = dailyUsageDate == today ? { ...cache?.daily_usage } : {}
+  credentialDao.updateById({
+    id: order.credential_rating?.credential?.id, data: {
+      cache: {
+        ...cache,
+        daily_usage: {
+          ...dailyUsage,
+          billable_weight: (dailyUsage?.billable_weight || 0) + order.billing_weight,
+          date: moment().format("YYYY-MM-DD"),
+        }
+      },
+    }
+  })
 }
 
 async function prepareRatingReqFromOrder(order): Promise<{ req: RatingReq, isNegotiatedRateRequired: boolean }> {

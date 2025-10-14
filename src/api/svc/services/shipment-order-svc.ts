@@ -344,7 +344,7 @@ async function quoteOrderFromVendor(order, isBatchCreate) {
     
     const dailyUsage = credentialRating.credential.cache?.daily_usage || {}
     if (!dailyUsage || !dailyUsage.billable_weight || !dailyUsage.date) return true
-    if (dailyLimit.billable_weight > dailyUsage.billable_weight) return true // limit not exceeded
+    if (!!dailyLimit.billable_weight && dailyLimit.billable_weight > dailyUsage.billable_weight) return true // limit not exceeded
     if (dailyUsage.date != moment().format("YYYY-MM-DD")) return true // used date is not today
 
     return false

@@ -163,6 +163,32 @@ export class FedexV1ShipmentClient {
       })
     }
 
+    // purpose of shipment:
+    let purposeOfShipment = ""
+    switch (order.invoice?.export_reason?.replace(/\s/g, "").toLowerCase()) {
+      case "gift":
+        purposeOfShipment = "GIFT"
+        break;
+      case "notsold":
+        purposeOfShipment = "NOT_SOLD"
+        break;
+      case "personaleffects":
+        purposeOfShipment = "PERSONAL_EFFECTS"
+        break;
+      case "repairandreturn":
+        purposeOfShipment = "REPAIR_AND_RETURN"
+        break;
+      case "sample":
+        purposeOfShipment = "SAMPLE"
+        break;
+      case "sold":
+        purposeOfShipment = "SOLD"
+        break;
+      default:
+        purposeOfShipment = "NOT_SOLD"
+        break;
+    }
+
     req.requestedShipment.customsClearanceDetail = {
       "dutiesPayment": {
         "paymentType": "RECIPIENT"
@@ -172,6 +198,10 @@ export class FedexV1ShipmentClient {
         "currency": invoice.ccy,
       },
       commodities: commodityList,
+    }
+
+    if (!!purposeOfShipment && purposeOfShipment != "") {
+      req.requestedShipment.customsClearanceDetail.shipmentPurpose = purposeOfShipment
     }
 
     switch (order.invoice?.type) {
@@ -520,6 +550,7 @@ interface CustomsClearanceDetail {
     exportComplianceStatement?: string;
     permitNumber?: string;
   };
+  shipmentPurpose?: string;
 }
 
 interface DutiesPayment {

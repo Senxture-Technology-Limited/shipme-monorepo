@@ -174,7 +174,6 @@ export class FedexV1ShipmentClient {
       commodities: commodityList,
     }
 
-
     // purpose of shipment:
     let purposeOfShipment = ""
     switch (order.invoice?.export_reason) {
@@ -550,6 +549,7 @@ interface CustomsClearanceDetail {
     exportComplianceStatement?: string;
     permitNumber?: string;
   };
+  shipmentPurpose?: string;
 }
 
 interface DutiesPayment {

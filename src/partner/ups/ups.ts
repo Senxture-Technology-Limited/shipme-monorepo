@@ -123,7 +123,7 @@ const SURCHARGE_CODE = new Map<string, string>([
   ["555", "UPS PREMIER SILVER"],
   ["556", "UPS PREMIER GOLD"],
   ["557", "UPS PREMIER PLATINUM"],
-  ["553", "INTERNATIONAL PROCESSING FEE"],
+  ["573", "INTERNATIONAL PROCESSING FEE"],
   ["558", "DDU OVERSIZE"],
 ])
 
@@ -332,7 +332,9 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
     itemizedCharges = Array.isArray(itemizedCharges || []) ? (itemizedCharges || []) : [];
 
     let items = []
+    let itemMap = {}
     itemizedCharges.forEach((charge) => {
+      itemMap[charge.Code] = true
       items.push({
         "code": charge.Code,
         "item": SURCHARGE_CODE.has(charge.Code) ? SURCHARGE_CODE.get(charge.Code) : charge.Code,
@@ -340,6 +342,17 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
         "amount": charge.MonetaryValue,
       })
     })
+    if (req.to.country_a2 == "US") {
+      const code = "573"
+      if (!itemMap[code]) {
+        items.push({
+          "code": code,
+          "item": SURCHARGE_CODE.get(code),
+          "currency": "HKD",
+          "amount": 20,
+        })
+      }
+    }
 
     let result = {
       "credential": credential,

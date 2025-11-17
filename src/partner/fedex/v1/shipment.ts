@@ -163,32 +163,6 @@ export class FedexV1ShipmentClient {
       })
     }
 
-    // purpose of shipment:
-    let purposeOfShipment = ""
-    switch (order.invoice?.export_reason?.replace(/\s/g, "").toLowerCase()) {
-      case "gift":
-        purposeOfShipment = "GIFT"
-        break;
-      case "notsold":
-        purposeOfShipment = "NOT_SOLD"
-        break;
-      case "personaleffects":
-        purposeOfShipment = "PERSONAL_EFFECTS"
-        break;
-      case "repairandreturn":
-        purposeOfShipment = "REPAIR_AND_RETURN"
-        break;
-      case "sample":
-        purposeOfShipment = "SAMPLE"
-        break;
-      case "sold":
-        purposeOfShipment = "SOLD"
-        break;
-      default:
-        purposeOfShipment = "NOT_SOLD"
-        break;
-    }
-
     req.requestedShipment.customsClearanceDetail = {
       "dutiesPayment": {
         "paymentType": "RECIPIENT"
@@ -200,8 +174,33 @@ export class FedexV1ShipmentClient {
       commodities: commodityList,
     }
 
+    // purpose of shipment:
+    let purposeOfShipment = ""
+    switch (order.invoice?.export_reason) {
+      case "GIFT":
+        purposeOfShipment = "GIFT"
+        break;
+      case "NOT SOLD":
+        purposeOfShipment = "NOT_SOLD"
+        break;
+      case "PERSONAL EFFECTS":
+        purposeOfShipment = "PERSONAL_EFFECTS"
+        break;
+      case "REPAIR":
+      case "RETURN":
+        purposeOfShipment = "REPAIR_AND_RETURN"
+        break;
+      case "SAMPLE":
+        purposeOfShipment = "SAMPLE"
+        break;
+      case "SALE":
+        purposeOfShipment = "SOLD"
+        break;
+    }
     if (!!purposeOfShipment && purposeOfShipment != "") {
-      req.requestedShipment.customsClearanceDetail.shipmentPurpose = purposeOfShipment
+      req.requestedShipment.customsClearanceDetail.commercialInvoice = {
+        shipmentPurpose: purposeOfShipment
+      }
     }
 
     switch (order.invoice?.type) {
@@ -567,9 +566,10 @@ interface ResponsibleParty {
 }
 
 interface CommercialInvoice {
-  freightCharge: AmountWrapper<number>;
-  taxesOrMiscellaneousCharge: AmountWrapper<number>;
-  termsOfSale: string;
+  freightCharge?: AmountWrapper<number>;
+  taxesOrMiscellaneousCharge?: AmountWrapper<number>;
+  termsOfSale?: string;
+  shipmentPurpose?: string;
 }
 
 interface Commodity {

@@ -1,6 +1,12 @@
 # Deployment Guide
 
 ## Deployment Todo
+## 20251120
+1. Grant API Right
+   1. public:
+      1. v1:
+         1. shipmentOrderQuote
+
 ## 20250825
 1. Environment Variable
    1. UPS_V2_OAUTH_TRACKING_URL=https://onlinetools.ups.com/api/track/v1/details

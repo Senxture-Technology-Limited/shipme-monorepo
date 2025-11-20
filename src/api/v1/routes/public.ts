@@ -9,5 +9,14 @@ export default {
         middlewares: [],
       },
     },
+    {
+      method: 'POST',
+      path: '/v1/public/shipment-order/quote',
+      handler: 'public.shipmentOrderQuote',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
   ]
 }

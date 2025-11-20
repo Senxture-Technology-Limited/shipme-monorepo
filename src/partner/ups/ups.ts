@@ -1109,7 +1109,7 @@ async function uploadCommercialInvoice(credential, invoice) {
 }
 
 async function fetchFuelSurchargeList(): Promise<VendorFuelSurchargeVO[]> {
-  const result = await axios.get("https://www.ups.com/assets/resources/fuel-surcharge/hk.json").then(resp => resp.data)
+  const result = await axios.get("https://assets.ups.com/adobe/assets/urn:aaid:aem:81ede7e7-aec9-4289-9c7e-4b82c36ac8a7/original/as/hk.json").then(resp => resp.data)
   let surchargeList: VendorFuelSurchargeVO[] = [];
 
   for (const surcharge of result["FuelSurchargeResponse"]["SurchargeHistory_en"]["RevenueSurchargeHistory"]) {

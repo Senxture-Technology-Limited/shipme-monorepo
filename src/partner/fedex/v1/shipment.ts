@@ -230,7 +230,7 @@ export class FedexV1ShipmentClient {
             "destinationCountryCode": `${order.receiver_country_a2}`,
           }
         }
-        const document = await this.documentClient.upload({ credential: credential, fileId: fileId, document: documentReq })
+        const document = await this.documentClient.upload({ order: order, credential: credential, fileId: fileId, document: documentReq })
         req.requestedShipment.shipmentSpecialServices.etdDetail.attachedDocuments.push({
           "documentType": "COMMERCIAL_INVOICE",
           "documentId": document.id,
@@ -349,7 +349,6 @@ export class FedexV1ShipmentClient {
     const fedexCredential = getFedexCredential(credential, false)
     const resp = await this.baseClient.post({
       credential: fedexCredential, reqBody: req, path: path, credentialType: CREDENTIAL_TYPE.GENERAL,
-      shouldSave: { source: SOURCE.ORDER, source_type: SOURCE_TYPE.ORDER, source_id: order.order_id },
     })
 
     // save response

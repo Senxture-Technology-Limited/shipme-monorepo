@@ -196,6 +196,7 @@ export const SOURCE_TYPE = {
   DOCUMENT_AWB: "document_awb",
   DOCUMENT_INVOICE: "document_invoice",
   DOCUMENT_COPY: "document_copy",
+  DOCUMENT: "document",
 }
 
 export const TRANSPORTATION_PAY_BY = {

@@ -28,7 +28,7 @@ export default function ShipmentVendorDetails({ order, userType }) {
       break
     case "k5":
       getDetails = k5GetShipmentDetails
-      break    
+      break
   }
 
   useEffect(() => {
@@ -116,21 +116,27 @@ async function fedexGetShipmentDetails(order, userType) {
 
     let awbPdfList = []
     let invoice = null
+    let i = 1
     for (const document of order?.document_list || []) {
       const file = await fileService.download(document?.file?.id, userType)
-      if (document?.type == 'label') awbPdfList.push(file.data)
-      if (document?.type == 'invoice') invoice = file.data
+      if (document?.type == 'label') {
+        awbPdfList.push(file.data)
+      } else if (document?.type == 'invoice') {
+        invoice = file.data
+      } else {
+        z.file(`${i}_${document?.type?.toLowerCase().replace('_', '-')}-${order.order_id}${document?.file?.ext}`, file.data, { base64: true })
+        i = i + 1
+      }
     }
 
     if (awbPdfList.length > 0) {
-      z.file(`airwaybill-${order.order_id}.pdf`, await awb.base64PdfListToPdf(awbPdfList));
+      z.file(`${i}_airwaybill-${order.order_id}.pdf`, await awb.base64PdfListToPdf(awbPdfList));
+      i = i + 1
     }
 
     if (!!invoice) {
-      z.file(`commerical-invoice-${order.order_id}.pdf`, invoice, { base64: true })
-    } else if (!!order?.invoice?.upload_file_id) {
-      const resp = await fileService.download(order?.invoice?.upload_file_id, userType)
-      z.file(`uploaded-invoice-${order.order_id}.pdf`, resp.data, { base64: true })
+      z.file(`${i}_commerical-invoice-${order.order_id}.pdf`, invoice, { base64: true })
+      i = i + 1
     }
 
     zip.generateAsync({ type: "blob" }).then(function (content) {

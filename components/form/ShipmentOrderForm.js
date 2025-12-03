@@ -1626,28 +1626,9 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                                           return Upload.LIST_IGNORE;
                                         }
 
-                                        // Store file in state (array of files)
-                                        const newDocuments = [...additionalDocuments];
-                                        if (!newDocuments[index]) {
-                                          newDocuments[index] = { files: [] };
-                                        }
-                                        if (!newDocuments[index].files) {
-                                          newDocuments[index].files = [];
-                                        }
-                                        // Check if file already exists (by name and size)
-                                        const fileExists = newDocuments[index].files.some(
-                                          f => f.name === file.name && f.size === file.size
-                                        );
-
                                         return false; // Return false to prevent automatic upload
                                       }}
                                       onRemove={(file) => {
-                                        const newDocuments = [...additionalDocuments];
-                                        if (newDocuments[index] && newDocuments[index].files) {
-                                          newDocuments[index].files = newDocuments[index].files.filter(
-                                            f => !(f.name === file.name && f.size === file.size)
-                                          );
-                                        }
                                       }}
                                     >
                                       <p className="ant-upload-drag-icon">
@@ -2331,7 +2312,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                           { title: 'Negotiated', key: 'negotiated', dataIndex: 'negotiated', className: 'table-column-125' },
                           { title: 'Total', key: 'total', dataIndex: 'total', className: 'table-column-125' },
                           {
-                            title: 'Action', key: 'action', render: (text, record) => <PlaceOrderButton user={user} credentialId={record.id} values={values} forceCreate={forceCreate} userAddressList={userAddressList} form={form} validateForm={validateForm} preparePickup={preparePickup} quotation={quotation} safeUploadInvoice={safeUploadInvoice} safeUploadAdditionalDocuments={safeUploadAdditionalDocuments} additionalDocuments={additionalDocuments} onSubmit={onSubmit} />,
+                            title: 'Action', key: 'action', render: (text, record) => <PlaceOrderButton user={user} credentialId={record.id} values={values} forceCreate={forceCreate} userAddressList={userAddressList} form={form} validateForm={validateForm} preparePickup={preparePickup} quotation={quotation} safeUploadInvoice={safeUploadInvoice} safeUploadAdditionalDocuments={safeUploadAdditionalDocuments} onSubmit={onSubmit} />,
                           },
                         ]}
                         data={credentialRatingList.map((credentialRating) => {
@@ -2357,7 +2338,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   );
 }
 
-function PlaceOrderButton({ user, credentialId, values, forceCreate, userAddressList, form, validateForm, preparePickup, quotation, safeUploadInvoice, safeUploadAdditionalDocuments, additionalDocuments, onSubmit }) {
+function PlaceOrderButton({ user, credentialId, values, forceCreate, userAddressList, form, validateForm, preparePickup, quotation, safeUploadInvoice, safeUploadAdditionalDocuments, onSubmit }) {
   const [open, setOpen] = useState(false)
   const [isLoading, setIsloading] = useState(false)
 

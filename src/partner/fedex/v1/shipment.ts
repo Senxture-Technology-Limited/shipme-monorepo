@@ -181,9 +181,6 @@ export class FedexV1ShipmentClient {
       case "GIFT":
         purposeOfShipment = "GIFT"
         break;
-      case "NOT SOLD":
-        purposeOfShipment = "NOT_SOLD"
-        break;
       case "PERSONAL EFFECTS":
         purposeOfShipment = "PERSONAL_EFFECTS"
         break;
@@ -196,6 +193,10 @@ export class FedexV1ShipmentClient {
         break;
       case "SALE":
         purposeOfShipment = "SOLD"
+        break;
+      case "NOT SOLD":
+      default:
+        purposeOfShipment = "NOT_SOLD"
         break;
     }
     if (!!purposeOfShipment && purposeOfShipment != "") {
@@ -242,23 +243,6 @@ export class FedexV1ShipmentClient {
         break;
       case COMMERCIAL_INVOICE_TYPE.SELF_UPLOAD:
         req.requestedShipment.shipmentSpecialServices.specialServiceTypes.push("ELECTRONIC_TRADE_DOCUMENTS");
-        const fileId = order.invoice?.upload_file_id;
-        const documentReq = {
-          "workflowName": "ETDPreshipment",
-          "carrierCode": "FDXE",
-          "name": `${fileId}.pdf`,
-          "contentType": "application/pdf",
-          "meta": {
-            "shipDocumentType": "COMMERCIAL_INVOICE",
-            "originCountryCode": `${order.shipper_country_a2}`,
-            "destinationCountryCode": `${order.receiver_country_a2}`,
-          }
-        }
-        const document = await this.documentClient.upload({ order: order, credential: credential, fileId: fileId, document: documentReq })
-        req.requestedShipment.shipmentSpecialServices.etdDetail.attachedDocuments.push({
-          "documentType": "COMMERCIAL_INVOICE",
-          "documentId": document.id,
-        })
         req.requestedShipment.shipmentSpecialServices.etdDetail.requestedDocumentTypes.push("COMMERCIAL_INVOICE")
         break;
     }
@@ -681,6 +665,7 @@ function getUploadDocumentType(type: string): string {
     case "USMCA_CERTIFICATION_OF_ORIGIN":
     case "USMCA_COMMERCIAL_INVOICE_CERTIFICATION_OF_ORIGIN":
     case "PRO_FORMA_INVOICE":
+      return type
     default:
       return "OTHER";
   }

@@ -220,6 +220,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const [isInvoiceNeeded, setIsInvoiceNeeded] = useState(initialValues?.invoice?.type == "required");
   const [isInvoiceSelfUpload, setIsInvoiceSelfUpload] = useState(initialValues?.invoice?.type == "self_upload");
   const [selfUploadInvoice, setSelfUploadInvoice] = useState(null);
+  const [additionalDocuments, setAdditionalDocuments] = useState([]);
   const [isPickupNeeded, setIsPickupNeeded] = useState(initialValues?.pickup?.is_needed != false);
   const [isPickupAvailable, setIsPickupAvailable] = useState(true);
   const [isPi966, setIsPi966] = useState(false);
@@ -402,7 +403,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const safeUploadInvoice = async () => {
     const invoice = form.getFieldValue("invoice") || {}
     if (!isInvoiceSelfUpload) return invoice
-    if (additionalDocumentTypeOptionList.length > 0) return invoice
 
     if (!selfUploadInvoice) {
       message.error("Please upload invoice");
@@ -451,7 +451,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const refreshAdditionalDocumentTypeOptionList = (_vendor) => {
     const optionList = Object.values(VENDOR_MAP[_vendor]?.additional_document || {})?.map(doc => { return { value: doc.value, label: doc.label } })
     setAdditionalDocumentTypeOptionList(optionList || []);
-    form.setFieldValue(["additional", "upload"], [])
+    form.setFieldValue("additional_documents", [])
   }
 
   const refreshIsExport = () => {
@@ -1638,6 +1638,21 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                                         const fileExists = newDocuments[index].files.some(
                                           f => f.name === file.name && f.size === file.size
                                         );
+                                        if (!fileExists) {
+                                          newDocuments[index].files.push(file);
+                                          setAdditionalDocuments(newDocuments);
+
+                                          // Also update form value
+                                          const currentDocs = form.getFieldValue("additional_documents") || [];
+                                          if (!currentDocs[index]) {
+                                            currentDocs[index] = {};
+                                          }
+                                          if (!currentDocs[index].files) {
+                                            currentDocs[index].files = [];
+                                          }
+                                          currentDocs[index].files.push(file);
+                                          form.setFieldValue("additional_documents", currentDocs);
+                                        }
 
                                         return false; // Return false to prevent automatic upload
                                       }}
@@ -1647,6 +1662,16 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                                           newDocuments[index].files = newDocuments[index].files.filter(
                                             f => !(f.name === file.name && f.size === file.size)
                                           );
+                                          setAdditionalDocuments(newDocuments);
+
+                                          // Also update form value
+                                          const currentDocs = form.getFieldValue("additional_documents") || [];
+                                          if (currentDocs[index] && currentDocs[index].files) {
+                                            currentDocs[index].files = currentDocs[index].files.filter(
+                                              f => !(f.name === file.name && f.size === file.size)
+                                            );
+                                            form.setFieldValue("additional_documents", currentDocs);
+                                          }
                                         }
                                       }}
                                     >
@@ -1668,6 +1693,9 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                                       icon={<MinusCircleOutlined />}
                                       onClick={() => {
                                         remove(field.name);
+                                        const newDocuments = [...additionalDocuments];
+                                        newDocuments.splice(index, 1);
+                                        setAdditionalDocuments(newDocuments);
                                       }}
                                       style={{ marginTop: 30 }}
                                     />
@@ -1681,6 +1709,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                               type="dashed"
                               onClick={() => {
                                 add();
+                                setAdditionalDocuments([...additionalDocuments, {}]);
                               }}
                               block
                               icon={<PlusOutlined />}
@@ -2071,15 +2100,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   const isValid = await validateForm()
                   if (!isValid) return;
 
-                  const additionalDocuments = form.getFieldValue(["additional", "upload"]) || []
-                  if (isInvoiceSelfUpload && additionalDocumentTypeOptionList.length > 0) {
-                    const isInvoiceNotUploaded = additionalDocuments.findIndex(doc => doc.type == "COMMERCIAL_INVOICE") == -1
-                    if (isInvoiceNotUploaded) {
-                      message.error("Please upload commercial invoice")
-                      return
-                    }
-                  }
-
                   // confirm unit value sum
                   if (!!VENDOR[vendor].isCommercialInvoiceRequired) {
                     const confirmed = !isInvoiceNeeded ? await Confirm({
@@ -2139,8 +2159,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                 } finally {
                   setIsQuoting(false)
                 }
-              }
-              }
+              }}
               className='mb-3'
             >
               Quote
@@ -2375,11 +2394,18 @@ function PlaceOrderButton({ user, credentialId, values, forceCreate, userAddress
           if (isValid) {
             let v = { ...form.getFieldsValue(), pickup: preparePickup() };
             if (!!v.invoice?.file) delete v.invoice.file;
+            if (!!v.additional_documents) {
+              v.additional_documents.forEach(doc => {
+                if (doc.file) delete doc.file;
+                if (doc.files) delete doc.files;
+              });
+            }
             v.quotationPriceAmt = quotation?.priceAmt
 
             v.invoice = await safeUploadInvoice()
             const uploadedDocs = await safeUploadAdditionalDocuments()
             if (uploadedDocs === false) return; // Upload failed
+            v.additional_documents = uploadedDocs
             v.additional["credential_id"] = credentialId
             let resp = !values || !!forceCreate ? await shipmentOrderService.create(v, 'user') : await shipmentOrderService.update(values.id, v, 'user')
 

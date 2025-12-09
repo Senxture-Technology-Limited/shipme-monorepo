@@ -181,6 +181,9 @@ export class FedexV1ShipmentClient {
       case "GIFT":
         purposeOfShipment = "GIFT"
         break;
+      case "NOT SOLD":
+        purposeOfShipment = "NOT_SOLD"
+        break;
       case "PERSONAL EFFECTS":
         purposeOfShipment = "PERSONAL_EFFECTS"
         break;
@@ -193,10 +196,6 @@ export class FedexV1ShipmentClient {
         break;
       case "SALE":
         purposeOfShipment = "SOLD"
-        break;
-      case "NOT SOLD":
-      default:
-        purposeOfShipment = "NOT_SOLD"
         break;
     }
     if (!!purposeOfShipment && purposeOfShipment != "") {
@@ -220,7 +219,7 @@ export class FedexV1ShipmentClient {
             "destinationCountryCode": `${order.receiver_country_a2}`,
           }
         }
-        const document = await this.documentClient.upload({ order: order, credential: credential, fileId: fileId, document: documentReq })
+        const document = await this.documentClient.upload({ credential: credential, fileId: fileId, document: documentReq })
         req.requestedShipment.shipmentSpecialServices.etdDetail.attachedDocuments.push({
           "documentType": upload.type,
           "documentId": document.id,
@@ -231,7 +230,6 @@ export class FedexV1ShipmentClient {
     switch (order.invoice?.type) {
       case COMMERCIAL_INVOICE_TYPE.REQUIRED:
         req.requestedShipment.shippingDocumentSpecification.shippingDocumentTypes.push("COMMERCIAL_INVOICE");
-        req.requestedShipment.shipmentSpecialServices.specialServiceTypes.push("ELECTRONIC_TRADE_DOCUMENTS");
         req.requestedShipment.shipmentSpecialServices.etdDetail.requestedDocumentTypes.push("COMMERCIAL_INVOICE")
         req.requestedShipment.shippingDocumentSpecification.commercialInvoiceDetail = {
           "documentFormat": { "docType": "PDF", "stockType": "PAPER_LETTER" },
@@ -240,11 +238,8 @@ export class FedexV1ShipmentClient {
             { "id": "IMAGE_2", "type": "SIGNATURE" },
           ]
         }
-        break;
       case COMMERCIAL_INVOICE_TYPE.SELF_UPLOAD:
         req.requestedShipment.shipmentSpecialServices.specialServiceTypes.push("ELECTRONIC_TRADE_DOCUMENTS");
-        req.requestedShipment.shipmentSpecialServices.etdDetail.requestedDocumentTypes.push("COMMERCIAL_INVOICE")
-        break;
     }
   }
 
@@ -357,6 +352,7 @@ export class FedexV1ShipmentClient {
     const fedexCredential = getFedexCredential(credential, false)
     const resp = await this.baseClient.post({
       credential: fedexCredential, reqBody: req, path: path, credentialType: CREDENTIAL_TYPE.GENERAL,
+      shouldSave: { source: SOURCE.ORDER, source_type: SOURCE_TYPE.ORDER, source_id: order.order_id },
     })
 
     // save response
@@ -665,7 +661,6 @@ function getUploadDocumentType(type: string): string {
     case "USMCA_CERTIFICATION_OF_ORIGIN":
     case "USMCA_COMMERCIAL_INVOICE_CERTIFICATION_OF_ORIGIN":
     case "PRO_FORMA_INVOICE":
-      return type
     default:
       return "OTHER";
   }

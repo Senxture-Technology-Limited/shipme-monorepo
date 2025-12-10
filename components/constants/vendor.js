@@ -87,6 +87,40 @@ export const VENDOR_MAP = {
         name: 'FedEx International Economy® Freight',
       },
     },
+    additional_document: {
+      "CERTIFICATE_OF_ORIGIN": {
+        label: 'Certificate of Origin',
+        value: "CERTIFICATE_OF_ORIGIN",
+      },
+      "NET_RATE_SHEET": {
+        label: 'Net Rate Sheet',
+        value: "NET_RATE_SHEET",
+      },
+      "COMMERCIAL_INVOICE": {
+        label: 'Commercial Invoice',
+        value: "COMMERCIAL_INVOICE",
+      },
+      "ETD_LABEL": {
+        label: 'ETD Label',
+        value: "ETD_LABEL",
+      },
+      "USMCA_CERTIFICATION_OF_ORIGIN": {
+        label: 'USMCA Certification of Origin',
+        value: "USMCA_CERTIFICATION_OF_ORIGIN",
+      },
+      "PRO_FORMA_INVOICE": {
+        label: 'Pro Forma Invoice',
+        value: "PRO_FORMA_INVOICE",
+      },
+      "USMCA_COMMERCIAL_INVOICE_CERTIFICATION_OF_ORIGIN": {
+        label: 'USMCA Commercial Invoice Certification of Origin',
+        value: "USMCA_COMMERCIAL_INVOICE_CERTIFICATION_OF_ORIGIN",
+      },
+      "OTHER": {
+        label: 'Other',
+        value: "OTHER",
+      },
+    }
   },
   kld: {
     name: 'KLD',

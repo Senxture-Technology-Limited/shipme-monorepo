@@ -10,6 +10,7 @@ import ShipmentOrderDAO from "../../../api/dao/services/ShipmentOrderDAO";
 import downloader from "../../../helpers/downloader";
 import uploader from "../../../helpers/uploader";
 import measureUnitSvc from "../../../api/svc/services/measure-unit-svc";
+import FileSvc from "../../../api/svc/services/FileSvc";
 
 class UnitUtils {
   isMetric: boolean;
@@ -183,9 +184,6 @@ export class FedexV1ShipmentClient {
       case "NOT SOLD":
         purposeOfShipment = "NOT_SOLD"
         break;
-      case "NOT SOLD":
-        purposeOfShipment = "NOT_SOLD"
-        break;
       case "PERSONAL EFFECTS":
         purposeOfShipment = "PERSONAL_EFFECTS"
         break;
@@ -206,10 +204,32 @@ export class FedexV1ShipmentClient {
       }
     }
 
+    if (!!order.additional?.upload) {
+      const uploadList = order.additional?.upload;
+      for (const upload of uploadList) {
+        const fileId = upload.upload_file_id;
+        const documentReq = {
+          "workflowName": "ETDPreshipment",
+          "carrierCode": "FDXE",
+          "name": `${fileId}.pdf`,
+          "contentType": "application/pdf",
+          "meta": {
+            "shipDocumentType": getUploadDocumentType(upload.type),
+            "originCountryCode": `${order.shipper_country_a2}`,
+            "destinationCountryCode": `${order.receiver_country_a2}`,
+          }
+        }
+        const document = await this.documentClient.upload({ credential: credential, fileId: fileId, document: documentReq })
+        req.requestedShipment.shipmentSpecialServices.etdDetail.attachedDocuments.push({
+          "documentType": upload.type,
+          "documentId": document.id,
+        })
+      }
+    }
+
     switch (order.invoice?.type) {
       case COMMERCIAL_INVOICE_TYPE.REQUIRED:
         req.requestedShipment.shippingDocumentSpecification.shippingDocumentTypes.push("COMMERCIAL_INVOICE");
-        req.requestedShipment.shipmentSpecialServices.specialServiceTypes.push("ELECTRONIC_TRADE_DOCUMENTS");
         req.requestedShipment.shipmentSpecialServices.etdDetail.requestedDocumentTypes.push("COMMERCIAL_INVOICE")
         req.requestedShipment.shippingDocumentSpecification.commercialInvoiceDetail = {
           "documentFormat": { "docType": "PDF", "stockType": "PAPER_LETTER" },
@@ -218,28 +238,8 @@ export class FedexV1ShipmentClient {
             { "id": "IMAGE_2", "type": "SIGNATURE" },
           ]
         }
-        break;
       case COMMERCIAL_INVOICE_TYPE.SELF_UPLOAD:
         req.requestedShipment.shipmentSpecialServices.specialServiceTypes.push("ELECTRONIC_TRADE_DOCUMENTS");
-        const fileId = order.invoice?.upload_file_id;
-        const documentReq = {
-          "workflowName": "ETDPreshipment",
-          "carrierCode": "FDXE",
-          "name": `${fileId}.pdf`,
-          "contentType": "application/pdf",
-          "meta": {
-            "shipDocumentType": "COMMERCIAL_INVOICE",
-            "originCountryCode": `${order.shipper_country_a2}`,
-            "destinationCountryCode": `${order.receiver_country_a2}`,
-          }
-        }
-        const document = await this.documentClient.upload({ credential: credential, fileId: fileId, document: documentReq })
-        req.requestedShipment.shipmentSpecialServices.etdDetail.attachedDocuments.push({
-          "documentType": "COMMERCIAL_INVOICE",
-          "documentId": document.id,
-        })
-        req.requestedShipment.shipmentSpecialServices.etdDetail.requestedDocumentTypes.push("COMMERCIAL_INVOICE")
-        break;
     }
   }
 
@@ -404,6 +404,11 @@ export class FedexV1ShipmentClient {
           file: uploadedFile,
         }
       }))
+    }
+    // get uploaded documents from additional
+    for (const upload of (order.additional?.upload || [])) {
+      const fileInfo = await FileSvc.getFileById(upload.upload_file_id);
+      documentList.push({ type: upload.type, format: fileInfo.ext.replace(/^\./, ''), file: fileInfo });
     }
 
     return {
@@ -646,4 +651,17 @@ interface ValueWrapper<T> {
 interface AmountWrapper<T> {
   amount: T;
   currency: string;
+}
+
+function getUploadDocumentType(type: string): string {
+  switch (type) {
+    case "ETD_LABEL":
+    case "CERTIFICATE_OF_ORIGIN":
+    case "COMMERCIAL_INVOICE":
+    case "USMCA_CERTIFICATION_OF_ORIGIN":
+    case "USMCA_COMMERCIAL_INVOICE_CERTIFICATION_OF_ORIGIN":
+    case "PRO_FORMA_INVOICE":
+    default:
+      return "OTHER";
+  }
 }

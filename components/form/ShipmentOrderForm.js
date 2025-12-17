@@ -146,6 +146,7 @@ const defaultInitialValues = {
   additional: {
     is_document: false,
     lithium_cells: "",
+    upload: [{ type: "OTHER", files: [] }],
   },
   is_direct_delivery_only: false,
 }
@@ -402,14 +403,12 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const safeUploadInvoice = async () => {
     const invoice = form.getFieldValue("invoice") || {}
     if (!isInvoiceSelfUpload) return invoice
-    if (additionalDocumentTypeOptionList.length > 0) return invoice
 
     if (!selfUploadInvoice) {
       message.error("Please upload invoice");
       return false;
     }
 
-    let resp = await fileService.upload(selfUploadInvoice, 'user')
     let file = resp.data[0]
     let data = { ...invoice, upload_file_id: file.id }
     delete data.file
@@ -451,7 +450,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const refreshAdditionalDocumentTypeOptionList = (_vendor) => {
     const optionList = Object.values(VENDOR_MAP[_vendor]?.additional_document || {})?.map(doc => { return { value: doc.value, label: doc.label } })
     setAdditionalDocumentTypeOptionList(optionList || []);
-    form.setFieldValue(["additional", "upload"], [])
+    form.setFieldValue(["additional", "upload"], [{ type: "OTHER", files: [] }])
   }
 
   const refreshIsExport = () => {
@@ -1338,7 +1337,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     </div>
                   </div>
 
-                  {isInvoiceSelfUpload && vendor != 'fedex' ? <>
+                  {isInvoiceSelfUpload ? <>
                     <Form.Item name={["invoice", "file"]} rules={[ruleRequired]}>
                       <Upload.Dragger
                         accept='.pdf'
@@ -1578,7 +1577,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   {additionalDocumentTypeOptionList.length > 0 && (isInvoiceNeeded || isInvoiceSelfUpload) ? <>
                     {/* Header */}
                     <br />
-                    <h4 className='mb-2'>Upload Documents</h4>
+                    <h4 className='mb-2'>Additional Documents</h4>
                     <Form.List
                       name={["additional", "upload"]}
                       rules={[]}
@@ -1588,31 +1587,19 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                           {fields.map((field, index) => (
                             <div key={field.key} style={{ marginBottom: 16, padding: 16, }}>
                               <Row gutter={16}>
-                                <Col xs={24} sm={8}>
+                                <Col xs={24}>
                                   <Form.Item
                                     {...field}
                                     name={[field.name, 'type']}
                                     rules={[ruleRequired]}
-                                    className='mb-2'
+                                    noStyle
                                   >
-                                    <Select
-                                      size='small'
-                                      placeholder="Select document type"
-                                      options={additionalDocumentTypeOptionList}
-                                      getPopupContainer={(triggerNode) => triggerNode.parentElement}
-                                      dropdownStyle={{ maxHeight: 400, overflow: 'auto' }}
-                                      showSearch
-                                      filterOption={(input, option) =>
-                                        (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
-                                      }
-                                    />
+                                    <Input type="hidden" value={"OTHER"} />
                                   </Form.Item>
-                                </Col>
-                                <Col xs={24} sm={14}>
                                   <Form.Item
                                     {...field}
                                     name={[field.name, 'files']}
-                                    rules={[ruleRequired]}
+                                    rules={[]}
                                     className='mb-2'
                                   >
                                     <Upload.Dragger
@@ -1641,34 +1628,9 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                                     </Upload.Dragger>
                                   </Form.Item>
                                 </Col>
-                                <Col xs={24} sm={2}>
-                                  <Form.Item className='mb-2'>
-                                    <Button
-                                      type="text"
-                                      danger
-                                      icon={<MinusCircleOutlined />}
-                                      onClick={() => {
-                                        remove(field.name);
-                                      }}
-                                      style={{ marginTop: 30 }}
-                                    />
-                                  </Form.Item>
-                                </Col>
                               </Row>
                             </div>
                           ))}
-                          <Form.Item>
-                            <Button
-                              type="dashed"
-                              onClick={() => {
-                                add();
-                              }}
-                              block
-                              icon={<PlusOutlined />}
-                            >
-                              Add Document
-                            </Button>
-                          </Form.Item>
                         </>
                       )}
                     </Form.List>
@@ -2051,15 +2013,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   // check form is valid
                   const isValid = await validateForm()
                   if (!isValid) return;
-
-                  const additionalDocuments = form.getFieldValue(["additional", "upload"]) || []
-                  if (isInvoiceSelfUpload && additionalDocumentTypeOptionList.length > 0) {
-                    const isInvoiceNotUploaded = additionalDocuments.findIndex(doc => doc.type == "COMMERCIAL_INVOICE") == -1
-                    if (isInvoiceNotUploaded) {
-                      message.error("Please upload commercial invoice")
-                      return
-                    }
-                  }
 
                   // confirm unit value sum
                   if (!!VENDOR[vendor].isCommercialInvoiceRequired) {

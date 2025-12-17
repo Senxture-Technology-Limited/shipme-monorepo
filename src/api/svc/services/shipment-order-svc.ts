@@ -219,8 +219,9 @@ async function create(data, userType, userId, isBatchCreate) {
 }
 
 async function isUserAutoApproveOrder(userId) {
+  if (!userId) return false;
   const user = await strapi.entityService.findOne("plugin::users-permissions.user", userId)
-  return !!user.order_auto_approve
+  return !!user?.order_auto_approve
 }
 
 async function update(order, updateParams, userType, userId) {

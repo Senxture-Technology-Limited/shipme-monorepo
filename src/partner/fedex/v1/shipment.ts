@@ -255,7 +255,7 @@ export class FedexV1ShipmentClient {
             "destinationCountryCode": `${order.receiver_country_a2}`,
           }
         }
-        const document = await this.documentClient.upload({ credential: credential, fileId: fileId, document: documentReq })
+        const document = await this.documentClient.upload({ order: order, credential: credential, fileId: fileId, document: documentReq })
         req.requestedShipment.shipmentSpecialServices.etdDetail.attachedDocuments.push({
           "documentType": "COMMERCIAL_INVOICE",
           "documentId": document.id,
@@ -358,29 +358,13 @@ export class FedexV1ShipmentClient {
     const { credential, order, req } = params;
     const path = "/ship/v1/shipments"
 
-    // save request
-    let partnerRequestResponseDO = await PartnerRequestResponseDAO.create({
-      partner: PARTNER.FEDEX,
-      partner_version: PARTNER_VERSION.FEDEX.V1_OAUTH,
-      url: this.baseClient.baseUrl + path,
-      request: req,
-      response: null,
-      source: SOURCE.ORDER,
-      source_type: SOURCE_TYPE.ORDER,
-      source_id: order.order_id,
-    })
-
     // send request
     const fedexCredential = getFedexCredential(credential, false)
     const resp = await this.baseClient.post({
       credential: fedexCredential, reqBody: req, path: path, credentialType: CREDENTIAL_TYPE.GENERAL,
+      shouldSave: { source: SOURCE.ORDER, source_type: SOURCE_TYPE.ORDER, source_id: order.order_id },
     })
 
-    // save response
-    partnerRequestResponseDO = await PartnerRequestResponseDAO.updateById({
-      id: partnerRequestResponseDO.id,
-      params: { response: { status: resp?.status, headers: resp?.headers, data: resp.data } }
-    })
     if (resp.status != 200) {
       let display_err = resp.data?.detail || resp.data?.message
       if (!display_err && Array.isArray(resp.data?.errors)) display_err = FEDEX_ERROR_CODE[resp.data?.errors[0].code] || resp.data?.errors[0].code

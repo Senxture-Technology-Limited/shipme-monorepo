@@ -243,6 +243,23 @@ export class FedexV1ShipmentClient {
         break;
       case COMMERCIAL_INVOICE_TYPE.SELF_UPLOAD:
         req.requestedShipment.shipmentSpecialServices.specialServiceTypes.push("ELECTRONIC_TRADE_DOCUMENTS");
+        const fileId = order.invoice?.upload_file_id;
+        const documentReq = {
+          "workflowName": "ETDPreshipment",
+          "carrierCode": "FDXE",
+          "name": `${fileId}.pdf`,
+          "contentType": "application/pdf",
+          "meta": {
+            "shipDocumentType": "COMMERCIAL_INVOICE",
+            "originCountryCode": `${order.shipper_country_a2}`,
+            "destinationCountryCode": `${order.receiver_country_a2}`,
+          }
+        }
+        const document = await this.documentClient.upload({ credential: credential, fileId: fileId, document: documentReq })
+        req.requestedShipment.shipmentSpecialServices.etdDetail.attachedDocuments.push({
+          "documentType": "COMMERCIAL_INVOICE",
+          "documentId": document.id,
+        })
         req.requestedShipment.shipmentSpecialServices.etdDetail.requestedDocumentTypes.push("COMMERCIAL_INVOICE")
         break;
     }

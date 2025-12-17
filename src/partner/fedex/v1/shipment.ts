@@ -10,7 +10,6 @@ import ShipmentOrderDAO from "../../../api/dao/services/ShipmentOrderDAO";
 import downloader from "../../../helpers/downloader";
 import uploader from "../../../helpers/uploader";
 import measureUnitSvc from "../../../api/svc/services/measure-unit-svc";
-import FileSvc from "../../../api/svc/services/FileSvc";
 
 class UnitUtils {
   isMetric: boolean;
@@ -205,24 +204,36 @@ export class FedexV1ShipmentClient {
       }
     }
 
-    if (!!order.additional?.upload) {
-      const uploadList = order.additional?.upload;
-      for (const upload of uploadList) {
-        const fileId = upload.upload_file_id;
+    switch (order.invoice?.type) {
+      case COMMERCIAL_INVOICE_TYPE.REQUIRED:
+        req.requestedShipment.shippingDocumentSpecification.shippingDocumentTypes.push("COMMERCIAL_INVOICE");
+        req.requestedShipment.shipmentSpecialServices.specialServiceTypes.push("ELECTRONIC_TRADE_DOCUMENTS");
+        req.requestedShipment.shipmentSpecialServices.etdDetail.requestedDocumentTypes.push("COMMERCIAL_INVOICE")
+        req.requestedShipment.shippingDocumentSpecification.commercialInvoiceDetail = {
+          "documentFormat": { "docType": "PDF", "stockType": "PAPER_LETTER" },
+          "customerImageUsages": [
+            { "id": "IMAGE_1", "type": "LETTER_HEAD" },
+            { "id": "IMAGE_2", "type": "SIGNATURE" },
+          ]
+        }
+        break;
+      case COMMERCIAL_INVOICE_TYPE.SELF_UPLOAD:
+        req.requestedShipment.shipmentSpecialServices.specialServiceTypes.push("ELECTRONIC_TRADE_DOCUMENTS");
+        const fileId = order.invoice?.upload_file_id;
         const documentReq = {
           "workflowName": "ETDPreshipment",
           "carrierCode": "FDXE",
           "name": `${fileId}.pdf`,
           "contentType": "application/pdf",
           "meta": {
-            "shipDocumentType": getUploadDocumentType(upload.type),
+            "shipDocumentType": "COMMERCIAL_INVOICE",
             "originCountryCode": `${order.shipper_country_a2}`,
             "destinationCountryCode": `${order.receiver_country_a2}`,
           }
         }
         const document = await this.documentClient.upload({ order: order, credential: credential, fileId: fileId, document: documentReq })
         req.requestedShipment.shipmentSpecialServices.etdDetail.attachedDocuments.push({
-          "documentType": upload.type,
+          "documentType": "COMMERCIAL_INVOICE",
           "documentId": document.id,
         })
       }
@@ -408,11 +419,6 @@ export class FedexV1ShipmentClient {
           file: uploadedFile,
         }
       }))
-    }
-    // get uploaded documents from additional
-    for (const upload of (order.additional?.upload || [])) {
-      const fileInfo = await FileSvc.getFileById(upload.upload_file_id);
-      documentList.push({ type: upload.type, format: fileInfo.ext.replace(/^\./, ''), file: fileInfo });
     }
 
     return {

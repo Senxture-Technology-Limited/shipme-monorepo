@@ -54,9 +54,6 @@ export class FedexV1DocumentClient {
       })
 
       return { id: resp.data?.output?.meta?.docId }
-    } catch(e) {
-      console.error('Failed to upload document', JSON.stringify(e.response?.data))
-      throw e;
     } finally {
       cleaner();
     }

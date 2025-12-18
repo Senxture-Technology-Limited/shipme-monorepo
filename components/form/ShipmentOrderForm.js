@@ -427,6 +427,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
         return false;
       }
 
+      const fileList = document.files?.fileList || []
       for (const fileItem of fileList) {
         const file = fileItem.originFileObj || fileItem
         const resp = await fileService.upload(file, 'user')

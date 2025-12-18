@@ -409,6 +409,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
       return false;
     }
 
+    let resp = await fileService.upload(selfUploadInvoice, 'user')
     let file = resp.data[0]
     let data = { ...invoice, upload_file_id: file.id }
     delete data.file
@@ -423,12 +424,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     for (const document of documents) {
       if (!document.type) {
         message.error("Please select document type");
-        return false;
-      }
-
-      const fileList = document.files?.fileList || []
-      if (!fileList || fileList.length === 0) {
-        message.error("Please upload files for document type: " + document.type);
         return false;
       }
 

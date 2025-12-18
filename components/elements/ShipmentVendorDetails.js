@@ -137,6 +137,10 @@ async function fedexGetShipmentDetails(order, userType) {
     if (!!invoice) {
       z.file(`${i}_commerical-invoice-${order.order_id}.pdf`, invoice, { base64: true })
       i = i + 1
+    } else if (!!order?.invoice?.upload_file_id) {
+      const resp = await fileService.download(order?.invoice?.upload_file_id, userType)
+      z.file(`${i}_uploaded-invoice-${order.order_id}.pdf`, resp.data, { base64: true })
+      i = i + 1
     }
 
     zip.generateAsync({ type: "blob" }).then(function (content) {

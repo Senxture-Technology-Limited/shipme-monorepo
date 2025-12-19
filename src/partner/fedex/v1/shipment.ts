@@ -10,6 +10,7 @@ import ShipmentOrderDAO from "../../../api/dao/services/ShipmentOrderDAO";
 import downloader from "../../../helpers/downloader";
 import uploader from "../../../helpers/uploader";
 import measureUnitSvc from "../../../api/svc/services/measure-unit-svc";
+import FileSvc from "../../../api/svc/services/FileSvc";
 
 class UnitUtils {
   isMetric: boolean;
@@ -180,12 +181,6 @@ export class FedexV1ShipmentClient {
       case "GIFT":
         purposeOfShipment = "GIFT"
         break;
-      case "NOT SOLD":
-        purposeOfShipment = "NOT_SOLD"
-        break;
-      case "NOT SOLD":
-        purposeOfShipment = "NOT_SOLD"
-        break;
       case "PERSONAL EFFECTS":
         purposeOfShipment = "PERSONAL_EFFECTS"
         break;
@@ -199,10 +194,37 @@ export class FedexV1ShipmentClient {
       case "SALE":
         purposeOfShipment = "SOLD"
         break;
+      case "NOT SOLD":
+      default:
+        purposeOfShipment = "NOT_SOLD"
+        break;
     }
     if (!!purposeOfShipment && purposeOfShipment != "") {
       req.requestedShipment.customsClearanceDetail.commercialInvoice = {
         shipmentPurpose: purposeOfShipment
+      }
+    }
+
+    if (!!order.additional?.upload) {
+      const uploadList = order.additional?.upload;
+      for (const upload of uploadList) {
+        const fileId = upload.upload_file_id;
+        const documentReq = {
+          "workflowName": "ETDPreshipment",
+          "carrierCode": "FDXE",
+          "name": `${fileId}.pdf`,
+          "contentType": "application/pdf",
+          "meta": {
+            "shipDocumentType": getUploadDocumentType(upload.type),
+            "originCountryCode": `${order.shipper_country_a2}`,
+            "destinationCountryCode": `${order.receiver_country_a2}`,
+          }
+        }
+        const document = await this.documentClient.upload({ order: order, credential: credential, fileId: fileId, document: documentReq })
+        req.requestedShipment.shipmentSpecialServices.etdDetail.attachedDocuments.push({
+          "documentType": upload.type,
+          "documentId": document.id,
+        })
       }
     }
 
@@ -233,7 +255,7 @@ export class FedexV1ShipmentClient {
             "destinationCountryCode": `${order.receiver_country_a2}`,
           }
         }
-        const document = await this.documentClient.upload({ credential: credential, fileId: fileId, document: documentReq })
+        const document = await this.documentClient.upload({ order: order, credential: credential, fileId: fileId, document: documentReq })
         req.requestedShipment.shipmentSpecialServices.etdDetail.attachedDocuments.push({
           "documentType": "COMMERCIAL_INVOICE",
           "documentId": document.id,
@@ -336,18 +358,6 @@ export class FedexV1ShipmentClient {
     const { credential, order, req } = params;
     const path = "/ship/v1/shipments"
 
-    // save request
-    let partnerRequestResponseDO = await PartnerRequestResponseDAO.create({
-      partner: PARTNER.FEDEX,
-      partner_version: PARTNER_VERSION.FEDEX.V1_OAUTH,
-      url: this.baseClient.baseUrl + path,
-      request: req,
-      response: null,
-      source: SOURCE.ORDER,
-      source_type: SOURCE_TYPE.ORDER,
-      source_id: order.order_id,
-    })
-
     // send request
     const fedexCredential = getFedexCredential(credential, false)
     const resp = await this.baseClient.post({
@@ -355,11 +365,6 @@ export class FedexV1ShipmentClient {
       shouldSave: { source: SOURCE.ORDER, source_type: SOURCE_TYPE.ORDER, source_id: order.order_id },
     })
 
-    // save response
-    partnerRequestResponseDO = await PartnerRequestResponseDAO.updateById({
-      id: partnerRequestResponseDO.id,
-      params: { response: { status: resp?.status, headers: resp?.headers, data: resp.data } }
-    })
     if (resp.status != 200) {
       let display_err = resp.data?.detail || resp.data?.message
       if (!display_err && Array.isArray(resp.data?.errors)) display_err = FEDEX_ERROR_CODE[resp.data?.errors[0].code] || resp.data?.errors[0].code
@@ -404,6 +409,11 @@ export class FedexV1ShipmentClient {
           file: uploadedFile,
         }
       }))
+    }
+    // get uploaded documents from additional
+    for (const upload of (order.additional?.upload || [])) {
+      const fileInfo = await FileSvc.getFileById(upload.upload_file_id);
+      documentList.push({ type: upload.type, format: fileInfo.ext.replace(/^\./, ''), file: fileInfo });
     }
 
     return {
@@ -646,4 +656,18 @@ interface ValueWrapper<T> {
 interface AmountWrapper<T> {
   amount: T;
   currency: string;
+}
+
+function getUploadDocumentType(type: string): string {
+  switch (type) {
+    case "ETD_LABEL":
+    case "CERTIFICATE_OF_ORIGIN":
+    case "COMMERCIAL_INVOICE":
+    case "USMCA_CERTIFICATION_OF_ORIGIN":
+    case "USMCA_COMMERCIAL_INVOICE_CERTIFICATION_OF_ORIGIN":
+    case "PRO_FORMA_INVOICE":
+      return type
+    default:
+      return "OTHER";
+  }
 }

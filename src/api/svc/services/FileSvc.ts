@@ -9,6 +9,7 @@ export default {
   downloadFileB64ByIdList,
   downloadFileB64ById,
   downloadAndWriteFileById,
+  getFileById,
 }
 
 async function downloadFileB64ByIdList(fileIdList: string[]) {
@@ -36,7 +37,7 @@ async function downloadAndWriteFileById(fileId) {
   const dirPath = `./.tmp/file/${uuid()}`;
   const filePath = `${dirPath}/${file.name}.pdf`;
   if (!fs.existsSync(dirPath)) fs.mkdirSync(dirPath, { recursive: true });
-  fs.writeFileSync(filePath, s3File.Body as Buffer);
+  fs.writeFileSync(filePath, s3File.Body.toString('base64'));
 
   return {
     reader: fs.createReadStream(filePath),
@@ -44,11 +45,11 @@ async function downloadAndWriteFileById(fileId) {
   }
 }
 
-/* Internal */
-
 async function getFileById(fileId) {
   return await strapi.entityService.findOne("plugin::upload.file", fileId);
 }
+
+/* Internal */
 
 async function downloadFileFromS3(file) {
   const awsConfig = strapi.config.get('aws', {})

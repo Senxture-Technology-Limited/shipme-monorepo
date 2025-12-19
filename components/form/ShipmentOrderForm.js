@@ -13,8 +13,8 @@ import customerClient from "../../helpers/customer-client";
 import quotationStore from "../../components/store/quotation-store";
 
 import { useState, useEffect } from 'react';
-import { COMMERCIAL_INVOICE_UNIT_OPTION_MAP, GO_RESP_CODE, VENDOR, VENDOR_MAP } from '../../services/constants';
-import { VENDOR_SERVICE_MAP } from '../constants/vendor';
+import { COMMERCIAL_INVOICE_UNIT_OPTION_MAP, GO_RESP_CODE, VENDOR } from '../../services/constants';
+import { VENDOR_MAP, VENDOR_SERVICE_MAP } from '../constants/vendor';
 import Confirm from '../elements/Confirm';
 import BaseTable from '../table/BaseTable';
 import { rateService } from '../../services/rate.service';
@@ -146,6 +146,7 @@ const defaultInitialValues = {
   additional: {
     is_document: false,
     lithium_cells: "",
+    upload: [{ type: "OTHER", files: [] }],
   },
   is_direct_delivery_only: false,
 }
@@ -231,6 +232,9 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const [userAddressList, setUserAddressList] = useState([]);
   const [companyAddressMap, setCompanyAddressMap] = useState({});
   const [userCustomer, setUserCustomer] = useState(null);
+  const [additionalDocumentTypeOptionList, setAdditionalDocumentTypeOptionList] = useState(
+    Object.values(VENDOR_MAP[vendor]?.additional_document || {})?.map(doc => ({ value: doc.value, label: doc.label })) || []
+  );
 
   const getTotalWeightFromPkg = (pkgs) => {
     let total = pkgs.reduce((sum, pkg) => {
@@ -412,7 +416,38 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     return data
   }
 
+  const safeUploadAdditionalDocuments = async () => {
+    const documents = form.getFieldValue(["additional", "upload"]) || []
+    if (!documents || documents.length === 0) return []
+
+    const uploadedDocuments = []
+    for (const document of documents) {
+      if (!document.type) {
+        message.error("Please select document type");
+        return false;
+      }
+
+      const fileList = document.files?.fileList || []
+      for (const fileItem of fileList) {
+        const file = fileItem.originFileObj || fileItem
+        const resp = await fileService.upload(file, 'user')
+        const uploadedFile = resp.data[0]
+        uploadedDocuments.push({
+          type: document.type,
+          upload_file_id: uploadedFile.id
+        })
+      }
+    }
+    return uploadedDocuments
+  }
+
   /* Refresh */
+
+  const refreshAdditionalDocumentTypeOptionList = (_vendor) => {
+    const optionList = Object.values(VENDOR_MAP[_vendor]?.additional_document || {})?.map(doc => { return { value: doc.value, label: doc.label } })
+    setAdditionalDocumentTypeOptionList(optionList || []);
+    form.setFieldValue(["additional", "upload"], [{ type: "OTHER", files: [] }])
+  }
 
   const refreshIsExport = () => {
     const is = form.getFieldValue("shipper_country_a2") == 'HK'
@@ -828,6 +863,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     if (userAddressList.length <= 0) refreshAddressList(user.acct_no)
     if (!userCustomer && !values) refreshCustomer(user.acct_no)
     refreshInvoiceCurrency()
+    refreshAdditionalDocumentTypeOptionList(vendor)
   }, [])
 
   return (
@@ -1533,6 +1569,68 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       </>)}
                     </Form.List>
                   </> : <></>}
+
+                  {additionalDocumentTypeOptionList.length > 0 && (isInvoiceNeeded || isInvoiceSelfUpload) ? <>
+                    {/* Header */}
+                    <br />
+                    <h4 className='mb-2'>Additional Documents</h4>
+                    <Form.List
+                      name={["additional", "upload"]}
+                      rules={[]}
+                    >
+                      {(fields, { add, remove }) => (
+                        <>
+                          {fields.map((field, index) => (
+                            <div key={field.key} style={{ marginBottom: 16, padding: 16, }}>
+                              <Row gutter={16}>
+                                <Col xs={24}>
+                                  <Form.Item
+                                    {...field}
+                                    name={[field.name, 'type']}
+                                    rules={[ruleRequired]}
+                                    noStyle
+                                  >
+                                    <Input type="hidden" value={"OTHER"} />
+                                  </Form.Item>
+                                  <Form.Item
+                                    {...field}
+                                    name={[field.name, 'files']}
+                                    rules={[]}
+                                    className='mb-2'
+                                  >
+                                    <Upload.Dragger
+                                      accept='.pdf,.jpg,.jpeg,.png'
+                                      multiple
+                                      beforeUpload={(file) => {
+                                        // only allow max 10mb file
+                                        const isFileSizeAllowed = file.size / 1024 / 1024 < 10;
+                                        if (!isFileSizeAllowed) {
+                                          message.error('File must smaller than 10MB');
+                                          return Upload.LIST_IGNORE;
+                                        }
+
+                                        return false; // Return false to prevent automatic upload
+                                      }}
+                                      onRemove={(file) => {
+                                      }}
+                                    >
+                                      <p className="ant-upload-drag-icon">
+                                        <InboxOutlined />
+                                      </p>
+                                      <p className="ant-upload-text">Click or drag files to this area to upload</p>
+                                      <p className="ant-upload-hint">
+                                        Support PDF, JPG, PNG (Max 10MB per file). Multiple files allowed.
+                                      </p>
+                                    </Upload.Dragger>
+                                  </Form.Item>
+                                </Col>
+                              </Row>
+                            </div>
+                          ))}
+                        </>
+                      )}
+                    </Form.List>
+                  </> : <></>}
                 </Card>
               </Col>
             </Row>
@@ -1579,6 +1677,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     const _vendor = value.split(';')[0]
                     setVendor(_vendor);
                     refreshInvoiceCurrency(_vendor)
+                    refreshAdditionalDocumentTypeOptionList(_vendor)
                     if (['dhl'].includes(_vendor)) form.setFieldsValue({ shipper_company_name: null });
                     const products = form.getFieldValue(['invoice', 'products']) || [];
                     const updatedProducts = products.map(product => ({ ...product, unit_measurement: undefined }));
@@ -1970,7 +2069,8 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                 } finally {
                   setIsQuoting(false)
                 }
-              }}
+              }
+              }
               className='mb-3'
             >
               Quote
@@ -2013,6 +2113,12 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                         v.quotationPriceAmt = quotation?.priceAmt
 
                         v.invoice = await safeUploadInvoice()
+                        if (!!v.additional?.upload) {
+                          const uploadedDocs = await safeUploadAdditionalDocuments()
+                          if (uploadedDocs === false) return; // Upload failed
+                          v.additional.upload = uploadedDocs
+                        }
+
                         let resp = !values || !!forceCreate ? await shipmentOrderService.create(v, 'user') : await shipmentOrderService.update(values.id, v, 'user')
 
                         let toCreate = []
@@ -2155,7 +2261,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                           { title: 'Negotiated', key: 'negotiated', dataIndex: 'negotiated', className: 'table-column-125' },
                           { title: 'Total', key: 'total', dataIndex: 'total', className: 'table-column-125' },
                           {
-                            title: 'Action', key: 'action', render: (text, record) => <PlaceOrderButton user={user} credentialId={record.id} values={values} forceCreate={forceCreate} userAddressList={userAddressList} form={form} validateForm={validateForm} preparePickup={preparePickup} quotation={quotation} safeUploadInvoice={safeUploadInvoice} onSubmit={onSubmit} />,
+                            title: 'Action', key: 'action', render: (text, record) => <PlaceOrderButton user={user} credentialId={record.id} values={values} forceCreate={forceCreate} userAddressList={userAddressList} form={form} validateForm={validateForm} preparePickup={preparePickup} quotation={quotation} safeUploadInvoice={safeUploadInvoice} safeUploadAdditionalDocuments={safeUploadAdditionalDocuments} onSubmit={onSubmit} />,
                           },
                         ]}
                         data={credentialRatingList.map((credentialRating) => {
@@ -2181,7 +2287,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   );
 }
 
-function PlaceOrderButton({ user, credentialId, values, forceCreate, userAddressList, form, validateForm, preparePickup, quotation, safeUploadInvoice, onSubmit }) {
+function PlaceOrderButton({ user, credentialId, values, forceCreate, userAddressList, form, validateForm, preparePickup, quotation, safeUploadInvoice, safeUploadAdditionalDocuments, onSubmit }) {
   const [open, setOpen] = useState(false)
   const [isLoading, setIsloading] = useState(false)
 
@@ -2202,6 +2308,8 @@ function PlaceOrderButton({ user, credentialId, values, forceCreate, userAddress
             v.quotationPriceAmt = quotation?.priceAmt
 
             v.invoice = await safeUploadInvoice()
+            const uploadedDocs = await safeUploadAdditionalDocuments()
+            if (uploadedDocs === false) return; // Upload failed
             v.additional["credential_id"] = credentialId
             let resp = !values || !!forceCreate ? await shipmentOrderService.create(v, 'user') : await shipmentOrderService.update(values.id, v, 'user')
 

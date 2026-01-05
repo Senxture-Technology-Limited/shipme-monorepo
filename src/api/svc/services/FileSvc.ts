@@ -37,7 +37,7 @@ async function downloadAndWriteFileById(fileId) {
   const dirPath = `./.tmp/file/${uuid()}`;
   const filePath = `${dirPath}/${file.name}.pdf`;
   if (!fs.existsSync(dirPath)) fs.mkdirSync(dirPath, { recursive: true });
-  fs.writeFileSync(filePath, s3File.Body.toString('base64'));
+  fs.writeFileSync(filePath, s3File.Body as Buffer as NodeJS.ArrayBufferView);
 
   return {
     reader: fs.createReadStream(filePath),

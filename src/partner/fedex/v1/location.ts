@@ -8,7 +8,28 @@ export class FedexV1LocationClient {
     this.baseClient = params.baseClient;
   }
 
-  async listLocations(params: { credential: any, order: any }): Promise<LocationResult> {
+  async listLocations(params: { credential: any, location: any }): Promise<LocationResult> {
+    const { credential, location } = params;
+
+    const req = {
+      location: {
+        address: {
+          countryCode: location.country_code,
+          postalCode: location.postal_code,
+        }
+      }
+    }
+
+    // send request
+    // const resp = await this.baseClient.post({
+    //   credential: credential,
+    //   reqBody: req,
+    //   path: "/pickup/v1/pickups",
+    //   shouldSave: { source: SOURCE.ORDER, source_type: SOURCE_TYPE.PICKUP, source_id: order.order_id },
+    //   credentialType: CREDENTIAL_TYPE.GENERAL,
+    // })
+
+
     return
   }
 }

@@ -14,7 +14,7 @@ function RateCard() {
   const vendorServiceMap = vendorService.getVendorServiceMap();
 
   const [rateCardCollectionList, setRateCardCollectionList] = useState([])
-  const [collectionPagination, setCollectionPagination] = useState({ page: 1, size: 5, total: 0 });
+  const [collectionPagination, setCollectionPagination] = useState({ page: 1, size: 30, total: 0 });
   const [collection, setCollection] = useState(null);
 
   const refresh = async (pagination) => {

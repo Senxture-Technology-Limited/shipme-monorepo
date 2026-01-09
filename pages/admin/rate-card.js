@@ -52,7 +52,9 @@ function RateCard() {
                   collectionList={rateCardCollectionList}
                   pagination={collectionPagination}
                   onPageChange={(page) => {
-                    setCollectionPagination({ ...collectionPagination, page: page })
+                    const newPagination = { ...collectionPagination, page: page }
+                    setCollectionPagination(newPagination)
+                    refresh(newPagination)
                   }}
                   onRowClick={(collection) => {
                     setCollection(collection)

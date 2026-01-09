@@ -409,6 +409,8 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
       return false;
     }
 
+    console.log("OMG original", selfUploadInvoice)
+
     let resp = await fileService.upload(selfUploadInvoice, 'user')
     let file = resp.data[0]
     let data = { ...invoice, upload_file_id: file.id }
@@ -429,6 +431,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
       const fileList = document.files?.fileList || []
       for (const fileItem of fileList) {
+        console.log("OMG new", fileItem)
         const file = fileItem.originFileObj || fileItem
         const resp = await fileService.upload(file, 'user')
         const uploadedFile = resp.data[0]

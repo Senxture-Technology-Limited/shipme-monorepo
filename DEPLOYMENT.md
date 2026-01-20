@@ -1,6 +1,11 @@
 # Deployment Guide
 
 ## Deployment Todo
+## 20260120
+1. Grant API Right
+   1. user:
+      1. v1.locationList
+
 ## 20251120
 1. Grant API Right
    1. public:

@@ -63,6 +63,15 @@ export interface PickupResult {
 
 /* Location */
 
+export interface LocationReq {
+  street_lines?: string[]
+  city?: string
+  state_or_province_code?: string
+  postal_code?: string
+  country_code: string
+  residential?: boolean
+}
+
 export interface LocationResponse {
   transactionId: string
   output: LocationOutput

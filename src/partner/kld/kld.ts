@@ -1,6 +1,6 @@
 import moment from "moment";
 import { TRACKING_STATUS, VENDOR } from "../../helpers/constants";
-import { Channel, CredentialRating, ShipmentOrderResult } from "../../helpers/model";
+import { Channel, CredentialRating, LocationResult, LocationReq, ShipmentOrderResult } from "../../helpers/model";
 import { RatingReq } from "../../helpers/request";
 import { getPartner } from "../partner";
 import omsClient from "./oms.client";
@@ -16,6 +16,7 @@ export default () => ({
   handleCredential,
 
   listChannel,
+  listLocation,
   isSupported,
 });
 
@@ -61,6 +62,10 @@ async function schedulePickup(credential, pickup, order, orderId, detailId) {
 
 function listChannel({ credential }): Promise<Channel[]> {
   return _omsClient.listChannel({ credential: credential })
+}
+
+async function listLocation({ credential, location }: { credential: any, location: LocationReq }): Promise<LocationResult> {
+  throw new Error("KLD list location not yet supported");
 }
 
 function handleCredential(params: { credential: any }): Promise<void> {

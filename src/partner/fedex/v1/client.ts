@@ -2,7 +2,7 @@ const qs = require('qs');
 import { v4 as uuid } from 'uuid';
 
 import { RatingReq } from "../../../helpers/request";
-import { CredentialRating, PickupResult, ShipmentOrderResult, TrackResult } from '../../../helpers/model';
+import { CredentialRating, LocationResult, LocationReq, PickupResult, ShipmentOrderResult, TrackResult } from '../../../helpers/model';
 import { FedexV1BaseClient } from "./base";
 import { FedexV1RatingClient } from "./rating";
 import { FedexV1ShipmentClient } from "./shipment";
@@ -10,6 +10,7 @@ import { FedexV1PickupClient } from "./pickup";
 import { FedexV1TrackingClient } from "./tracking";
 import { ResultError } from "../../../helpers/constants";
 import { FedexV1DocumentClient } from "./document";
+import { FedexV1LocationClient } from "./location";
 import credentialDao from '../../../api/dao/services/credential-dao';
 
 class FedexV1Client {
@@ -19,6 +20,7 @@ class FedexV1Client {
   protected pickupClient: FedexV1PickupClient;
   protected trackClient: FedexV1TrackingClient;
   protected documentClient: FedexV1DocumentClient;
+  protected locationClient: FedexV1LocationClient;
 
   protected etdLetterheadImagePath: string;
   protected etdSignatureImagePath: string;
@@ -30,6 +32,7 @@ class FedexV1Client {
     this.pickupClient = new FedexV1PickupClient({ baseClient: this.baseClient });
     this.trackClient = new FedexV1TrackingClient({ baseClient: this.baseClient });
     this.documentClient = new FedexV1DocumentClient({ baseClient: this.baseClient });
+    this.locationClient = new FedexV1LocationClient({ baseClient: this.baseClient });
 
     this.etdLetterheadImagePath = strapi.config.get("vendor.fedex.etd.letterhead_image_path")
     this.etdSignatureImagePath = strapi.config.get("vendor.fedex.etd.signature_image_path")
@@ -82,6 +85,10 @@ class FedexV1Client {
     credentialDao.updateById({ id: credential.id, data: { 
       details: {...credential.details, etd_image_id_list: [resp.id, resp2.id] }
     }})
+  }
+
+  async listLocation(params: { location: LocationReq }): Promise<LocationResult> {
+    return this.locationClient.listLocation({ location: params.location })
   }
 }
 

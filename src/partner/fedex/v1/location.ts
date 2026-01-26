@@ -37,7 +37,6 @@ export class FedexV1LocationClient {
       path: "/location/v1/locations",
       credentialType: CREDENTIAL_TYPE.GENERAL,
     })
-    console.log("OMG", resp)
 
     // Return the first location result from the list to match the return type
     const locationOutput: LocationOutput = resp?.data?.output;
@@ -45,6 +44,6 @@ export class FedexV1LocationClient {
       return locationOutput.locationDetailList[0];
     }
 
-    throw new Error("No locations found");
+    return null;
   }
 }

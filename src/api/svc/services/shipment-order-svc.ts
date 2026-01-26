@@ -345,7 +345,7 @@ async function quoteOrderFromVendor(order, isBatchCreate) {
   credentialRatingList = credentialRatingList.filter((credentialRating) => {
     const details = credentialRating.credential.details
     const dailyLimit = details?.daily_limit
-    if (!dailyLimit || dailyLimit.billable_weight <= 0) return true // n
+  if (!dailyLimit || !dailyLimit.billable_weight || dailyLimit.billable_weight <= 0) return true // n
 
     const dailyUsage = credentialRating.credential.cache?.daily_usage || {}
     if (!dailyUsage || !dailyUsage.billable_weight || !dailyUsage.date) return true

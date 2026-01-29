@@ -64,7 +64,7 @@ export default {
         }
       ],
       "payerCountryCode": "HK",
-      "plannedShippingDateAndTime": moment().utcOffset("+08:00").format('YYYY-MM-DDTHH:mm:ss[Z]'),
+      "plannedShippingDateAndTime": moment().utc().format('YYYY-MM-DDTHH:mm:ss[Z]'),
       "unitOfMeasurement": "metric",
       "isCustomsDeclarable": true, // TODO: TBC
       "getAdditionalInformation": [{ "typeCode": "allValueAddedServices", "isRequested": true }], // TODO: TBC
@@ -324,7 +324,7 @@ export default {
 
     const now = moment()
     const req = {
-      "plannedShippingDateAndTime": now.add(70, 'minutes').utcOffset("+08:00").format("YYYY-MM-DDTHH:mm:ss [GMT]Z"),
+      "plannedShippingDateAndTime": now.add(70, 'minutes').utc().format("YYYY-MM-DDTHH:mm:ss[Z]"),
       "pickup": pickupReq,
       "productCode": order.service,
       "localProductCode": order.service,
@@ -595,7 +595,7 @@ function getSignatureServiceCode(signatureType: string) {
     case SIGNATURE_TYPE.ADULT_REQUIRED:
       return DHL_SERVICE_CODE.ADULT_SIGNATURE
     default:
-      return DHL_SERVICE_CODE.NO_SIGNATURE_REQUIRED
+      return
   }
 }
 

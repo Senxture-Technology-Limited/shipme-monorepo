@@ -213,12 +213,26 @@ export default {
     let valueAddedServiceList = []
 
     valueAddedServiceList.push({
-      serviceCode: getSignatureServiceCode(order.signature_type),
+      serviceCode: DHL_SERVICE_CODE.FUEL_SURCHARGE,
       dangerousGoods: [{
-        "contentId": DHL_SERVICE_CODE.NO_SIGNATURE_REQUIRED,
+        "contentId": DHL_SERVICE_CODE.FUEL_SURCHARGE,
         "customDescription": `Content: ${order?.spec_good_desc}`
       }]
     })
+
+    switch (order.signature_type) {
+      case SIGNATURE_TYPE.NOT_REQUIRED:
+        break;
+      default:
+        valueAddedServiceList.push({
+          serviceCode: getSignatureServiceCode(order.signature_type),
+          dangerousGoods: [{
+            "contentId": DHL_SERVICE_CODE.NO_SIGNATURE_REQUIRED,
+            "customDescription": `Content: ${order?.spec_good_desc}`
+          }]
+        })
+    }
+
 
     if (!!order.receiver_is_residential) valueAddedServiceList.push({ serviceCode: DHL_SERVICE_CODE.RESIDENTIAL_DELIVERY })
 

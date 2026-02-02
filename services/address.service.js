@@ -14,6 +14,7 @@ export const addressService = {
   getUserAddress,
   getUserAddressList,
   removeUserAddress,
+  listLocation,
 };
 
 /**
@@ -63,4 +64,8 @@ function batchCreate({ userId, addressList, userType }) {
     address.user_id = `${userId}`
     restClient.post(`${baseUrl}/user-addresses`, { data: address }, userType);
   })
+}
+
+async function listLocation(req, userType) {
+  return await restClient.post(`${baseUrl}/v1/${userType}/location/list`, req, userType);
 }

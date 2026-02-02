@@ -144,6 +144,7 @@ const defaultInitialValues = {
   },
   signature_type: "",
   additional: {
+    service_point: null,
     is_document: false,
     lithium_cells: "",
     upload: [{ type: "OTHER", files: [] }],
@@ -235,6 +236,11 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const [additionalDocumentTypeOptionList, setAdditionalDocumentTypeOptionList] = useState(
     Object.values(VENDOR_MAP[vendor]?.additional_document || {})?.map(doc => ({ value: doc.value, label: doc.label })) || []
   );
+
+  const [isServicePointEnabled, setIsServicePointEnabled] = useState(false);
+  const [servicePointList, setServicePointList] = useState([]);
+  const [selectedServicePoint, setSelectedServicePoint] = useState(null);
+  const [isLoadingServicePoint, setIsLoadingServicePoint] = useState(false);
 
   const getTotalWeightFromPkg = (pkgs) => {
     let total = pkgs.reduce((sum, pkg) => {
@@ -737,6 +743,63 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     return resp || []
   }
 
+  const fetchServicePointLocations = async () => {
+    const receiverCity = form.getFieldValue("receiver_city");
+    const receiverCountry = form.getFieldValue("receiver_country_a2");
+    const receiverPostcode = form.getFieldValue("receiver_postcode");
+    const receiverSpcode = form.getFieldValue("receiver_spcode");
+    const receiverAddr = form.getFieldValue("receiver_addr");
+    const receiverAddr2 = form.getFieldValue("receiver_addr_2");
+
+    if (!receiverCountry || !receiverPostcode) {
+      message.warning("Please fill in receiver country and postal code first");
+      return;
+    }
+
+    setIsLoadingServicePoint(true);
+    setServicePointList([]);
+    setSelectedServicePoint(null);
+    form.setFieldValue(["additional", "service_point"], undefined);
+
+    try {
+      const streetLines = [receiverAddr, receiverAddr2].filter(Boolean);
+      const req = {
+        partner: "fedex",
+        address: {
+          city: receiverCity || "",
+          country_code: receiverCountry,
+          postal_code: receiverPostcode,
+          state_or_province_code: receiverSpcode || "",
+          street_lines: streetLines.length > 0 ? streetLines : undefined,
+        },
+      };
+
+      const resp = await addressService.listLocation(req, "user");
+      if (resp && Array.isArray(resp)) {
+        setServicePointList(resp);
+        if (resp.length === 0) {
+          message.info("No service points found near this address");
+        }
+      } else {
+        setServicePointList([]);
+        message.error("Failed to fetch service points");
+      }
+    } catch (error) {
+      console.error("Error fetching service points:", error);
+      message.error("Failed to fetch service points");
+      setServicePointList([]);
+    } finally {
+      setIsLoadingServicePoint(false);
+    }
+  };
+
+  // Helper to refresh service points when receiver address changes (only if enabled)
+  const refreshServicePointsIfEnabled = () => {
+    if (isServicePointEnabled) {
+      fetchServicePointLocations();
+    }
+  };
+
   /* Auto Fill */
 
   const autoFillShipperAddress = () => {
@@ -782,6 +845,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     form.setFieldValue('receiver_phone_country_code', address.phone_country)
     form.setFieldValue('receiver_email', address.email)
     refreshIsExport()
+    refreshServicePointsIfEnabled()
   }
 
   const autoFillShipperPhoneCountry = () => {
@@ -1125,6 +1189,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       refreshReceiverSpCodeAndCityOptionList()
                       autoFillReceiverPhoneCountry()
                       checkCountry(value)
+                      refreshServicePointsIfEnabled()
                     }} />
                   </Form.Item>
 
@@ -1138,6 +1203,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       if (form.getFieldValue("receiver_postcode") == lastReceiverPostcode) return
                       setLastReceiverPostcode(form.getFieldValue("receiver_postcode"))
                       refreshReceiverSpCodeAndCityOptionList()
+                      refreshServicePointsIfEnabled()
                     }} />
                   </Form.Item>
 
@@ -1153,6 +1219,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       filterOption={autoCompleteOptionFilter}
                       onChange={() => {
                         refreshReceiverCity()
+                        refreshServicePointsIfEnabled()
                       }}
                     />
                   </Form.Item>
@@ -1166,6 +1233,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     <AutoComplete
                       size='small'
                       options={receiverCityOptionList}
+                      onBlur={refreshServicePointsIfEnabled}
                     />
                   </Form.Item>
 
@@ -1175,7 +1243,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     rules={[ruleRequired, ruleMax35]}
                     className='mb-2'
                   >
-                    <Input size='small' placeholder='Unit/Flat, Floor' />
+                    <Input size='small' placeholder='Unit/Flat, Floor' onBlur={refreshServicePointsIfEnabled} />
                   </Form.Item>
 
                   <Form.Item
@@ -1184,7 +1252,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     rules={[ruleMax35]}
                     className='mb-2'
                   >
-                    <Input size='small' placeholder='Building/Block Number, Street' />
+                    <Input size='small' placeholder='Building/Block Number, Street' onBlur={refreshServicePointsIfEnabled} />
                   </Form.Item>
 
                   <Form.Item
@@ -1193,7 +1261,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     rules={[ruleMax35]}
                     className='mb-2'
                   >
-                    <Input size='small' />
+                    <Input size='small' onBlur={refreshServicePointsIfEnabled} />
                   </Form.Item>
 
                   <Form.Item
@@ -1685,8 +1753,91 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     const products = form.getFieldValue(['invoice', 'products']) || [];
                     const updatedProducts = products.map(product => ({ ...product, unit_measurement: undefined }));
                     form.setFieldsValue({ invoice: { products: updatedProducts } });
+                    // Reset service point when vendor changes
+                    if (_vendor !== 'fedex') {
+                      setIsServicePointEnabled(false);
+                      setServicePointList([]);
+                      setSelectedServicePoint(null);
+                      form.setFieldValue(["additional", "service_point"], undefined);
+                    }
                   }} />
               </Form.Item>
+
+              {vendor === "fedex" && (
+                <>
+                  <Form.Item
+                    label="Service Point (自取點)"
+                    className='mb-2'
+                  >
+                    <Checkbox
+                      checked={isServicePointEnabled}
+                      onChange={(e) => {
+                        setIsServicePointEnabled(e.target.checked);
+                        if (e.target.checked) {
+                          fetchServicePointLocations();
+                        } else {
+                          setServicePointList([]);
+                          setSelectedServicePoint(null);
+                          form.setFieldValue(["additional", "service_point"], undefined);
+                        }
+                      }}
+                    >
+                      Deliver to FedEx Service Point
+                    </Checkbox>
+                  </Form.Item>
+
+                  {isServicePointEnabled && (
+                    <Form.Item
+                      label="Select Location (選擇地點)"
+                      labelCol={{ span: 24 }}
+                      className='mb-2'
+                      rules={isServicePointEnabled ? [ruleRequired] : []}
+                      name={["additional", "service_point"]}
+                    >
+                      <Select
+                        size='small'
+                        style={{ width: '100%' }}
+                        loading={isLoadingServicePoint}
+                        placeholder={isLoadingServicePoint ? "Loading locations..." : "Select a service point"}
+                        onChange={(value) => {
+                          const location = servicePointList.find(loc => loc.locationId === value);
+                          setSelectedServicePoint(location);
+                        }}
+                        options={servicePointList.map((location) => {
+                          const addr = location.contactAndAddress?.address;
+                          const displayName = location.contactAndAddress?.addressAncillaryDetail?.displayName || location.locationType;
+                          const companyName = location.contactAndAddress?.contact?.companyName;
+                          const address = addr ? `${addr.streetLines?.[0] || ''}, ${addr.city}, ${addr.stateOrProvinceCode} ${addr.postalCode}` : '';
+                          const distance = location.distance ? `${location.distance.value} ${location.distance.units}` : '';
+                          return {
+                            value: location.locationId,
+                            label: `${displayName}${companyName ? ` - ${companyName}` : ''} | ${address} (${distance})`,
+                          };
+                        })}
+                        notFoundContent={isLoadingServicePoint ? "Loading..." : "No service points found"}
+                        dropdownStyle={{ maxWidth: '100%' }}
+                      />
+                      {selectedServicePoint && (
+                        <div style={{ marginTop: 8, fontSize: 12, color: '#666' }}>
+                          <div><strong>{selectedServicePoint.contactAndAddress?.addressAncillaryDetail?.displayName}</strong></div>
+                          {selectedServicePoint.contactAndAddress?.contact?.companyName && (
+                            <div>{selectedServicePoint.contactAndAddress.contact.companyName}</div>
+                          )}
+                          <div>
+                            {selectedServicePoint.contactAndAddress?.address?.streetLines?.join(', ')}, {selectedServicePoint.contactAndAddress?.address?.city}, {selectedServicePoint.contactAndAddress?.address?.stateOrProvinceCode} {selectedServicePoint.contactAndAddress?.address?.postalCode}
+                          </div>
+                          {selectedServicePoint.storeHours?.[0] && (
+                            <div>Hours: {selectedServicePoint.storeHours[0].operationalHoursType === 'OPEN_BY_HOURS'
+                              ? `${selectedServicePoint.storeHours[0].operationalHours?.begins} - ${selectedServicePoint.storeHours[0].operationalHours?.ends}`
+                              : selectedServicePoint.storeHours[0].operationalHoursType}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </Form.Item>
+                  )}
+                </>
+              )}
 
               <Form.Item
                 label="Tax Paid By (稅金支付)"
@@ -2115,6 +2266,23 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                         if (!!v.invoice?.file) delete v.invoice.file;
                         v.quotationPriceAmt = quotation?.priceAmt
 
+                        // Add service point data if enabled
+                        if (isServicePointEnabled && selectedServicePoint) {
+                          v.service_point = {
+                            location_id: selectedServicePoint.locationId,
+                            location_type: selectedServicePoint.locationType,
+                            company_name: selectedServicePoint.contactAndAddress?.contact?.companyName,
+                            display_name: selectedServicePoint.contactAndAddress?.addressAncillaryDetail?.displayName,
+                            address: {
+                              street_lines: selectedServicePoint.contactAndAddress?.address?.streetLines,
+                              city: selectedServicePoint.contactAndAddress?.address?.city,
+                              state_or_province_code: selectedServicePoint.contactAndAddress?.address?.stateOrProvinceCode,
+                              postal_code: selectedServicePoint.contactAndAddress?.address?.postalCode,
+                              country_code: selectedServicePoint.contactAndAddress?.address?.countryCode,
+                            },
+                          };
+                        }
+
                         v.invoice = await safeUploadInvoice()
                         if (!!v.additional?.upload) {
                           const uploadedDocs = await safeUploadAdditionalDocuments()
@@ -2264,7 +2432,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                           { title: 'Negotiated', key: 'negotiated', dataIndex: 'negotiated', className: 'table-column-125' },
                           { title: 'Total', key: 'total', dataIndex: 'total', className: 'table-column-125' },
                           {
-                            title: 'Action', key: 'action', render: (text, record) => <PlaceOrderButton user={user} credentialId={record.id} values={values} forceCreate={forceCreate} userAddressList={userAddressList} form={form} validateForm={validateForm} preparePickup={preparePickup} quotation={quotation} safeUploadInvoice={safeUploadInvoice} safeUploadAdditionalDocuments={safeUploadAdditionalDocuments} onSubmit={onSubmit} />,
+                            title: 'Action', key: 'action', render: (text, record) => <PlaceOrderButton user={user} credentialId={record.id} values={values} forceCreate={forceCreate} userAddressList={userAddressList} form={form} validateForm={validateForm} preparePickup={preparePickup} quotation={quotation} safeUploadInvoice={safeUploadInvoice} safeUploadAdditionalDocuments={safeUploadAdditionalDocuments} onSubmit={onSubmit} isServicePointEnabled={isServicePointEnabled} selectedServicePoint={selectedServicePoint} />,
                           },
                         ]}
                         data={credentialRatingList.map((credentialRating) => {
@@ -2290,7 +2458,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   );
 }
 
-function PlaceOrderButton({ user, credentialId, values, forceCreate, userAddressList, form, validateForm, preparePickup, quotation, safeUploadInvoice, safeUploadAdditionalDocuments, onSubmit }) {
+function PlaceOrderButton({ user, credentialId, values, forceCreate, userAddressList, form, validateForm, preparePickup, quotation, safeUploadInvoice, safeUploadAdditionalDocuments, onSubmit, isServicePointEnabled, selectedServicePoint }) {
   const [open, setOpen] = useState(false)
   const [isLoading, setIsloading] = useState(false)
 
@@ -2309,6 +2477,23 @@ function PlaceOrderButton({ user, credentialId, values, forceCreate, userAddress
             let v = { ...form.getFieldsValue(), pickup: preparePickup() };
             if (!!v.invoice?.file) delete v.invoice.file;
             v.quotationPriceAmt = quotation?.priceAmt
+
+            // Add service point data if enabled
+            if (isServicePointEnabled && selectedServicePoint) {
+              v.service_point = {
+                location_id: selectedServicePoint.locationId,
+                location_type: selectedServicePoint.locationType,
+                company_name: selectedServicePoint.contactAndAddress?.contact?.companyName,
+                display_name: selectedServicePoint.contactAndAddress?.addressAncillaryDetail?.displayName,
+                address: {
+                  street_lines: selectedServicePoint.contactAndAddress?.address?.streetLines,
+                  city: selectedServicePoint.contactAndAddress?.address?.city,
+                  state_or_province_code: selectedServicePoint.contactAndAddress?.address?.stateOrProvinceCode,
+                  postal_code: selectedServicePoint.contactAndAddress?.address?.postalCode,
+                  country_code: selectedServicePoint.contactAndAddress?.address?.countryCode,
+                },
+              };
+            }
 
             v.invoice = await safeUploadInvoice()
             const uploadedDocs = await safeUploadAdditionalDocuments()

@@ -241,6 +241,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const [servicePointList, setServicePointList] = useState([]);
   const [selectedServicePoint, setSelectedServicePoint] = useState(null);
   const [isLoadingServicePoint, setIsLoadingServicePoint] = useState(false);
+  const [signatureType, setSignatureType] = useState(initialValues?.signature_type);
 
   const getTotalWeightFromPkg = (pkgs) => {
     let total = pkgs.reduce((sum, pkg) => {
@@ -1775,6 +1776,9 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                         setIsServicePointEnabled(e.target.checked);
                         if (e.target.checked) {
                           fetchServicePointLocations();
+                          // Set signature to "Not Required" when service point is enabled
+                          form.setFieldValue("signature_type", "");
+                          setSignatureType("");
                         } else {
                           setServicePointList([]);
                           setSelectedServicePoint(null);
@@ -1787,38 +1791,44 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   </Form.Item>
 
                   {isServicePointEnabled && (
-                    <Form.Item
-                      label="Select Location (選擇地點)"
-                      labelCol={{ span: 24 }}
-                      className='mb-2'
-                      rules={isServicePointEnabled ? [ruleRequired] : []}
-                      name={["additional", "service_point"]}
-                    >
-                      <Select
-                        size='small'
-                        style={{ width: '100%' }}
-                        loading={isLoadingServicePoint}
-                        placeholder={isLoadingServicePoint ? "Loading locations..." : "Select a service point"}
-                        onChange={(value) => {
-                          const location = servicePointList.find(loc => loc.locationId === value);
-                          setSelectedServicePoint(location);
-                        }}
-                        options={servicePointList.map((location) => {
-                          const addr = location.contactAndAddress?.address;
-                          const displayName = location.contactAndAddress?.addressAncillaryDetail?.displayName || location.locationType;
-                          const companyName = location.contactAndAddress?.contact?.companyName;
-                          const address = addr ? `${addr.streetLines?.[0] || ''}, ${addr.city}, ${addr.stateOrProvinceCode} ${addr.postalCode}` : '';
-                          const distance = location.distance ? `${location.distance.value} ${location.distance.units}` : '';
-                          return {
-                            value: location.locationId,
-                            label: `${displayName}${companyName ? ` - ${companyName}` : ''} | ${address} (${distance})`,
-                          };
-                        })}
-                        notFoundContent={isLoadingServicePoint ? "Loading..." : "No service points found"}
-                        dropdownStyle={{ maxWidth: '100%' }}
-                      />
+                    <>
+                      <Form.Item
+                        label="Select Location (選擇地點)"
+                        labelCol={{ span: 24 }}
+                        name={["additional", "service_point"]}
+                        rules={[ruleRequired]}
+                        className='mb-2'
+                      >
+                        <Select
+                          showSearch
+                          size='small'
+                          style={{ width: '100%' }}
+                          loading={isLoadingServicePoint}
+                          placeholder={isLoadingServicePoint ? "Loading locations..." : "Select a service point"}
+                          onChange={(value) => {
+                            const location = servicePointList.find(loc => loc.locationId === value);
+                            setSelectedServicePoint(location);
+                            // reset signature type
+                            form.setFieldValue("signature_type", "");
+                            setSignatureType("");
+                          }}
+                          options={servicePointList.map((location) => {
+                            const addr = location.contactAndAddress?.address;
+                            const displayName = location.contactAndAddress?.addressAncillaryDetail?.displayName || location.locationType;
+                            const companyName = location.contactAndAddress?.contact?.companyName;
+                            const address = addr ? `${addr.streetLines?.[0] || ''}, ${addr.city}, ${addr.stateOrProvinceCode} ${addr.postalCode}` : '';
+                            const distance = location.distance ? `${location.distance.value} ${location.distance.units}` : '';
+                            return {
+                              value: location.locationId,
+                              label: `${displayName}${companyName ? ` - ${companyName}` : ''} | ${address} (${distance})`,
+                            };
+                          })}
+                          notFoundContent={isLoadingServicePoint ? "Loading..." : "No service points found"}
+                          dropdownStyle={{ maxWidth: '100%' }}
+                        />
+                      </Form.Item>
                       {selectedServicePoint && (
-                        <div style={{ marginTop: 8, fontSize: 12, color: '#666' }}>
+                        <div style={{ marginBottom: 16, fontSize: 12, color: '#666', marginTop: -8 }}>
                           <div><strong>{selectedServicePoint.contactAndAddress?.addressAncillaryDetail?.displayName}</strong></div>
                           {selectedServicePoint.contactAndAddress?.contact?.companyName && (
                             <div>{selectedServicePoint.contactAndAddress.contact.companyName}</div>
@@ -1834,7 +1844,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                           )}
                         </div>
                       )}
-                    </Form.Item>
+                    </>
                   )}
                 </>
               )}
@@ -1959,11 +1969,22 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                 rules={[]}
                 className='mb-2'
               >
-                <Select showSearch size='small' options={[
-                  { value: "", label: "Not Required" },
-                  { value: "1", label: "Signature Required" },
-                  { value: "2", label: "Adult Signature Required" },
-                ]} />
+                <Select
+                  showSearch
+                  size='small'
+                  disabled={isServicePointEnabled}
+                  onChange={(value) => {
+                    setSignatureType(value);
+                  }}
+                  value={signatureType}
+                  placeholder={isServicePointEnabled ? "Not applicable for Service Point" : "Select signature type"}
+                  options={isServicePointEnabled ? [
+                    { value: "", label: "Not Required" },
+                  ] : [
+                    { value: "", label: "Not Required" },
+                    { value: "1", label: "Signature Required" },
+                    { value: "2", label: "Adult Signature Required" },
+                  ]} />
               </Form.Item>
 
               <Form.Item

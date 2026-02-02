@@ -64,7 +64,7 @@ function listChannel({ credential }): Promise<Channel[]> {
   return _omsClient.listChannel({ credential: credential })
 }
 
-async function listLocation({ credential, location }: { credential: any, location: LocationReq }): Promise<LocationResult> {
+async function listLocation({ credential, location }: { credential: any, location: LocationReq }): Promise<LocationResult[]> {
   throw new Error("KLD list location not yet supported");
 }
 

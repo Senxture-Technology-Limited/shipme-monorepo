@@ -1,4 +1,3 @@
-import credentialDao from "../../../api/dao/services/credential-dao";
 import CredentialDAO from "../../../api/dao/services/CredentialDAO";
 import { VENDOR } from "../../../helpers/constants";
 import { LocationOutput, LocationResult, LocationReq } from "../../../helpers/model";
@@ -11,7 +10,7 @@ export class FedexV1LocationClient {
     this.baseClient = params.baseClient;
   }
 
-  async listLocation(params: { location: LocationReq }): Promise<LocationResult> {
+  async listLocation(params: { location: LocationReq }): Promise<LocationResult[]> {
     const credential = await CredentialDAO.getCredentialByVendor(VENDOR.FEDEX)
 
     const isTest = strapi.config.get("vendor.fedex.is_test") == true;
@@ -38,12 +37,7 @@ export class FedexV1LocationClient {
       credentialType: CREDENTIAL_TYPE.GENERAL,
     })
 
-    // Return the first location result from the list to match the return type
     const locationOutput: LocationOutput = resp?.data?.output;
-    if (locationOutput?.locationDetailList && locationOutput.locationDetailList.length > 0) {
-      return locationOutput.locationDetailList[0];
-    }
-
-    return null;
+    return locationOutput?.locationDetailList ?? [];
   }
 }

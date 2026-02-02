@@ -87,7 +87,7 @@ class FedexV1Client {
     }})
   }
 
-  async listLocation(params: { location: LocationReq }): Promise<LocationResult> {
+  async listLocation(params: { location: LocationReq }): Promise<LocationResult[]> {
     return this.locationClient.listLocation({ location: params.location })
   }
 }

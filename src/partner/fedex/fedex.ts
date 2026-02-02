@@ -71,7 +71,7 @@ async function handleCredential({ credential }) {
   return;
 }
 
-async function listLocation({ credential, location }: { credential: any, location: LocationReq }): Promise<LocationResult> {
+async function listLocation({ credential, location }: { credential: any, location: LocationReq }): Promise<LocationResult[]> {
   const client = await getClientByCredential({ credential: credential })
   return client.listLocation({ credential, location })
 }
@@ -92,7 +92,7 @@ interface Client {
   pickup(params: { credential: any, order: any }): Promise<PickupResult>
   track(params: { credential: any, trackNo: string }): Promise<[TrackResult, ResultError]>
   handleCredential(params: { credential: any }): Promise<void>
-  listLocation(params: { credential: any, location: LocationReq }): Promise<LocationResult>
+  listLocation(params: { credential: any, location: LocationReq }): Promise<LocationResult[]>
 }
 
 async function getClientByCredential({ credential }): Promise<Client> {

@@ -1136,7 +1136,7 @@ async function listChannel({ credential }): Promise<Channel[]> {
   return [];
 }
 
-async function listLocation({ location }: { location: LocationReq }): Promise<LocationResult> {
+async function listLocation({ location }: { location: LocationReq }): Promise<LocationResult[]> {
   throw new Error("UPS list location not yet supported");
 }
 

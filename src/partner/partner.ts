@@ -64,7 +64,7 @@ class Partner {
     return await this.partner.listChannel({ credential })
   }
 
-  async listLocation({ location }: { location: LocationReq }): Promise<LocationResult> {
+  async listLocation({ location }: { location: LocationReq }): Promise<LocationResult[]> {
     return await this.partner.listLocation({ location })
   }
 
@@ -81,7 +81,7 @@ interface PartnerInterface {
   handleCredential(params: { credential: any }): Promise<void>
 
   listChannel({ credential }): Promise<Channel[]>
-  listLocation(params: { location: LocationReq }): Promise<LocationResult>
+  listLocation(params: { location: LocationReq }): Promise<LocationResult[]>
   isSupported(req: RatingReq): boolean
 }
 

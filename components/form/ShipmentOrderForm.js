@@ -777,7 +777,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
       const resp = await addressService.listLocation(req, "user");
       if (resp && Array.isArray(resp)) {
-        setServicePointList(resp);
+        setServicePointList(resp.filter(item => item.locationType != "FEDEX_SELF_SERVICE_LOCATION"));
         if (resp.length === 0) {
           message.info("No service points found near this address");
         }

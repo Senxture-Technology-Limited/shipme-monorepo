@@ -1,4 +1,4 @@
-import { Channel, CredentialRating, PickupResult, ShipmentOrderResult, TrackResult } from '../../helpers/model';
+import { Channel, CredentialRating, LocationResult, LocationReq, PickupResult, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import { PARTNER_VERSION, ResultError } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
 import v1Client from './v1/client';
@@ -12,7 +12,8 @@ export default () => ({
   schedulePickup,
   track,
   fetchFuelSurchargeList,
-
+  listLocation,
+  
   handleCredential,
 
   listChannel,
@@ -70,6 +71,11 @@ async function handleCredential({ credential }) {
   return;
 }
 
+async function listLocation({ credential, location }: { credential: any, location: LocationReq }): Promise<LocationResult[]> {
+  const client = await getClientByCredential({ credential: credential })
+  return client.listLocation({ credential, location })
+}
+
 async function listChannel({ credential }): Promise<Channel[]> {
   return [];
 }
@@ -86,6 +92,7 @@ interface Client {
   pickup(params: { credential: any, order: any }): Promise<PickupResult>
   track(params: { credential: any, trackNo: string }): Promise<[TrackResult, ResultError]>
   handleCredential(params: { credential: any }): Promise<void>
+  listLocation(params: { credential: any, location: LocationReq }): Promise<LocationResult[]>
 }
 
 async function getClientByCredential({ credential }): Promise<Client> {

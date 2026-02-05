@@ -20,6 +20,15 @@ export default {
     },
     {
       method: 'POST',
+      path: '/v1/user/location/list',
+      handler: 'user.locationList',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
       path: '/v1/user/quotation/save',
       handler: 'user.quotationSave',
       config: {

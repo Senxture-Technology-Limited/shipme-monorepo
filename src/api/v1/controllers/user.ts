@@ -5,6 +5,7 @@ import shipmentOrderDao from "../../dao/services/shipment-order-dao";
 import userDao from "../../dao/services/user-dao";
 import addressSvc from "../../svc/services/address-svc";
 import FileSvc from "../../svc/services/FileSvc";
+import locationSvc from "../../svc/services/location-svc";
 import quotationSvc from "../../svc/services/quotation-svc";
 import shipmentSvc from "../../svc/services/shipment-svc";
 
@@ -12,6 +13,8 @@ export default {
   addressSpCityList,
 
   fileBatchDownload,
+
+  locationList,
 
   quotationSave,
   quotationList,
@@ -40,6 +43,12 @@ async function fileBatchDownload(ctx, next) {
   }
   if (!Array.isArray(idList)) idList = [idList]
   ctx.body = await FileSvc.downloadFileB64ByIdList(idList);
+}
+
+async function locationList(ctx, next) {
+  const { partner, address } = ctx.request.body
+  const resp = await locationSvc.listLocation({ partner: partner, location: address })
+  ctx.body = resp;
 }
 
 async function quotationSave(ctx, next) {

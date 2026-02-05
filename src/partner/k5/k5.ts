@@ -1,4 +1,4 @@
-import { Channel, CredentialRating, PickupResult, ShipmentOrderResult, TrackResult } from '../../helpers/model';
+import { Channel, CredentialRating, LocationResult, LocationReq, PickupResult, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import { PARTNER_VERSION, ResultError, TRACKING_STATUS, VENDOR } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
 import v1Client from './v1/client';
@@ -15,6 +15,7 @@ export default () => ({
   handleCredential,
 
   listChannel,
+  listLocation,
   isSupported,
 });
 
@@ -70,6 +71,10 @@ async function handleCredential({ credential }) {
 async function listChannel({ credential }): Promise<Channel[]> {
   const client = await getClientByCredential({ credential: credential });
   return client.listChannel({ credential: credential });
+}
+
+async function listLocation({ credential, location }: { credential: any, location: LocationReq }): Promise<LocationResult[]> {
+  throw new Error("K5 list location not yet supported");
 }
 
 function isSupported(req: RatingReq): boolean {

@@ -13,7 +13,7 @@ import commercialInvoice from "./commercial.invoice";
 
 import { ORDER_STATUS, PARTNER, TND_PAY_BY, TRACKING_STATUS, TRANSPORTATION_PAY_BY, UPS_COPY, UPS_TRACKING_STATUS, UPS_UNIT } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
-import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../../helpers/model';
+import { Channel, CredentialRating, LocationResult, LocationReq, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import { VENDOR, ERRORS, ResultError } from '../../helpers/constants';
 import FileSvc from '../../api/svc/services/FileSvc';
 import { VendorFuelSurchargeVO, TintVO } from '../../models/vo';
@@ -144,6 +144,7 @@ export default () => ({
   handleCredential,
 
   listChannel,
+  listLocation,
   isSupported,
 
   draftUpsCopy,
@@ -1133,6 +1134,10 @@ function handleCredential(params: { credential: any }): Promise<void> {
 
 async function listChannel({ credential }): Promise<Channel[]> {
   return [];
+}
+
+async function listLocation({ location }: { location: LocationReq }): Promise<LocationResult[]> {
+  throw new Error("UPS list location not yet supported");
 }
 
 function isSupported(req: RatingReq): boolean {

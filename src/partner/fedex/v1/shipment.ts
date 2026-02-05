@@ -43,6 +43,7 @@ export class FedexV1ShipmentClient {
     await this.addSignatureToReq({ order, req })
     await this.addTaxAndDutyToReq({ credential, order, req })
     await this.addUsEeiToReq({ credential, order, req })
+    await this.addLocationToReq({ order , req })
     // await this.addVatToReq({ order, req })
     // await this.addEoriToReq({ order, req })
     // TODO: direct delivery
@@ -354,6 +355,17 @@ export class FedexV1ShipmentClient {
     req.requestedShipment.shipper.tins = tins
   }
 
+  protected async addLocationToReq(params: { order: any, req: ShipmentReq }) {
+    const { order, req } = params;
+    const locationId = order.additional?.service_point
+    if (!locationId) { return; }
+
+    req.requestedShipment.shipmentSpecialServices.specialServiceTypes.push("HOLD_AT_LOCATION");
+    req.requestedShipment.shipmentSpecialServices.holdAtLocationDetail = {
+      locationId: locationId,
+    }
+  }
+
   protected async sendReq(params: { credential: any, order: any, req: ShipmentReq }): Promise<ShipmentOrderResult> {
     const { credential, order, req } = params;
     const path = "/ship/v1/shipments"
@@ -527,6 +539,10 @@ interface PaymentType {
 interface SpecialServices {
   specialServiceTypes: string[];
   etdDetail: EtdDetail;
+  holdAtLocationDetail?: HoldAtLocationDetail;
+}
+interface HoldAtLocationDetail {
+  locationId: string;
 }
 
 interface EtdDetail {

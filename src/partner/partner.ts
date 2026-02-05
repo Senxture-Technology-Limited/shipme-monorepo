@@ -2,7 +2,7 @@ import ups from "./ups/ups";
 import dhl from "./dhl/dhl";
 import fedex from "./fedex/fedex";
 import { RatingReq } from "../helpers/request";
-import { Channel, CredentialRating, ShipmentOrderResult, TrackResult } from '../helpers/model';
+import { Channel, CredentialRating, LocationResult, LocationReq, ShipmentOrderResult, TrackResult } from '../helpers/model';
 import { ERRORS, ResultError, VENDOR } from "../helpers/constants";
 import kld from "./kld/kld";
 import { VendorFuelSurchargeVO } from "../models/vo";
@@ -63,6 +63,11 @@ class Partner {
   async listChannel({ credential }): Promise<Channel[]> {
     return await this.partner.listChannel({ credential })
   }
+
+  async listLocation({ location }: { location: LocationReq }): Promise<LocationResult[]> {
+    return await this.partner.listLocation({ location })
+  }
+
   isSupported(req: RatingReq): boolean {
     return this.partner.isSupported(req)
   }
@@ -76,6 +81,7 @@ interface PartnerInterface {
   handleCredential(params: { credential: any }): Promise<void>
 
   listChannel({ credential }): Promise<Channel[]>
+  listLocation(params: { location: LocationReq }): Promise<LocationResult[]>
   isSupported(req: RatingReq): boolean
 }
 

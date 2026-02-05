@@ -61,6 +61,136 @@ export interface PickupResult {
   prn: string
 }
 
+/* Location */
+
+export interface LocationReq {
+  street_lines?: string[]
+  city?: string
+  state_or_province_code?: string
+  postal_code?: string
+  country_code: string
+  residential?: boolean
+}
+
+export interface LocationResponse {
+  transactionId: string
+  output: LocationOutput
+}
+
+export interface LocationOutput {
+  totalResults: number
+  resultsReturned: number
+  matchedAddress: MatchedAddress
+  matchedAddressGeoCoord: GeoCoordinates
+  locationDetailList: LocationResult[]
+  lockerAvailabilityCode: number
+  lockerAvailabilityMessage: string
+}
+
+export interface MatchedAddress {
+  city: string
+  stateOrProvinceCode: string
+  postalCode: string
+  countryCode: string
+  residential: boolean
+}
+
+export interface GeoCoordinates {
+  latitude: number
+  longitude: number
+}
+
+export interface LocationResult {
+  distance: Distance
+  contactAndAddress: ContactAndAddress
+  locationId: string
+  storeHours: StoreHours[]
+  carrierDetailList: CarrierDetail[]
+  geoPositionalCoordinates: GeoCoordinates
+  locationType: string
+  locationAttributeTypes: string[]
+  lockerAvailability: boolean
+  packageMaximumLimits?: PackageMaximumLimits
+  locationCapabilities?: LocationCapability[]
+}
+
+export interface Distance {
+  units: string
+  value: number
+}
+
+export interface ContactAndAddress {
+  contact: Contact
+  address: Address
+  addressAncillaryDetail?: AddressAncillaryDetail
+}
+
+export interface Contact {
+  companyName?: string
+  phoneNumber: string
+  emailAddress?: string
+  faxNumber?: string
+}
+
+export interface Address {
+  streetLines: string[]
+  city: string
+  stateOrProvinceCode: string
+  postalCode: string
+  countryCode: string
+  residential: boolean
+}
+
+export interface AddressAncillaryDetail {
+  displayName?: string
+  locationInCity?: string
+  locationInProperty?: string
+  building?: string
+  suite?: string
+}
+
+export interface StoreHours {
+  dayOfWeek: string
+  operationalHoursType: string
+  operationalHours?: OperationalHours
+  exceptionalHoursType?: string
+  exceptionalHours?: ExceptionalHours[]
+}
+
+export interface OperationalHours {
+  begins: string
+  ends: string
+}
+
+export interface ExceptionalHours {
+  begins: string
+  ends: string
+}
+
+export interface CarrierDetail {
+  carrierCodeType: string
+  latestDropoffDetails: LatestDropoffDetail[]
+  serviceCategory?: string
+}
+
+export interface LatestDropoffDetail {
+  dayOfWeek: string
+  operationTime?: string
+  exceptionalTime?: string
+}
+
+export interface PackageMaximumLimits {
+  weight: Weight
+  dimensions: Dimension
+}
+
+export interface LocationCapability {
+  carrierCode: string
+  transferOfPossessionType: string
+  serviceCategory?: string
+  daysOfWeek: string[]
+}
+
 /* Shipment Order */
 
 export interface ShipmentOrderResult {

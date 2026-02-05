@@ -5,6 +5,10 @@ export default function ShipmentOrderError({ order }) {
   let vendor_err = display_err?.order || order?.vendor_err?.apierrormsg || order?.vendor_err?.body?.message || order?.vendor_err?.message
   let pickup_err = display_err?.pickup || order?.pickup_err?.headers?.apierrormsg
 
+  if (vendor_err == 'ORGORDEST.SPECIALSERVICES.NOTALLOWED') {
+    vendor_err = 'Current destination does not allow service point delivery';
+  }
+
   return (
     <>
       {

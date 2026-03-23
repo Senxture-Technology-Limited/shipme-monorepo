@@ -68,8 +68,8 @@ async function quoteFromRateCard(data, fuelChargeMeta) {
 
   // find assigned rate card collection
   let collectionIdList = []
-  const assignmentList = await strapi.entityService.findMany("api::rate-card-assignment.rate-card-assignment", {
-    filters: {
+  const assignmentList = await strapi.db.query("api::rate-card-assignment.rate-card-assignment").findMany({
+    where: {
       source_type: 'customer',
       source_id: req.shipme_acct_no,
     },

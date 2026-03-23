@@ -125,5 +125,14 @@ async function findRateCard({
   })
   if (!rateCard) return null
 
+  // Single-weight tier: must match exactly
+  if (rateCard.weight_till == rateCard.weight_from && rateCard.weight_from != rateCardWeight) {
+    return null
+  }
+  // Range tier: weight must not exceed weight_till
+  if (rateCard.weight_till != null && rateCard.weight_from != rateCard.weight_till && rateCardWeight > rateCard.weight_till) {
+    return null
+  }
+
   return { ...rateCard, zone_code: zone?.zone_code }
 }

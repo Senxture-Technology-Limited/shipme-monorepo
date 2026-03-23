@@ -42,7 +42,7 @@ async function matchRateCardCollectionByCustomer(params: {
   const { customerNo, vendor, service, isExport } = params
   let collectionIdList = []
   const rateCardAssignmentList = await rateCardAssignmentDao.all({
-    filter: { source_type: 'customer', source_id: customerNo },
+    filter: { source_type: 'customer', source_id: customerNo?.trim() },
   })
 
   if (!rateCardAssignmentList || rateCardAssignmentList.length <= 0) {

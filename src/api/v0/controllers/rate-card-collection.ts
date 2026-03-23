@@ -94,6 +94,7 @@ async function assign(ctx, next) {
         source_type: sourceType,
         source_id: sourceId,
         rate_card_collection_id: collectionId,
+        publishedAt: new Date(),
       }
     })
 

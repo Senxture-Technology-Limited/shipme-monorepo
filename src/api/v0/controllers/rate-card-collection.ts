@@ -68,8 +68,11 @@ async function assign(ctx, next) {
   try {
     let { source_type: sourceType, source_id: sourceId, collection_id: collectionId } = ctx.request.body
 
+    sourceType = sourceType?.trim()?.toLowerCase()
+    sourceId = sourceId?.trim()
+    collectionId = collectionId?.trim()
+
     // validate source type exists
-    sourceType = sourceType?.toLowerCase()
     switch (sourceType) {
       case 'customer':
         break;

@@ -227,6 +227,9 @@ export class FedexV1ShipmentClient {
           "documentId": document.id,
         })
       }
+      if (!req.requestedShipment.shipmentSpecialServices.specialServiceTypes.includes("ELECTRONIC_TRADE_DOCUMENTS")) {
+        req.requestedShipment.shipmentSpecialServices.specialServiceTypes.push("ELECTRONIC_TRADE_DOCUMENTS");
+      }
     }
 
     switch (order.invoice?.type) {

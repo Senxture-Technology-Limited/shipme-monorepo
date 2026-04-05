@@ -37,6 +37,12 @@ export default function RateCardCollectionTable({ collectionList, pagination, ac
       key: 'delivery_type_display',
       className: 'table-column-150',
     },
+    {
+      title: 'Package Type',
+      dataIndex: 'package_type_display',
+      key: 'package_type_display',
+      className: 'table-column-150',
+    },
   ];
 
   let data = collectionList.map((collection) => {
@@ -45,6 +51,7 @@ export default function RateCardCollectionTable({ collectionList, pagination, ac
       vendor_display: vendorMap[collection.vendor],
       vendor_service_display: vendorServiceMap[`${collection.vendor};${collection.vendor_service}`],
       delivery_type_display: collection.delivery_type.toUpperCase(),
+      package_type_display: collection.package_type || "Standard",
     }
   })
 

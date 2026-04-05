@@ -41,6 +41,7 @@ let initialValues = {
     is_direct_delivery_only: false,
     signature_type: "",
     declared_val: 0,
+    package_type: "YOUR_PACKAGING",
   },
 
   // flag control
@@ -79,6 +80,8 @@ export default function ShipmentQuotationForm({ user }) {
   const [compareQuotationHistory, setCompareQuotationHistory] = useState(null);
 
   const [isServiceAllowed, setIsServiceAllowed] = useState(false);
+  const hasFedexDefault = Object.values(VENDOR_MAP.fedex?.service_map || {}).some(s => !!s.default);
+  const [isFedexSelected, setIsFedexSelected] = useState(hasFedexDefault);
 
   const [tintWarning, setTintWarning] = useState(user?.config?.tint_warning || {});
 
@@ -216,9 +219,13 @@ export default function ShipmentQuotationForm({ user }) {
           <Form
             form={form}
             initialValues={initialValues}
-            onValuesChange={() => {
+            onValuesChange={(changed) => {
               setQuotationList([])
               setQuotationHistoryResp(null)
+              if (changed?._service_map?.fedex !== undefined) {
+                const fedexMap = form.getFieldValue(["_service_map", "fedex"]) || {}
+                setIsFedexSelected(Object.values(fedexMap).some(v => !!v))
+              }
             }}
             rules={[]}
           >
@@ -642,6 +649,25 @@ export default function ShipmentQuotationForm({ user }) {
                           </Form.Item>
                         </div>
                       </div>
+                      {isFedexSelected && (
+                        <div className="row" key="services-package-type">
+                          <div className="col-xxl-12">
+                            <Form.Item
+                              label="Package Type (FedEx)"
+                              name={["additional", "package_type"]}
+                              rules={[]}
+                              className='mb-2'
+                            >
+                              <Select size='small' options={
+                                Object.entries(VENDOR_MAP.fedex.package_type_map).map(([value, obj]) => ({
+                                  value: value,
+                                  label: obj.name,
+                                }))
+                              } />
+                            </Form.Item>
+                          </div>
+                        </div>
+                      )}
                     </> : <>
                       <p style={{ color: "red" }}>Please enter your postal/zip code to get a more detailed quote on the delivery charges.</p>
                     </>
@@ -671,9 +697,14 @@ export default function ShipmentQuotationForm({ user }) {
 
                       const vendorServiceMap = values._service_map
                       delete values._service_map
+                      const reqPackageType = values.additional?.package_type
                       const req = Object.entries(vendorServiceMap).reduce((arr, [vendor, serviceMap]) => {
                         Object.entries(serviceMap).forEach(([service, checked]) => {
-                          if (!!checked) arr.push({ ...values, service: { vendor: vendor, service: service } })
+                          if (!!checked) arr.push({
+                            ...values,
+                            service: { vendor: vendor, service: service },
+                            package_type: vendor === "fedex" ? (reqPackageType || "YOUR_PACKAGING") : undefined,
+                          })
                         })
                         return arr
                       }, [])

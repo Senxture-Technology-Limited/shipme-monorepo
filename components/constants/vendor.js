@@ -87,6 +87,11 @@ export const VENDOR_MAP = {
         name: 'FedEx International Economy® Freight',
       },
     },
+    package_type_map: {
+      YOUR_PACKAGING: { name: 'Your Packaging (自用包裝)' },
+      FEDEX_ENVELOPE: { name: 'FedEx Envelope (信封)' },
+      FEDEX_PAK: { name: 'FedEx Pak (文件袋)' },
+    },
     additional_document: {
       "CERTIFICATE_OF_ORIGIN": {
         label: 'Certificate of Origin',

@@ -97,6 +97,7 @@ export class FedexV1RatingClient {
         },
         "shipDateStamp": moment().utcOffset("+08:00").format('YYYY-MM-DD'),
         "pickupType": "USE_SCHEDULED_PICKUP",
+        "packagingType": req.package_type || "YOUR_PACKAGING",
         "serviceType": req.service,
         "rateRequestType": [
           FEDEX.RATE_REQUEST_TYPE.OFFICIAL,

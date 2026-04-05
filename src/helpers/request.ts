@@ -11,6 +11,7 @@ export interface RatingReq {
   declared_val: number
   tax_and_duty: any
   is_direct_delivery_only: boolean
+  package_type?: string
   invoice: {
     type: string
   };

@@ -32,6 +32,9 @@
     },
     "collection_type": {
       "type": "string"
+    },
+    "package_type": {
+      "type": "string"
     }
   }
 }

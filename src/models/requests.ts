@@ -13,6 +13,7 @@ export interface QuotationReq {
   service: ShipmentServiceReq;
   tax_and_duty: ShipmentTaxAndDutyReq;
   additional: ShipmentAdditionalReq;
+  package_type?: string;
   flag: {
     is_tint_required: boolean;
     is_service_required: boolean;

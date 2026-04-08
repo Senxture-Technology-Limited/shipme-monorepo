@@ -8,20 +8,20 @@ import { rateService } from "../../services/rate.service";
 import moment from "moment-timezone";
 import { message } from "antd";
 
+const VENDOR_LABELS = {
+  ups: 'UPS',
+  dhl: 'DHL',
+  fedex: 'FedEx',
+};
+
 function Rating() {
   const [credentialRatingList, setCredentialRatingList] = useState([])
-  const [fuelChargeList, setFuelChargeList] = useState([]);
+  const [vendorFuelData, setVendorFuelData] = useState(null);
   const [isLoading, setIsLoading] = useState(false)
 
   useEffect(() => {
-    rateService.getFuelCharges({page: 1, pageSize: 2}).then(resp => {
-      const result = resp?.data || []
-      setFuelChargeList(result.map((data) => {
-        let surcharge = data?.attributes || {}
-        surcharge.displayDate = moment(surcharge.date?.toString(), 'YYYYMMDD').format('YYYY/MM/DD')
-        surcharge.displayPercentage = new BigNumber(surcharge.percentage).times(100).toFixed(2) + '%'
-        return surcharge
-      }))
+    rateService.getVendorFuelSurcharges().then(resp => {
+      setVendorFuelData(resp);
     })
   }, [])
 
@@ -90,27 +90,50 @@ function Rating() {
             </div>
           </div>
           <div className="col-xxl-5">
-            {
-              fuelChargeList && <>
-                <div className="card top-bid">
-                  <div className="card-body">
-                    <div className="row align-items-center">
-                      <h4 className="card-title mb-3">Fuel Charges (UPS)</h4>
-
-                      {fuelChargeList?.map(fuelCharge => {
-                        return <>
-                          <div className="flex-grow-1">
-                            <p className="mb-2">
-                              {fuelCharge.displayDate} : <strong className="text-primary">{fuelCharge.displayPercentage}</strong>
-                            </p>
-                          </div>
-                        </>
-                      })}
-                    </div>
+            {vendorFuelData && (
+              <div className="card top-bid">
+                <div className="card-body">
+                  <h4 className="card-title mb-3">Fuel Surcharges</h4>
+                  <div className="table-responsive">
+                    <table className="table table-bordered mb-0">
+                      <thead>
+                        <tr>
+                          <th>Vendor</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {Object.keys(VENDOR_LABELS).map(vendor => {
+                          const list = vendorFuelData[vendor] || [];
+                          return (
+                            <tr key={vendor}>
+                              <td><strong>{VENDOR_LABELS[vendor]}</strong></td>
+                              {[0, 1, 2].map(i => {
+                                const entry = list[i];
+                                return (
+                                  <td key={i}>
+                                    {entry ? (
+                                      <>
+                                        <span className="text-muted" style={{fontSize: '0.8em'}}>
+                                          {moment(entry.date?.toString(), 'YYYYMMDD').format('YYYY/MM/DD')}
+                                        </span>
+                                        <br />
+                                        <strong className="text-primary">
+                                          {new BigNumber(entry.percentage).times(100).toFixed(2)}%
+                                        </strong>
+                                      </>
+                                    ) : '-'}
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
                   </div>
                 </div>
-              </>
-            }
+              </div>
+            )}
 
             {credentialRatingList != null && credentialRatingList != undefined ? credentialRatingList.map(credentialRating => {
               if (credentialRating == null || credentialRating == undefined) {

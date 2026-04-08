@@ -9,6 +9,7 @@ export const rateService = {
   quote,
   getServiceDisplayMap,
   getFuelCharges,
+  getVendorFuelSurcharges,
   getServiceUpsCopySymbolMap,
 };
 
@@ -55,6 +56,10 @@ function getServiceDisplayMap() {
 
 function getFuelCharges({ page, pageSize }) {
   return restClient.get(`${baseUrl}/ups-fuel-surcharges?publicationState=preview&pagination[page]=${page}&pagination[pageSize]=${pageSize}&sort=date:desc`, 'admin')
+}
+
+function getVendorFuelSurcharges() {
+  return restClient.get(`${baseUrl}/v1/admin/fuel/surcharges`, 'admin')
 }
 
 function getServiceUpsCopySymbolMap() {

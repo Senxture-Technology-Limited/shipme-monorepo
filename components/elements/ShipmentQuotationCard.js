@@ -369,6 +369,7 @@ async function getBestRate({ form, quotation }) {
       is_residential: fields.to.is_residential,
     },
     package_list: fields.package_list,
+    package_type: quotation.service.vendor === "fedex" ? (fields.additional?.package_type || "YOUR_PACKAGING") : undefined,
     signature_type: fields.additional.signature_type,
     declared_val: fields.additional.declared_val,
     tax_and_duty: { pay_by: fields.tax_and_duty.type },

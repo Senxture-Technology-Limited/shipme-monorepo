@@ -3,7 +3,7 @@ import Loader from "../elements/Loader";
 import * as Yup from "yup";
 import { useState } from "react";
 import { addressService } from '../../services/address.service';
-import { VENDOR_SERVICE_MAP } from "../constants/vendor";
+import { VENDOR_MAP, VENDOR_SERVICE_MAP } from "../constants/vendor";
 import countries from "countries-list";
 
 const initialValues = {
@@ -40,6 +40,7 @@ function ShipmentRatingForm({ isLoading, onSubmit, onError }) {
 
   let [fromSpAndCityList, setFromSpAndCityList] = useState([]);
   let [toSpAndCityList, setToSpAndCityList] = useState([]);
+  let [isFedex, setIsFedex] = useState(false);
 
   const isMetric = (fromCountryA2) => !["MM", "US", "LR"].includes(fromCountryA2?.toUpperCase());
 
@@ -175,7 +176,7 @@ function ShipmentRatingForm({ isLoading, onSubmit, onError }) {
           onSubmit(v)
         }}
       >
-        {({ errors, status, touched, values }) => (
+        {({ errors, status, touched, values, setFieldValue }) => (
           <Form>
             <h4 className="card-title mb-3">Address (From)</h4>
             <div className="row" key="address-from">
@@ -470,6 +471,11 @@ function ShipmentRatingForm({ isLoading, onSubmit, onError }) {
                       ? " is-invalid"
                       : "")
                   }
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setFieldValue("service", val);
+                    setIsFedex(val.startsWith("fedex;"));
+                  }}
                 >
                   {Object.entries(VENDOR_SERVICE_MAP).map(([service, serviceMap], i) => {
                     return <option value={service}>{serviceMap.vendor?.toUpperCase()} - {serviceMap.name}</option>
@@ -481,6 +487,21 @@ function ShipmentRatingForm({ isLoading, onSubmit, onError }) {
                   className="invalid-feedback"
                 />
               </div>
+
+              {isFedex && (
+                <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
+                  <label className="form-label">Package Type</label>
+                  <Field
+                    name="packageType"
+                    as="select"
+                    className="form-control"
+                  >
+                    {Object.entries(VENDOR_MAP.fedex.package_type_map).map(([value, obj], i) => {
+                      return <option value={value} key={`pkg-type-${i}`}>{obj.name}</option>
+                    })}
+                  </Field>
+                </div>
+              )}
 
               <div className="col-xxl-6 col-xl-6 col-lg-6 mb-3">
                 <label className="form-label">Signature</label>

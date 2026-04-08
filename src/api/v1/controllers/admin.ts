@@ -1,9 +1,10 @@
-import { ERRORS } from "../../../helpers/constants";
+import { ERRORS, VENDOR } from "../../../helpers/constants";
 import { getPartner } from "../../../partner/partner";
 import credentialDao from "../../dao/services/credential-dao";
 import CredentialDAO from "../../dao/services/CredentialDAO";
 import { parsePageParams } from "../../dao/services/dao";
 import shipmentOrderDao from "../../dao/services/shipment-order-dao";
+import vendorFuelSurchargeDao from "../../dao/services/vendor-fuel-surcharge-dao";
 import addressSvc from "../../svc/services/address-svc";
 import FileSvc from "../../svc/services/FileSvc";
 
@@ -12,6 +13,7 @@ export default {
   credentialCreate,
   credentialUpdate,
   fetchFuelSurchargeList,
+  fuelSurchargeList,
   fileBatchDownload,
   shipmentList,
 };
@@ -50,6 +52,19 @@ async function credentialUpdate(ctx, next) {
 async function fetchFuelSurchargeList(ctx, next) {
   await strapi.service("api::cron.cron").fetchFuelSurchargeList();
   ctx.body = { success: true }
+}
+
+async function fuelSurchargeList(ctx, next) {
+  const vendors = [VENDOR.UPS, VENDOR.DHL, VENDOR.FEDEX];
+  const result = {};
+  for (const vendor of vendors) {
+    const entries = await vendorFuelSurchargeDao.list({
+      filter: { vendor },
+      page: { page: 1, size: 3, orderByList: [{ column: 'date', order: 'desc' }] },
+    });
+    result[vendor] = entries.list || [];
+  }
+  ctx.body = result;
 }
 
 async function fileBatchDownload(ctx, next) {

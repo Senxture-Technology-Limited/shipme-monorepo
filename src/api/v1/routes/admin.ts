@@ -38,6 +38,15 @@ export default {
     },
     {
       method: 'GET',
+      path: '/v1/admin/fuel/surcharges',
+      handler: 'admin.fuelSurchargeList',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'GET',
       path: '/v1/admin/file/batch-download',
       handler: 'admin.fileBatchDownload',
       config: {

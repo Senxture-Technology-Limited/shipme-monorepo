@@ -1,6 +1,6 @@
 import { AutoComplete, Button, Card, Checkbox, Col, Form, Input, InputNumber, message, Popover, Row, Select, Table } from 'antd';
 import Loader from "../elements/Loader";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { addressService } from '../../services/address.service';
 import { VENDOR_MAP } from "../constants/vendor";
 import countries from "countries-list";
@@ -13,6 +13,9 @@ import { fileService } from '../../services/file.service';
 import file from '../../utils/file';
 import quotationHistoryService from '../../services/quotation.history.service';
 import QuotationHistoryTable from '../elements/QuotationHistoryTable';
+import { rateService } from '../../services/rate.service';
+import moment from 'moment-timezone';
+const BigNumber = require('bignumber.js');
 
 /* Initial Values */
 
@@ -56,11 +59,34 @@ let initialValues = {
 
 const defaultOption = { label: "-- SELECT --", value: "", key: "default" }
 
+const FUEL_VENDOR_LABELS = {
+  ups: 'UPS',
+  dhl: 'DHL',
+  fedex: 'FedEx',
+};
+
+function getFuelEntryStyle(entry, list) {
+  if (!entry) return {};
+  const todayInt = parseInt(moment().format('YYYYMMDD'));
+  const isFuture = entry.date > todayInt;
+  const isCurrent = !isFuture && entry === list.find(e => e.date <= todayInt);
+  if (isCurrent) return { fontWeight: 'bold', color: '#000' };
+  if (isFuture) return { color: '#d4a017' };
+  return { color: '#999' };
+}
+
 // Form
 
 export default function ShipmentQuotationForm({ user }) {
   const [form] = Form.useForm();
   const [isLoading, setIsLoading] = useState(false);
+  const [vendorFuelData, setVendorFuelData] = useState(null);
+
+  useEffect(() => {
+    rateService.getVendorFuelSurcharges('user').then(resp => {
+      setVendorFuelData(resp);
+    })
+  }, []);
 
   const [fromCountryCode, setFromCountryCode] = useState("");
   const [fromPostalCode, setFromPostalCode] = useState("");
@@ -726,6 +752,52 @@ export default function ShipmentQuotationForm({ user }) {
           </Form >
         </div>
         <div className="col-xxl-5">
+          {vendorFuelData && (
+            <Card bordered={false} className='mb-3 card-shadow'>
+              <h6 className="mb-3">Fuel Surcharges</h6>
+              <div className="table-responsive">
+                <table className="table table-bordered table-sm mb-0">
+                  <thead>
+                    <tr>
+                      <th>Vendor</th>
+                      <th>Latest</th>
+                      <th>Previous</th>
+                      <th>Before That</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {Object.keys(FUEL_VENDOR_LABELS).map(vendor => {
+                      const list = vendorFuelData[vendor] || [];
+                      return (
+                        <tr key={vendor}>
+                          <td><strong>{FUEL_VENDOR_LABELS[vendor]}</strong></td>
+                          {[0, 1, 2].map(i => {
+                            const entry = list[i];
+                            const style = getFuelEntryStyle(entry, list);
+                            return (
+                              <td key={i} style={style}>
+                                {entry ? (
+                                  <>
+                                    <span style={{fontSize: '0.8em'}}>
+                                      {moment(entry.date?.toString(), 'YYYYMMDD').format('YYYY/MM/DD')}
+                                    </span>
+                                    <br />
+                                    <span>
+                                      {new BigNumber(entry.percentage).times(100).toFixed(2)}%
+                                    </span>
+                                  </>
+                                ) : '-'}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )}
           {
             !!user?.config?.is_admin_user && !!quotationHistoryResp ? <>
               <QuotationHistoryTable

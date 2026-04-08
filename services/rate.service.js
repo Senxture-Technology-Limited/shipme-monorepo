@@ -58,8 +58,9 @@ function getFuelCharges({ page, pageSize }) {
   return restClient.get(`${baseUrl}/ups-fuel-surcharges?publicationState=preview&pagination[page]=${page}&pagination[pageSize]=${pageSize}&sort=date:desc`, 'admin')
 }
 
-function getVendorFuelSurcharges() {
-  return restClient.get(`${baseUrl}/v1/admin/fuel/surcharges`, 'admin')
+function getVendorFuelSurcharges(userType = 'admin') {
+  const path = userType === 'admin' ? '/v1/admin/fuel/surcharges' : '/v1/user/fuel/surcharges';
+  return restClient.get(`${baseUrl}${path}`, userType)
 }
 
 function getServiceUpsCopySymbolMap() {

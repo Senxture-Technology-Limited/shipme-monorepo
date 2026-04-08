@@ -103,6 +103,7 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
     zoneDO: zoneDO,
     isExport: isExport,
     weight: weight.billable.toNumber(),
+    packageType: req.package_type,
   });
 
   // get pss and calculate demand surcharge (may contain discount)
@@ -267,6 +268,7 @@ async function parseQuotationReqToRatingReq(req: QuotationReq): Promise<RatingRe
     declared_val: req.additional.declared_val,
     tax_and_duty: { pay_by: req.tax_and_duty.type },
     is_direct_delivery_only: req.additional.is_direct_delivery_only,
+    package_type: req.package_type,
     invoice: { type: "" },
     additional: {
       lithium_cells: req.additional.lithium_cells,

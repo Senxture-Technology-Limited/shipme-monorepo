@@ -75,6 +75,7 @@ async function quoteFromRateCard(data, fuelChargeMeta) {
     },
   })
 
+  const packageType = req.additional?.package_type
   let collection = null;
   if (!assignmentList || assignmentList.length <= 0) {
     // find public rate card collection if not assigned
@@ -82,6 +83,7 @@ async function quoteFromRateCard(data, fuelChargeMeta) {
       vendor: vendor,
       service: service,
       isExport: isExport,
+      packageType: packageType,
     })
   } else {
     // get the matched rate card if collection is assigned
@@ -91,6 +93,7 @@ async function quoteFromRateCard(data, fuelChargeMeta) {
       service: service,
       isExport: isExport,
       collectionIdList: collectionIdList,
+      packageType: packageType,
     })
   }
 
@@ -432,6 +435,7 @@ async function prepareRatingReqFromOrder(order): Promise<{ req: RatingReq, isNeg
       invoice: {
         type: order.invoice?.type,
       },
+      package_type: order.additional?.package_type,
       additional: {
         lithium_cells: order.additional?.lithium_cells,
         pi966: order.additional?.pi966,

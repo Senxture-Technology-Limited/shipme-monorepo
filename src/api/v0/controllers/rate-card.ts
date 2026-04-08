@@ -41,6 +41,7 @@ async function createOrUpdate(ctx, next) {
     }
 
     // create or update collection
+    const packageType = req.package_type || null
     if (!isReqHasCollectionId) {
       await strapi.entityService.create('api::dao.rate-card-collection', {
         data: {
@@ -51,6 +52,7 @@ async function createOrUpdate(ctx, next) {
           delivery_type: req.delivery_type,
           collection_type: req.collection_type,
           public: req.public == true,
+          package_type: packageType,
         }
       })
     }
@@ -70,6 +72,7 @@ async function createOrUpdate(ctx, next) {
           delivery_type: req.delivery_type,
           collection_type: req.collection_type,
           public: req.public == true,
+          package_type: packageType,
         },
       })
     }

@@ -37,6 +37,7 @@ export class FedexV1ShipmentClient {
 
     await this.addAccountToReq({ credential, req });
     await this.addServiceToReq({ order, req });
+    await this.addPackagingTypeToReq({ order, req });
     await this.addAddressToReq({ order, req })
     await this.addPackagesAndReferenceToReq({ order, req, unitUtils })
     await this.addCommercialInvoiceToReq({ credential, order, req, unitUtils })
@@ -68,6 +69,14 @@ export class FedexV1ShipmentClient {
   protected async addServiceToReq(params: { order: any, req: ShipmentReq }) {
     const { order, req } = params;
     req.requestedShipment.serviceType = order.service;
+  }
+
+  protected async addPackagingTypeToReq(params: { order: any, req: ShipmentReq }) {
+    const { order, req } = params;
+    const packageType = order.additional?.package_type;
+    if (packageType && packageType !== "YOUR_PACKAGING") {
+      req.requestedShipment.packagingType = packageType;
+    }
   }
 
   protected async addAddressToReq(params: { order: any, req: ShipmentReq }) {

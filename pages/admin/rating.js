@@ -14,14 +14,22 @@ const VENDOR_LABELS = {
   fedex: 'FedEx',
 };
 
-function getFuelEntryStyle(entry, list) {
-  if (!entry) return {};
-  const todayInt = parseInt(moment().format('YYYYMMDD'));
-  const isFuture = entry.date > todayInt;
-  const isCurrent = !isFuture && entry === list.find(e => e.date <= todayInt);
-  if (isCurrent) return { fontWeight: 'bold', color: '#000' };
-  if (isFuture) return { color: '#d4a017' };
-  return { color: '#999' };
+function getWeeklyFuel(list) {
+  const thisMonday = parseInt(moment().startOf('isoWeek').format('YYYYMMDD'));
+  const nextMonday = parseInt(moment().startOf('isoWeek').add(1, 'week').format('YYYYMMDD'));
+  return {
+    last_week: list.find(e => e.date < thisMonday) || null,
+    this_week: list.find(e => e.date < nextMonday) || null,
+    next_week: list.find(e => e.date >= nextMonday) || null,
+  };
+}
+
+function formatFuelCell(entry) {
+  if (!entry) return null;
+  return {
+    date: moment(entry.date?.toString(), 'YYYYMMDD').format('YYYY/MM/DD'),
+    pct: new BigNumber(entry.percentage).times(100).toFixed(2) + '%',
+  };
 }
 
 function Rating() {
@@ -109,33 +117,38 @@ function Rating() {
                       <thead>
                         <tr>
                           <th>Vendor</th>
+                          <th>Last Week</th>
+                          <th>This Week</th>
+                          <th>Next Week</th>
                         </tr>
                       </thead>
                       <tbody>
                         {Object.keys(VENDOR_LABELS).map(vendor => {
-                          const list = vendorFuelData[vendor] || [];
+                          const weekly = getWeeklyFuel(vendorFuelData[vendor] || []);
+                          const lastWeek = formatFuelCell(weekly.last_week);
+                          const thisWeek = formatFuelCell(weekly.this_week);
+                          const nextWeek = formatFuelCell(weekly.next_week);
                           return (
                             <tr key={vendor}>
                               <td><strong>{VENDOR_LABELS[vendor]}</strong></td>
-                              {[0, 1, 2].map(i => {
-                                const entry = list[i];
-                                const style = getFuelEntryStyle(entry, list);
-                                return (
-                                  <td key={i} style={style}>
-                                    {entry ? (
-                                      <>
-                                        <span style={{fontSize: '0.8em'}}>
-                                          {moment(entry.date?.toString(), 'YYYYMMDD').format('YYYY/MM/DD')}
-                                        </span>
-                                        <br />
-                                        <span>
-                                          {new BigNumber(entry.percentage).times(100).toFixed(2)}%
-                                        </span>
-                                      </>
-                                    ) : '-'}
-                                  </td>
-                                );
-                              })}
+                              <td style={{color: '#999'}}>
+                                {lastWeek ? (<>
+                                  <span style={{fontSize: '0.8em'}}>{lastWeek.date}</span><br />
+                                  <span>{lastWeek.pct}</span>
+                                </>) : '-'}
+                              </td>
+                              <td style={{fontWeight: 'bold', color: '#000'}}>
+                                {thisWeek ? (<>
+                                  <span style={{fontSize: '0.8em'}}>{thisWeek.date}</span><br />
+                                  <span>{thisWeek.pct}</span>
+                                </>) : '-'}
+                              </td>
+                              <td style={{color: '#d4a017'}}>
+                                {nextWeek ? (<>
+                                  <span style={{fontSize: '0.8em'}}>{nextWeek.date}</span><br />
+                                  <span>{nextWeek.pct}</span>
+                                </>) : <span className="text-muted" style={{fontStyle: 'italic'}}>Not Yet Announced</span>}
+                              </td>
                             </tr>
                           );
                         })}

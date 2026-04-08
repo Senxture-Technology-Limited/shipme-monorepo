@@ -14,6 +14,16 @@ const VENDOR_LABELS = {
   fedex: 'FedEx',
 };
 
+function getFuelEntryStyle(entry, list) {
+  if (!entry) return {};
+  const todayInt = parseInt(moment().format('YYYYMMDD'));
+  const isFuture = entry.date > todayInt;
+  const isCurrent = !isFuture && entry === list.find(e => e.date <= todayInt);
+  if (isCurrent) return { fontWeight: 'bold', color: '#000' };
+  if (isFuture) return { color: '#d4a017' };
+  return { color: '#999' };
+}
+
 function Rating() {
   const [credentialRatingList, setCredentialRatingList] = useState([])
   const [vendorFuelData, setVendorFuelData] = useState(null);
@@ -109,17 +119,18 @@ function Rating() {
                               <td><strong>{VENDOR_LABELS[vendor]}</strong></td>
                               {[0, 1, 2].map(i => {
                                 const entry = list[i];
+                                const style = getFuelEntryStyle(entry, list);
                                 return (
-                                  <td key={i}>
+                                  <td key={i} style={style}>
                                     {entry ? (
                                       <>
-                                        <span className="text-muted" style={{fontSize: '0.8em'}}>
+                                        <span style={{fontSize: '0.8em'}}>
                                           {moment(entry.date?.toString(), 'YYYYMMDD').format('YYYY/MM/DD')}
                                         </span>
                                         <br />
-                                        <strong className="text-primary">
+                                        <span>
                                           {new BigNumber(entry.percentage).times(100).toFixed(2)}%
-                                        </strong>
+                                        </span>
                                       </>
                                     ) : '-'}
                                   </td>

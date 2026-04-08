@@ -60,6 +60,7 @@ function Rating() {
                       },
                       package_list: fields.packages,
                       service: fields.service,
+                      package_type: fields.vendor === "fedex" ? (fields.packageType || "YOUR_PACKAGING") : undefined,
                       signature_type: fields.signatureType,
                       declared_val: fields.declaredValue,
                       tax_and_duty: { pay_by: fields.dutyAndTaxPayer },

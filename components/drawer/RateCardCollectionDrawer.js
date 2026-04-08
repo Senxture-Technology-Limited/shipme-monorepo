@@ -36,6 +36,7 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
           <Descriptions.Item label="Vendor">{collection?.vendor_display || 'N/A'}</Descriptions.Item>
           <Descriptions.Item label="Service">{collection?.vendor_service_display || 'N/A'}</Descriptions.Item>
           <Descriptions.Item label="Delivery Type">{collection?.delivery_type_display || 'N/A'}</Descriptions.Item>
+          {collection?.package_type && <Descriptions.Item label="Package Type">{collection?.package_type}</Descriptions.Item>}
         </Descriptions>
 
         <br />

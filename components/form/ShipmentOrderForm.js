@@ -146,6 +146,7 @@ const defaultInitialValues = {
   additional: {
     service_point: null,
     is_document: false,
+    package_type: "YOUR_PACKAGING",
     lithium_cells: "",
     upload: [{ type: "OTHER", files: [] }],
   },
@@ -189,6 +190,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
         is_direct_delivery_only: q.additional?.is_direct_delivery_only,
         additional: {
           is_document: q.additional?.is_document,
+          package_type: q.additional?.package_type || "YOUR_PACKAGING",
           lithium_cells: q.additional?.lithium_cells,
         },
 
@@ -1767,6 +1769,20 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
               {vendor === "fedex" && (
                 <>
                   <Form.Item
+                    label="Package Type (包裝類型)"
+                    name={["additional", "package_type"]}
+                    className='mb-2'
+                  >
+                    <Select
+                      size='small'
+                      options={Object.entries(VENDOR_MAP.fedex.package_type_map).map(([value, obj]) => ({
+                        value: value,
+                        label: obj.name,
+                      }))}
+                    />
+                  </Form.Item>
+
+                  <Form.Item
                     label="Service Point (自取點)"
                     className='mb-2'
                   >
@@ -2217,6 +2233,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     },
                     service: { vendor: vendor, service: service },
                     package_list: values.packages,
+                    package_type: vendor === "fedex" ? (values.additional?.package_type || "YOUR_PACKAGING") : undefined,
                     tax_and_duty: {
                       type: values.tax_and_duty?.pay_by,
                     },

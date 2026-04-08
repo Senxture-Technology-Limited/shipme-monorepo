@@ -28,7 +28,7 @@ function list() {
   return restClient.post(`${baseUrl}/rate-card/all`, 'admin');
 }
 
-function createOrUpdate({ collectionId, name, vendorService, delivery_type, collectionType, isPublic, rateCardList }) {
+function createOrUpdate({ collectionId, name, vendorService, delivery_type, collectionType, isPublic, packageType, rateCardList }) {
   return restClient.post(`${baseUrl}/rate-card/create-or-update`, {
     collection_id: !!collectionId ? collectionId : null,
     name: name,
@@ -36,6 +36,7 @@ function createOrUpdate({ collectionId, name, vendorService, delivery_type, coll
     delivery_type: delivery_type,
     collection_type: collectionType,
     public: isPublic,
+    package_type: packageType || null,
     rate_card_list: rateCardList,
   }, 'admin');
 }

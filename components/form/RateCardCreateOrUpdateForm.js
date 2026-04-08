@@ -1,5 +1,6 @@
 import { UploadOutlined } from '@ant-design/icons';
 import { Upload, Form, theme, Row, Col, Select, Input, Button, DownOutlined, Switch } from "antd";
+import { useState } from "react";
 import csv from "../../utils/csv";
 import { countries } from 'countries-list';
 const { Option } = Select;
@@ -7,9 +8,16 @@ import { rateCardService } from "../../services/rate.card.service";
 import { zoneService } from "../../services/zone.service";
 import { RATE_CARD_COLLECTION_TYPE, RULES } from '../../services/constants';
 
+const FEDEX_PACKAGE_TYPE_OPTIONS = [
+  { value: "", label: "Standard (YOUR_PACKAGING)" },
+  { value: "FEDEX_ENVELOPE", label: "FedEx Envelope (信封)" },
+  { value: "FEDEX_PAK", label: "FedEx Pak (文件袋)" },
+];
+
 function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit }) {
   const { token } = theme.useToken();
   const [form] = Form.useForm();
+  const [isFedex, setIsFedex] = useState(collection?.vendor === "fedex");
 
   const onFinish = (values) => {
     let reader = new FileReader();
@@ -75,6 +83,7 @@ function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit }) 
           delivery_type: values.delivery_type,
           collectionType: values.collection_type,
           isPublic: values.public,
+          packageType: values.package_type || null,
           rateCardList: rateCardList
         }).then(resp => {
           form.resetFields()
@@ -110,6 +119,7 @@ function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit }) 
           vendor_service: collection?.vendor && collection?.vendor_service ? `${collection.vendor};${collection?.vendor_service}` : null,
           delivery_type: collection?.delivery_type,
           public: collection?.public,
+          package_type: collection?.package_type || "",
         }}
       >
         <Form.Item
@@ -135,7 +145,7 @@ function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit }) 
             },
           ]}
         >
-          <Select>
+          <Select onChange={(value) => setIsFedex(value?.startsWith("fedex;"))}>
             {
               Object.entries(vendorServiceMap).map(([key, name]) => (
                 <Option value={key}>{name}</Option>
@@ -144,6 +154,21 @@ function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit }) 
           </Select>
         </Form.Item>
         <br />
+        {isFedex && (
+          <>
+            <Form.Item
+              name={`package_type`}
+              label={`Package Type`}
+            >
+              <Select>
+                {FEDEX_PACKAGE_TYPE_OPTIONS.map((opt) => (
+                  <Option key={opt.value} value={opt.value}>{opt.label}</Option>
+                ))}
+              </Select>
+            </Form.Item>
+            <br />
+          </>
+        )}
         <Form.Item
           name={`delivery_type`}
           label={`Delivery Type (Import/Export)`}

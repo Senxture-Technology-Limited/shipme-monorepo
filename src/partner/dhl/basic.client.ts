@@ -338,7 +338,7 @@ export default {
 
     const now = moment()
     const req = {
-      "plannedShippingDateAndTime": now.add(70, 'minutes').utc().format("YYYY-MM-DDTHH:mm:ss[Z]"),
+      "plannedShippingDateAndTime": now.add(70, 'minutes').utc().format("YYYY-MM-DDTHH:mm:ss [GMT]Z"),
       "pickup": pickupReq,
       "productCode": order.service,
       "localProductCode": order.service,

@@ -1,6 +1,16 @@
 # Deployment Guide
 
 ## Deployment Todo
+
+## 20260408
+1. Grant API Right
+   1. user:
+      1. fetchFuelSurchargeList
+      2. fuelSurchargeList
+   2. admin:
+      1. fetchFuelSurchargeList
+      2. fuelSurchargeList
+
 ## 20260120
 1. Grant API Right
    1. user:

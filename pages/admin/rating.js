@@ -8,20 +8,38 @@ import { rateService } from "../../services/rate.service";
 import moment from "moment-timezone";
 import { message } from "antd";
 
+const VENDOR_LABELS = {
+  ups: 'UPS',
+  dhl: 'DHL',
+  fedex: 'FedEx',
+};
+
+function getWeeklyFuel(list) {
+  const thisMonday = parseInt(moment().startOf('isoWeek').format('YYYYMMDD'));
+  const nextMonday = parseInt(moment().startOf('isoWeek').add(1, 'week').format('YYYYMMDD'));
+  return {
+    last_week: list.find(e => e.date < thisMonday) || null,
+    this_week: list.find(e => e.date < nextMonday) || null,
+    next_week: list.find(e => e.date >= nextMonday) || null,
+  };
+}
+
+function formatFuelCell(entry) {
+  if (!entry) return null;
+  return {
+    date: moment(entry.date?.toString(), 'YYYYMMDD').format('YYYY/MM/DD'),
+    pct: new BigNumber(entry.percentage).times(100).toFixed(2) + '%',
+  };
+}
+
 function Rating() {
   const [credentialRatingList, setCredentialRatingList] = useState([])
-  const [fuelChargeList, setFuelChargeList] = useState([]);
+  const [vendorFuelData, setVendorFuelData] = useState(null);
   const [isLoading, setIsLoading] = useState(false)
 
   useEffect(() => {
-    rateService.getFuelCharges({page: 1, pageSize: 2}).then(resp => {
-      const result = resp?.data || []
-      setFuelChargeList(result.map((data) => {
-        let surcharge = data?.attributes || {}
-        surcharge.displayDate = moment(surcharge.date?.toString(), 'YYYYMMDD').format('YYYY/MM/DD')
-        surcharge.displayPercentage = new BigNumber(surcharge.percentage).times(100).toFixed(2) + '%'
-        return surcharge
-      }))
+    rateService.getVendorFuelSurcharges().then(resp => {
+      setVendorFuelData(resp);
     })
   }, [])
 
@@ -90,27 +108,56 @@ function Rating() {
             </div>
           </div>
           <div className="col-xxl-5">
-            {
-              fuelChargeList && <>
-                <div className="card top-bid">
-                  <div className="card-body">
-                    <div className="row align-items-center">
-                      <h4 className="card-title mb-3">Fuel Charges (UPS)</h4>
-
-                      {fuelChargeList?.map(fuelCharge => {
-                        return <>
-                          <div className="flex-grow-1">
-                            <p className="mb-2">
-                              {fuelCharge.displayDate} : <strong className="text-primary">{fuelCharge.displayPercentage}</strong>
-                            </p>
-                          </div>
-                        </>
-                      })}
-                    </div>
+            {vendorFuelData && (
+              <div className="card top-bid">
+                <div className="card-body">
+                  <h4 className="card-title mb-3">Fuel Surcharges</h4>
+                  <div className="table-responsive">
+                    <table className="table table-bordered mb-0">
+                      <thead>
+                        <tr>
+                          <th>Vendor</th>
+                          <th>Last Week</th>
+                          <th>This Week</th>
+                          <th>Next Week</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {Object.keys(VENDOR_LABELS).map(vendor => {
+                          const weekly = getWeeklyFuel(vendorFuelData[vendor] || []);
+                          const lastWeek = formatFuelCell(weekly.last_week);
+                          const thisWeek = formatFuelCell(weekly.this_week);
+                          const nextWeek = formatFuelCell(weekly.next_week);
+                          return (
+                            <tr key={vendor}>
+                              <td><strong>{VENDOR_LABELS[vendor]}</strong></td>
+                              <td style={{color: '#999'}}>
+                                {lastWeek ? (<>
+                                  <span style={{fontSize: '0.8em'}}>{lastWeek.date}</span><br />
+                                  <span>{lastWeek.pct}</span>
+                                </>) : '-'}
+                              </td>
+                              <td style={{fontWeight: 'bold', color: '#000'}}>
+                                {thisWeek ? (<>
+                                  <span style={{fontSize: '0.8em'}}>{thisWeek.date}</span><br />
+                                  <span>{thisWeek.pct}</span>
+                                </>) : '-'}
+                              </td>
+                              <td style={{color: '#d4a017'}}>
+                                {nextWeek ? (<>
+                                  <span style={{fontSize: '0.8em'}}>{nextWeek.date}</span><br />
+                                  <span>{nextWeek.pct}</span>
+                                </>) : <span className="text-muted" style={{fontStyle: 'italic'}}>Not Yet Announced</span>}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
                   </div>
                 </div>
-              </>
-            }
+              </div>
+            )}
 
             {credentialRatingList != null && credentialRatingList != undefined ? credentialRatingList.map(credentialRating => {
               if (credentialRating == null || credentialRating == undefined) {

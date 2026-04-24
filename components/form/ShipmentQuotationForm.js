@@ -1,6 +1,6 @@
 import { AutoComplete, Button, Card, Checkbox, Col, Form, Input, InputNumber, message, Popover, Row, Select, Table } from 'antd';
 import Loader from "../elements/Loader";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { addressService } from '../../services/address.service';
 import { VENDOR_MAP } from "../constants/vendor";
 import countries from "countries-list";
@@ -13,6 +13,9 @@ import { fileService } from '../../services/file.service';
 import file from '../../utils/file';
 import quotationHistoryService from '../../services/quotation.history.service';
 import QuotationHistoryTable from '../elements/QuotationHistoryTable';
+import { rateService } from '../../services/rate.service';
+import moment from 'moment-timezone';
+const BigNumber = require('bignumber.js');
 
 /* Initial Values */
 
@@ -56,11 +59,42 @@ let initialValues = {
 
 const defaultOption = { label: "-- SELECT --", value: "", key: "default" }
 
+const FUEL_VENDOR_LABELS = {
+  ups: 'UPS',
+  dhl: 'DHL',
+  fedex: 'FedEx',
+};
+
+function getWeeklyFuel(list) {
+  const thisMonday = parseInt(moment().startOf('isoWeek').format('YYYYMMDD'));
+  const nextMonday = parseInt(moment().startOf('isoWeek').add(1, 'week').format('YYYYMMDD'));
+  return {
+    last_week: list.find(e => e.date < thisMonday) || null,
+    this_week: list.find(e => e.date < nextMonday) || null,
+    next_week: list.find(e => e.date >= nextMonday) || null,
+  };
+}
+
+function formatFuelCell(entry) {
+  if (!entry) return null;
+  return {
+    date: moment(entry.date?.toString(), 'YYYYMMDD').format('YYYY/MM/DD'),
+    pct: new BigNumber(entry.percentage).times(100).toFixed(2) + '%',
+  };
+}
+
 // Form
 
 export default function ShipmentQuotationForm({ user }) {
   const [form] = Form.useForm();
   const [isLoading, setIsLoading] = useState(false);
+  const [vendorFuelData, setVendorFuelData] = useState(null);
+
+  useEffect(() => {
+    rateService.getVendorFuelSurcharges('user').then(resp => {
+      setVendorFuelData(resp);
+    })
+  }, []);
 
   const [fromCountryCode, setFromCountryCode] = useState("");
   const [fromPostalCode, setFromPostalCode] = useState("");
@@ -726,6 +760,54 @@ export default function ShipmentQuotationForm({ user }) {
           </Form >
         </div>
         <div className="col-xxl-5">
+          {vendorFuelData && (
+            <Card bordered={false} className='mb-3 card-shadow'>
+              <h6 className="mb-3">Fuel Surcharges</h6>
+              <div className="table-responsive">
+                <table className="table table-bordered table-sm mb-0">
+                  <thead>
+                    <tr>
+                      <th>Vendor</th>
+                      <th>Last Week</th>
+                      <th>This Week</th>
+                      <th>Next Week</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {Object.keys(FUEL_VENDOR_LABELS).map(vendor => {
+                      const weekly = getWeeklyFuel(vendorFuelData[vendor] || []);
+                      const lastWeek = formatFuelCell(weekly.last_week);
+                      const thisWeek = formatFuelCell(weekly.this_week);
+                      const nextWeek = formatFuelCell(weekly.next_week);
+                      return (
+                        <tr key={vendor}>
+                          <td><strong>{FUEL_VENDOR_LABELS[vendor]}</strong></td>
+                          <td style={{color: '#999'}}>
+                            {lastWeek ? (<>
+                              <span style={{fontSize: '0.8em'}}>{lastWeek.date}</span><br />
+                              <span>{lastWeek.pct}</span>
+                            </>) : '-'}
+                          </td>
+                          <td style={{fontWeight: 'bold', color: '#000'}}>
+                            {thisWeek ? (<>
+                              <span style={{fontSize: '0.8em'}}>{thisWeek.date}</span><br />
+                              <span>{thisWeek.pct}</span>
+                            </>) : '-'}
+                          </td>
+                          <td style={{color: '#d4a017'}}>
+                            {nextWeek ? (<>
+                              <span style={{fontSize: '0.8em'}}>{nextWeek.date}</span><br />
+                              <span>{nextWeek.pct}</span>
+                            </>) : <span className="text-muted" style={{fontStyle: 'italic'}}>Not Yet Announced</span>}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )}
           {
             !!user?.config?.is_admin_user && !!quotationHistoryResp ? <>
               <QuotationHistoryTable

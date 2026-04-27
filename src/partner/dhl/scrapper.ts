@@ -73,16 +73,18 @@ function parseFuelSurchargeFromText(rawText: string): VendorFuelSurchargeVO[] {
 }
 
 function parseDateLabel(input: string): number | null {
+  // e.g. "April 2026"
   const monthlyMatch = input.match(/^([A-Za-z]+)\s+(\d{4})$/);
   if (monthlyMatch) {
-    const date = moment(`01 ${input}`, 'DD MMMM YYYY', true);
+    const date = moment(`01 ${input}`, ['DD MMMM YYYY', 'DD MMM YYYY'], true);
     if (date.isValid()) return Number(date.format('YYYYMMDD'));
   }
 
-  const weeklyMatch = input.match(/^([A-Za-z]+)\s+(\d{1,2})-(\d{1,2}),\s*(\d{4})$/);
+  // e.g. "April 20-26, 2026" or "April 27-May 3, 2026"
+  const weeklyMatch = input.match(/^([A-Za-z]+)\s+(\d{1,2})-(?:([A-Za-z]+)\s+)?(\d{1,2}),\s*(\d{4})$/);
   if (weeklyMatch) {
-    const [, month, startDay, , year] = weeklyMatch;
-    const date = moment(`${startDay} ${month} ${year}`, 'D MMMM YYYY', true);
+    const [, month, startDay, , , year] = weeklyMatch;
+    const date = moment(`${startDay} ${month} ${year}`, ['D MMMM YYYY', 'D MMM YYYY'], true);
     if (date.isValid()) return Number(date.format('YYYYMMDD'));
   }
 

@@ -345,7 +345,7 @@ func addShipmentDetailsToExcelInvoice(
 			}
 			if !isUPSShipment || !isUPSServiceDetected {
 				if shipment.Remarks != "" && serviceLabel == "" {
-					serviceLabel = formatServiceLabel(deliveryType, shipment.Remarks)
+					serviceLabel = formatServiceLabel(shipment, deliveryType, shipment.Remarks)
 				}
 				continue
 			}
@@ -366,7 +366,7 @@ func addShipmentDetailsToExcelInvoice(
 			pssAmount, _ := pss.Mul(decimal.NewFromInt(1).Sub(decimal.NewFromFloat(discount.Discount))).Float64()
 			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), pssAmount, 2, 64)
 
-			serviceLabel = formatServiceLabel(deliveryType, service.ExcelVal)
+			serviceLabel = formatServiceLabel(shipment, deliveryType, service.ExcelVal)
 		} else if strings.Contains(lowerTitle, strings.ToLower(UPSChargeKeywordFuel)) {
 			carrierFuelCharge += charge.Amount
 		} else if isUPSShipment && strings.Contains(lowerTitle, strings.ToLower(UPSChargeKeywordDemand)) {
@@ -399,7 +399,7 @@ func addShipmentDetailsToExcelInvoice(
 	}
 
 	if serviceLabel == "" && shipment.Remarks != "" {
-		serviceLabel = formatServiceLabel(deliveryType, shipment.Remarks)
+		serviceLabel = formatServiceLabel(shipment, deliveryType, shipment.Remarks)
 	}
 	if serviceLabel != "" {
 		excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentServiceRow), serviceLabel)
@@ -604,10 +604,14 @@ func getDeliveryType(shipment model.Shipment) string {
 	return "export"
 }
 
-func formatServiceLabel(deliveryType, service string) string {
+func formatServiceLabel(shipment model.Shipment, deliveryType, service string) string {
 	trimmedService := strings.TrimSpace(service)
 	if trimmedService == "" {
 		return ""
+	}
+
+	if strings.EqualFold(shipment.Vendor, "dhl") && !strings.HasPrefix(strings.ToUpper(trimmedService), "DHL ") {
+		trimmedService = "DHL " + trimmedService
 	}
 	return fmt.Sprintf("%s - %s", cases.Title(language.English).String(deliveryType), trimmedService)
 }

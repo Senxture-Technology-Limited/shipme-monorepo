@@ -44,6 +44,7 @@ type Invoice struct {
 
 type Shipment struct {
 	ShipperAcctNo string `json:"shipper_acct_no"`
+	Vendor        string `json:"vendor"`
 
 	Currency                 string  `json:"currency"`
 	ShipmentNumber           string  `json:"shipmentNumber"`

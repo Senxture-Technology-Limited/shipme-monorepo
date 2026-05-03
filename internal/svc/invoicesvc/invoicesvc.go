@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"math"
-	"net/url"
 	"os"
 	"path/filepath"
 	"shipme-go/internal/constant/enum"
@@ -20,6 +19,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	_ "image/png"
 
@@ -75,8 +75,7 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 			return "", fmt.Errorf("get customer by acct no: %w", err)
 		}
 		if customer == nil {
-			shipmeAcctNo = url.PathEscape(shipmeAcctNo)
-			shipmeAcctNo = "unknown-" + shipmeAcctNo
+			shipmeAcctNo = "unknown-" + sanitizeFileNameToken(shipmeAcctNo)
 			customer = &dao.CustomerDO{
 				AcctNo:             shipmeAcctNo,
 				Company:            "Unknown Company",
@@ -323,18 +322,32 @@ func addShipmentDetailsToExcelInvoice(
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentRemarksRow), customer.Discount)
 
 	var service UPSService
-	deliveryType := "export"
+	isUPSServiceDetected := false
+	isUPSShipment := strings.EqualFold(shipment.Vendor, string(enum.VendorUps)) || shipment.Vendor == ""
+	deliveryType := getDeliveryType(shipment)
+	serviceLabel := ""
+	carrierFreightCharge := 0.0
+	carrierFuelCharge := 0.0
 	for _, charge := range shipment.ChargeList {
+		lowerTitle := strings.ToLower(charge.Title)
 		if strings.ToUpper(charge.Type) == CSVChargedTypeFRT {
+			carrierFreightCharge += charge.Amount
 			lowerTitle := strings.ToLower(charge.Title)
 			if strings.Contains(lowerTitle, UPSServiceKeywordSaver) {
 				service = UPSServiceSaver
+				isUPSServiceDetected = true
 			} else if strings.Contains(lowerTitle, UPSServiceKeywordExpress) {
 				service = UPSServiceExpress
+				isUPSServiceDetected = true
 			} else if strings.Contains(lowerTitle, UPSServiceKeywordExpedited) {
 				service = UPSServiceExpedited
-			} else {
-				return 0, fmt.Errorf("unknown service: %s", charge.Title)
+				isUPSServiceDetected = true
+			}
+			if !isUPSShipment || !isUPSServiceDetected {
+				if shipment.Remarks != "" && serviceLabel == "" {
+					serviceLabel = formatServiceLabel(deliveryType, shipment.Remarks)
+				}
+				continue
 			}
 
 			// Calculate demand surcharge
@@ -353,13 +366,15 @@ func addShipmentDetailsToExcelInvoice(
 			pssAmount, _ := pss.Mul(decimal.NewFromInt(1).Sub(decimal.NewFromFloat(discount.Discount))).Float64()
 			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), pssAmount, 2, 64)
 
-			excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentServiceRow), fmt.Sprintf("%s - %s", cases.Title(language.English).String(deliveryType), service.ExcelVal))
-		} else if strings.Contains(strings.ToLower(charge.Title), strings.ToLower(UPSChargeKeywordFuel)) {
-			// ignore fuel charge
-		} else if strings.Contains(strings.ToLower(charge.Title), strings.ToLower(UPSChargeKeywordDemand)) {
+			serviceLabel = formatServiceLabel(deliveryType, service.ExcelVal)
+		} else if strings.Contains(lowerTitle, strings.ToLower(UPSChargeKeywordFuel)) {
+			carrierFuelCharge += charge.Amount
+		} else if isUPSShipment && strings.Contains(lowerTitle, strings.ToLower(UPSChargeKeywordDemand)) {
 			// ignore demand surcharge (same as peak season surcharge calculated above)
-		} else if strings.Contains(strings.ToLower(charge.Title), strings.ToLower(UPSChargeKeywordSurgeFee)) {
+		} else if isUPSShipment && strings.Contains(lowerTitle, strings.ToLower(UPSChargeKeywordSurgeFee)) {
 			// ignore surge fee (same as peak season surcharge calculated above)
+		} else if strings.Contains(lowerTitle, "freight") || strings.Contains(lowerTitle, "weight charge") {
+			carrierFreightCharge += charge.Amount
 		} else {
 			excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentAdditional1Row+additional), charge.Title)
 			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentAdditional1Row+additional), charge.Amount, 2, 64)
@@ -383,6 +398,13 @@ func addShipmentDetailsToExcelInvoice(
 		additional = 0
 	}
 
+	if serviceLabel == "" && shipment.Remarks != "" {
+		serviceLabel = formatServiceLabel(deliveryType, shipment.Remarks)
+	}
+	if serviceLabel != "" {
+		excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentServiceRow), serviceLabel)
+	}
+
 	/*
 	 *	Set Formula
 	 */
@@ -394,7 +416,7 @@ func addShipmentDetailsToExcelInvoice(
 
 	isRateCardFound := false
 	collection := totalRateCollectionMap[collectionKey]
-	if (collection != dao.RateCardCollectionDO{}) {
+	if isUPSShipment && isUPSServiceDetected && (collection != dao.RateCardCollectionDO{}) {
 		// TODO find rate by collection id,
 		rateSvc := ratesvc.New(db, logger.New())
 		rateCard, err := rateSvc.MatchRateCard(context.Background(), collection.CollectionID, shipment.DestinationCountryAlpha2, billableWeight, strconv.Itoa(zone))
@@ -417,7 +439,7 @@ func addShipmentDetailsToExcelInvoice(
 		}
 	}
 
-	if !isRateCardFound {
+	if isUPSShipment && isUPSServiceDetected && !isRateCardFound {
 		collection = rateCollectionMap[collectionKey]
 		// TODO find rate by collection id,
 		rateSvc := ratesvc.New(db, logger.New())
@@ -443,6 +465,13 @@ func addShipmentDetailsToExcelInvoice(
 			fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFuelCostRow),
 			fmt.Sprintf("=SUM(%s%d, INDIRECT(\"%s%d:%s\"&(%s%d - 1))) * %s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow, ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow, ExcelShipmentAmountValueColumn, ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalCellHiddenRow, ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow),
 		)
+	}
+
+	if !isUPSShipment || !isUPSServiceDetected {
+		excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), carrierFreightCharge, 2, 64)
+		excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFuelHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), "Fuel Surcharge")
+		excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow), 0, 4, 64)
+		excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFuelCostRow), carrierFuelCharge, 2, 64)
 	}
 	/*
 	 *	Set Total
@@ -566,4 +595,41 @@ func RemoveGeneratedZip(zipFilePath string) error {
 
 func isWeightRoundUpRequired(weight float64) bool {
 	return weight > 20
+}
+
+func getDeliveryType(shipment model.Shipment) string {
+	if strings.EqualFold(shipment.DestinationCountryAlpha2, "HK") {
+		return "import"
+	}
+	return "export"
+}
+
+func formatServiceLabel(deliveryType, service string) string {
+	trimmedService := strings.TrimSpace(service)
+	if trimmedService == "" {
+		return ""
+	}
+	return fmt.Sprintf("%s - %s", cases.Title(language.English).String(deliveryType), trimmedService)
+}
+
+func sanitizeFileNameToken(input string) string {
+	value := strings.TrimSpace(input)
+	if value == "" {
+		return "account"
+	}
+
+	var builder strings.Builder
+	for _, char := range value {
+		if unicode.IsLetter(char) || unicode.IsDigit(char) || char == '-' || char == '_' || char == '.' {
+			builder.WriteRune(char)
+		} else {
+			builder.WriteRune('_')
+		}
+	}
+
+	sanitized := strings.Trim(builder.String(), "._-")
+	if sanitized == "" {
+		return "account"
+	}
+	return sanitized
 }

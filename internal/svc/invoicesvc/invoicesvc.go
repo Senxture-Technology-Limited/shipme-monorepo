@@ -63,6 +63,13 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 		return "", fmt.Errorf("db.GetVendorCountryPSSList: %w", err)
 	}
 	pssMap := parsePssListToMap(pssList)
+	dhlZoneList, err := dao.NewVendorCountryZoneDAO(db).GetList(ctx, dao.VendorCountryZoneQueryForm{
+		Vendor: "dhl",
+	})
+	if err != nil {
+		return "", fmt.Errorf("db.GetVendorCountryZoneList: %w", err)
+	}
+	dhlZoneMap := parseVendorCountryZoneListToMap(dhlZoneList)
 
 	for _, invoice := range invoiceMap {
 		shipmeAcctNo := invoice.ShipmeAcctNo
@@ -207,7 +214,7 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 
 		totalAdditional := 0
 		for _, shipment := range shipmentList {
-			additional, err := addShipmentDetailsToExcelInvoice(db, excel, customer, shipment, i, req, upsFuelSurchargeList, rateCollectionMap, totalRateCollectionMap, discountMap, pssMap, totalAdditional)
+			additional, err := addShipmentDetailsToExcelInvoice(db, excel, customer, shipment, i, req, upsFuelSurchargeList, rateCollectionMap, totalRateCollectionMap, discountMap, pssMap, dhlZoneMap, totalAdditional)
 			if err != nil {
 				return "", fmt.Errorf("add shipment details to excel invoice: %w", err)
 			}
@@ -269,6 +276,24 @@ func parsePssListToMap(pssList []dao.VendorCountryPSSDO) (pssMap map[string]map[
 	return pssMap
 }
 
+// return: map[country]map[deliveryType]zoneCode
+func parseVendorCountryZoneListToMap(zoneList []dao.VendorCountryZoneDO) (zoneMap map[string]map[string]string) {
+	zoneMap = map[string]map[string]string{}
+	for _, zone := range zoneList {
+		country := strings.ToUpper(strings.TrimSpace(zone.CountryAlpha2))
+		deliveryType := strings.ToLower(strings.TrimSpace(zone.DeliveryType))
+		zoneCode := strings.TrimSpace(zone.ZoneCode)
+		if country == "" || deliveryType == "" || zoneCode == "" {
+			continue
+		}
+		if _, ok := zoneMap[country]; !ok {
+			zoneMap[country] = map[string]string{}
+		}
+		zoneMap[country][deliveryType] = zoneCode
+	}
+	return zoneMap
+}
+
 func addShipmentDetailsToExcelInvoice(
 	db dao.Connection,
 	excel *excelize.File,
@@ -281,6 +306,7 @@ func addShipmentDetailsToExcelInvoice(
 	totalRateCollectionMap map[string]dao.RateCardCollectionDO,
 	discountMap map[string]dao.DiscountAssignmentDO,
 	pssMap map[string]map[string]map[string]float64, // map[country]map[service]map[deliveryType]pss
+	dhlZoneMap map[string]map[string]string, // map[country]map[deliveryType]zone
 	prevAdditional int,
 ) (additional int, err error) {
 	iOfShipmentInPage := iOfShipment % ExcelShipmentPerPage
@@ -308,8 +334,18 @@ func addShipmentDetailsToExcelInvoice(
 	 */
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentDateRow), shipment.GetShipDate().Format("02-Jan-06"))
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentShipmentNoRow), shipment.ShipmentNumber)
-	zone, _ := strconv.Atoi(shipment.Zone)
-	excel.SetCellInt(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow), zone)
+	deliveryType := getDeliveryType(shipment)
+	zoneCode := strings.TrimSpace(shipment.Zone)
+	if (zoneCode == "" || zoneCode == "0") && strings.EqualFold(shipment.Vendor, "dhl") {
+		zoneCode = dhlZoneMap[strings.ToUpper(shipment.DestinationCountryAlpha2)][deliveryType]
+	}
+
+	zone, zoneErr := strconv.Atoi(zoneCode)
+	if zoneErr == nil {
+		excel.SetCellInt(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow), zone)
+	} else {
+		excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow), zoneCode)
+	}
 	billableWeight := math.Max(shipment.BillableWeight, shipment.ActualWeight)
 	if req.OverrideShipmeAcct == "" {
 		billableWeight = math.Max(billableWeight, shipment.CustomerReportedWeight)
@@ -324,7 +360,6 @@ func addShipmentDetailsToExcelInvoice(
 	var service UPSService
 	isUPSServiceDetected := false
 	isUPSShipment := strings.EqualFold(shipment.Vendor, string(enum.VendorUps)) || shipment.Vendor == ""
-	deliveryType := getDeliveryType(shipment)
 	serviceLabel := ""
 	carrierFreightCharge := 0.0
 	carrierFuelCharge := 0.0

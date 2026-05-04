@@ -341,8 +341,10 @@ func addShipmentDetailsToExcelInvoice(
 	}
 
 	zone, zoneErr := strconv.Atoi(zoneCode)
+	zoneForRate := zoneCode
 	if zoneErr == nil {
 		excel.SetCellInt(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow), zone)
+		zoneForRate = strconv.Itoa(zone)
 	} else {
 		excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow), zoneCode)
 	}
@@ -360,23 +362,40 @@ func addShipmentDetailsToExcelInvoice(
 	var service UPSService
 	isUPSServiceDetected := false
 	isUPSShipment := strings.EqualFold(shipment.Vendor, string(enum.VendorUps)) || shipment.Vendor == ""
+	rateServiceCode := strings.TrimSpace(shipment.ServiceCode)
 	serviceLabel := ""
 	carrierFreightCharge := 0.0
 	carrierFuelCharge := 0.0
+	if isUPSShipment && rateServiceCode != "" {
+		switch rateServiceCode {
+		case UPSServiceSaver.Code:
+			service = UPSServiceSaver
+			isUPSServiceDetected = true
+		case UPSServiceExpress.Code:
+			service = UPSServiceExpress
+			isUPSServiceDetected = true
+		case UPSServiceExpedited.Code:
+			service = UPSServiceExpedited
+			isUPSServiceDetected = true
+		}
+	}
+
 	for _, charge := range shipment.ChargeList {
 		lowerTitle := strings.ToLower(charge.Title)
 		if strings.ToUpper(charge.Type) == CSVChargedTypeFRT {
 			carrierFreightCharge += charge.Amount
-			lowerTitle := strings.ToLower(charge.Title)
 			if strings.Contains(lowerTitle, UPSServiceKeywordSaver) {
 				service = UPSServiceSaver
 				isUPSServiceDetected = true
+				rateServiceCode = service.Code
 			} else if strings.Contains(lowerTitle, UPSServiceKeywordExpress) {
 				service = UPSServiceExpress
 				isUPSServiceDetected = true
+				rateServiceCode = service.Code
 			} else if strings.Contains(lowerTitle, UPSServiceKeywordExpedited) {
 				service = UPSServiceExpedited
 				isUPSServiceDetected = true
+				rateServiceCode = service.Code
 			}
 			if !isUPSShipment || !isUPSServiceDetected {
 				if shipment.Remarks != "" && serviceLabel == "" {
@@ -446,63 +465,91 @@ func addShipmentDetailsToExcelInvoice(
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentTotalHiddenHeaderColumn, startRowNo+ExcelShipmentTotalHiddenRow), "Total")
 	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalHiddenRow), fmt.Sprintf("=INDIRECT(\"%s\" & %s%d)", ExcelShipmentAmountValueColumn, ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalCellHiddenRow))
 
-	// TODO find freight cost by rate
-	collectionKey := strings.Join([]string{string(enum.VendorUps), service.Code, deliveryType}, ";")
-
+	vendorForRate := strings.ToLower(strings.TrimSpace(shipment.Vendor))
+	if vendorForRate == "" {
+		vendorForRate = string(enum.VendorUps)
+	}
+	collectionKey := strings.Join([]string{vendorForRate, rateServiceCode, deliveryType}, ";")
+	hasRateService := strings.TrimSpace(rateServiceCode) != ""
 	isRateCardFound := false
 	collection := totalRateCollectionMap[collectionKey]
-	if isUPSShipment && isUPSServiceDetected && (collection != dao.RateCardCollectionDO{}) {
+	if hasRateService && (collection != dao.RateCardCollectionDO{}) {
 		// TODO find rate by collection id,
 		rateSvc := ratesvc.New(db, logger.New())
-		rateCard, err := rateSvc.MatchRateCard(context.Background(), collection.CollectionID, shipment.DestinationCountryAlpha2, billableWeight, strconv.Itoa(zone))
+		rateCard, err := rateSvc.MatchRateCard(context.Background(), collection.CollectionID, shipment.DestinationCountryAlpha2, billableWeight, zoneForRate)
 		if err != nil {
 			return 0, fmt.Errorf("shipment (%s, %s): %w", shipment.ShipmentNumber, shipment.GetShipDate(), err)
 		}
 		isRateCardFound = rateCard != nil
 		if isRateCardFound {
-			totalCost := rateSvc.CalculateCost(rateCard, billableWeight)
-			excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), fmt.Sprintf("=%f + SUM(INDIRECT(\"%s%d:%s\"&(%s%d - 1))) * %s%d", totalCost, ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentAdditional1Row, ExcelShipmentAmountValueColumn, ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalCellHiddenRow, ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow))
-			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFuelCostRow), 0, 10, 64)
-			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), 0, 10, 64)
+			if isUPSShipment {
+				totalCost := rateSvc.CalculateCost(rateCard, billableWeight)
+				excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), fmt.Sprintf("=%f + SUM(INDIRECT(\"%s%d:%s\"&(%s%d - 1))) * %s%d", totalCost, ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentAdditional1Row, ExcelShipmentAmountValueColumn, ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalCellHiddenRow, ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow))
+				excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFuelCostRow), 0, 10, 64)
+				excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), 0, 10, 64)
 
+				excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFuelHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), "燃油附加費")
+				fuelPercentage := GetFuelPercentage(shipment.GetShipDate(), fuelSurchargeList)
+				if fuelPercentage <= 0 {
+					return 0, fmt.Errorf("shipment (%s, %s): %w", shipment.ShipmentNumber, shipment.GetShipDate(), errors.New("invalid fuel percentage"))
+				}
+				excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow), fuelPercentage, 4, 64)
+			} else {
+				freightCost := rateSvc.CalculateCost(rateCard, billableWeight)
+				excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), freightCost, 2, 64)
+				excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFuelHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), "Fuel Surcharge")
+				excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow), 0, 4, 64)
+				excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFuelCostRow), carrierFuelCharge, 2, 64)
+			}
+		}
+	}
+
+	if hasRateService && !isRateCardFound {
+		collection = rateCollectionMap[collectionKey]
+		if (collection == dao.RateCardCollectionDO{}) {
+			goto fallbackPricing
+		}
+		// TODO find rate by collection id,
+		rateSvc := ratesvc.New(db, logger.New())
+		rateCard, err := rateSvc.MatchRateCard(context.Background(), collection.CollectionID, shipment.DestinationCountryAlpha2, billableWeight, zoneForRate)
+		if err != nil {
+			return 0, fmt.Errorf("shipment (%s, %s): %w", shipment.ShipmentNumber, shipment.GetShipDate(), err)
+		}
+		if rateCard != nil {
+			isRateCardFound = true
+			freightCost := rateSvc.CalculateCost(rateCard, billableWeight)
+			if !isUPSShipment {
+				excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), freightCost, 2, 64)
+			} else {
+				excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), freightCost, 10, 64)
+			}
+		} else {
+			if isUPSShipment {
+				excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), "=1/0")
+			}
+		}
+
+		if isUPSShipment {
 			excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFuelHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), "燃油附加費")
 			fuelPercentage := GetFuelPercentage(shipment.GetShipDate(), fuelSurchargeList)
 			if fuelPercentage <= 0 {
 				return 0, fmt.Errorf("shipment (%s, %s): %w", shipment.ShipmentNumber, shipment.GetShipDate(), errors.New("invalid fuel percentage"))
 			}
 			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow), fuelPercentage, 4, 64)
+			excel.SetCellFormula(
+				page,
+				fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFuelCostRow),
+				fmt.Sprintf("=SUM(%s%d, INDIRECT(\"%s%d:%s\"&(%s%d - 1))) * %s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow, ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow, ExcelShipmentAmountValueColumn, ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalCellHiddenRow, ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow),
+			)
+		} else if isRateCardFound {
+			excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFuelHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), "Fuel Surcharge")
+			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow), 0, 4, 64)
+			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFuelCostRow), carrierFuelCharge, 2, 64)
 		}
 	}
 
-	if isUPSShipment && isUPSServiceDetected && !isRateCardFound {
-		collection = rateCollectionMap[collectionKey]
-		// TODO find rate by collection id,
-		rateSvc := ratesvc.New(db, logger.New())
-		rateCard, err := rateSvc.MatchRateCard(context.Background(), collection.CollectionID, shipment.DestinationCountryAlpha2, billableWeight, strconv.Itoa(zone))
-		if err != nil {
-			return 0, fmt.Errorf("shipment (%s, %s): %w", shipment.ShipmentNumber, shipment.GetShipDate(), err)
-		}
-		if rateCard != nil {
-			freightCost := rateSvc.CalculateCost(rateCard, billableWeight)
-			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), freightCost, 10, 64)
-		} else {
-			excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), "=1/0")
-		}
-
-		excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFuelHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), "燃油附加費")
-		fuelPercentage := GetFuelPercentage(shipment.GetShipDate(), fuelSurchargeList)
-		if fuelPercentage <= 0 {
-			return 0, fmt.Errorf("shipment (%s, %s): %w", shipment.ShipmentNumber, shipment.GetShipDate(), errors.New("invalid fuel percentage"))
-		}
-		excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow), fuelPercentage, 4, 64)
-		excel.SetCellFormula(
-			page,
-			fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFuelCostRow),
-			fmt.Sprintf("=SUM(%s%d, INDIRECT(\"%s%d:%s\"&(%s%d - 1))) * %s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow, ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow, ExcelShipmentAmountValueColumn, ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalCellHiddenRow, ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow),
-		)
-	}
-
-	if !isUPSShipment || !isUPSServiceDetected {
+fallbackPricing:
+	if (isUPSShipment && !isUPSServiceDetected) || (!isUPSShipment && !isRateCardFound) {
 		excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), carrierFreightCharge, 2, 64)
 		excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFuelHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), "Fuel Surcharge")
 		excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow), 0, 4, 64)

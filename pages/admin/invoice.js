@@ -40,6 +40,7 @@ const DHLCSVHeaders = {
   shipmentNo: 23,
   shipmentDate: 24,
   shipmentReference1: 27,
+  product: 30,
   productName: 31,
   destination: 46,
   originCountryCode: 35,

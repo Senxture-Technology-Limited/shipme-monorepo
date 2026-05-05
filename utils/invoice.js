@@ -36,6 +36,25 @@ function resolveFedExServiceName(serviceLabel, serviceCode) {
   return codeMap[normalizedCode] || `${serviceLabel || ""}`.trim() || normalizedCode;
 }
 
+function resolveFedExServiceCode(serviceLabel, serviceCode) {
+  const key = `${serviceLabel || ""}`.trim().toUpperCase();
+  const labelMap = {
+    IE: "INTERNATIONAL_ECONOMY",
+    IP: "FEDEX_INTERNATIONAL_PRIORITY",
+    FICP: "FEDEX_INTERNATIONAL_CONNECT_PLUS",
+    IEF: "INTERNATIONAL_ECONOMY_FREIGHT",
+    IPF: "INTERNATIONAL_PRIORITY_FREIGHT",
+  };
+  if (labelMap[key]) return labelMap[key];
+
+  const normalizedCode = `${serviceCode || ""}`.trim();
+  const codeMap = {
+    "01": "FEDEX_INTERNATIONAL_PRIORITY",
+    "04": "INTERNATIONAL_ECONOMY",
+  };
+  return codeMap[normalizedCode] || key || normalizedCode;
+}
+
 function mergeInvoiceMap(a, b) {
   let merged = { ...a }
   Object.entries(b).forEach(([shipmeAcctNo, invoice]) => {
@@ -76,6 +95,7 @@ function parseUPSRecordListToInvoiceMap(recordList, invoiceMap) {
     let shipment = invoice.shipmentMap[shipmentNumber] || {
       shipmentNumber: shipmentNumber,
       shipperAcctNo: record.shipperAcctNo?.trim(),
+      vendor: "ups",
       currency: record.currency?.trim(),
       zone: record.zone?.trim(),
       actualWeight: parseFloat(record.actualWeight?.trim()),
@@ -136,6 +156,7 @@ function parseDHLRecordListToInvoiceMap(recordList, invoiceMap) {
       vendor: "dhl",
       currency: record.currency?.trim(),
       zone: "",
+      serviceCode: record.product?.trim()?.toUpperCase(),
       actualWeight: parseAmount(record.weightKg),
       billableWeight: parseAmount(record.weightKg),
       customerReportedWeight: weight,
@@ -201,6 +222,7 @@ function parseFedExRecordListToInvoiceMap(recordList, invoiceMap) {
       vendor: "fedex",
       currency: record.currency?.trim(),
       zone: record.zoneCode?.trim(),
+      serviceCode: resolveFedExServiceCode(record.serviceLabel, record.serviceCode),
       actualWeight: parseAmount(record.actualWeight),
       billableWeight: parseAmount(record.ratedWeight),
       customerReportedWeight: weight,

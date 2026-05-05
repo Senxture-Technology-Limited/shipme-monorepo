@@ -285,14 +285,15 @@ export default {
       let pickupCountry = countries[pickupCity.toUpperCase().trim()]
       pickupCity = pickupCountry ? pickupCountry.name : pickupCity
 
+      const pickupPostalCode = normalizePostalCode(pickup.shipper_postcode)
+      const specialInstruction = `${pickup.instructions || ''}`.trim()
       pickupReq = {
         "isRequested": true,
         "closeTime": normalizeCloseTime(pickup.close_time),
         "location": pickup.pickup_point,
-        "specialInstructions": [{ "value": pickup.instructions }],
         "pickupDetails": {
           "postalAddress": {
-            "postalCode": pickup.shipper_postcode,
+            "postalCode": pickupPostalCode,
             "cityName": pickupCity,
             "countryCode": pickup.shipper_country_a2,
           },
@@ -302,6 +303,9 @@ export default {
             "fullName": cutString(order.shipper_name, 22),
           },
         },
+      }
+      if (specialInstruction) {
+        pickupReq.specialInstructions = [{ "value": specialInstruction }]
       }
 
       const addressLineList = splitStringByLength(pickup.address_line, 45)
@@ -339,7 +343,7 @@ export default {
 
     const shipmentCountryCode = order.pickup?.shipper_country_a2 || order.shipper_country_a2
     const req = {
-      "plannedShippingDateAndTime": buildPlannedShippingDateAndTime(shipmentCountryCode, 70),
+      "plannedShippingDateAndTime": buildPlannedShippingDateAndTime(shipmentCountryCode, order.pickup?.is_needed ? order.pickup : null),
       "pickup": pickupReq,
       "productCode": order.service,
       "localProductCode": order.service,
@@ -639,9 +643,23 @@ function normalizeCloseTime(closeTime: string) {
   return `${closeTime.slice(0, 2)}:${closeTime.slice(2)}`
 }
 
-function buildPlannedShippingDateAndTime(countryCode: string, plusMinutes = 0) {
+function normalizePostalCode(postalCode: string) {
+  if (!postalCode) return null
+  if (postalCode == "N/A" || postalCode?.match(/^[0]+$/)) return null
+  return postalCode
+}
+
+function buildPlannedShippingDateAndTime(countryCode: string, pickup?: any) {
   const timezone = getTimezoneByCountry(countryCode)
-  return moment().tz(timezone).add(plusMinutes, 'minutes').format("YYYY-MM-DDTHH:mm:ssZ")
+  const pickupReadyDateTime = buildPickupReadyDateTime(pickup, timezone)
+  return (pickupReadyDateTime || moment().tz(timezone)).format("YYYY-MM-DDTHH:mm:ss [GMT]Z")
+}
+
+function buildPickupReadyDateTime(pickup: any, timezone: string) {
+  if (!pickup?.pickup_date || !pickup?.ready_time) return null
+
+  const dateTime = moment.tz(`${pickup.pickup_date}${pickup.ready_time}`, "YYYYMMDDHHmm", timezone)
+  return dateTime.isValid() ? dateTime : null
 }
 
 function getTimezoneByCountry(countryCode: string) {

@@ -2,7 +2,7 @@ import { AutoComplete, Button, Card, Checkbox, Col, DatePicker, Descriptions, Fo
 import { InboxOutlined, InfoCircleOutlined, MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
 
 import countries from "countries-list";
-import moment from "moment";
+import moment from "moment-timezone";
 import dayjs from 'dayjs';
 import BigNumber from "bignumber.js";
 
@@ -152,6 +152,26 @@ const defaultInitialValues = {
   },
   is_direct_delivery_only: false,
 }
+
+const DHL_SAME_DAY_PICKUP_CUTOFF = "11:15"
+const DHL_MIN_PICKUP_WINDOW_MINUTES = 60
+const DEFAULT_MIN_PICKUP_WINDOW_MINUTES = 360
+
+const getTimezoneByCountry = (countryCode) => {
+  if (!countryCode) return "UTC"
+  const timezones = moment.tz.zonesForCountry(countryCode.toUpperCase()) || []
+  return timezones[0] || "UTC"
+}
+
+const buildOriginDateTime = (date, time, timezone) => {
+  const pickupDate = dayjs(date)
+  const pickupTime = dayjs(time)
+  if (!pickupDate.isValid() || !pickupTime.isValid()) return null
+
+  return moment.tz(`${pickupDate.format("YYYYMMDD")}${pickupTime.format("HHmm")}`, "YYYYMMDDHHmm", timezone)
+}
+
+const toDayjsLocalClock = (dateTime) => dayjs(dateTime.format("YYYY-MM-DDTHH:mm:ss"))
 
 export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, lang = 'en', forceCreate = false, quotationKey = null }) {
   const [open, setOpen] = useState(false);
@@ -339,26 +359,38 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
       return true;
     }
 
-    let now = dayjs();
+    const values = form.getFieldsValue()
+    const pickupTimezone = getTimezoneByCountry(values.shipper_country_a2)
+    const now = moment.tz(pickupTimezone);
     let pickup = Object.assign({}, form.getFieldValue("pickup"));
     const pickupDate = dayjs(pickup.pickup_date_dayjs)
-    const pickupReadyTime = dayjs(pickup.ready_time_dayjs)
-    const pickupCloseTime = dayjs(pickup.close_time_dayjs)
+    const pickupReadyAt = buildOriginDateTime(pickup.pickup_date_dayjs, pickup.ready_time_dayjs, pickupTimezone)
+    const pickupCloseAt = buildOriginDateTime(pickup.pickup_date_dayjs, pickup.close_time_dayjs, pickupTimezone)
 
-    if (!pickupDate.isValid() || !pickupReadyTime.isValid() || !pickupCloseTime.isValid()) {
+    if (!pickupDate.isValid() || !pickupReadyAt?.isValid() || !pickupCloseAt?.isValid()) {
       message.error('pickupDate is not valid:', pickup.pickup_date_dayjs);
       return false;
     }
 
-    if (now.date() != pickupDate?.date() || pickupReadyTime.isBefore(now)) {
+    if (pickupReadyAt.isBefore(now)) {
       message.error("Pickup date is outdated, page is refreshed")
       refreshPickupDate()
       return false
     }
 
-    if (pickupCloseTime.isBefore(pickupReadyTime.add(6, 'hours'))) {
-      message.error("Pickup close time at least 6 hours after ready time")
+    const minimumPickupWindowMinutes = vendor == 'dhl' ? DHL_MIN_PICKUP_WINDOW_MINUTES : DEFAULT_MIN_PICKUP_WINDOW_MINUTES
+    if (pickupCloseAt.diff(pickupReadyAt, 'minutes') < minimumPickupWindowMinutes) {
+      message.error(`Pickup close time at least ${minimumPickupWindowMinutes / 60} hours after ready time`)
       return false;
+    }
+
+    if (vendor == 'dhl' && pickupReadyAt.isSame(now, 'day')) {
+      const sameDayCutoff = moment.tz(`${pickupReadyAt.format("YYYYMMDD")}${DHL_SAME_DAY_PICKUP_CUTOFF}`, "YYYYMMDDHH:mm", pickupTimezone)
+      if (now.isAfter(sameDayCutoff) || pickupReadyAt.isAfter(sameDayCutoff)) {
+        message.error(`DHL same-day pickup must be booked by ${DHL_SAME_DAY_PICKUP_CUTOFF} origin time`)
+        refreshPickupDate()
+        return false
+      }
     }
 
     return true
@@ -475,24 +507,31 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   }
 
   const refreshPickupDate = (values) => {
-    const now = dayjs();
-    form.setFieldValue("pickup_date", now)
+    const formValues = form.getFieldsValue()
+    const pickupTimezone = getTimezoneByCountry(formValues.shipper_country_a2)
+    const now = moment.tz(pickupTimezone);
 
-    let defaultReadyTime = now.add(15 - (now.minute() % 15), "minutes");
-    let defaultCloseTime = defaultReadyTime.add(6, 'hours');
+    let defaultReadyTime = now.clone().add(15 - (now.minute() % 15), "minutes");
+    let defaultCloseTime = defaultReadyTime.clone().add(DEFAULT_MIN_PICKUP_WINDOW_MINUTES, 'minutes');
+    const dhlSameDayCutoff = moment.tz(`${now.format("YYYYMMDD")}${DHL_SAME_DAY_PICKUP_CUTOFF}`, "YYYYMMDDHH:mm", pickupTimezone)
 
-    if (defaultCloseTime.day() != now.day() || now.day() == 0) {
+    if (
+      defaultCloseTime.day() != now.day()
+      || now.day() == 0
+      || (vendor == 'dhl' && (now.isAfter(dhlSameDayCutoff) || defaultReadyTime.isAfter(dhlSameDayCutoff)))
+    ) {
       setIsPickupNeeded(false)
       setIsPickupAvailable(false)
       return
     }
 
     let pickup = form.getFieldValue("pickup") || {}
-    pickup.ready_time_dayjs = defaultReadyTime
-    pickup.close_time_dayjs = defaultCloseTime
+    pickup.pickup_date_dayjs = dayjs(defaultReadyTime.format("YYYY-MM-DD"))
+    pickup.ready_time_dayjs = toDayjsLocalClock(defaultReadyTime)
+    pickup.close_time_dayjs = toDayjsLocalClock(defaultCloseTime)
 
     form.setFieldValue("pickup", pickup)
-    setAllowedTime(defaultReadyTime)
+    setAllowedTime(toDayjsLocalClock(defaultReadyTime))
   }
 
   const refreshCustomer = async (acctNo) => {
@@ -2138,7 +2177,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       format="HH:mm"
                       disabledTime={() => {
                         return {
-                          disabledHours: () => Array.from({ length: allowedTime.hour() }, (_, i) => i),
+                          disabledHours: () => allowedTime ? Array.from({ length: allowedTime.hour() }, (_, i) => i) : [],
                         }
                       }}
                     />

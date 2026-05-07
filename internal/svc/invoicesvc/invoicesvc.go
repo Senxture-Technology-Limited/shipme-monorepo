@@ -425,6 +425,8 @@ func addShipmentDetailsToExcelInvoice(
 			carrierFuelCharge += charge.Amount
 		} else if isUPSShipment && strings.Contains(lowerTitle, strings.ToLower(UPSChargeKeywordDemand)) {
 			// ignore demand surcharge (same as peak season surcharge calculated above)
+		} else if strings.HasPrefix(lowerTitle, strings.ToLower(UPSChargeKeywordSurgeEmergencyFee)) {
+			// ignore surge emergency fee (all vendors)
 		} else if isUPSShipment && strings.Contains(lowerTitle, strings.ToLower(UPSChargeKeywordSurgeFee)) {
 			// ignore surge fee (same as peak season surcharge calculated above)
 		} else if strings.Contains(lowerTitle, "freight") || strings.Contains(lowerTitle, "weight charge") {

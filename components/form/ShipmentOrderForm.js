@@ -154,6 +154,7 @@ const defaultInitialValues = {
 }
 
 const DHL_SAME_DAY_PICKUP_CUTOFF = "11:15"
+const DHL_DEFAULT_PICKUP_READY_TIME = "10:30"
 const DHL_MIN_PICKUP_WINDOW_MINUTES = 60
 const DEFAULT_MIN_PICKUP_WINDOW_MINUTES = 360
 
@@ -450,8 +451,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
       return false;
     }
 
-    console.log("OMG original", selfUploadInvoice)
-
     let resp = await fileService.upload(selfUploadInvoice, 'user')
     let file = resp.data[0]
     let data = { ...invoice, upload_file_id: file.id }
@@ -472,7 +471,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
       const fileList = document.files?.fileList || []
       for (const fileItem of fileList) {
-        console.log("OMG new", fileItem)
         const file = fileItem.originFileObj || fileItem
         const resp = await fileService.upload(file, 'user')
         const uploadedFile = resp.data[0]
@@ -512,19 +510,25 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     const now = moment.tz(pickupTimezone);
 
     let defaultReadyTime = now.clone().add(15 - (now.minute() % 15), "minutes");
-    let defaultCloseTime = defaultReadyTime.clone().add(DEFAULT_MIN_PICKUP_WINDOW_MINUTES, 'minutes');
     const dhlSameDayCutoff = moment.tz(`${now.format("YYYYMMDD")}${DHL_SAME_DAY_PICKUP_CUTOFF}`, "YYYYMMDDHH:mm", pickupTimezone)
+    if (vendor == 'dhl' && (now.isAfter(dhlSameDayCutoff) || defaultReadyTime.isAfter(dhlSameDayCutoff))) {
+      defaultReadyTime = moment.tz(`${now.clone().add(1, 'day').format("YYYYMMDD")}${DHL_DEFAULT_PICKUP_READY_TIME}`, "YYYYMMDDHH:mm", pickupTimezone)
+    }
 
-    if (
-      defaultCloseTime.day() != now.day()
-      || now.day() == 0
-      || (vendor == 'dhl' && (now.isAfter(dhlSameDayCutoff) || defaultReadyTime.isAfter(dhlSameDayCutoff)))
-    ) {
+    let defaultCloseTime = defaultReadyTime.clone().add(DEFAULT_MIN_PICKUP_WINDOW_MINUTES, 'minutes');
+
+    if (defaultReadyTime.day() == 0 || defaultCloseTime.day() == 0) {
+      defaultReadyTime = moment.tz(`${defaultReadyTime.clone().add(1, 'day').format("YYYYMMDD")}${DHL_DEFAULT_PICKUP_READY_TIME}`, "YYYYMMDDHH:mm", pickupTimezone)
+      defaultCloseTime = defaultReadyTime.clone().add(DEFAULT_MIN_PICKUP_WINDOW_MINUTES, 'minutes');
+    }
+
+    if (vendor != 'dhl' && (defaultCloseTime.day() != now.day() || now.day() == 0)) {
       setIsPickupNeeded(false)
       setIsPickupAvailable(false)
       return
     }
 
+    setIsPickupAvailable(true)
     let pickup = form.getFieldValue("pickup") || {}
     pickup.pickup_date_dayjs = dayjs(defaultReadyTime.format("YYYY-MM-DD"))
     pickup.ready_time_dayjs = toDayjsLocalClock(defaultReadyTime)
@@ -758,17 +762,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
     form.setFieldValue(["invoice", "ccy"], "USD")
     setIsInvoiceCcyDisabled(true)
-  }
-
-  const checkCountry = (countryA2) => {
-    if (countryA2 == "VN") {
-      Modal.confirm({
-        title: "Vietnam Postal Code",
-        content: <>Please enter postal code with 5 digit for fedEx, 6 digit for UPS</>,
-        onCancel: () => { },
-        onOk: () => { },
-      })
-    }
   }
 
   const getCitySpCodeByCountryPostalCode = async (countryCode, postalCode) => {
@@ -1066,7 +1059,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                       refreshIsExport()
                       autoFillShipperPhoneCountry()
                       refreshInvoiceCurrency(null)
-                      checkCountry(value)
                     }} />
                   </Form.Item>
 
@@ -1230,7 +1222,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     <Select showSearch size='small' options={countryOptionList} onChange={(value) => {
                       refreshReceiverSpCodeAndCityOptionList()
                       autoFillReceiverPhoneCountry()
-                      checkCountry(value)
                       refreshServicePointsIfEnabled()
                     }} />
                   </Form.Item>

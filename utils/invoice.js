@@ -5,9 +5,55 @@ import { userService } from '../services/user.service';
 
 export default {
   mergeInvoiceMap,
+  parseUPSRecordListToInvoiceMap,
+  parseDHLRecordListToInvoiceMap,
+  parseFedExRecordListToInvoiceMap,
   parseRecordListToInvoiceMap,
   generateExcelInvoice,
 };
+
+function parseAmount(value) {
+  const parsed = parseFloat(`${value || ""}`.replaceAll(",", "").trim());
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function resolveFedExServiceName(serviceLabel, serviceCode) {
+  const key = `${serviceLabel || ""}`.trim().toUpperCase();
+  const serviceMap = {
+    IE: "FedEx International Economy",
+    IP: "FedEx International Priority",
+    FICP: "FedEx International Connect Plus",
+    IEF: "FedEx International Economy Freight",
+    IPF: "FedEx International Priority Freight",
+  };
+  if (serviceMap[key]) return serviceMap[key];
+
+  const normalizedCode = `${serviceCode || ""}`.trim();
+  const codeMap = {
+    "01": "FedEx International Priority",
+    "04": "FedEx International Economy",
+  };
+  return codeMap[normalizedCode] || `${serviceLabel || ""}`.trim() || normalizedCode;
+}
+
+function resolveFedExServiceCode(serviceLabel, serviceCode) {
+  const key = `${serviceLabel || ""}`.trim().toUpperCase();
+  const labelMap = {
+    IE: "INTERNATIONAL_ECONOMY",
+    IP: "FEDEX_INTERNATIONAL_PRIORITY",
+    FICP: "FEDEX_INTERNATIONAL_CONNECT_PLUS",
+    IEF: "INTERNATIONAL_ECONOMY_FREIGHT",
+    IPF: "INTERNATIONAL_PRIORITY_FREIGHT",
+  };
+  if (labelMap[key]) return labelMap[key];
+
+  const normalizedCode = `${serviceCode || ""}`.trim();
+  const codeMap = {
+    "01": "FEDEX_INTERNATIONAL_PRIORITY",
+    "04": "INTERNATIONAL_ECONOMY",
+  };
+  return codeMap[normalizedCode] || key || normalizedCode;
+}
 
 function mergeInvoiceMap(a, b) {
   let merged = { ...a }
@@ -27,6 +73,10 @@ function mergeInvoiceMap(a, b) {
 }
 
 function parseRecordListToInvoiceMap(recordList, invoiceMap) {
+  return parseUPSRecordListToInvoiceMap(recordList, invoiceMap);
+}
+
+function parseUPSRecordListToInvoiceMap(recordList, invoiceMap) {
   recordList.forEach((record) => {
     // skip INF record
     let chargedType = record.chargedType?.trim()?.toUpperCase()
@@ -45,6 +95,7 @@ function parseRecordListToInvoiceMap(recordList, invoiceMap) {
     let shipment = invoice.shipmentMap[shipmentNumber] || {
       shipmentNumber: shipmentNumber,
       shipperAcctNo: record.shipperAcctNo?.trim(),
+      vendor: "ups",
       currency: record.currency?.trim(),
       zone: record.zone?.trim(),
       actualWeight: parseFloat(record.actualWeight?.trim()),
@@ -79,6 +130,132 @@ function parseRecordListToInvoiceMap(recordList, invoiceMap) {
     invoice.shipmentMap[shipmentNumber] = shipment;
     invoiceMap[shipmeAcctNo] = invoice;
   })
+
+  return invoiceMap;
+}
+
+function parseDHLRecordListToInvoiceMap(recordList, invoiceMap) {
+  recordList.forEach((record) => {
+    if (record.lineType?.trim()?.toUpperCase() !== "S") return;
+
+    let [shipmeAcctNo, weight] = record.shipmentReference1?.replaceAll(" ", "")?.split("-") || ["", ""]
+    if (!shipmeAcctNo) return;
+    weight = isNaN(weight) ? 0 : parseFloat(weight)
+
+    let invoiceData = invoiceMap[shipmeAcctNo] || {
+      shipmeAcctNo: shipmeAcctNo,
+      shipmentMap: {},
+    }
+
+    let shipmentNumber = record.shipmentNo?.trim()
+    if (!shipmentNumber) return;
+
+    let shipment = invoiceData.shipmentMap[shipmentNumber] || {
+      shipmentNumber: shipmentNumber,
+      shipperAcctNo: record.billingAccount?.trim(),
+      vendor: "dhl",
+      currency: record.currency?.trim(),
+      zone: "",
+      serviceCode: record.product?.trim()?.toUpperCase(),
+      actualWeight: parseAmount(record.weightKg),
+      billableWeight: parseAmount(record.weightKg),
+      customerReportedWeight: weight,
+      destinationCountryAlpha2: record.destCountryCode?.trim()?.toUpperCase(),
+      fromCountryAlpha2: record.originCountryCode?.trim()?.toUpperCase(),
+      remarks: record.productName?.trim(),
+      chargeList: [],
+    }
+
+    if (!shipment.shipDate && record.shipmentDate) {
+      let format = record.shipmentDate?.includes('/') ? "DD/MM/YYYY" : "YYYYMMDD"
+      if (record.shipmentDate?.includes('-')) format = "YYYYMMDD"
+      shipment.shipDate = moment.tz(record.shipmentDate?.replaceAll("-", "")?.trim(), format, 'Asia/Hong_Kong')
+      shipment.shipDateUnixDay = shipment.shipDate.valueOf() / 1000;
+    }
+
+    const pushCharge = (title, amount, type = "OTH") => {
+      let cleanedTitle = `${title || ""}`.trim();
+      if (!cleanedTitle && type !== "FRT") return;
+      let parsed = parseAmount(amount);
+      if (isNaN(parsed) || parsed === 0) return;
+      shipment.chargeList.push({ title: cleanedTitle || "Weight Charge", type, amount: parsed });
+    };
+
+    pushCharge("Weight Charge", record.weightCharge, "FRT");
+    pushCharge(record.otherCharge1Title?.trim(), record.otherCharge1Amount);
+    pushCharge(record.otherCharge2Title?.trim(), record.otherCharge2Amount);
+    pushCharge(record.discount1Title?.trim(), record.discount1Amount);
+    pushCharge(record.discount2Title?.trim(), record.discount2Amount);
+    pushCharge(record.discount3Title?.trim(), record.discount3Amount);
+
+    for (let i = 1; i <= 9; i++) {
+      pushCharge(record[`xc${i}Name`]?.trim(), record[`xc${i}Charge`]);
+    }
+
+    invoiceData.shipmentMap[shipmentNumber] = shipment;
+    invoiceMap[shipmeAcctNo] = invoiceData;
+  });
+
+  return invoiceMap;
+}
+
+function parseFedExRecordListToInvoiceMap(recordList, invoiceMap) {
+  recordList.forEach((record) => {
+    // csvToJSON with explicit headers includes row 0, so skip localized header row explicitly.
+    if (record.shipmentNo?.trim() === "空運提單號碼" || record.shipmentRef1?.trim() === "寄件人參考資料 3") return;
+
+    let shipmentNumber = record.shipmentNo?.trim();
+    if (!shipmentNumber) return;
+
+    let [shipmeAcctNo, weight] = record.shipmentRef1?.replaceAll(" ", "")?.split("-") || ["", ""]
+    if (!shipmeAcctNo) return;
+    weight = isNaN(weight) ? 0 : parseFloat(weight)
+
+    let invoiceData = invoiceMap[shipmeAcctNo] || {
+      shipmeAcctNo: shipmeAcctNo,
+      shipmentMap: {},
+    }
+
+    let shipment = invoiceData.shipmentMap[shipmentNumber] || {
+      shipmentNumber: shipmentNumber,
+      shipperAcctNo: record.billingAcctNo?.trim(),
+      vendor: "fedex",
+      currency: record.currency?.trim(),
+      zone: record.zoneCode?.trim(),
+      serviceCode: resolveFedExServiceCode(record.serviceLabel, record.serviceCode),
+      actualWeight: parseAmount(record.actualWeight),
+      billableWeight: parseAmount(record.ratedWeight),
+      customerReportedWeight: weight,
+      destinationCountryAlpha2: record.destinationCountry?.trim()?.toUpperCase(),
+      fromCountryAlpha2: record.originCountry?.trim()?.toUpperCase(),
+      remarks: resolveFedExServiceName(record.serviceLabel, record.serviceCode),
+      chargeList: [],
+    }
+
+    if (!shipment.shipDate && record.shipDateRaw) {
+      let parsedDate = `${record.shipDateRaw || ""}`.replaceAll("-", "").trim();
+      shipment.shipDate = moment.tz(parsedDate, "YYYYMMDD", 'Asia/Hong_Kong')
+      shipment.shipDateUnixDay = shipment.shipDate.valueOf() / 1000;
+    }
+
+    const pushCharge = (title, amount) => {
+      let cleanedTitle = `${title || ""}`.trim();
+      if (!cleanedTitle) return;
+      let parsed = parseAmount(amount);
+      if (isNaN(parsed) || parsed === 0) return;
+
+      let lowerTitle = cleanedTitle.toLowerCase();
+      let type = (lowerTitle.includes("freight") || lowerTitle.includes("transportation")) ? "FRT" : "OTH";
+      shipment.chargeList.push({ title: cleanedTitle, type, amount: parsed });
+    };
+
+    for (let i = 1; i <= 50; i++) {
+      pushCharge(record[`chargeLabel${i}`], record[`chargeAmount${i}`]);
+    }
+
+    invoiceData.shipmentMap[shipmentNumber] = shipment;
+    invoiceMap[shipmeAcctNo] = invoiceData;
+  });
 
   return invoiceMap;
 }

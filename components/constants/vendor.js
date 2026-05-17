@@ -46,6 +46,9 @@ export const VENDOR_MAP = {
         name: 'Express Worldwide nondoc',
         default: true,
       },
+      'Y': {
+        name: 'Express 12:00 nondoc',
+      },
     },
     api_version_map: {
       v1_basic: 'v1 - Basic',

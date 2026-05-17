@@ -18,41 +18,48 @@ function parseAmount(value) {
 }
 
 function resolveFedExServiceName(serviceLabel, serviceCode) {
+  const normalizedCode = `${serviceCode || ""}`.trim();
+  const codeMap = {
+    "2P": "FedEx International Priority",
+    "04": "FedEx International Economy",
+  };
+  if (codeMap[normalizedCode]) return codeMap[normalizedCode];
+
   const key = `${serviceLabel || ""}`.trim().toUpperCase();
   const serviceMap = {
     IE: "FedEx International Economy",
     IP: "FedEx International Priority",
+    "2P": "FedEx International Priority",
     FICP: "FedEx International Connect Plus",
     IEF: "FedEx International Economy Freight",
     IPF: "FedEx International Priority Freight",
   };
   if (serviceMap[key]) return serviceMap[key];
 
-  const normalizedCode = `${serviceCode || ""}`.trim();
-  const codeMap = {
-    "01": "FedEx International Priority",
-    "04": "FedEx International Economy",
-  };
-  return codeMap[normalizedCode] || `${serviceLabel || ""}`.trim() || normalizedCode;
+  return `${serviceLabel || ""}`.trim() || normalizedCode;
 }
 
 function resolveFedExServiceCode(serviceLabel, serviceCode) {
+  const normalizedCode = `${serviceCode || ""}`.trim();
+  const codeMap = {
+    "01": "FEDEX_INTERNATIONAL_PRIORITY",
+    "2P": "FEDEX_INTERNATIONAL_PRIORITY",
+    "04": "INTERNATIONAL_ECONOMY",
+  };
+  if (codeMap[normalizedCode]) return codeMap[normalizedCode];
+
   const key = `${serviceLabel || ""}`.trim().toUpperCase();
   const labelMap = {
     IE: "INTERNATIONAL_ECONOMY",
     IP: "FEDEX_INTERNATIONAL_PRIORITY",
+    "2P": "FEDEX_INTERNATIONAL_PRIORITY",
     FICP: "FEDEX_INTERNATIONAL_CONNECT_PLUS",
     IEF: "INTERNATIONAL_ECONOMY_FREIGHT",
     IPF: "INTERNATIONAL_PRIORITY_FREIGHT",
   };
   if (labelMap[key]) return labelMap[key];
 
-  const normalizedCode = `${serviceCode || ""}`.trim();
-  const codeMap = {
-    "01": "FEDEX_INTERNATIONAL_PRIORITY",
-    "04": "INTERNATIONAL_ECONOMY",
-  };
-  return codeMap[normalizedCode] || key || normalizedCode;
+  return key || normalizedCode;
 }
 
 function mergeInvoiceMap(a, b) {
@@ -139,7 +146,7 @@ function parseDHLRecordListToInvoiceMap(recordList, invoiceMap) {
     if (record.lineType?.trim()?.toUpperCase() !== "S") return;
 
     let [shipmeAcctNo, weight] = record.shipmentReference1?.replaceAll(" ", "")?.split("-") || ["", ""]
-    if (!shipmeAcctNo) return;
+    shipmeAcctNo = shipmeAcctNo || "unassigned-dhl";
     weight = isNaN(weight) ? 0 : parseFloat(weight)
 
     let invoiceData = invoiceMap[shipmeAcctNo] || {

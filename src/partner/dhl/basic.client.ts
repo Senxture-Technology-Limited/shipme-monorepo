@@ -293,7 +293,6 @@ export default {
         "location": pickup.pickup_point,
         "pickupDetails": {
           "postalAddress": {
-            "postalCode": pickupPostalCode,
             "cityName": pickupCity,
             "countryCode": pickup.shipper_country_a2,
           },
@@ -306,6 +305,9 @@ export default {
       }
       if (specialInstruction) {
         pickupReq.specialInstructions = [{ "value": specialInstruction }]
+      }
+      if (pickupPostalCode) {
+        pickupReq.pickupDetails.postalAddress.postalCode = pickupPostalCode
       }
 
       const addressLineList = splitStringByLength(pickup.address_line, 45)

@@ -77,35 +77,43 @@ async function get(meta) {
 async function findPublicRateCardCollection({ vendor, service, isExport, packageType = null }) {
   const deliveryType = isExport ? "export" : "import"
   const packageTypeFilter = getPackageTypeFilter(packageType)
-  const collectionList = await strapi.db.query("api::dao.rate-card-collection").findMany({
-    where: {
-      vendor: vendor,
-      vendor_service: service,
-      delivery_type: deliveryType,
-      collection_type: "freight",
-      public: true,
-      ...packageTypeFilter,
-    },
-    limit: 1
-  }) || []
-  return collectionList[0]
+  return await findFirstRateCardCollectionByType({
+    vendor: vendor,
+    service: service,
+    deliveryType: deliveryType,
+    packageTypeFilter: packageTypeFilter,
+    extraWhere: { public: true },
+  })
 }
 
 async function findRateCardCollection({ vendor, service, isExport, collectionIdList, packageType = null }) {
   const deliveryType = isExport ? "export" : "import"
   const packageTypeFilter = getPackageTypeFilter(packageType)
-  const collectionList = await strapi.db.query("api::dao.rate-card-collection").findMany({
-    where: {
-      vendor: vendor,
-      vendor_service: service,
-      delivery_type: deliveryType,
-      collection_type: "freight",
-      collection_id: { $in: collectionIdList },
-      ...packageTypeFilter,
-    },
-    limit: 1
-  }) || []
-  return collectionList[0]
+  return await findFirstRateCardCollectionByType({
+    vendor: vendor,
+    service: service,
+    deliveryType: deliveryType,
+    packageTypeFilter: packageTypeFilter,
+    extraWhere: { collection_id: { $in: collectionIdList } },
+  })
+}
+
+async function findFirstRateCardCollectionByType({ vendor, service, deliveryType, packageTypeFilter, extraWhere }) {
+  for (const collectionType of ["total", "freight"]) {
+    const collectionList = await strapi.db.query("api::dao.rate-card-collection").findMany({
+      where: {
+        vendor: vendor,
+        vendor_service: service,
+        delivery_type: deliveryType,
+        collection_type: collectionType,
+        ...extraWhere,
+        ...packageTypeFilter,
+      },
+      limit: 1
+    }) || []
+    if (collectionList[0]) return collectionList[0]
+  }
+  return null
 }
 
 function getPackageTypeFilter(packageType?: string) {

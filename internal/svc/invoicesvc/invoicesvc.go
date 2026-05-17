@@ -56,9 +56,7 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 		return "", fmt.Errorf("create output folder: %w", err)
 	}
 
-	pssList, err := dao.NewVendorCountryPSSDAO(db).GetList(ctx, dao.VendorCountryPSSQueryForm{
-		Vendor: enum.VendorUps,
-	})
+	pssList, err := dao.NewVendorCountryPSSDAO(db).GetList(ctx, dao.VendorCountryPSSQueryForm{})
 	if err != nil {
 		return "", fmt.Errorf("db.GetVendorCountryPSSList: %w", err)
 	}
@@ -76,6 +74,7 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 		if req.OverrideShipmeAcct != "" {
 			shipmeAcctNo = req.OverrideShipmeAcct
 		}
+		rateAssignmentAcctNo := shipmeAcctNo
 
 		customer, err := dao.NewCustomerDAO(goDB).GetByAcctNo(ctx, shipmeAcctNo)
 		if err != nil {
@@ -101,7 +100,7 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 		// Get assigned rates, and parse to map
 		assignmentList, _, err := dao.NewRateCardAssignmentDAO(db).List(ctx, []dao.QueryForm{
 			{Column: enum.ColDiscountAssignment_sourceType, Operator: enum.QueryOperatorTypeEqual, Value: enum.DiscountSourceTypeCustomer},
-			{Column: enum.ColDiscountAssignment_sourceId, Operator: enum.QueryOperatorTypeEqual, Value: customer.AcctNo},
+			{Column: enum.ColDiscountAssignment_sourceId, Operator: enum.QueryOperatorTypeEqual, Value: rateAssignmentAcctNo},
 		}, []dao.OrderByForm{}, nil)
 		if err != nil {
 			return "", fmt.Errorf("list rate card assignment: %w", err)
@@ -141,16 +140,15 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 		// Get pss discount, and parse to map
 		discountList, _, err := dao.NewDiscountAssignmentDAO(db).List(ctx, []dao.QueryForm{
 			{Column: enum.ColDiscountAssignment_sourceType, Operator: enum.QueryOperatorTypeEqual, Value: enum.DiscountSourceTypeCustomer},
-			{Column: enum.ColDiscountAssignment_sourceId, Operator: enum.QueryOperatorTypeEqual, Value: customer.AcctNo},
+			{Column: enum.ColDiscountAssignment_sourceId, Operator: enum.QueryOperatorTypeEqual, Value: rateAssignmentAcctNo},
 			{Column: enum.ColDiscountAssignment_targetType, Operator: enum.QueryOperatorTypeEqual, Value: enum.DiscountTargetTypePss},
-			{Column: enum.ColDiscountAssignment_vendor, Operator: enum.QueryOperatorTypeEqual, Value: enum.VendorUps},
 		}, []dao.OrderByForm{}, nil)
 		if err != nil {
 			return "", fmt.Errorf("list discount assignment: %w", err)
 		}
 		discountMap := map[string]dao.DiscountAssignmentDO{}
 		for _, discount := range discountList {
-			discountMap[discount.TargetID] = discount
+			discountMap[discountKey(discount.Vendor, discount.TargetID)] = discount
 		}
 
 		outputPath := fmt.Sprintf("%s/%s.xlsx", outputFolder, shipmeAcctNo) // TODO : get company name & invoice number??
@@ -261,17 +259,27 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 	return zipFilePath, nil
 }
 
-// return: map[country]map[service]map[deliveryType]pss
-func parsePssListToMap(pssList []dao.VendorCountryPSSDO) (pssMap map[string]map[string]map[string]float64) {
-	pssMap = map[string]map[string]map[string]float64{}
+// return: map[vendor]map[country]map[service]map[deliveryType]pss
+func parsePssListToMap(pssList []dao.VendorCountryPSSDO) (pssMap map[string]map[string]map[string]map[string]float64) {
+	pssMap = map[string]map[string]map[string]map[string]float64{}
 	for _, pss := range pssList {
-		if _, ok := pssMap[pss.CountryAlpha2]; !ok {
-			pssMap[pss.CountryAlpha2] = map[string]map[string]float64{}
+		vendor := strings.ToLower(strings.TrimSpace(pss.Vendor))
+		country := strings.ToUpper(strings.TrimSpace(pss.CountryAlpha2))
+		service := strings.TrimSpace(pss.Service)
+		deliveryType := strings.ToLower(strings.TrimSpace(pss.DeliveryType))
+		if vendor == "" || country == "" || service == "" || deliveryType == "" {
+			continue
 		}
-		if _, ok := pssMap[pss.CountryAlpha2][pss.Service]; !ok {
-			pssMap[pss.CountryAlpha2][pss.Service] = map[string]float64{}
+		if _, ok := pssMap[vendor]; !ok {
+			pssMap[vendor] = map[string]map[string]map[string]float64{}
 		}
-		pssMap[pss.CountryAlpha2][pss.Service][pss.DeliveryType] = pss.PSS
+		if _, ok := pssMap[vendor][country]; !ok {
+			pssMap[vendor][country] = map[string]map[string]float64{}
+		}
+		if _, ok := pssMap[vendor][country][service]; !ok {
+			pssMap[vendor][country][service] = map[string]float64{}
+		}
+		pssMap[vendor][country][service][deliveryType] = pss.PSS
 	}
 	return pssMap
 }
@@ -294,6 +302,59 @@ func parseVendorCountryZoneListToMap(zoneList []dao.VendorCountryZoneDO) (zoneMa
 	return zoneMap
 }
 
+func calculatePSSAmount(
+	pssMap map[string]map[string]map[string]map[string]float64,
+	discountMap map[string]dao.DiscountAssignmentDO,
+	vendor string,
+	service string,
+	deliveryType string,
+	fromCountryAlpha2 string,
+	destinationCountryAlpha2 string,
+	zone string,
+	billableWeight float64,
+) (amount float64, ok bool) {
+	vendor = strings.ToLower(strings.TrimSpace(vendor))
+	service = strings.TrimSpace(service)
+	deliveryType = strings.ToLower(strings.TrimSpace(deliveryType))
+	countryAlpha2 := strings.ToUpper(strings.TrimSpace(destinationCountryAlpha2))
+	if deliveryType == "import" {
+		countryAlpha2 = strings.ToUpper(strings.TrimSpace(fromCountryAlpha2))
+	}
+	if vendor == "" || service == "" || deliveryType == "" || countryAlpha2 == "" {
+		return 0, false
+	}
+
+	pssRate, ok := pssMap[vendor][countryAlpha2][service][deliveryType]
+	if !ok {
+		return 0, false
+	}
+
+	pss := decimal.NewFromFloat(pssRate).Mul(decimal.NewFromFloat(billableWeight)).RoundUp(2)
+	if vendor == "fedex" && pss.GreaterThan(decimal.Zero) && pss.LessThan(decimal.NewFromFloat(7.8)) {
+		pss = decimal.NewFromFloat(7.8)
+	}
+
+	targetList := []string{}
+	zone = strings.TrimSpace(zone)
+	if zone != "" {
+		targetList = append(targetList, strings.Join([]string{"zone", zone, deliveryType}, ";"))
+	}
+	targetList = append(targetList, strings.Join([]string{"country", countryAlpha2, deliveryType}, ";"))
+	for _, target := range targetList {
+		if discount, ok := discountMap[discountKey(vendor, target)]; ok {
+			pss = pss.Mul(decimal.NewFromInt(1).Sub(decimal.NewFromFloat(discount.Discount))).RoundUp(2)
+			break
+		}
+	}
+
+	amount, _ = pss.Float64()
+	return amount, true
+}
+
+func discountKey(vendor, targetID string) string {
+	return strings.Join([]string{strings.ToLower(strings.TrimSpace(vendor)), strings.TrimSpace(targetID)}, ";")
+}
+
 func addShipmentDetailsToExcelInvoice(
 	db dao.Connection,
 	excel *excelize.File,
@@ -305,7 +366,7 @@ func addShipmentDetailsToExcelInvoice(
 	rateCollectionMap map[string]dao.RateCardCollectionDO,
 	totalRateCollectionMap map[string]dao.RateCardCollectionDO,
 	discountMap map[string]dao.DiscountAssignmentDO,
-	pssMap map[string]map[string]map[string]float64, // map[country]map[service]map[deliveryType]pss
+	pssMap map[string]map[string]map[string]map[string]float64, // map[vendor]map[country]map[service]map[deliveryType]pss
 	dhlZoneMap map[string]map[string]string, // map[country]map[deliveryType]zone
 	prevAdditional int,
 ) (additional int, err error) {
@@ -366,6 +427,7 @@ func addShipmentDetailsToExcelInvoice(
 	serviceLabel := ""
 	carrierFreightCharge := 0.0
 	carrierFuelCharge := 0.0
+	isPSSCalculated := false
 	if isUPSShipment && rateServiceCode != "" {
 		switch rateServiceCode {
 		case UPSServiceSaver.Code:
@@ -377,6 +439,17 @@ func addShipmentDetailsToExcelInvoice(
 		case UPSServiceExpedited.Code:
 			service = UPSServiceExpedited
 			isUPSServiceDetected = true
+		}
+	}
+
+	vendorForRate := strings.ToLower(strings.TrimSpace(shipment.Vendor))
+	if vendorForRate == "" {
+		vendorForRate = string(enum.VendorUps)
+	}
+	if !isUPSShipment && rateServiceCode != "" {
+		if pssAmount, ok := calculatePSSAmount(pssMap, discountMap, vendorForRate, rateServiceCode, deliveryType, shipment.FromCountryAlpha2, shipment.DestinationCountryAlpha2, zoneForRate, billableWeight); ok {
+			isPSSCalculated = true
+			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), pssAmount, 2, 64)
 		}
 	}
 
@@ -404,30 +477,19 @@ func addShipmentDetailsToExcelInvoice(
 				continue
 			}
 
-			// Calculate demand surcharge
-			isExport := shipment.DestinationCountryAlpha2 != "HK"
-			countryAlpha2 := shipment.DestinationCountryAlpha2
-			if !isExport {
-				deliveryType = "import"
-				countryAlpha2 = shipment.FromCountryAlpha2
+			if pssAmount, ok := calculatePSSAmount(pssMap, discountMap, vendorForRate, service.Code, deliveryType, shipment.FromCountryAlpha2, shipment.DestinationCountryAlpha2, strconv.Itoa(zone), billableWeight); ok {
+				isPSSCalculated = true
+				excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), pssAmount, 2, 64)
 			}
-			pssRate := pssMap[countryAlpha2][service.Code][deliveryType]
-			pss := decimal.NewFromFloat(billableWeight).Mul(decimal.NewFromFloat(pssRate))
-			discount, ok := discountMap[strings.Join([]string{"zone", strconv.Itoa(zone), deliveryType}, ";")]
-			if !ok {
-				discount = dao.DiscountAssignmentDO{DiscountType: enum.DiscountTypePercentage, Discount: 0}
-			}
-			pssAmount, _ := pss.Mul(decimal.NewFromInt(1).Sub(decimal.NewFromFloat(discount.Discount))).Float64()
-			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), pssAmount, 2, 64)
 
 			serviceLabel = formatServiceLabel(shipment, deliveryType, service.ExcelVal)
 		} else if strings.Contains(lowerTitle, strings.ToLower(UPSChargeKeywordFuel)) {
 			carrierFuelCharge += charge.Amount
-		} else if isUPSShipment && strings.Contains(lowerTitle, strings.ToLower(UPSChargeKeywordDemand)) {
+		} else if isPSSCalculated && strings.Contains(lowerTitle, strings.ToLower(UPSChargeKeywordDemand)) {
 			// ignore demand surcharge (same as peak season surcharge calculated above)
 		} else if strings.HasPrefix(lowerTitle, strings.ToLower(UPSChargeKeywordSurgeEmergencyFee)) {
 			// ignore surge emergency fee (all vendors)
-		} else if isUPSShipment && strings.Contains(lowerTitle, strings.ToLower(UPSChargeKeywordSurgeFee)) {
+		} else if isPSSCalculated && strings.Contains(lowerTitle, strings.ToLower(UPSChargeKeywordSurgeFee)) {
 			// ignore surge fee (same as peak season surcharge calculated above)
 		} else if strings.Contains(lowerTitle, "freight") || strings.Contains(lowerTitle, "weight charge") {
 			carrierFreightCharge += charge.Amount
@@ -467,10 +529,6 @@ func addShipmentDetailsToExcelInvoice(
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentTotalHiddenHeaderColumn, startRowNo+ExcelShipmentTotalHiddenRow), "Total")
 	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalHiddenRow), fmt.Sprintf("=INDIRECT(\"%s\" & %s%d)", ExcelShipmentAmountValueColumn, ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalCellHiddenRow))
 
-	vendorForRate := strings.ToLower(strings.TrimSpace(shipment.Vendor))
-	if vendorForRate == "" {
-		vendorForRate = string(enum.VendorUps)
-	}
 	collectionKey := strings.Join([]string{vendorForRate, rateServiceCode, deliveryType}, ";")
 	hasRateService := strings.TrimSpace(rateServiceCode) != ""
 	isRateCardFound := false
@@ -694,7 +752,9 @@ func formatServiceLabel(shipment model.Shipment, deliveryType, service string) s
 		return ""
 	}
 
-	if strings.EqualFold(shipment.Vendor, "dhl") && !strings.HasPrefix(strings.ToUpper(trimmedService), "DHL ") {
+	if strings.EqualFold(shipment.Vendor, "dhl") && strings.Contains(strings.ToUpper(trimmedService), "EXPRESS WORLDWIDE") {
+		trimmedService = "DHLExpress"
+	} else if strings.EqualFold(shipment.Vendor, "dhl") && !strings.HasPrefix(strings.ToUpper(trimmedService), "DHL ") {
 		trimmedService = "DHL " + trimmedService
 	}
 	return fmt.Sprintf("%s - %s", cases.Title(language.English).String(deliveryType), trimmedService)

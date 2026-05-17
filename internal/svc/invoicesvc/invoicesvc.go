@@ -752,10 +752,15 @@ func formatServiceLabel(shipment model.Shipment, deliveryType, service string) s
 		return ""
 	}
 
-	if strings.EqualFold(shipment.Vendor, "dhl") && strings.Contains(strings.ToUpper(trimmedService), "EXPRESS WORLDWIDE") {
-		trimmedService = "DHLExpress"
-	} else if strings.EqualFold(shipment.Vendor, "dhl") && !strings.HasPrefix(strings.ToUpper(trimmedService), "DHL ") {
-		trimmedService = "DHL " + trimmedService
+	if strings.EqualFold(shipment.Vendor, "dhl") {
+		serviceFields := strings.Fields(trimmedService)
+		if len(serviceFields) > 0 && strings.EqualFold(serviceFields[0], "dhl") {
+			serviceFields = serviceFields[1:]
+		}
+		if len(serviceFields) > 0 {
+			firstWord := cases.Title(language.English).String(strings.ToLower(serviceFields[0]))
+			trimmedService = "DHL" + firstWord
+		}
 	}
 	return fmt.Sprintf("%s - %s", cases.Title(language.English).String(deliveryType), trimmedService)
 }

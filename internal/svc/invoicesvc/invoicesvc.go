@@ -129,7 +129,7 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 		rateCollectionMap := map[string]dao.RateCardCollectionDO{}
 		list := append(publicCollectionList, collectionList...)
 		for _, collection := range list {
-			key := strings.Join([]string{collection.Vendor, collection.VendorService, collection.DeliveryType}, ";")
+			key := rateCollectionKey(collection.Vendor, collection.VendorService, collection.DeliveryType, collection.PackageType)
 			if collection.CollectionType == string(enum.RateCardCollectionTypeTotal) {
 				totalRateCollectionMap[key] = collection
 			} else {
@@ -355,6 +355,23 @@ func discountKey(vendor, targetID string) string {
 	return strings.Join([]string{strings.ToLower(strings.TrimSpace(vendor)), strings.TrimSpace(targetID)}, ";")
 }
 
+func rateCollectionKey(vendor, service, deliveryType, packageType string) string {
+	return strings.Join([]string{
+		strings.ToLower(strings.TrimSpace(vendor)),
+		strings.TrimSpace(service),
+		strings.ToLower(strings.TrimSpace(deliveryType)),
+		normalizeRatePackageType(packageType),
+	}, ";")
+}
+
+func normalizeRatePackageType(packageType string) string {
+	packageType = strings.TrimSpace(packageType)
+	if packageType == "" || strings.EqualFold(packageType, "YOUR_PACKAGING") {
+		return ""
+	}
+	return packageType
+}
+
 func addShipmentDetailsToExcelInvoice(
 	db dao.Connection,
 	excel *excelize.File,
@@ -520,6 +537,9 @@ func addShipmentDetailsToExcelInvoice(
 		serviceLabel = formatServiceLabel(shipment, deliveryType, shipment.Remarks)
 	}
 	if serviceLabel != "" {
+		if packageType := strings.TrimSpace(shipment.PackageType); packageType != "" && !strings.EqualFold(packageType, "YOUR_PACKAGING") {
+			serviceLabel = fmt.Sprintf("%s - %s", serviceLabel, packageType)
+		}
 		excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentServiceRow), serviceLabel)
 	}
 
@@ -529,7 +549,7 @@ func addShipmentDetailsToExcelInvoice(
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentTotalHiddenHeaderColumn, startRowNo+ExcelShipmentTotalHiddenRow), "Total")
 	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalHiddenRow), fmt.Sprintf("=INDIRECT(\"%s\" & %s%d)", ExcelShipmentAmountValueColumn, ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalCellHiddenRow))
 
-	collectionKey := strings.Join([]string{vendorForRate, rateServiceCode, deliveryType}, ";")
+	collectionKey := rateCollectionKey(vendorForRate, rateServiceCode, deliveryType, shipment.PackageType)
 	hasRateService := strings.TrimSpace(rateServiceCode) != ""
 	isRateCardFound := false
 	collection := totalRateCollectionMap[collectionKey]

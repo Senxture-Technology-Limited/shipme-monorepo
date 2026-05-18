@@ -51,6 +51,7 @@ type Shipment struct {
 	ShipDateUnixDay          int64   `json:"shipDateUnixDay"`
 	Zone                     string  `json:"zone"`
 	ServiceCode              string  `json:"serviceCode"`
+	PackageType              string  `json:"packageType"`
 	ActualWeight             float64 `json:"actualWeight"`
 	BillableWeight           float64 `json:"billableWeight"`
 	CustomerReportedWeight   float64 `json:"customerReportedWeight"`

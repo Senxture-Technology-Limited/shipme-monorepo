@@ -15,6 +15,7 @@ type RateCardCollectionDO struct {
 	VendorService  string `gorm:"column:vendor_service"`
 	DeliveryType   string `gorm:"column:delivery_type"`
 	CollectionType string `gorm:"column:collection_type"`
+	PackageType    string `gorm:"column:package_type"`
 
 	CreatedAt   *time.Time `gorm:"column:created_at"`
 	UpdatedAt   *time.Time `gorm:"column:updated_at"`

@@ -12,54 +12,45 @@ export default {
   generateExcelInvoice,
 };
 
+const FEDEX_SERVICE_CODE_MAP = {
+  IE: {
+    name: "FedEx International Economy",
+    code: "INTERNATIONAL_ECONOMY",
+  },
+  "2P": {
+    name: "FedEx International Priority",
+    code: "FEDEX_INTERNATIONAL_PRIORITY",
+  },
+  EC: {
+    name: "FedEx International Connect Plus",
+    code: "FEDEX_INTERNATIONAL_CONNECT_PLUS",
+  },
+  IEF: {
+    name: "FedEx International Economy Freight",
+    code: "INTERNATIONAL_ECONOMY_FREIGHT",
+  },
+  IPF: {
+    name: "FedEx International Priority Freight",
+    code: "INTERNATIONAL_PRIORITY_FREIGHT",
+  },
+}
+
 function parseAmount(value) {
   const parsed = parseFloat(`${value || ""}`.replaceAll(",", "").trim());
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-function resolveFedExServiceName(serviceLabel, serviceCode) {
-  const normalizedCode = `${serviceCode || ""}`.trim();
-  const codeMap = {
-    "2P": "FedEx International Priority",
-    "04": "FedEx International Economy",
-  };
-  if (codeMap[normalizedCode]) return codeMap[normalizedCode];
-
-  const key = `${serviceLabel || ""}`.trim().toUpperCase();
-  const serviceMap = {
-    IE: "FedEx International Economy",
-    IP: "FedEx International Priority",
-    "2P": "FedEx International Priority",
-    FICP: "FedEx International Connect Plus",
-    IEF: "FedEx International Economy Freight",
-    IPF: "FedEx International Priority Freight",
-  };
-  if (serviceMap[key]) return serviceMap[key];
-
-  return `${serviceLabel || ""}`.trim() || normalizedCode;
+function resolveFedExServiceName(serviceLabel) {
+  const [serviceCodeLabel] = `${serviceLabel || ""}`.trim().split(/\s+/);
+  const key = `${serviceCodeLabel || ""}`.toUpperCase();
+  return FEDEX_SERVICE_CODE_MAP[key]?.name || serviceCodeLabel || `${serviceLabel || ""}`.trim();
 }
 
-function resolveFedExServiceCode(serviceLabel, serviceCode) {
-  const normalizedCode = `${serviceCode || ""}`.trim();
-  const codeMap = {
-    "01": "FEDEX_INTERNATIONAL_PRIORITY",
-    "2P": "FEDEX_INTERNATIONAL_PRIORITY",
-    "04": "INTERNATIONAL_ECONOMY",
-  };
-  if (codeMap[normalizedCode]) return codeMap[normalizedCode];
-
-  const key = `${serviceLabel || ""}`.trim().toUpperCase();
-  const labelMap = {
-    IE: "INTERNATIONAL_ECONOMY",
-    IP: "FEDEX_INTERNATIONAL_PRIORITY",
-    "2P": "FEDEX_INTERNATIONAL_PRIORITY",
-    FICP: "FEDEX_INTERNATIONAL_CONNECT_PLUS",
-    IEF: "INTERNATIONAL_ECONOMY_FREIGHT",
-    IPF: "INTERNATIONAL_PRIORITY_FREIGHT",
-  };
-  if (labelMap[key]) return labelMap[key];
-
-  return key || normalizedCode;
+function resolveFedExServiceCode(serviceLabel) {
+  const [serviceCodeLabel, packageLabel] = `${serviceLabel || ""}`.trim().split(/\s+/);
+  const key = `${serviceCodeLabel || ""}`.toUpperCase();
+  const code = FEDEX_SERVICE_CODE_MAP[key]?.code || key;
+  return [code, packageLabel?.toLowerCase()];
 }
 
 function mergeInvoiceMap(a, b) {
@@ -217,6 +208,7 @@ function parseFedExRecordListToInvoiceMap(recordList, invoiceMap) {
     let [shipmeAcctNo, weight] = record.shipmentRef1?.replaceAll(" ", "")?.split("-") || ["", ""]
     if (!shipmeAcctNo) return;
     weight = isNaN(weight) ? 0 : parseFloat(weight)
+    const [serviceCode, packageType] = resolveFedExServiceCode(record.serviceLabel);
 
     let invoiceData = invoiceMap[shipmeAcctNo] || {
       shipmeAcctNo: shipmeAcctNo,
@@ -229,7 +221,8 @@ function parseFedExRecordListToInvoiceMap(recordList, invoiceMap) {
       vendor: "fedex",
       currency: record.currency?.trim(),
       zone: record.zoneCode?.trim(),
-      serviceCode: resolveFedExServiceCode(record.serviceLabel, record.serviceCode),
+      serviceCode: serviceCode,
+      packageType: packageType,
       actualWeight: parseAmount(record.actualWeight),
       billableWeight: parseAmount(record.ratedWeight),
       customerReportedWeight: weight,
@@ -275,7 +268,7 @@ async function generateExcelInvoice({
   let url = publicRuntimeConfig.goApiUrl + '/user/v1/invoice/generate'
   const response = await fetch(url, {
     method: 'POST',
-    headers: { 
+    headers: {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${jwt}`,
     },

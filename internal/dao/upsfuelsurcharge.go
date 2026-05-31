@@ -7,8 +7,8 @@ import (
 )
 
 type UPSFuelSurchargeDAO interface {
-	GetLatestOne(ctx context.Context) (*UPSFuelSurchargeDO, error)
-	GetList(ctx context.Context) ([]UPSFuelSurchargeDO, error)
+	GetLatestOne(ctx context.Context, vendor string) (*UPSFuelSurchargeDO, error)
+	GetList(ctx context.Context, vendor string) ([]UPSFuelSurchargeDO, error)
 }
 
 type UPSFuelSurchargeDAOImpl struct {
@@ -19,19 +19,19 @@ func NewUPSFuelSurchargeDAO(conn Connection) UPSFuelSurchargeDAO {
 	return &UPSFuelSurchargeDAOImpl{conn: conn}
 }
 
-func (dao *UPSFuelSurchargeDAOImpl) GetLatestOne(ctx context.Context) (*UPSFuelSurchargeDO, error) {
+func (dao *UPSFuelSurchargeDAOImpl) GetLatestOne(ctx context.Context, vendor string) (*UPSFuelSurchargeDO, error) {
 	surcharge := UPSFuelSurchargeDO{}
-	stmt, args := ParseQueryFormList([]QueryForm{{Column: "vendor", Operator: enum.QueryOperatorTypeEqual, Value: "ups"}})
+	stmt, args := ParseQueryFormList([]QueryForm{{Column: "vendor", Operator: enum.QueryOperatorTypeEqual, Value: vendor}})
 	result := dao.conn.getDb(ctx, &surcharge).Where(stmt, args).Order("date DESC").First(&surcharge)
-	if result != nil {
+	if result.Error != nil {
 		return nil, fmt.Errorf("gorm: %w", result.Error)
 	}
 	return &surcharge, nil
 }
 
-func (dao *UPSFuelSurchargeDAOImpl) GetList(ctx context.Context) ([]UPSFuelSurchargeDO, error) {
+func (dao *UPSFuelSurchargeDAOImpl) GetList(ctx context.Context, vendor string) ([]UPSFuelSurchargeDO, error) {
 	surchargeList := []UPSFuelSurchargeDO{}
-	stmt, args := ParseQueryFormList([]QueryForm{{Column: "vendor", Operator: enum.QueryOperatorTypeEqual, Value: "ups"}})
+	stmt, args := ParseQueryFormList([]QueryForm{{Column: "vendor", Operator: enum.QueryOperatorTypeEqual, Value: vendor}})
 	result := dao.conn.getDb(ctx, &UPSFuelSurchargeDO{}).Where(stmt, args).Order("date DESC").Find(&surchargeList)
 	if result.Error != nil {
 		return nil, fmt.Errorf("gorm: %w", result.Error)

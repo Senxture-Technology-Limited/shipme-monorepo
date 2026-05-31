@@ -512,7 +512,7 @@ func addShipmentDetailsToExcelInvoice(
 			// ignore surge emergency fee (all vendors)
 		} else if isPSSCalculated && strings.Contains(lowerTitle, strings.ToLower(UPSChargeKeywordSurgeFee)) {
 			// ignore surge fee (same as peak season surcharge calculated above)
-		} else if strings.Contains(lowerTitle, "basic discount") || strings.Contains(lowerTitle, "automatic bonus") {
+		} else if strings.Contains(lowerTitle, "basic discount") || strings.Contains(lowerTitle, "base discount") || strings.Contains(lowerTitle, "automatic bonus") {
 			// ignore carrier discount rows that should not appear as additional charges
 		} else if strings.Contains(lowerTitle, "freight") || strings.Contains(lowerTitle, "weight charge") {
 			carrierFreightCharge += charge.Amount

@@ -809,8 +809,21 @@ func formatServiceLabel(shipment model.Shipment, deliveryType, service string) s
 			firstWord := cases.Title(language.English).String(strings.ToLower(serviceFields[0]))
 			trimmedService = "DHL" + firstWord
 		}
+	} else if strings.EqualFold(shipment.Vendor, "fedex") {
+		trimmedService = shortenFedExServiceLabel(trimmedService)
 	}
 	return fmt.Sprintf("%s - %s", cases.Title(language.English).String(deliveryType), trimmedService)
+}
+
+func shortenFedExServiceLabel(service string) string {
+	switch strings.ToLower(strings.TrimSpace(service)) {
+	case "fedex international priority":
+		return "Fedex IP"
+	case "fedex international economy":
+		return "Fedex IE"
+	default:
+		return strings.TrimSpace(service)
+	}
 }
 
 func sanitizeFileNameToken(input string) string {

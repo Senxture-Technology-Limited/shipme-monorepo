@@ -1,6 +1,9 @@
 package invoicesvc
 
-import "testing"
+import (
+	"shipme-go/internal/model"
+	"testing"
+)
 
 func TestRoundBillableWeight(t *testing.T) {
 	tests := []struct {
@@ -24,6 +27,30 @@ func TestRoundBillableWeight(t *testing.T) {
 			got := roundBillableWeight(tt.weight)
 			if got != tt.want {
 				t.Fatalf("roundBillableWeight(%v) = %v, want %v", tt.weight, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestFormatServiceLabelShortensFedExService(t *testing.T) {
+	tests := []struct {
+		name    string
+		service string
+		want    string
+	}{
+		{name: "international priority", service: "FedEx International Priority", want: "Export - Fedex IP"},
+		{name: "international economy", service: "FedEx International Economy", want: "Export - Fedex IE"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := formatServiceLabel(
+				model.Shipment{Vendor: "fedex"},
+				"export",
+				tt.service,
+			)
+			if got != tt.want {
+				t.Fatalf("formatServiceLabel() = %q, want %q", got, tt.want)
 			}
 		})
 	}

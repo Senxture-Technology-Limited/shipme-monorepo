@@ -61,13 +61,11 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 		return "", fmt.Errorf("db.GetVendorCountryPSSList: %w", err)
 	}
 	pssMap := parsePssListToMap(pssList)
-	dhlZoneList, err := dao.NewVendorCountryZoneDAO(db).GetList(ctx, dao.VendorCountryZoneQueryForm{
-		Vendor: "dhl",
-	})
+	vendorCountryZoneList, err := dao.NewVendorCountryZoneDAO(db).GetList(ctx, dao.VendorCountryZoneQueryForm{})
 	if err != nil {
 		return "", fmt.Errorf("db.GetVendorCountryZoneList: %w", err)
 	}
-	dhlZoneMap := parseVendorCountryZoneListToMap(dhlZoneList)
+	vendorCountryZoneMap := parseVendorCountryZoneListToMap(vendorCountryZoneList)
 
 	for _, invoice := range invoiceMap {
 		shipmeAcctNo := invoice.ShipmeAcctNo
@@ -217,7 +215,7 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 
 		totalAdditional := 0
 		for _, shipment := range shipmentList {
-			additional, err := addShipmentDetailsToExcelInvoice(db, excel, customer, shipment, i, req, fuelSurchargeMap, rateCollectionMap, totalRateCollectionMap, discountMap, pssMap, dhlZoneMap, totalAdditional)
+			additional, err := addShipmentDetailsToExcelInvoice(db, excel, customer, shipment, i, req, fuelSurchargeMap, rateCollectionMap, totalRateCollectionMap, discountMap, pssMap, vendorCountryZoneMap, totalAdditional)
 			if err != nil {
 				return "", fmt.Errorf("add shipment details to excel invoice: %w", err)
 			}
@@ -289,22 +287,42 @@ func parsePssListToMap(pssList []dao.VendorCountryPSSDO) (pssMap map[string]map[
 	return pssMap
 }
 
-// return: map[country]map[deliveryType]zoneCode
-func parseVendorCountryZoneListToMap(zoneList []dao.VendorCountryZoneDO) (zoneMap map[string]map[string]string) {
-	zoneMap = map[string]map[string]string{}
+// return: map[vendor]map[country]map[deliveryType]zoneCode
+func parseVendorCountryZoneListToMap(zoneList []dao.VendorCountryZoneDO) (zoneMap map[string]map[string]map[string]string) {
+	zoneMap = map[string]map[string]map[string]string{}
 	for _, zone := range zoneList {
+		vendor := strings.ToLower(strings.TrimSpace(zone.Vendor))
 		country := strings.ToUpper(strings.TrimSpace(zone.CountryAlpha2))
 		deliveryType := strings.ToLower(strings.TrimSpace(zone.DeliveryType))
 		zoneCode := strings.TrimSpace(zone.ZoneCode)
-		if country == "" || deliveryType == "" || zoneCode == "" {
+		if vendor == "" || country == "" || deliveryType == "" || zoneCode == "" {
 			continue
 		}
-		if _, ok := zoneMap[country]; !ok {
-			zoneMap[country] = map[string]string{}
+		if _, ok := zoneMap[vendor]; !ok {
+			zoneMap[vendor] = map[string]map[string]string{}
 		}
-		zoneMap[country][deliveryType] = zoneCode
+		if _, ok := zoneMap[vendor][country]; !ok {
+			zoneMap[vendor][country] = map[string]string{}
+		}
+		zoneMap[vendor][country][deliveryType] = zoneCode
 	}
 	return zoneMap
+}
+
+func getVendorCountryZone(
+	zoneMap map[string]map[string]map[string]string,
+	vendor string,
+	countryAlpha2 string,
+	deliveryType string,
+) (string, bool) {
+	vendor = strings.ToLower(strings.TrimSpace(vendor))
+	countryAlpha2 = strings.ToUpper(strings.TrimSpace(countryAlpha2))
+	deliveryType = strings.ToLower(strings.TrimSpace(deliveryType))
+	if vendor == "" || countryAlpha2 == "" || deliveryType == "" {
+		return "", false
+	}
+	zoneCode, ok := zoneMap[vendor][countryAlpha2][deliveryType]
+	return zoneCode, ok
 }
 
 func calculatePSSAmount(
@@ -389,7 +407,7 @@ func addShipmentDetailsToExcelInvoice(
 	totalRateCollectionMap map[string]dao.RateCardCollectionDO,
 	discountMap map[string]dao.DiscountAssignmentDO,
 	pssMap map[string]map[string]map[string]map[string]float64, // map[vendor]map[country]map[service]map[deliveryType]pss
-	dhlZoneMap map[string]map[string]string, // map[country]map[deliveryType]zone
+	vendorCountryZoneMap map[string]map[string]map[string]string, // map[vendor]map[country]map[deliveryType]zone
 	prevAdditional int,
 ) (additional int, err error) {
 	iOfShipmentInPage := iOfShipment % ExcelShipmentPerPage
@@ -418,9 +436,13 @@ func addShipmentDetailsToExcelInvoice(
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentDateRow), shipment.GetShipDate().Format("02-Jan-06"))
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentShipmentNoRow), shipment.ShipmentNumber)
 	deliveryType := getDeliveryType(shipment)
+	vendorForRate := strings.ToLower(strings.TrimSpace(shipment.Vendor))
+	if vendorForRate == "" {
+		vendorForRate = string(enum.VendorUps)
+	}
 	zoneCode := strings.TrimSpace(shipment.Zone)
-	if (zoneCode == "" || zoneCode == "0") && strings.EqualFold(shipment.Vendor, "dhl") {
-		zoneCode = dhlZoneMap[strings.ToUpper(shipment.DestinationCountryAlpha2)][deliveryType]
+	if dbZoneCode, ok := getVendorCountryZone(vendorCountryZoneMap, vendorForRate, shipment.DestinationCountryAlpha2, deliveryType); ok {
+		zoneCode = dbZoneCode
 	}
 
 	zone, zoneErr := strconv.Atoi(zoneCode)
@@ -462,10 +484,6 @@ func addShipmentDetailsToExcelInvoice(
 		}
 	}
 
-	vendorForRate := strings.ToLower(strings.TrimSpace(shipment.Vendor))
-	if vendorForRate == "" {
-		vendorForRate = string(enum.VendorUps)
-	}
 	fuelSurchargeList := fuelSurchargeMap[vendorForRate]
 	if !isUPSShipment && rateServiceCode != "" {
 		if pssAmount, ok := calculatePSSAmount(pssMap, discountMap, vendorForRate, rateServiceCode, deliveryType, shipment.FromCountryAlpha2, shipment.DestinationCountryAlpha2, zoneForRate, billableWeight); ok {

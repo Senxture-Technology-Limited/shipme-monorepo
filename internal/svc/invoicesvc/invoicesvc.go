@@ -453,10 +453,7 @@ func addShipmentDetailsToExcelInvoice(
 	} else {
 		excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow), zoneCode)
 	}
-	billableWeight := math.Max(shipment.BillableWeight, shipment.ActualWeight)
-	if req.OverrideShipmeAcct == "" {
-		billableWeight = math.Max(billableWeight, shipment.CustomerReportedWeight)
-	}
+	billableWeight := calculateInvoiceWeight(shipment)
 	billableWeight = roundBillableWeight(billableWeight)
 	excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentWeightRow), billableWeight, 1, 64)
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentDestinationRow), shipment.DestinationCountryAlpha2)
@@ -803,6 +800,10 @@ func roundBillableWeight(weight float64) float64 {
 		return math.Ceil(weight*2) / 2
 	}
 	return math.Ceil(weight)
+}
+
+func calculateInvoiceWeight(shipment model.Shipment) float64 {
+	return math.Max(shipment.BillableWeight, shipment.CustomerReportedWeight)
 }
 
 func getDeliveryType(shipment model.Shipment) string {

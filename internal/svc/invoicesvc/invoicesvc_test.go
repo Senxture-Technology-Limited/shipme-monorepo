@@ -32,6 +32,42 @@ func TestRoundBillableWeight(t *testing.T) {
 	}
 }
 
+func TestCalculateInvoiceWeightUsesRatedAndReferenceWeight(t *testing.T) {
+	tests := []struct {
+		name     string
+		shipment model.Shipment
+		want     float64
+	}{
+		{
+			name: "rated weight greater than reference weight",
+			shipment: model.Shipment{
+				ActualWeight:           10,
+				BillableWeight:         5,
+				CustomerReportedWeight: 3,
+			},
+			want: 5,
+		},
+		{
+			name: "reference weight greater than rated weight",
+			shipment: model.Shipment{
+				ActualWeight:           10,
+				BillableWeight:         3,
+				CustomerReportedWeight: 5,
+			},
+			want: 5,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := calculateInvoiceWeight(tt.shipment)
+			if got != tt.want {
+				t.Fatalf("calculateInvoiceWeight() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestFormatServiceLabelShortensFedExService(t *testing.T) {
 	tests := []struct {
 		name    string

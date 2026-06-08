@@ -532,7 +532,7 @@ func addShipmentDetailsToExcelInvoice(
 		} else if strings.Contains(lowerTitle, "freight") || strings.Contains(lowerTitle, "weight charge") {
 			carrierFreightCharge += charge.Amount
 		} else {
-			excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentAdditional1Row+additional), charge.Title)
+			excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentAmountHeaderColumn, startRowNo+ExcelShipmentAdditional1Row+additional), formatAdditionalChargeLabel(shipment, charge.Title))
 			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentAdditional1Row+additional), charge.Amount, 2, 64)
 			additional += 1
 			if additional > 3 {
@@ -811,6 +811,19 @@ func getDeliveryType(shipment model.Shipment) string {
 		return "import"
 	}
 	return "export"
+}
+
+func formatAdditionalChargeLabel(shipment model.Shipment, title string) string {
+	trimmedTitle := strings.TrimSpace(title)
+	if !strings.EqualFold(shipment.Vendor, "dhl") {
+		return trimmedTitle
+	}
+
+	trimmedTitle = strings.TrimSpace(strings.TrimSuffix(trimmedTitle, ":"))
+	if trimmedTitle == "" {
+		return ""
+	}
+	return cases.Title(language.English).String(strings.ToLower(trimmedTitle)) + ":"
 }
 
 func formatServiceLabel(shipment model.Shipment, deliveryType, service string) string {

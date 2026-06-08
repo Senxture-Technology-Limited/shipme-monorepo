@@ -68,6 +68,34 @@ func TestCalculateInvoiceWeightUsesRatedAndReferenceWeight(t *testing.T) {
 	}
 }
 
+func TestFormatAdditionalChargeLabelFormatsDHLTitleCaseWithColon(t *testing.T) {
+	tests := []struct {
+		name  string
+		title string
+		want  string
+	}{
+		{name: "delivery signature", title: "DELIVERY SIGNATURE", want: "Delivery Signature:"},
+		{name: "remote area delivery", title: "REMOTE AREA DELIVERY", want: "Remote Area Delivery:"},
+		{name: "already has colon", title: "Delivery Signature:", want: "Delivery Signature:"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := formatAdditionalChargeLabel(model.Shipment{Vendor: "dhl"}, tt.title)
+			if got != tt.want {
+				t.Fatalf("formatAdditionalChargeLabel() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestFormatAdditionalChargeLabelPreservesNonDHLLabels(t *testing.T) {
+	got := formatAdditionalChargeLabel(model.Shipment{Vendor: "ups"}, "DELIVERY SIGNATURE")
+	if got != "DELIVERY SIGNATURE" {
+		t.Fatalf("formatAdditionalChargeLabel() = %q, want %q", got, "DELIVERY SIGNATURE")
+	}
+}
+
 func TestFormatServiceLabelShortensFedExService(t *testing.T) {
 	tests := []struct {
 		name    string

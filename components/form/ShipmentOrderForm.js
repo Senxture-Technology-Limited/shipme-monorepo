@@ -288,44 +288,55 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
     const updatedProducts = products.map(product => {
       const p = product || {}
-      const desc = p.desc || ""
-      if (desc.startsWith(prefix)) return p
-      return { ...p, desc: desc ? `${prefix}\n${desc}` : prefix }
+      return { ...p, desc: addLithiumDescriptionText(p.desc || "", prefix) }
     })
     form.setFieldValue(["invoice", "products"], updatedProducts)
   }
 
-  const removeExactDescriptionLine = (description, text) => {
-    return `${description || ""}`
-      .split("\n")
-      .filter(line => line !== text)
-      .join("\n")
+  const addLithiumDescriptionText = (description, text) => {
+    const value = `${description || ""}`
+    if (!value) return text
+    if (value == text || value.startsWith(`${text}, `)) return value
+    return `${text}, ${value}`
   }
 
-  const removeInvoiceProductDescriptionLine = (text) => {
+  const removeLithiumDescriptionText = (description, text) => {
+    const value = `${description || ""}`
+    const commaPrefix = `${text}, `
+    if (value.includes(commaPrefix)) return value.split(commaPrefix).join("")
+    if (value.includes(text)) return value.split(text).join("").replace(/^, /, "").replace(/, $/, "")
+    return value
+  }
+
+  const removeInvoiceProductDescriptionText = (text) => {
     const products = form.getFieldValue(["invoice", "products"]) || []
     if (products.length <= 0) return
 
     const updatedProducts = products.map(product => {
       const p = product || {}
-      return { ...p, desc: removeExactDescriptionLine(p.desc || "", text) }
+      return { ...p, desc: removeLithiumDescriptionText(p.desc || "", text) }
     })
     form.setFieldValue(["invoice", "products"], updatedProducts)
   }
 
   const prefixLithiumDescriptions = (prefix) => {
     const goodsDescription = form.getFieldValue("spec_good_desc") || ""
-    if (!goodsDescription.startsWith(prefix)) {
-      form.setFieldValue("spec_good_desc", goodsDescription ? `${prefix}\n${goodsDescription}` : prefix)
-    }
+    form.setFieldValue("spec_good_desc", addLithiumDescriptionText(goodsDescription, prefix))
+
+    const reference = form.getFieldValue("shipper_ref_no") || ""
+    form.setFieldValue("shipper_ref_no", addLithiumDescriptionText(reference, prefix))
 
     prefixInvoiceProductDescriptions(prefix)
   }
 
-  const removeLithiumDescriptionLine = (text) => {
+  const removeLithiumDescription = (text) => {
     const goodsDescription = form.getFieldValue("spec_good_desc") || ""
-    form.setFieldValue("spec_good_desc", removeExactDescriptionLine(goodsDescription, text))
-    removeInvoiceProductDescriptionLine(text)
+    form.setFieldValue("spec_good_desc", removeLithiumDescriptionText(goodsDescription, text))
+
+    const reference = form.getFieldValue("shipper_ref_no") || ""
+    form.setFieldValue("shipper_ref_no", removeLithiumDescriptionText(reference, text))
+
+    removeInvoiceProductDescriptionText(text)
   }
 
   /* Options */
@@ -2153,7 +2164,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     <Checkbox onChange={(e) => {
                       setIsPi966(e.target.checked)
                       if (e.target.checked) prefixLithiumDescriptions(LITHIUM_DESCRIPTION_PREFIX.PI966)
-                      else removeLithiumDescriptionLine(LITHIUM_DESCRIPTION_PREFIX.PI966)
+                      else removeLithiumDescription(LITHIUM_DESCRIPTION_PREFIX.PI966)
                     }} />
                   </Form.Item>
                   <Form.Item
@@ -2176,7 +2187,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     <Checkbox onChange={(e) => {
                       setIsPi967(e.target.checked)
                       if (e.target.checked) prefixLithiumDescriptions(LITHIUM_DESCRIPTION_PREFIX.PI967)
-                      else removeLithiumDescriptionLine(LITHIUM_DESCRIPTION_PREFIX.PI967)
+                      else removeLithiumDescription(LITHIUM_DESCRIPTION_PREFIX.PI967)
                     }} />
                   </Form.Item>
                   <Form.Item

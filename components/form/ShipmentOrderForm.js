@@ -38,6 +38,10 @@ const rulePositiveNum = {
 const rulePositiveInt = {
   validator: (_, value) => Number.isInteger(value) && value > 0 ? Promise.resolve() : Promise.reject(new Error('must greater than 0')),
 }
+const LITHIUM_DESCRIPTION_PREFIX = {
+  PI966: "PI966 section II/UN3481",
+  PI967: "PI967 section II/UN3481",
+}
 const ruleHsCode = { min: 6, max: 15, message: "invalid" }
 const ruleRequiredWhenConsigneeAccountExists = (form) => {
   return {
@@ -276,6 +280,52 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
     if (total.isNaN()) total = new BigNumber(0)
     return total.toNumber();
+  }
+
+  const prefixInvoiceProductDescriptions = (prefix) => {
+    const products = form.getFieldValue(["invoice", "products"]) || []
+    if (products.length <= 0) return
+
+    const updatedProducts = products.map(product => {
+      const p = product || {}
+      const desc = p.desc || ""
+      if (desc.startsWith(prefix)) return p
+      return { ...p, desc: desc ? `${prefix}\n${desc}` : prefix }
+    })
+    form.setFieldValue(["invoice", "products"], updatedProducts)
+  }
+
+  const removeExactDescriptionLine = (description, text) => {
+    return `${description || ""}`
+      .split("\n")
+      .filter(line => line !== text)
+      .join("\n")
+  }
+
+  const removeInvoiceProductDescriptionLine = (text) => {
+    const products = form.getFieldValue(["invoice", "products"]) || []
+    if (products.length <= 0) return
+
+    const updatedProducts = products.map(product => {
+      const p = product || {}
+      return { ...p, desc: removeExactDescriptionLine(p.desc || "", text) }
+    })
+    form.setFieldValue(["invoice", "products"], updatedProducts)
+  }
+
+  const prefixLithiumDescriptions = (prefix) => {
+    const goodsDescription = form.getFieldValue("spec_good_desc") || ""
+    if (!goodsDescription.startsWith(prefix)) {
+      form.setFieldValue("spec_good_desc", goodsDescription ? `${prefix}\n${goodsDescription}` : prefix)
+    }
+
+    prefixInvoiceProductDescriptions(prefix)
+  }
+
+  const removeLithiumDescriptionLine = (text) => {
+    const goodsDescription = form.getFieldValue("spec_good_desc") || ""
+    form.setFieldValue("spec_good_desc", removeExactDescriptionLine(goodsDescription, text))
+    removeInvoiceProductDescriptionLine(text)
   }
 
   /* Options */
@@ -1620,7 +1670,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                                   name={[field.name, 'desc']}
                                   rules={[ruleRequired]}
                                 >
-                                  <Input size='small' />
+                                  <Input.TextArea size='small' autoSize />
                                 </Form.Item>
                               )
                             },
@@ -2100,7 +2150,11 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     valuePropName="checked"
                     style={{ display: 'inline-block', marginRight: '10px' }}
                   >
-                    <Checkbox onChange={(e) => { setIsPi966(e.target.checked) }} />
+                    <Checkbox onChange={(e) => {
+                      setIsPi966(e.target.checked)
+                      if (e.target.checked) prefixLithiumDescriptions(LITHIUM_DESCRIPTION_PREFIX.PI966)
+                      else removeLithiumDescriptionLine(LITHIUM_DESCRIPTION_PREFIX.PI966)
+                    }} />
                   </Form.Item>
                   <Form.Item
                     name={["additional", "pi966", "packages"]}
@@ -2119,7 +2173,11 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     valuePropName="checked"
                     style={{ display: 'inline-block', marginRight: '10px' }}
                   >
-                    <Checkbox onChange={(e) => { setIsPi967(e.target.checked) }} />
+                    <Checkbox onChange={(e) => {
+                      setIsPi967(e.target.checked)
+                      if (e.target.checked) prefixLithiumDescriptions(LITHIUM_DESCRIPTION_PREFIX.PI967)
+                      else removeLithiumDescriptionLine(LITHIUM_DESCRIPTION_PREFIX.PI967)
+                    }} />
                   </Form.Item>
                   <Form.Item
                     name={["additional", "pi967", "packages"]}

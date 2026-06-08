@@ -148,6 +148,8 @@ const defaultInitialValues = {
     is_document: false,
     package_type: "YOUR_PACKAGING",
     lithium_cells: "",
+    pi966: { is_required: false, packages: null },
+    pi967: { is_required: false, packages: null },
     upload: [{ type: "OTHER", files: [] }],
   },
   is_direct_delivery_only: false,
@@ -2083,8 +2085,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                 </> : <></>
               }
 
-              {
-                !["fedex"].includes(vendor) ? <>
+              <>
                   <Form.Item
                     label="Lithium Cells/Batteries"
                     name={["additional", "lithium_cells"]}
@@ -2128,8 +2129,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   >
                     <Input size='small' placeholder='Quantity of Package' />
                   </Form.Item>
-                </> : null
-              }
+              </>
             </Card>
 
             {isPickupAvailable ?
@@ -2269,6 +2269,8 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     },
                     additional: {
                       lithium_cells: values.additional?.lithium_cells,
+                      pi966: values.additional?.pi966,
+                      pi967: values.additional?.pi967,
                       is_direct_delivery_only: values.is_direct_delivery_only,
                       signature_type: values.signature_type,
                       declared_val: values.declared_val_amt,

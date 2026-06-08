@@ -38,6 +38,10 @@ const rulePositiveNum = {
 const rulePositiveInt = {
   validator: (_, value) => Number.isInteger(value) && value > 0 ? Promise.resolve() : Promise.reject(new Error('must greater than 0')),
 }
+const LITHIUM_DESCRIPTION_PREFIX = {
+  PI966: "PI966 section II/UN3481",
+  PI967: "PI967 section II/UN3481",
+}
 const ruleHsCode = { min: 6, max: 15, message: "invalid" }
 const ruleRequiredWhenConsigneeAccountExists = (form) => {
   return {
@@ -148,6 +152,8 @@ const defaultInitialValues = {
     is_document: false,
     package_type: "YOUR_PACKAGING",
     lithium_cells: "",
+    pi966: { is_required: false, packages: null },
+    pi967: { is_required: false, packages: null },
     upload: [{ type: "OTHER", files: [] }],
   },
   is_direct_delivery_only: false,
@@ -274,6 +280,63 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
     if (total.isNaN()) total = new BigNumber(0)
     return total.toNumber();
+  }
+
+  const prefixInvoiceProductDescriptions = (prefix) => {
+    const products = form.getFieldValue(["invoice", "products"]) || []
+    if (products.length <= 0) return
+
+    const updatedProducts = products.map(product => {
+      const p = product || {}
+      return { ...p, desc: addLithiumDescriptionText(p.desc || "", prefix) }
+    })
+    form.setFieldValue(["invoice", "products"], updatedProducts)
+  }
+
+  const addLithiumDescriptionText = (description, text) => {
+    const value = `${description || ""}`
+    if (!value) return text
+    if (value == text || value.startsWith(`${text}, `)) return value
+    return `${text}, ${value}`
+  }
+
+  const removeLithiumDescriptionText = (description, text) => {
+    const value = `${description || ""}`
+    const commaPrefix = `${text}, `
+    if (value.includes(commaPrefix)) return value.split(commaPrefix).join("")
+    if (value.includes(text)) return value.split(text).join("").replace(/^, /, "").replace(/, $/, "")
+    return value
+  }
+
+  const removeInvoiceProductDescriptionText = (text) => {
+    const products = form.getFieldValue(["invoice", "products"]) || []
+    if (products.length <= 0) return
+
+    const updatedProducts = products.map(product => {
+      const p = product || {}
+      return { ...p, desc: removeLithiumDescriptionText(p.desc || "", text) }
+    })
+    form.setFieldValue(["invoice", "products"], updatedProducts)
+  }
+
+  const prefixLithiumDescriptions = (prefix) => {
+    const goodsDescription = form.getFieldValue("spec_good_desc") || ""
+    form.setFieldValue("spec_good_desc", addLithiumDescriptionText(goodsDescription, prefix))
+
+    const reference = form.getFieldValue("shipper_ref_no") || ""
+    form.setFieldValue("shipper_ref_no", addLithiumDescriptionText(reference, prefix))
+
+    prefixInvoiceProductDescriptions(prefix)
+  }
+
+  const removeLithiumDescription = (text) => {
+    const goodsDescription = form.getFieldValue("spec_good_desc") || ""
+    form.setFieldValue("spec_good_desc", removeLithiumDescriptionText(goodsDescription, text))
+
+    const reference = form.getFieldValue("shipper_ref_no") || ""
+    form.setFieldValue("shipper_ref_no", removeLithiumDescriptionText(reference, text))
+
+    removeInvoiceProductDescriptionText(text)
   }
 
   /* Options */
@@ -1618,7 +1681,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                                   name={[field.name, 'desc']}
                                   rules={[ruleRequired]}
                                 >
-                                  <Input size='small' />
+                                  <Input.TextArea size='small' autoSize />
                                 </Form.Item>
                               )
                             },
@@ -2083,8 +2146,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                 </> : <></>
               }
 
-              {
-                !["fedex"].includes(vendor) ? <>
+              <>
                   <Form.Item
                     label="Lithium Cells/Batteries"
                     name={["additional", "lithium_cells"]}
@@ -2099,7 +2161,11 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     valuePropName="checked"
                     style={{ display: 'inline-block', marginRight: '10px' }}
                   >
-                    <Checkbox onChange={(e) => { setIsPi966(e.target.checked) }} />
+                    <Checkbox onChange={(e) => {
+                      setIsPi966(e.target.checked)
+                      if (e.target.checked) prefixLithiumDescriptions(LITHIUM_DESCRIPTION_PREFIX.PI966)
+                      else removeLithiumDescription(LITHIUM_DESCRIPTION_PREFIX.PI966)
+                    }} />
                   </Form.Item>
                   <Form.Item
                     name={["additional", "pi966", "packages"]}
@@ -2118,7 +2184,11 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     valuePropName="checked"
                     style={{ display: 'inline-block', marginRight: '10px' }}
                   >
-                    <Checkbox onChange={(e) => { setIsPi967(e.target.checked) }} />
+                    <Checkbox onChange={(e) => {
+                      setIsPi967(e.target.checked)
+                      if (e.target.checked) prefixLithiumDescriptions(LITHIUM_DESCRIPTION_PREFIX.PI967)
+                      else removeLithiumDescription(LITHIUM_DESCRIPTION_PREFIX.PI967)
+                    }} />
                   </Form.Item>
                   <Form.Item
                     name={["additional", "pi967", "packages"]}
@@ -2128,8 +2198,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   >
                     <Input size='small' placeholder='Quantity of Package' />
                   </Form.Item>
-                </> : null
-              }
+              </>
             </Card>
 
             {isPickupAvailable ?
@@ -2269,6 +2338,8 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     },
                     additional: {
                       lithium_cells: values.additional?.lithium_cells,
+                      pi966: values.additional?.pi966,
+                      pi967: values.additional?.pi967,
                       is_direct_delivery_only: values.is_direct_delivery_only,
                       signature_type: values.signature_type,
                       declared_val: values.declared_val_amt,

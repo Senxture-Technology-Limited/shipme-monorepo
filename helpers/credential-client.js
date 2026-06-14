@@ -3,7 +3,7 @@ const { strapiClient } = require("./strapi-client");
 
 module.exports = {
   async all(userType) {
-    return strapiClient.get(`/credentials`, userType);
+    return strapiClient.get(`/credentials?publicationState=preview&pagination[page]=1&pagination[pageSize]=999999`, userType);
   },
 
   // Assignment

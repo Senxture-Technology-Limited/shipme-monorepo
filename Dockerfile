@@ -13,7 +13,7 @@ RUN yarn config set network-timeout 600000 -g && yarn install
 COPY ./ .
 
 # Install sharp with the correct platform and architecture
-RUN yarn add --platform=linuxmusl --arch=x64 sharp
+RUN yarn add --platform=linuxmusl --arch=x64 sharp@0.33.5
 
 RUN yarn build
 

@@ -2348,7 +2348,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     // flag control
                     flag: {
                       is_tint_required: false,
-                      is_service_required: true,
+                      is_service_required: false,
                     },
                   };
 

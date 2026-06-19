@@ -19,7 +19,7 @@ const UPSCSVHeaders = {
   currency: 9,
   totalAmount: 10,
   shipDate: 11,
-  shipmentNo: 13,
+  shipmentNo: 20,
   ref: 15,
   actualWeight: 26,
   billableWeight: 28,

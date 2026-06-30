@@ -4,11 +4,13 @@ import LayoutAdmin from "../../components/layout/LayoutAdmin";
 import { useEffect, useState } from "react";
 import { vendorService } from "../../services/vendor.service";
 import RateCardCreateOrUpdateForm from "../../components/form/RateCardCreateOrUpdateForm";
-import { useRouter } from "next/router";
 import RateCardCollectionTable from "../../components/table/RateCardCollectionTable";
 import RateCardCollectionDrawer from "../../components/drawer/RateCardCollectionDrawer";
+import { Button, Drawer, Space, Typography } from "antd";
+import { PlusOutlined } from "@ant-design/icons";
 
 let rateCardClient = require('../../helpers/rate-card-client')
+const { Text, Title } = Typography;
 
 function RateCard() {
   const vendorServiceMap = vendorService.getVendorServiceMap();
@@ -16,6 +18,7 @@ function RateCard() {
   const [rateCardCollectionList, setRateCardCollectionList] = useState([])
   const [collectionPagination, setCollectionPagination] = useState({ page: 1, size: 30, total: 0 });
   const [collection, setCollection] = useState(null);
+  const [showCreateForm, setShowCreateForm] = useState(false);
 
   const refresh = async (pagination) => {
     const resp = await rateCardClient.listRateCardCollection({}, pagination.page, pagination.size, 'admin')
@@ -24,7 +27,6 @@ function RateCard() {
   }
 
   useEffect(() => { refresh(collectionPagination) }, []);
-  const router = useRouter()
 
   return (
     <>
@@ -38,16 +40,23 @@ function RateCard() {
           <div className="col-xxl-12 col-xl-12 col-lg-12">
             <div className="card">
               <div className="card-body">
-                <RateCardCreateOrUpdateForm vendorServiceMap={vendorServiceMap} onSubmit={(resp) => {
-                  router.reload(window.location.pathname)
-                }} />
-              </div>
-            </div>
-          </div>
+                <Space
+                  align="start"
+                  style={{ width: "100%", justifyContent: "space-between", marginBottom: 16 }}
+                >
+                  <div>
+                    <Title level={4} style={{ marginBottom: 4 }}>Rate Cards</Title>
+                    <Text type="secondary">Manage aggregate rate cards and the service tables they contain.</Text>
+                  </div>
+                  <Button
+                    type="primary"
+                    icon={<PlusOutlined />}
+                    onClick={() => setShowCreateForm(true)}
+                  >
+                    Create Rate Card
+                  </Button>
+                </Space>
 
-          <div className="col-xxl-12 col-xl-12 col-lg-12">
-            <div className="card">
-              <div className="card-body">
                 <RateCardCollectionTable
                   collectionList={rateCardCollectionList}
                   pagination={collectionPagination}
@@ -73,6 +82,22 @@ function RateCard() {
             refresh(collectionPagination)
           }}
         />
+        <Drawer
+          title="Create Rate Card"
+          placement="right"
+          width="50%"
+          open={showCreateForm}
+          onClose={() => setShowCreateForm(false)}
+        >
+          <RateCardCreateOrUpdateForm
+            vendorServiceMap={vendorServiceMap}
+            submitLabel="Create Rate Card"
+            onSubmit={(resp) => {
+              setShowCreateForm(false)
+              refresh(collectionPagination)
+            }}
+          />
+        </Drawer>
       </LayoutAdmin>
     </>
   );

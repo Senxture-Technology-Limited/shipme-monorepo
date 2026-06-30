@@ -14,7 +14,7 @@ const FEDEX_PACKAGE_TYPE_OPTIONS = [
   { value: "FEDEX_PAK", label: "FedEx Pak (文件袋)" },
 ];
 
-function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit }) {
+function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit, submitLabel }) {
   const { token } = theme.useToken();
   const [form] = Form.useForm();
   const [isFedex, setIsFedex] = useState(collection?.vendor === "fedex");
@@ -227,7 +227,7 @@ function RateCardCreateOrUpdateForm({ collection, vendorServiceMap, onSubmit }) 
         <Form.Item>
           <br></br>
           <Button type="primary" htmlType="submit">
-            Submit
+            {submitLabel || (collection ? "Replace Existing Rates" : "Create Rate Card")}
           </Button>
         </Form.Item>
       </Form>

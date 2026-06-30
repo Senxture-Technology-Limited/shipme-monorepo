@@ -42,6 +42,10 @@ const LITHIUM_DESCRIPTION_PREFIX = {
   PI966: "PI966 section II/UN3481",
   PI967: "PI967 section II/UN3481",
 }
+const UPS_BUSINESS_INDICATOR_OPTION_LIST = [
+  { value: "b2b", label: "B2B - Business to Business" },
+  { value: "b2c", label: "B2C - Business to Consumer" },
+]
 const ruleHsCode = { min: 6, max: 15, message: "invalid" }
 const ruleRequiredWhenConsigneeAccountExists = (form) => {
   return {
@@ -1976,6 +1980,34 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   disabled={isDocument}
                 />
               </Form.Item>
+
+              {
+                ["ups"].includes(vendor) ? <Form.Item
+                  label={
+                    <>
+                      <Popover placement="topLeft" content={
+                        <p>
+                          Required by UPS Global Tax Information. <br />
+                          B2B sends the consignee as business; <br />
+                          B2C sends the consignee as consumer/customer.
+                        </p>
+                      }>
+                        <InfoCircleOutlined />
+                      </Popover>&nbsp;
+                      Business Indicator (B2B/B2C)
+                    </>
+                  }
+                  name={["tax_and_duty", "business_indicator"]}
+                  rules={[ruleRequired]}
+                  className='mb-2'
+                >
+                  <Select
+                    showSearch
+                    size='small'
+                    options={UPS_BUSINESS_INDICATOR_OPTION_LIST}
+                  />
+                </Form.Item> : null
+              }
 
               {
                 tnd_pay_by == 'consignee' ? <>

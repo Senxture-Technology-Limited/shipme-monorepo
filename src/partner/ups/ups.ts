@@ -45,6 +45,11 @@ export const SERVICE_LEVEL = new Map<string, string>([
   ["96", "29"],
 ]);
 
+const GLOBAL_TAX_INFORMATION_VALUE = {
+  BUSINESS: "01",
+  CONSUMER: "02",
+}
+
 const SURCHARGE_CODE = new Map<string, string>([
   ["100", "ADDITIONAL HANDLING"],
   ["110", "COD"],
@@ -488,6 +493,7 @@ async function submitOrder({ credential, order }): Promise<ShipmentOrderResult> 
 
   let shipper = { ...(isExport ? shipFrom : shipTo), "ShipperNumber": credential.account_no }
   const isMetric = await measureUnitSvc.isMetric(order.shipper_country_a2)
+  const globalTaxInformation = getGlobalTaxInformation(order.tax_and_duty?.business_indicator)
 
   let packages = []
   for (let pkg of order.packages) {
@@ -526,6 +532,7 @@ async function submitOrder({ credential, order }): Promise<ShipmentOrderResult> 
           },
         ],
         "Description": order.spec_good_desc,
+        ...(globalTaxInformation ? { "GlobalTaxInformation": globalTaxInformation } : {}),
         "Shipper": shipper,
         "ShipFrom": shipFrom,
         "ShipTo": shipTo,
@@ -891,6 +898,24 @@ export function getPackageType(order) {
   // if (order?.additional?.is_document) return PACKAGE_TYPE.LETTER
   if (order?.service == SERVICE_CODE.UPS_WORLDWIDE_EXPRESS_FREIGHT) return PACKAGE_TYPE.PALLET
   return PACKAGE_TYPE.PACKAGE
+}
+
+function getGlobalTaxInformation(businessIndicator) {
+  if (businessIndicator == "b2b") {
+    return {
+      "ShipmentTypeValue": GLOBAL_TAX_INFORMATION_VALUE.BUSINESS,
+      "ConsigneeTypeValue": GLOBAL_TAX_INFORMATION_VALUE.BUSINESS,
+    }
+  }
+
+  if (businessIndicator == "b2c") {
+    return {
+      "ShipmentTypeValue": GLOBAL_TAX_INFORMATION_VALUE.BUSINESS,
+      "ConsigneeTypeValue": GLOBAL_TAX_INFORMATION_VALUE.CONSUMER,
+    }
+  }
+
+  return null
 }
 
 

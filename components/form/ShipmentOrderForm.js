@@ -13,11 +13,13 @@ import customerClient from "../../helpers/customer-client";
 import quotationStore from "../../components/store/quotation-store";
 
 import { useState, useEffect } from 'react';
+import getConfig from "next/config";
 import { COMMERCIAL_INVOICE_UNIT_OPTION_MAP, GO_RESP_CODE, VENDOR } from '../../services/constants';
 import { VENDOR_MAP, VENDOR_SERVICE_MAP } from '../constants/vendor';
 import Confirm from '../elements/Confirm';
 import BaseTable from '../table/BaseTable';
 import { rateService } from '../../services/rate.service';
+import { isTestnetEnv } from '../../utils/runtime';
 
 const countryCodeList = require('country-codes-list').all()
 const phoneCountryMap = countryCodeList.reduce((m, code) => { m[code.countryCode] = code.countryCallingCode; return m }, {})
@@ -42,6 +44,10 @@ const LITHIUM_DESCRIPTION_PREFIX = {
   PI966: "PI966 section II/UN3481",
   PI967: "PI967 section II/UN3481",
 }
+const UPS_BUSINESS_INDICATOR_OPTION_LIST = [
+  { value: "b2b", label: "B2B - Business to Business" },
+  { value: "b2c", label: "B2C - Business to Consumer" },
+]
 const ruleHsCode = { min: 6, max: 15, message: "invalid" }
 const ruleRequiredWhenConsigneeAccountExists = (form) => {
   return {
@@ -181,6 +187,10 @@ const buildOriginDateTime = (date, time, timezone) => {
 const toDayjsLocalClock = (dateTime) => dayjs(dateTime.format("YYYY-MM-DDTHH:mm:ss"))
 
 export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, lang = 'en', forceCreate = false, quotationKey = null }) {
+  const { publicRuntimeConfig } = getConfig();
+  const { env } = publicRuntimeConfig;
+  const accountNoLabel = isTestnetEnv(env) ? "Account No." : "Shipme Account No.";
+
   const [open, setOpen] = useState(false);
   const [confirmLoading, setConfirmLoading] = useState(false);
 
@@ -1805,7 +1815,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
           <Col xs={24} xl={8}>
             <Card bordered={false} className='mb-3 card-shadow'>
               <Form.Item
-                label="Shipme Account No."
+                label={accountNoLabel}
                 name="shipme_acct_no"
                 rules={[ruleRequired, ruleShipmeAcctNo]}
               >
@@ -1976,6 +1986,34 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                   disabled={isDocument}
                 />
               </Form.Item>
+
+              {
+                ["ups"].includes(vendor) ? <Form.Item
+                  label={
+                    <>
+                      <Popover placement="topLeft" content={
+                        <p>
+                          Required by UPS Global Tax Information. <br />
+                          B2B sends the consignee as business; <br />
+                          B2C sends the consignee as consumer/customer.
+                        </p>
+                      }>
+                        <InfoCircleOutlined />
+                      </Popover>&nbsp;
+                      Business Indicator (B2B/B2C)
+                    </>
+                  }
+                  name={["tax_and_duty", "business_indicator"]}
+                  rules={[ruleRequired]}
+                  className='mb-2'
+                >
+                  <Select
+                    showSearch
+                    size='small'
+                    options={UPS_BUSINESS_INDICATOR_OPTION_LIST}
+                  />
+                </Form.Item> : null
+              }
 
               {
                 tnd_pay_by == 'consignee' ? <>

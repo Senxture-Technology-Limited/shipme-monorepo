@@ -10,26 +10,28 @@ const redirects = async () => {
   ]
 }
 
+const shipmeEnv = process.env.SHIPME_NEXTJS_ENV || "development";
+
 module.exports = {
   redirects,
   reactStrictMode: true,
-  publicRuntimeConfig: process.env.SHIPME_NEXTJS_ENV == "development" ? {
-    env: process.env.SHIPME_NEXTJS_ENV,
+  publicRuntimeConfig: shipmeEnv == "development" ? {
+    env: shipmeEnv,
     apiUrl: "http://localhost:1337/api",
     goApiUrl: "http://localhost:1357/api",
     defaultIsCompanyNameEditable: true,
-  } : process.env.SHIPME_NEXTJS_ENV === "test" ? {
-    env: process.env.SHIPME_NEXTJS_ENV,
+  } : shipmeEnv === "test" ? {
+    env: shipmeEnv,
     apiUrl: "https://testapi.shipmehk.com/api",
     goApiUrl: "https://testcore.shipmehk.com/api",
     defaultIsCompanyNameEditable: true,
-  } : process.env.SHIPME_NEXTJS_ENV === "production" ? {
-    env: process.env.SHIPME_NEXTJS_ENV,
+  } : shipmeEnv === "production" ? {
+    env: shipmeEnv,
     apiUrl: "https://api.shipmehk.com/api",
     goApiUrl: "https://core.shipmehk.com/api",
     defaultIsCompanyNameEditable: true,
-  } : process.env.SHIPME_NEXTJS_ENV === "kld" ? {
-    env: process.env.SHIPME_NEXTJS_ENV,
+  } : shipmeEnv === "kld" ? {
+    env: shipmeEnv,
     apiUrl: "https://api.kldhk.com/api",
     goApiUrl: "https://core.kldhk.com/api",
     defaultIsCompanyNameEditable: false,

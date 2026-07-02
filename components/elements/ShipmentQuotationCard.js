@@ -7,9 +7,14 @@ import { v4 as uuid } from 'uuid';
 import { useRouter } from 'next/router';
 import { rateService } from '../../services/rate.service';
 import CredentialRating from './CredentialRating';
+import getConfig from "next/config";
+import { isTestnetEnv } from '../../utils/runtime';
 
 export default function ShipmentQuotationCard({ user, quotation, setQuotation, form, i, tintWarning, history, setHistory, saveServiceQuotation }) {
   const router = useRouter();
+  const { publicRuntimeConfig } = getConfig();
+  const { env } = publicRuntimeConfig;
+  const supportName = isTestnetEnv(env) ? "support" : "Shipme";
 
   const vendorMap = VENDOR_MAP[quotation.service.vendor];
 
@@ -26,7 +31,7 @@ export default function ShipmentQuotationCard({ user, quotation, setQuotation, f
     try {
       const err = Array.isArray(quotation.error?.message?.errors) ? quotation.error.message.errors[0].message : quotation.error.message
       const code = (err.match(/\[(\d+)\]/) || [err])[1];
-      msg = code.startsWith("04") ? `Unsupported (Please contact Shipme if necessary) [${code}]` : err
+      msg = code.startsWith("04") ? `Unsupported (Please contact ${supportName} if necessary) [${code}]` : err
     } catch (e) {
       console.log(e)
     }

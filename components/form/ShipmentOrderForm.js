@@ -13,11 +13,13 @@ import customerClient from "../../helpers/customer-client";
 import quotationStore from "../../components/store/quotation-store";
 
 import { useState, useEffect } from 'react';
+import getConfig from "next/config";
 import { COMMERCIAL_INVOICE_UNIT_OPTION_MAP, GO_RESP_CODE, VENDOR } from '../../services/constants';
 import { VENDOR_MAP, VENDOR_SERVICE_MAP } from '../constants/vendor';
 import Confirm from '../elements/Confirm';
 import BaseTable from '../table/BaseTable';
 import { rateService } from '../../services/rate.service';
+import { isTestnetEnv } from '../../utils/runtime';
 
 const countryCodeList = require('country-codes-list').all()
 const phoneCountryMap = countryCodeList.reduce((m, code) => { m[code.countryCode] = code.countryCallingCode; return m }, {})
@@ -185,6 +187,10 @@ const buildOriginDateTime = (date, time, timezone) => {
 const toDayjsLocalClock = (dateTime) => dayjs(dateTime.format("YYYY-MM-DDTHH:mm:ss"))
 
 export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, lang = 'en', forceCreate = false, quotationKey = null }) {
+  const { publicRuntimeConfig } = getConfig();
+  const { env } = publicRuntimeConfig;
+  const accountNoLabel = isTestnetEnv(env) ? "Account No." : "Shipme Account No.";
+
   const [open, setOpen] = useState(false);
   const [confirmLoading, setConfirmLoading] = useState(false);
 
@@ -1809,7 +1815,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
           <Col xs={24} xl={8}>
             <Card bordered={false} className='mb-3 card-shadow'>
               <Form.Item
-                label="Shipme Account No."
+                label={accountNoLabel}
                 name="shipme_acct_no"
                 rules={[ruleRequired, ruleShipmeAcctNo]}
               >

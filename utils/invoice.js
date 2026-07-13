@@ -35,6 +35,14 @@ const FEDEX_SERVICE_CODE_MAP = {
   },
 }
 
+const FEDEX_PACKAGE_TYPE_MAP = {
+  ENV: "FEDEX_ENVELOPE",
+  ENVELOPE: "FEDEX_ENVELOPE",
+  FEDEX_ENVELOPE: "FEDEX_ENVELOPE",
+  PAK: "FEDEX_PAK",
+  FEDEX_PAK: "FEDEX_PAK",
+}
+
 function parseAmount(value) {
   const parsed = parseFloat(`${value || ""}`.replaceAll(",", "").trim());
   return Number.isFinite(parsed) ? parsed : 0;
@@ -50,7 +58,8 @@ function resolveFedExServiceCode(serviceLabel) {
   const [serviceCodeLabel, packageLabel] = `${serviceLabel || ""}`.trim().split(/\s+/);
   const key = `${serviceCodeLabel || ""}`.toUpperCase();
   const code = FEDEX_SERVICE_CODE_MAP[key]?.code || key;
-  return [code, packageLabel?.toLowerCase()];
+  const packageType = FEDEX_PACKAGE_TYPE_MAP[`${packageLabel || ""}`.toUpperCase()];
+  return [code, packageType];
 }
 
 function mergeInvoiceMap(a, b) {

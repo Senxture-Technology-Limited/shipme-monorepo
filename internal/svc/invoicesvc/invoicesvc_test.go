@@ -9,6 +9,7 @@ func TestRoundBillableWeight(t *testing.T) {
 	tests := []struct {
 		name   string
 		weight float64
+		isUPS  bool
 		want   float64
 	}{
 		{name: "zero", weight: 0, want: 0},
@@ -17,16 +18,17 @@ func TestRoundBillableWeight(t *testing.T) {
 		{name: "round up to next half kilo", weight: 0.6, want: 1},
 		{name: "exact twenty kilos", weight: 20, want: 20},
 		{name: "round up to twenty point five", weight: 20.1, want: 20.5},
-		{name: "exact twenty point five", weight: 20.5, want: 20.5},
+		{name: "non-UPS exact twenty point five", weight: 20.5, want: 20.5},
+		{name: "UPS exact twenty point five rounds to whole kilo", weight: 20.5, isUPS: true, want: 21},
 		{name: "above twenty point five rounds to whole kilo", weight: 20.6, want: 21},
 		{name: "large weight rounds to whole kilo", weight: 21.1, want: 22},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := roundBillableWeight(tt.weight)
+			got := roundBillableWeight(tt.weight, tt.isUPS)
 			if got != tt.want {
-				t.Fatalf("roundBillableWeight(%v) = %v, want %v", tt.weight, got, tt.want)
+				t.Fatalf("roundBillableWeight(%v, %v) = %v, want %v", tt.weight, tt.isUPS, got, tt.want)
 			}
 		})
 	}

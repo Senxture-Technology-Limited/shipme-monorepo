@@ -453,15 +453,15 @@ func addShipmentDetailsToExcelInvoice(
 	} else {
 		excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentZoneRow), zoneCode)
 	}
+	isUPSShipment := strings.EqualFold(shipment.Vendor, string(enum.VendorUps)) || shipment.Vendor == ""
 	billableWeight := calculateInvoiceWeight(shipment)
-	billableWeight = roundBillableWeight(billableWeight)
+	billableWeight = roundBillableWeight(billableWeight, isUPSShipment)
 	excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentWeightRow), billableWeight, 1, 64)
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentDestinationRow), shipment.DestinationCountryAlpha2)
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentDetailsValueColumn, startRowNo+ExcelShipmentRemarksRow), customer.Discount)
 
 	var service UPSService
 	isUPSServiceDetected := false
-	isUPSShipment := strings.EqualFold(shipment.Vendor, string(enum.VendorUps)) || shipment.Vendor == ""
 	rateServiceCode := strings.TrimSpace(shipment.ServiceCode)
 	serviceLabel := ""
 	carrierFreightCharge := 0.0
@@ -792,11 +792,11 @@ func RemoveGeneratedZip(zipFilePath string) error {
 	return nil
 }
 
-func roundBillableWeight(weight float64) float64 {
+func roundBillableWeight(weight float64, isUPS bool) float64 {
 	if weight <= 0 {
 		return 0
 	}
-	if weight <= 20.5 {
+	if weight < 20.5 || (!isUPS && weight == 20.5) {
 		return math.Ceil(weight*2) / 2
 	}
 	return math.Ceil(weight)

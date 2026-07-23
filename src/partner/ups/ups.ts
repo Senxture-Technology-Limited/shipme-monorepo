@@ -293,7 +293,7 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
     reqBody.RateRequest.Shipment.ShipmentServiceOptions["ReturnService"] = { "Code": "9" }
   }
 
-  if (req.signature_type != "") {
+  if (["1", "2"].includes(req.signature_type)) {
     reqBody.RateRequest.Shipment.ShipmentServiceOptions["DeliveryConfirmation"] = {
       "DCISType": `${req.signature_type}`,
     }
@@ -575,7 +575,7 @@ async function submitOrder({ credential, order }): Promise<ShipmentOrderResult> 
     req.ShipmentRequest.Shipment["ReturnService"] = { "Code": "9" }
   }
 
-  if (order.signature_type != "") {
+  if (["1", "2"].includes(order.signature_type)) {
     req.ShipmentRequest.Shipment.ShipmentServiceOptions["DeliveryConfirmation"] = {
       "DCISType": `${order.signature_type}`,
     }

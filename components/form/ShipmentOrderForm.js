@@ -460,7 +460,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
     if (vendor == 'dhl' && pickupReadyAt.isSame(now, 'day')) {
       const sameDayCutoff = moment.tz(`${pickupReadyAt.format("YYYYMMDD")}${DHL_SAME_DAY_PICKUP_CUTOFF}`, "YYYYMMDDHH:mm", pickupTimezone)
-      if (now.isAfter(sameDayCutoff) || pickupReadyAt.isAfter(sameDayCutoff)) {
+      if (!now.isBefore(sameDayCutoff)) {
         message.error(`DHL same-day pickup must be booked by ${DHL_SAME_DAY_PICKUP_CUTOFF} origin time`)
         refreshPickupDate()
         return false
@@ -584,7 +584,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
     let defaultReadyTime = now.clone().add(15 - (now.minute() % 15), "minutes");
     const dhlSameDayCutoff = moment.tz(`${now.format("YYYYMMDD")}${DHL_SAME_DAY_PICKUP_CUTOFF}`, "YYYYMMDDHH:mm", pickupTimezone)
-    if (vendor == 'dhl' && (now.isAfter(dhlSameDayCutoff) || defaultReadyTime.isAfter(dhlSameDayCutoff))) {
+    if (vendor == 'dhl' && !now.isBefore(dhlSameDayCutoff)) {
       defaultReadyTime = moment.tz(`${now.clone().add(1, 'day').format("YYYYMMDD")}${DHL_DEFAULT_PICKUP_READY_TIME}`, "YYYYMMDDHH:mm", pickupTimezone)
     }
 

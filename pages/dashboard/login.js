@@ -1,10 +1,13 @@
 import LoginForm from "../../components/form/LoginForm";
 import PageHead from "../../components/layout/PageHead";
 import getConfig from "next/config";
+import { isTestnetEnv, removeShipmeWording } from "../../utils/runtime";
 
 function Login() {
   const { publicRuntimeConfig } = getConfig();
   const { env } = publicRuntimeConfig;
+  const hideBranding = isTestnetEnv(env);
+  const title = hideBranding ? removeShipmeWording("Shipme Dashboard | Login") : "Shipme Dashboard | Login";
 
   return (
     <>
@@ -14,11 +17,13 @@ function Login() {
           <div className="row justify-content-center h-100 align-items-center">
             <div className="col-xl-5 col-md-6">
               <div className="mini-logo text-center my-4">
-                <a href="/">
-                  <img src={`/images/${env}/logo-full.png`} alt="" />
-                </a>
+                {!hideBranding && (
+                  <a href="/">
+                    <img src={`/images/${env}/logo-full.png`} alt="" />
+                  </a>
+                )}
                 <h4 className="card-title mt-5">
-                  Shipme Dashboard | Login
+                  {title}
                 </h4>
               </div>
               <div className="auth-form card">

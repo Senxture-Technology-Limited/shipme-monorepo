@@ -1,6 +1,12 @@
 import React from 'react';
+import getConfig from "next/config";
+import { isTestnetEnv } from "../../utils/runtime";
 
 const Footer = () => {
+    const { publicRuntimeConfig } = getConfig();
+    const { env } = publicRuntimeConfig;
+    const hideBranding = isTestnetEnv(env);
+
     return (
         <>
           <div className="footer">
@@ -9,7 +15,7 @@ const Footer = () => {
                       <div className="col-xl-6 col-lg-6 col-md-6 col-sm-6 col-12">
                           <div className="copyright">
                               <p>
-                                  © Copyright 2023 <a href="#">Shipme HK Limited</a>{" "}
+                                  © Copyright 2023 {hideBranding ? null : <><a href="#">Shipme HK Limited</a>{" "}</>}
                                   All Rights Reserved
                               </p>
                           </div>

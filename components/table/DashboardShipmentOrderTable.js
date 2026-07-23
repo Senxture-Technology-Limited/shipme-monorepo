@@ -1,11 +1,17 @@
 import React from 'react';
 import moment from 'moment';
+import getConfig from "next/config";
 import { shipmentOrderService } from "../../services/shipment.order.service";
 import BaseTable from './BaseTable';
+import { isTestnetEnv } from '../../utils/runtime';
 
 function DashboardShipmentOrderTable({ orderList, pagination, onPageChange }) {
+  const { publicRuntimeConfig } = getConfig();
+  const { env } = publicRuntimeConfig;
+  const accountNoTitle = isTestnetEnv(env) ? "Acct No." : "Shipme Acct No.";
+
   const columns = [
-    { title: 'Shipme Acct No.', key: 'customer_no', dataIndex: 'customer_no', className: 'table-column-125' },
+    { title: accountNoTitle, key: 'customer_no', dataIndex: 'customer_no', className: 'table-column-125' },
     { title: 'Shipment ID', key: 'track_no', dataIndex: 'track_no' },
     { title: 'Date', key: 'date', dataIndex: 'date', className: 'table-column-100' },
     { title: 'From > To', key: 'from_to', dataIndex: 'from_to', className: 'table-column-100' },

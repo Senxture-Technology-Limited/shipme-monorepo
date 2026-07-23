@@ -99,5 +99,14 @@ export default {
         middlewares: [],
       },
     },
+    {
+      method: 'GET',
+      path: '/v1/user/fuel/surcharges',
+      handler: 'user.fuelSurchargeList',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
   ]
 }

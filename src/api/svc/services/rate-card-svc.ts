@@ -15,29 +15,37 @@ async function matchRateCardByCustomer(params: {
 }) {
   const { customerNo, vendor, service, zoneDO, isExport, weight, packageType } = params
 
-  // match rate card collection
-  const rateCardCollection = await matchRateCardCollectionByCustomer({
+  // Match the actual rate row, not just the first eligible collection.
+  const rateCardCollectionList = await matchRateCardCollectionsByCustomer({
     customerNo: customerNo,
     vendor: vendor,
     service: service,
     isExport: isExport,
     packageType: packageType,
   })
-  if (!rateCardCollection) throw ERRORS.ORDER_UNSUPPORTED_NO_COLLECTION.message
+  if (!rateCardCollectionList || rateCardCollectionList.length <= 0) throw ERRORS.ORDER_UNSUPPORTED_NO_COLLECTION.message
 
-  // match rate card
-  const rateCardDO = await findRateCard({
-    collectionId: rateCardCollection.collection_id,
-    countryAlpha2: zoneDO.country_alpha_2,
-    rateCardWeight: weight,
-    zone: zoneDO,
-  })
-  if (!rateCardDO) throw ERRORS.ORDER_UNSUPPORTED_NO_RATECARD.message
+  for (const rateCardCollection of rateCardCollectionList) {
+    const rateCardDO = await findRateCard({
+      collectionId: rateCardCollection.collection_id,
+      countryAlpha2: zoneDO.country_alpha_2,
+      rateCardWeight: weight,
+      zone: zoneDO,
+    })
+    if (rateCardDO) return rateCardDO
+  }
 
-  return rateCardDO
+  throw ERRORS.ORDER_UNSUPPORTED_NO_RATECARD.message
 }
 
 async function matchRateCardCollectionByCustomer(params: {
+  customerNo: string, vendor: string, service: string, isExport: boolean, packageType?: string,
+}) {
+  const rateCardCollectionList = await matchRateCardCollectionsByCustomer(params)
+  return rateCardCollectionList[0] || null
+}
+
+async function matchRateCardCollectionsByCustomer(params: {
   customerNo: string, vendor: string, service: string, isExport: boolean, packageType?: string,
 }) {
   const { customerNo, vendor, service, isExport, packageType } = params
@@ -48,7 +56,7 @@ async function matchRateCardCollectionByCustomer(params: {
 
   if (!rateCardAssignmentList || rateCardAssignmentList.length <= 0) {
     // find public rate card collection if not assigned
-    return await findPublicRateCardCollection({
+    return await findPublicRateCardCollectionList({
       vendor: vendor,
       service: service,
       isExport: isExport,
@@ -58,7 +66,7 @@ async function matchRateCardCollectionByCustomer(params: {
 
   // get the matched rate card if collection is assigned
   collectionIdList = rateCardAssignmentList.map((collection) => collection.rate_card_collection_id)
-  return await findRateCardCollection({
+  return await findRateCardCollectionList({
     vendor: vendor,
     service: service,
     isExport: isExport,
@@ -75,37 +83,55 @@ async function get(meta) {
 }
 
 async function findPublicRateCardCollection({ vendor, service, isExport, packageType = null }) {
+  const collectionList = await findPublicRateCardCollectionList({ vendor, service, isExport, packageType })
+  return collectionList[0] || null
+}
+
+async function findPublicRateCardCollectionList({ vendor, service, isExport, packageType = null }) {
   const deliveryType = isExport ? "export" : "import"
   const packageTypeFilter = getPackageTypeFilter(packageType)
-  const collectionList = await strapi.db.query("api::dao.rate-card-collection").findMany({
-    where: {
-      vendor: vendor,
-      vendor_service: service,
-      delivery_type: deliveryType,
-      collection_type: "freight",
-      public: true,
-      ...packageTypeFilter,
-    },
-    limit: 1
-  }) || []
-  return collectionList[0]
+  return await findRateCardCollectionsByType({
+    vendor: vendor,
+    service: service,
+    deliveryType: deliveryType,
+    packageTypeFilter: packageTypeFilter,
+    extraWhere: { public: true },
+  })
 }
 
 async function findRateCardCollection({ vendor, service, isExport, collectionIdList, packageType = null }) {
+  const collectionList = await findRateCardCollectionList({ vendor, service, isExport, collectionIdList, packageType })
+  return collectionList[0] || null
+}
+
+async function findRateCardCollectionList({ vendor, service, isExport, collectionIdList, packageType = null }) {
   const deliveryType = isExport ? "export" : "import"
   const packageTypeFilter = getPackageTypeFilter(packageType)
-  const collectionList = await strapi.db.query("api::dao.rate-card-collection").findMany({
-    where: {
-      vendor: vendor,
-      vendor_service: service,
-      delivery_type: deliveryType,
-      collection_type: "freight",
-      collection_id: { $in: collectionIdList },
-      ...packageTypeFilter,
-    },
-    limit: 1
-  }) || []
-  return collectionList[0]
+  return await findRateCardCollectionsByType({
+    vendor: vendor,
+    service: service,
+    deliveryType: deliveryType,
+    packageTypeFilter: packageTypeFilter,
+    extraWhere: { collection_id: { $in: collectionIdList } },
+  })
+}
+
+async function findRateCardCollectionsByType({ vendor, service, deliveryType, packageTypeFilter, extraWhere }) {
+  let matchedCollectionList = []
+  for (const collectionType of ["total", "freight"]) {
+    const collectionList = await strapi.db.query("api::dao.rate-card-collection").findMany({
+      where: {
+        vendor: vendor,
+        vendor_service: service,
+        delivery_type: deliveryType,
+        collection_type: collectionType,
+        ...extraWhere,
+        ...packageTypeFilter,
+      },
+    }) || []
+    matchedCollectionList = [...matchedCollectionList, ...collectionList]
+  }
+  return matchedCollectionList
 }
 
 function getPackageTypeFilter(packageType?: string) {

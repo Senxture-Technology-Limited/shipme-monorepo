@@ -17,9 +17,29 @@ async function fetchFuelSurchargeList() {
       const fuelSurchargeList = await getVendor(vendor).fetchFuelSurchargeList();
       console.log(prefix + `Fuel Surcharge List ${fuelSurchargeList.length}`)
       for (const surcharge of fuelSurchargeList) {
-        if (!!latestSurcharge && surcharge.date <= latestSurcharge.date) continue;
-        await vendorFuelSurchargeDao.create({ data: surcharge })
-        console.log(prefix + `Added Surcharge ${surcharge.date}: ${surcharge.percentage}`)
+        const existingSurcharge = await vendorFuelSurchargeDao.get({
+          filter: {
+            vendor: surcharge.vendor,
+            date: surcharge.date,
+            country_alpha_2: surcharge.country_alpha_2,
+          },
+        });
+
+        if (!existingSurcharge) {
+          await vendorFuelSurchargeDao.create({ data: surcharge })
+          console.log(prefix + `Added Surcharge ${surcharge.date}: ${surcharge.percentage}`)
+          continue;
+        }
+
+        if (existingSurcharge.percentage !== surcharge.percentage) {
+          await vendorFuelSurchargeDao.updateById({
+            id: existingSurcharge.id,
+            data: {
+              percentage: surcharge.percentage,
+            },
+          });
+          console.log(prefix + `Updated Surcharge ${surcharge.date}: ${existingSurcharge.percentage} -> ${surcharge.percentage}`)
+        }
       }
     } catch (error) {
       console.log(prefix + `Error ${vendor} ${error}`)

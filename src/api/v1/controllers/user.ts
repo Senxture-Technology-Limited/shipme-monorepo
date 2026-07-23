@@ -1,8 +1,9 @@
-import { ERRORS } from "../../../helpers/constants";
+import { ERRORS, VENDOR } from "../../../helpers/constants";
 import { parsePageParams } from "../../dao/services/dao";
 import shipmentBatchOrderDao from "../../dao/services/shipment-batch-order-dao";
 import shipmentOrderDao from "../../dao/services/shipment-order-dao";
 import userDao from "../../dao/services/user-dao";
+import vendorFuelSurchargeDao from "../../dao/services/vendor-fuel-surcharge-dao";
 import addressSvc from "../../svc/services/address-svc";
 import FileSvc from "../../svc/services/FileSvc";
 import locationSvc from "../../svc/services/location-svc";
@@ -13,6 +14,7 @@ export default {
   addressSpCityList,
 
   fileBatchDownload,
+  fuelSurchargeList,
 
   locationList,
 
@@ -43,6 +45,19 @@ async function fileBatchDownload(ctx, next) {
   }
   if (!Array.isArray(idList)) idList = [idList]
   ctx.body = await FileSvc.downloadFileB64ByIdList(idList);
+}
+
+async function fuelSurchargeList(ctx, next) {
+  const vendors = [VENDOR.UPS, VENDOR.DHL, VENDOR.FEDEX];
+  const result = {};
+  for (const vendor of vendors) {
+    const entries = await vendorFuelSurchargeDao.list({
+      filter: { vendor },
+      page: { page: 1, size: 3, orderByList: [{ column: 'date', order: 'desc' }] },
+    });
+    result[vendor] = entries.list || [];
+  }
+  ctx.body = result;
 }
 
 async function locationList(ctx, next) {

@@ -42,6 +42,7 @@ export default {
       valueAddedServiceList.push({ "serviceCode": "WO", "localServiceCode": "WO" })
     }
 
+    const plannedShippingDateAndTime = buildPlannedShippingDateAndTime(req?.from?.country_a2)
     let reqBody = {
       "customerDetails": {
         "shipperDetails": {
@@ -64,7 +65,7 @@ export default {
         }
       ],
       "payerCountryCode": "HK",
-      "plannedShippingDateAndTime": moment().utc().format('YYYY-MM-DDTHH:mm:ss[Z]'),
+      "plannedShippingDateAndTime": plannedShippingDateAndTime,
       "unitOfMeasurement": "metric",
       "isCustomsDeclarable": true, // TODO: TBC
       "getAdditionalInformation": [{ "typeCode": "allValueAddedServices", "isRequested": true }], // TODO: TBC
@@ -284,14 +285,14 @@ export default {
       let pickupCountry = countries[pickupCity.toUpperCase().trim()]
       pickupCity = pickupCountry ? pickupCountry.name : pickupCity
 
+      const pickupPostalCode = normalizePostalCode(pickup.shipper_postcode)
+      const specialInstruction = `${pickup.instructions || ''}`.trim()
       pickupReq = {
         "isRequested": true,
-        "closeTime": pickup.close_time?.slice(0, 2) + ':' + pickup.close_time?.slice(2),
+        "closeTime": normalizeCloseTime(pickup.close_time),
         "location": pickup.pickup_point,
-        "specialInstructions": [{ "value": pickup.instructions }],
         "pickupDetails": {
           "postalAddress": {
-            "postalCode": pickup.shipper_postcode,
             "cityName": pickupCity,
             "countryCode": pickup.shipper_country_a2,
           },
@@ -301,6 +302,12 @@ export default {
             "fullName": cutString(order.shipper_name, 22),
           },
         },
+      }
+      if (specialInstruction) {
+        pickupReq.specialInstructions = [{ "value": specialInstruction }]
+      }
+      if (pickupPostalCode) {
+        pickupReq.pickupDetails.postalAddress.postalCode = pickupPostalCode
       }
 
       const addressLineList = splitStringByLength(pickup.address_line, 45)
@@ -336,9 +343,9 @@ export default {
       invoiceItemList.push(item)
     }
 
-    const now = moment()
+    const shipmentCountryCode = order.pickup?.shipper_country_a2 || order.shipper_country_a2
     const req = {
-      "plannedShippingDateAndTime": now.add(70, 'minutes').utc().format("YYYY-MM-DDTHH:mm:ss [GMT]Z"),
+      "plannedShippingDateAndTime": buildPlannedShippingDateAndTime(shipmentCountryCode, order.pickup?.is_needed ? order.pickup : null),
       "pickup": pickupReq,
       "productCode": order.service,
       "localProductCode": order.service,
@@ -614,6 +621,7 @@ function getSignatureServiceCode(signatureType: string) {
 }
 
 function splitStringByLength(str, length) {
+  if (!str) return []
   let result = []
   while (str.length > length) {
     result.push(str.slice(0, length))
@@ -624,8 +632,41 @@ function splitStringByLength(str, length) {
 }
 
 function cutString(str, length) {
+  if (!str) return str
   if (str.length > length) {
     return str.slice(0, length)
   }
   return str
+}
+
+function normalizeCloseTime(closeTime: string) {
+  if (!closeTime) return undefined
+  if (closeTime.includes(":")) return closeTime
+  return `${closeTime.slice(0, 2)}:${closeTime.slice(2)}`
+}
+
+function normalizePostalCode(postalCode: string) {
+  if (!postalCode) return null
+  if (postalCode == "N/A" || postalCode?.match(/^[0]+$/)) return null
+  return postalCode
+}
+
+function buildPlannedShippingDateAndTime(countryCode: string, pickup?: any) {
+  const timezone = getTimezoneByCountry(countryCode)
+  const pickupReadyDateTime = buildPickupReadyDateTime(pickup, timezone)
+  return (pickupReadyDateTime || moment().tz(timezone)).format("YYYY-MM-DDTHH:mm:ss [GMT]Z")
+}
+
+function buildPickupReadyDateTime(pickup: any, timezone: string) {
+  if (!pickup?.pickup_date || !pickup?.ready_time) return null
+
+  const dateTime = moment.tz(`${pickup.pickup_date}${pickup.ready_time}`, "YYYYMMDDHHmm", timezone)
+  return dateTime.isValid() ? dateTime : null
+}
+
+function getTimezoneByCountry(countryCode: string) {
+  if (!countryCode) return "UTC"
+  const timezones = moment.tz.zonesForCountry(countryCode.toUpperCase()) || []
+  if (timezones.length > 0) return timezones[0]
+  return "UTC"
 }

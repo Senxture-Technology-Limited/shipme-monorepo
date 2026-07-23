@@ -64,49 +64,16 @@ async function quoteFromRateCard(data, fuelChargeMeta) {
   });
   if (!zone) throw new Error("Unsupported Country Code: " + countryAlpha2)
 
-  /* Match Rate Card */
-
-  // find assigned rate card collection
-  let collectionIdList = []
-  const assignmentList = await strapi.db.query("api::rate-card-assignment.rate-card-assignment").findMany({
-    where: {
-      source_type: 'customer',
-      source_id: req.shipme_acct_no?.trim(),
-    },
-  })
-
   const packageType = req.additional?.package_type
-  let collection = null;
-  if (!assignmentList || assignmentList.length <= 0) {
-    // find public rate card collection if not assigned
-    collection = await rateCardSvc.findPublicRateCardCollection({
-      vendor: vendor,
-      service: service,
-      isExport: isExport,
-      packageType: packageType,
-    })
-  } else {
-    // get the matched rate card if collection is assigned
-    collectionIdList = assignmentList.map((collection) => collection.rate_card_collection_id)
-    collection = await rateCardSvc.findRateCardCollection({
-      vendor: vendor,
-      service: service,
-      isExport: isExport,
-      collectionIdList: collectionIdList,
-      packageType: packageType,
-    })
-  }
-
-  // no matched rate card collection
-  if (!collection) throw ERRORS.ORDER_UNSUPPORTED_NO_COLLECTION.message
-
-  const rateCard = await rateCardSvc.findRateCard({
-    collectionId: collection.collection_id,
-    countryAlpha2: countryAlpha2,
-    zone: zone,
-    rateCardWeight: billableWeight,
+  const rateCard = await rateCardSvc.matchRateCardByCustomer({
+    customerNo: req.shipme_acct_no,
+    vendor: vendor,
+    service: service,
+    zoneDO: zone,
+    isExport: isExport,
+    weight: billableWeight.toNumber(),
+    packageType: packageType,
   });
-  if (!rateCard) throw ERRORS.ORDER_UNSUPPORTED_NO_RATECARD.message
 
   // check if weight < than rate card minimum
   let base = new BigNumber(rateCard.price_amt)
@@ -367,6 +334,11 @@ async function quoteOrderFromVendor(order, isBatchCreate) {
     })
     return result == amount.RESULT.GREATER ? curr : prev;
   })
+
+  const selectedTransportationBillType = quotation?.credential?.details?.transportation_bill?.type
+  if ([TRANSPORTATION_PAY_BY.FREIGHT_COLLECT, TRANSPORTATION_PAY_BY.THIRD_PARTY].includes(selectedTransportationBillType)) {
+    transportationBillType = selectedTransportationBillType
+  }
 
   return {
     ...quotation,

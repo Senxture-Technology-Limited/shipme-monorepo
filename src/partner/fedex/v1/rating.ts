@@ -1,5 +1,5 @@
 import measureUnitSvc from "../../../api/svc/services/measure-unit-svc";
-import { FEDEX, SIGNATURE_TYPE, TND_PAY_BY } from "../../../helpers/constants";
+import { FEDEX, SIGNATURE_TYPE } from "../../../helpers/constants";
 import { CredentialRating } from "../../../helpers/model";
 import { RatingReq } from "../../../helpers/request";
 import { CREDENTIAL_TYPE, FedexV1BaseClient, getFedexCredential } from "./base";

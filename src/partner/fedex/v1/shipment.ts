@@ -1,5 +1,5 @@
 
-import { COMMERCIAL_INVOICE_TYPE, FEDEX_ERROR_CODE, ORDER_STATUS, PARTNER, PARTNER_VERSION, SIGNATURE_TYPE, SOURCE, SOURCE_TYPE, TND_PAY_BY } from "../../../helpers/constants";
+import { ADDITIONAL_SERVICE, COMMERCIAL_INVOICE_TYPE, FEDEX_ERROR_CODE, ORDER_STATUS, PARTNER, PARTNER_VERSION, SIGNATURE_TYPE, SOURCE, SOURCE_TYPE, TND_PAY_BY } from "../../../helpers/constants";
 import { ShipmentOrderDocument, ShipmentOrderResult } from "../../../helpers/model";
 import { CREDENTIAL_TYPE, FedexV1BaseClient, getFedexCredential } from "./base";
 import moment from "moment";
@@ -41,6 +41,7 @@ export class FedexV1ShipmentClient {
     await this.addAddressToReq({ order, req })
     await this.addPackagesAndReferenceToReq({ order, req, unitUtils })
     await this.addCommercialInvoiceToReq({ credential, order, req, unitUtils })
+    await this.addAdditionalLithiumCellsToReq({ order, req })
     await this.addSignatureToReq({ order, req })
     await this.addTaxAndDutyToReq({ credential, order, req })
     await this.addUsEeiToReq({ credential, order, req })
@@ -302,7 +303,17 @@ export class FedexV1ShipmentClient {
   }
 
   protected async addAdditionalLithiumCellsToReq(params: { order: any, req: ShipmentReq }) {
-    // TODO: OMG
+    const { order, req } = params;
+    const batteryDetails = getLithiumBatteryDetails(order.additional);
+    if (batteryDetails.length <= 0) return;
+
+    req.requestedShipment.requestedPackageLineItems = (req.requestedShipment.requestedPackageLineItems || []).map(pkg => {
+      if (!pkg.packageSpecialServices.specialServiceTypes.includes("BATTERY")) {
+        pkg.packageSpecialServices.specialServiceTypes.push("BATTERY");
+      }
+      pkg.packageSpecialServices.batteryDetails = batteryDetails;
+      return pkg;
+    })
   }
 
   protected async addTaxAndDutyToReq(params: { credential: any, order: any, req: ShipmentReq }) {
@@ -673,6 +684,13 @@ interface Dimensions {
 interface PackageSpecialServices {
   specialServiceTypes: string[];
   signatureOptionType?: string;
+  batteryDetails?: BatteryDetail[];
+}
+
+interface BatteryDetail {
+  batteryMaterialType: string;
+  batteryPackingType: string;
+  batteryRegulatoryType: string;
 }
 
 // Wrapper
@@ -698,4 +716,27 @@ function getUploadDocumentType(type: string): string {
     default:
       return "OTHER";
   }
+}
+
+function getLithiumBatteryDetails(additional: any): BatteryDetail[] {
+  const lithiumCells = additional?.lithium_cells;
+  const batteryDetails: BatteryDetail[] = [];
+
+  if (additional?.pi966?.is_required || lithiumCells == ADDITIONAL_SERVICE.LITHIUM_CELLS.PI966_SECTION_II) {
+    batteryDetails.push({
+      batteryMaterialType: "LITHIUM_ION",
+      batteryPackingType: "PACKED_WITH_EQUIPMENT",
+      batteryRegulatoryType: "IATA_SECTION_II",
+    })
+  }
+
+  if (additional?.pi967?.is_required || lithiumCells == ADDITIONAL_SERVICE.LITHIUM_CELLS.PI967_SECTION_II) {
+    batteryDetails.push({
+      batteryMaterialType: "LITHIUM_ION",
+      batteryPackingType: "CONTAINED_IN_EQUIPMENT",
+      batteryRegulatoryType: "IATA_SECTION_II",
+    })
+  }
+
+  return batteryDetails;
 }

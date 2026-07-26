@@ -270,6 +270,8 @@ async function submitReview({ order, reviewResult, reviewReason, priceCcy, userT
  * Internal Functions
  */
 
+const FEDEX_ZONE_F_EXCLUDED_ACCOUNT_NO = "207105286"
+
 function genAutoId() {
   return uuid();
 }
@@ -324,6 +326,26 @@ async function quoteOrderFromVendor(order, isBatchCreate) {
 
     return false
   })
+
+  if (!specificCredentialId && order.vendor == VENDOR.FEDEX) {
+    const isExport = order.shipper_country_a2 == "HK"
+    const deliveryType = isExport ? "export" : "import"
+    const countryAlpha2 = (isExport ? order.receiver_country_a2 : order.shipper_country_a2).toUpperCase()
+    const zone = await strapi.db.query("api::dao.vendor-country-zone").findOne({
+      where: {
+        vendor: VENDOR.FEDEX,
+        delivery_type: deliveryType,
+        country_alpha_2: countryAlpha2,
+      },
+      limit: 1,
+    })
+
+    if (zone?.zone_code?.trim() == "F" && countryAlpha2 != "AE") {
+      credentialRatingList = credentialRatingList.filter((credentialRating) => {
+        return credentialRating.credential.account_no != FEDEX_ZONE_F_EXCLUDED_ACCOUNT_NO
+      })
+    }
+  }
 
   if (isCredentialRatingMissing(credentialRatingList)) { throw ERRORS.ORDER_UNSUPPORTED_NO_RATING.message }
 

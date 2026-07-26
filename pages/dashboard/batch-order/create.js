@@ -13,6 +13,8 @@ import { shipmentOrderService } from "../../../services/shipment.order.service";
 import { RULES } from "../../../services/constants";
 import { userClient } from "../../../helpers/user-client";
 import orderUtils from "../../../utils/orderUtils";
+import getConfig from "next/config";
+import { isTestnetEnv } from "../../../utils/runtime";
 
 function BatchCreate() {
   const router = useRouter();
@@ -111,6 +113,9 @@ const CSV_HEADERS = {
 
 function ShipmentOrderBatchCreateForm({ user }) {
   const router = useRouter();
+  const { publicRuntimeConfig } = getConfig();
+  const { env } = publicRuntimeConfig;
+  const accountNoLabel = isTestnetEnv(env) ? "Account No." : "Shipme Account No.";
 
   const [form] = Form.useForm();
 
@@ -190,7 +195,7 @@ function ShipmentOrderBatchCreateForm({ user }) {
           </div>
           <Row gutter={16}>
             <Col span={8}>
-              <Form.Item label="Shipme Account No." name="customer_no"><Input disabled={true} /></Form.Item>
+              <Form.Item label={accountNoLabel} name="customer_no"><Input disabled={true} /></Form.Item>
             </Col>
             <Col span={16}>
               <Form.Item label="Remarks" name="remarks"><Input disabled={true} /></Form.Item>
@@ -240,7 +245,7 @@ function ShipmentOrderBatchCreateForm({ user }) {
           !batch && <>
             <Col span={8}>
               <Form.Item
-                label="Shipme Account No."
+                label={accountNoLabel}
                 name="customer_no"
                 rules={[RULES.required, RULES.customerNo]}
                 className='mb-3'

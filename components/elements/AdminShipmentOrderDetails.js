@@ -7,6 +7,11 @@ import ShipmentOrderTracking from "./ShipmentOrderTracking";
 import ShipmentOrderError from "./ShipmentOrderError";
 import ShipmentOrderTrackingDeprecated from "./ShipmentOrderTrackingDeprecated";
 
+const BUSINESS_INDICATOR_DISPLAY_MAP = {
+  b2b: "B2B - Business to Business",
+  b2c: "B2C - Business to Consumer",
+}
+
 function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubmitReview }) {
   return (
     <>
@@ -207,6 +212,10 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
           <label className="form-label">Duty & Tax (Pay By)</label>
           <p> {order.tax_and_duty?.pay_by || order.tnd_pay_by || 'N/A'} </p>
         </div>
+        {order.vendor == "ups" ? <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+          <label className="form-label">Business Indicator</label>
+          <p> {BUSINESS_INDICATOR_DISPLAY_MAP[order.tax_and_duty?.business_indicator] || 'N/A'} </p>
+        </div> : null}
         <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
           <label className="form-label">HS Code</label>
           <p> {order.hs_code || 'N/A'} </p>

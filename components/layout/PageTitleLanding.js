@@ -1,4 +1,11 @@
+import getConfig from "next/config";
+import { isTestnetEnv, removeShipmeWording } from "../../utils/runtime";
+
 function PageTitle({ pageTitle, pageTitleSub, segments }) {
+    const { publicRuntimeConfig } = getConfig();
+    const { env } = publicRuntimeConfig;
+    const displayPageTitleSub = isTestnetEnv(env) ? removeShipmeWording(pageTitleSub) : pageTitleSub;
+
     return (
         <>
             <div className="page-title">
@@ -7,7 +14,7 @@ function PageTitle({ pageTitle, pageTitleSub, segments }) {
                         <div className="col-6">
                             <div className="page-title-content">
                                 <h3>{pageTitle}</h3>
-                                <p className="mb-2">{pageTitleSub}</p>
+                                <p className="mb-2">{displayPageTitleSub}</p>
                             </div>
                         </div>
                         <div className="col-auto">

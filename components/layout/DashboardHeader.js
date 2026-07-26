@@ -1,10 +1,12 @@
 import { DropdownMenu, DropdownToggle, UncontrolledDropdown } from "reactstrap";
 
 import getConfig from 'next/config';
+import { isTestnetEnv } from "../../utils/runtime";
 
 function DashboardHeader({ urlPrefix, name }) {
   const { publicRuntimeConfig } = getConfig();
   const { env } = publicRuntimeConfig;
+  const hideLogo = isTestnetEnv(env);
 
   return (
     <>
@@ -14,11 +16,13 @@ function DashboardHeader({ urlPrefix, name }) {
             <div className="col-xl-12">
               <div className="navigation">
                 <nav className="navbar navbar-expand-lg navbar-light">
-                  <div className="brand-logo">
-                    <a href="/">
-                      <img src={`/images/${env}/logoh.png`} alt="" className="logo-primary" />
-                    </a>
-                  </div>
+                  {!hideLogo && (
+                    <div className="brand-logo">
+                      <a href="/">
+                        <img src={`/images/${env}/logoh.png`} alt="" className="logo-primary" />
+                      </a>
+                    </div>
+                  )}
                   <div className="collapse navbar-collapse" />
 
                   <div className="header-right">

@@ -21,6 +21,16 @@
     },
     "public": {
       "type": "boolean"
+    },
+    "is_draft": {
+      "type": "boolean",
+      "required": true,
+      "default": false
+    },
+    "collection_type": {
+      "type": "enumeration",
+      "enum": ["total", "freight"],
+      "default": "freight"
     }
   }
 }

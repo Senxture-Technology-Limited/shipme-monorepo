@@ -45,5 +45,23 @@ export default {
         middlewares: [],
       },
     },
+    {
+      method: 'POST',
+      path: '/rate-card-collection/merge',
+      handler: 'rate-card-collection.merge',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
+      path: '/rate-card-collection/update-group',
+      handler: 'rate-card-collection.updateGroup',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
   ],
 };

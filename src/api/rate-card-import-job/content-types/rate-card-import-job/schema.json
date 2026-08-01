@@ -1,0 +1,103 @@
+{
+  "kind": "collectionType",
+  "collectionName": "rate_card_import_jobs",
+  "info": {
+    "singularName": "rate-card-import-job",
+    "pluralName": "rate-card-import-jobs",
+    "displayName": "Rate Card Import Job",
+    "description": "Durable background jobs for AI-assisted XLSX rate card imports"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "job_id": {
+      "type": "uid",
+      "unique": true,
+      "required": true
+    },
+    "group_id": {
+      "type": "string",
+      "required": true
+    },
+    "draft_group_id": {
+      "type": "string"
+    },
+    "create_new": {
+      "type": "boolean",
+      "required": true,
+      "default": false
+    },
+    "target_name": {
+      "type": "string"
+    },
+    "target_public": {
+      "type": "boolean",
+      "required": true,
+      "default": false
+    },
+    "collection_type": {
+      "type": "enumeration",
+      "enum": ["total", "freight"],
+      "required": true
+    },
+    "upload_file_id": {
+      "type": "integer",
+      "required": true
+    },
+    "upload_file_name": {
+      "type": "string",
+      "required": true
+    },
+    "status": {
+      "type": "enumeration",
+      "enum": ["queued", "parsing", "validating", "reviewing", "creating", "completed", "failed", "cancelled"],
+      "required": true,
+      "default": "queued"
+    },
+    "progress": {
+      "type": "integer",
+      "required": true,
+      "default": 0,
+      "min": 0,
+      "max": 100
+    },
+    "message": {
+      "type": "text"
+    },
+    "attempts": {
+      "type": "integer",
+      "required": true,
+      "default": 0,
+      "min": 0
+    },
+    "max_attempts": {
+      "type": "integer",
+      "required": true,
+      "default": 3,
+      "min": 1
+    },
+    "extraction_plan": {
+      "type": "json"
+    },
+    "result_summary": {
+      "type": "json"
+    },
+    "error": {
+      "type": "text"
+    },
+    "started_at": {
+      "type": "datetime"
+    },
+    "completed_at": {
+      "type": "datetime"
+    },
+    "next_attempt_at": {
+      "type": "datetime"
+    },
+    "locked_at": {
+      "type": "datetime"
+    }
+  }
+}

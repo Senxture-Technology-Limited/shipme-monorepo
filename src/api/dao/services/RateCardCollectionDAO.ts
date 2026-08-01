@@ -8,7 +8,7 @@ interface ListParams {
 
 export default {
   async list({ query, pagination }: ListParams) {
-    const collectionList = await strapi.db.query("api::dao.rate-card-collection").findMany({
+    const queriedCollectionList = await strapi.db.query("api::dao.rate-card-collection").findMany({
       where: query,
       orderBy: { createdAt: 'desc' }, // TODO: handle by pagination
     })
@@ -16,14 +16,25 @@ export default {
       orderBy: { createdAt: 'desc' },
     })
     const memberList = await strapi.db.query("api::dao.rate-card-group-member").findMany({})
+    const draftGroupIds = groupList
+      .filter((group) => isTrue(group.is_draft))
+      .map((group) => group.group_id)
+    const importJobList = draftGroupIds.length > 0
+      ? await strapi.db.query("api::rate-card-import-job.rate-card-import-job").findMany({
+        where: { draft_group_id: { $in: draftGroupIds } },
+        orderBy: { updatedAt: 'desc' },
+      })
+      : []
 
-    const collectionMap = new Map(collectionList.map((collection) => [collection.collection_id, collection]))
+    const collectionMap = new Map(queriedCollectionList.map((collection) => [collection.collection_id, collection]))
     const groupMemberMap = {}
-    const groupedCollectionIdSet = new Set()
     memberList.forEach((member) => {
       if (!groupMemberMap[member.group_id]) groupMemberMap[member.group_id] = []
       groupMemberMap[member.group_id].push(member.collection_id)
-      groupedCollectionIdSet.add(member.collection_id)
+    })
+    const importJobMap = new Map()
+    importJobList.forEach((job) => {
+      if (!importJobMap.has(job.draft_group_id)) importJobMap.set(job.draft_group_id, job)
     })
 
     let aggregateList = []
@@ -32,14 +43,11 @@ export default {
         .map((collectionId) => collectionMap.get(collectionId))
         .filter((collection) => !!collection)
 
-      if (childCollectionList.length <= 0) return
-
-      aggregateList.push(formatAggregateRateCard({ group, childCollectionList }))
-    })
-
-    collectionList.forEach((collection) => {
-      if (groupedCollectionIdSet.has(collection.collection_id)) return
-      aggregateList.push(formatVirtualAggregateRateCard(collection))
+      aggregateList.push(formatAggregateRateCard({
+        group,
+        childCollectionList,
+        importJob: importJobMap.get(group.group_id),
+      }))
     })
 
     aggregateList = aggregateList.sort((a, b) => {
@@ -60,24 +68,34 @@ export default {
   },
 }
 
-function formatAggregateRateCard({ group, childCollectionList }) {
+function formatAggregateRateCard({ group, childCollectionList, importJob }) {
   const primaryCollection = childCollectionList[0]
+  const collectionType = ["total", "freight"].includes(group.collection_type)
+    && (childCollectionList.length === 0
+      || childCollectionList.every((collection) => collection.collection_type === group.collection_type))
+    ? group.collection_type
+    : "freight"
+  const normalizedCollectionList = childCollectionList.map((collection) => ({
+    ...collection,
+    collection_type: collectionType,
+  }))
   return {
-    ...primaryCollection,
+    ...(primaryCollection || {}),
     name: group.name,
     public: group.public,
-    createdAt: group.createdAt || primaryCollection.createdAt,
+    is_draft: isTrue(group.is_draft),
+    collection_type: collectionType,
+    createdAt: group.createdAt || primaryCollection?.createdAt,
     rate_card_group_id: group.group_id,
     rate_card_group_member_count: childCollectionList.length,
-    rate_card_collection_list: childCollectionList,
+    rate_card_collection_list: normalizedCollectionList,
+    rate_card_import_job_id: importJob?.job_id || null,
+    rate_card_import_job_status: importJob?.status || null,
+    rate_card_import_job_progress: importJob?.progress ?? null,
+    rate_card_import_job_message: importJob?.message || null,
   }
 }
 
-function formatVirtualAggregateRateCard(collection) {
-  return {
-    ...collection,
-    rate_card_group_id: null,
-    rate_card_group_member_count: 1,
-    rate_card_collection_list: [collection],
-  }
+function isTrue(value: unknown): boolean {
+  return value === true || Number(value) === 1
 }

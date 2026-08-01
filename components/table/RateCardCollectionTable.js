@@ -3,7 +3,7 @@ import { Button, Space, Tag } from 'antd';
 import BaseTable from './BaseTable';
 import { vendorService } from '../../services/vendor.service';
 
-export default function RateCardCollectionTable({ collectionList, pagination, actionColumnList, onRowClick, onPageChange }) {
+export default function RateCardCollectionTable({ collectionList, pagination, actionColumnList, onRowClick, onPageChange, rowSelection }) {
   const vendorMap = vendorService.getVendorMap()
   const vendorServiceMap = vendorService.getVendorServiceMap()
 
@@ -20,7 +20,10 @@ export default function RateCardCollectionTable({ collectionList, pagination, ac
       dataIndex: 'rate_card_group_member_count',
       key: 'rate_card_group_member_count',
       className: 'table-column-125',
-      render: (value) => `${value || 1} table${(value || 1) > 1 ? 's' : ''}`,
+      render: (value) => {
+        const count = value ?? 1
+        return `${count} table${count === 1 ? '' : 's'}`
+      },
     },
     {
       title: 'Includes',
@@ -33,6 +36,15 @@ export default function RateCardCollectionTable({ collectionList, pagination, ac
       key: 'public',
       className: 'table-column-100',
       render: (value) => value ? <Tag color="green">Public</Tag> : <Tag>Private</Tag>,
+    },
+    {
+      title: 'Status',
+      dataIndex: 'is_draft',
+      key: 'is_draft',
+      className: 'table-column-100',
+      render: (value) => value
+        ? <Tag color="orange">Drafting</Tag>
+        : <Tag color="green">Live</Tag>,
     },
     {
       title: '',
@@ -56,7 +68,7 @@ export default function RateCardCollectionTable({ collectionList, pagination, ac
   let data = collectionList.map((collection) => {
     return {
       ...collection,
-      rate_card_group_member_count: collection.rate_card_group_member_count || 1,
+      rate_card_group_member_count: collection.rate_card_group_member_count ?? 1,
       rate_card_collection_list: collection.rate_card_collection_list || [collection],
     }
   })
@@ -68,6 +80,8 @@ export default function RateCardCollectionTable({ collectionList, pagination, ac
       pagination={pagination}
       onPageChange={onPageChange}
       onRowClick={onRowClick}
+      rowKey={(record) => record.rate_card_group_id || record.collection_id}
+      rowSelection={rowSelection}
     />
   </>
 };

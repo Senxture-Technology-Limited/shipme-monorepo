@@ -1,19 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Empty, InputNumber, Space, Table, Typography, message } from 'antd';
+import React from 'react';
+import { Empty, InputNumber, Table, Typography } from 'antd';
 
 const { Text } = Typography;
 
-const RateCardTable = ({ rateCard, editable, onSavePriceUpdates }) => {
-  const [priceChangeMap, setPriceChangeMap] = useState({})
+const RateCardTable = ({ rateCard, editable, priceChangeMap = {}, onPriceChangeMapChange }) => {
   const zoneColumnList = rateCard.zoneColumnList || [];
   const countryColumnList = rateCard.countryColumnList || rateCard.columnList || [];
-  const changedPriceList = useMemo(() => {
-    return Object.values(priceChangeMap)
-  }, [priceChangeMap])
-
-  useEffect(() => {
-    setPriceChangeMap({})
-  }, [rateCard])
 
   const destinationColumn = (column) => {
     return {
@@ -34,7 +26,7 @@ const RateCardTable = ({ rateCard, editable, onSavePriceUpdates }) => {
             precision={2}
             value={displayValue}
             onChange={(nextValue) => {
-              setPriceChangeMap((current) => {
+              onPriceChangeMapChange((current) => {
                 const next = { ...current }
                 if (nextValue == null || Number(nextValue) === Number(value)) {
                   delete next[id]
@@ -74,53 +66,14 @@ const RateCardTable = ({ rateCard, editable, onSavePriceUpdates }) => {
   }
 
   return (
-    <>
-      {
-        editable && (
-          <Alert
-            type="warning"
-            showIcon
-            message="Editing prices here updates this live rate card."
-            description="Customers assigned to this rate card, and public matching that uses it, will use the new prices after saving."
-            style={{ marginBottom: 12 }}
-          />
-        )
-      }
-      {
-        editable && (
-          <Space style={{ marginBottom: 12 }}>
-            <Button
-              type="primary"
-              disabled={changedPriceList.length <= 0}
-              onClick={async () => {
-                await onSavePriceUpdates(changedPriceList)
-                setPriceChangeMap({})
-                message.success('Rate prices updated')
-              }}
-            >
-              Save Price Changes
-            </Button>
-            <Button
-              disabled={changedPriceList.length <= 0}
-              onClick={() => setPriceChangeMap({})}
-            >
-              Cancel
-            </Button>
-            <Text type="secondary">
-              {changedPriceList.length} changed
-            </Text>
-          </Space>
-        )
-      }
-      <Table
-        dataSource={dataSource}
-        columns={columns}
-        pagination={false}
-        scroll={{ x: true, y: 500 }}
-        rowKey="key"
-        size="middle"
-      />
-    </>
+    <Table
+      dataSource={dataSource}
+      columns={columns}
+      pagination={false}
+      scroll={{ x: true, y: 500 }}
+      rowKey="key"
+      size="middle"
+    />
   );
 };
 

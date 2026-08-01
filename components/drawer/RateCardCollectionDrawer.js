@@ -1,28 +1,38 @@
 import { useEffect, useState } from "react";
-import { Alert, Button, Descriptions, Drawer, Select, Space, Table, Tabs, Tag, Typography } from "antd";
+import { Alert, Button, Collapse, Descriptions, Drawer, Input, message, Modal, Select, Space, Switch, Tag, Typography } from "antd";
 import rateCardClient from "../../helpers/rate-card-client";
 import RateCardTable from "../elements/RateCardTable";
-import RateCardCreateOrUpdateForm from "../form/RateCardCreateOrUpdateForm";
+import RateCardExcelImportForm from "../form/RateCardExcelImportForm";
 import { vendorService } from "../../services/vendor.service";
 import { rateCardService } from "../../services/rate.card.service";
+import { RATE_CARD_COLLECTION_TYPE } from "../../services/constants";
 
 const { Text } = Typography;
 const { Option } = Select;
 
 export default function RateCardCollectionDrawer({ collection, open, onClose, onUpdate }) {
   const vendorServiceMap = vendorService.getVendorServiceMap();
-  const vendorMap = vendorService.getVendorMap();
   const [rateCard, setRateCard] = useState(null)
+  const [priceChangeMap, setPriceChangeMap] = useState({})
   const [selectedCollectionId, setSelectedCollectionId] = useState(null)
-  const [activeTabKey, setActiveTabKey] = useState("service-tables")
+  const [overviewName, setOverviewName] = useState("")
+  const [overviewPublic, setOverviewPublic] = useState(false)
+  const [overviewCollectionType, setOverviewCollectionType] = useState(null)
+  const [isEditingOverview, setIsEditingOverview] = useState(false)
+  const [isSavingOverview, setIsSavingOverview] = useState(false)
+  const [showUploadForm, setShowUploadForm] = useState(false)
   const serviceTableList = collection?.rate_card_collection_list || (collection ? [collection] : [])
-  const selectedCollection = serviceTableList.find((item) => item.collection_id === selectedCollectionId) || serviceTableList[0] || collection
+  const selectedCollection = serviceTableList.find((item) => String(item.collection_id) === String(selectedCollectionId)) || serviceTableList[0] || collection
+  const groupId = collection?.rate_card_group_id || collection?.collection_id
 
   async function refresh(rateCollection) {
     if (!rateCollection) {
       setRateCard(null)
+      setPriceChangeMap({})
       return
     }
+    setRateCard(null)
+    setPriceChangeMap({})
     let rateList = await rateCardClient.listAllRateCardByCollectionId(rateCollection.collection_id, 'admin')
     setRateCard(parseRateListToRateCard(rateList))
   }
@@ -32,291 +42,311 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
     await refresh(selectedCollection)
   }
 
+  async function saveOverview() {
+    const name = overviewName.trim()
+    if (!name) {
+      message.error("Rate card name is required")
+      return
+    }
+    if (!Object.values(RATE_CARD_COLLECTION_TYPE).includes(overviewCollectionType)) {
+      message.error("Collection type is required")
+      return
+    }
+
+    try {
+      setIsSavingOverview(true)
+      const resp = await rateCardClient.updateRateCardGroup({
+        groupId: groupId,
+        name: name,
+        isPublic: overviewPublic,
+        collectionType: overviewCollectionType,
+      }, "admin")
+      if (!resp?.data?.group_id) {
+        throw new Error("Rate card details were not updated")
+      }
+
+      setOverviewName(resp.data.name)
+      setOverviewPublic(resp.data.public)
+      setOverviewCollectionType(resp.data.collection_type || overviewCollectionType)
+      setIsEditingOverview(false)
+      message.success("Rate card details updated")
+      onUpdate?.({
+        name: resp.data.name,
+        public: resp.data.public,
+        collection_type: resp.data.collection_type || overviewCollectionType,
+      })
+    } catch (err) {
+      console.error(err)
+      message.error(err?.message || "Unable to update rate card details")
+    } finally {
+      setIsSavingOverview(false)
+    }
+  }
+
   useEffect(() => {
-    setSelectedCollectionId(serviceTableList[0]?.collection_id || null)
+    setSelectedCollectionId(null)
+    setShowUploadForm(false)
+  }, [groupId])
+
+  useEffect(() => {
+    setOverviewName(collection?.name || "")
+    setOverviewPublic(collection?.public === true)
+    setOverviewCollectionType(getCollectionType(collection))
+    setIsEditingOverview(false)
   }, [collection])
 
   useEffect(() => {
     refresh(selectedCollection)
   }, [selectedCollection?.collection_id])
 
+  const hasUnsavedPriceChanges = Object.keys(priceChangeMap).length > 0
+  const handleDrawerClose = () => {
+    if (!hasUnsavedPriceChanges) {
+      onClose()
+      return
+    }
+    confirmDiscardPriceChanges("Closing", () => {
+      setPriceChangeMap({})
+      onClose()
+    })
+  }
+
   return (
     <>
       <Drawer
         title={collection?.name}
         placement="right"
-        onClose={() => {
-          onClose()
-        }}
+        onClose={handleDrawerClose}
         open={open}
         width="75%"
       >
-        <Tabs
-          activeKey={activeTabKey}
-          onChange={setActiveTabKey}
-          items={[
-            {
-              key: "overview",
-              label: "Overview",
-              children: renderOverview({ collection, selectedCollection, rateCard, serviceTableList, vendorMap, vendorServiceMap }),
-            },
-            {
-              key: "service-tables",
-              label: "Service Tables",
-              children: renderServiceTableList({
-                serviceTableList,
-                selectedCollectionId,
-                setSelectedCollectionId,
-                setActiveTabKey,
-                vendorMap,
-                vendorServiceMap,
-              }),
-            },
-            {
-              key: "rates",
-              label: "Rates",
-              children: (
-                <>
-                  {renderServiceTableSelect({ serviceTableList, selectedCollectionId, setSelectedCollectionId, vendorServiceMap })}
-                  {!!rateCard && <RateCardTable rateCard={rateCard} editable onSavePriceUpdates={savePriceUpdates} />}
-                </>
-              ),
-            },
-            {
-              key: "update",
-              label: "Upload New Version",
-              children: (
-                <>
-                  {renderServiceTableSelect({ serviceTableList, selectedCollectionId, setSelectedCollectionId, vendorServiceMap })}
-                  <Alert
-                    type="warning"
-                    showIcon
-                    message="Uploading a CSV replaces every rate row in the selected service table."
-                    description="This is where you manage vendor, service, delivery type, package type, and the latest uploaded version for the selected service table."
-                    style={{ marginBottom: 16 }}
-                  />
-                  {
-                    selectedCollection && <RateCardCreateOrUpdateForm
-                      collection={selectedCollection}
-                      vendorServiceMap={vendorServiceMap}
-                      submitLabel="Replace Existing Rates"
-                      onSubmit={(resp) => { onUpdate() }}
-                    />
-                  }
-                </>
-              ),
-            },
-          ]}
-        />
+        {collection?.is_draft ? (
+          <>
+            <Space style={{ marginBottom: 16 }}>
+              <Tag color="orange">Drafting</Tag>
+              <Text type="secondary">This rate card is being prepared by an import job.</Text>
+            </Space>
+            {collection.rate_card_import_job_id ? (
+              <RateCardExcelImportForm
+                groupId={groupId}
+                initialJobId={collection.rate_card_import_job_id}
+                open={open}
+                description="Review completed worksheets and draft cards before submitting this rate card."
+                completionMessage="The reviewed rate card was submitted."
+                onCompleted={() => onUpdate?.()}
+                onCancelled={() => onUpdate?.()}
+              />
+            ) : (
+              <Alert
+                type="error"
+                showIcon
+                message="The import job for this draft rate card could not be found."
+              />
+            )}
+          </>
+        ) : (
+          <>
+            {renderOverview({
+              name: overviewName,
+              isPublic: overviewPublic,
+              collectionType: overviewCollectionType,
+              currency: rateCard?.currency,
+              isEditing: isEditingOverview,
+              isSaving: isSavingOverview,
+              showUploadForm,
+              setName: setOverviewName,
+              setIsPublic: setOverviewPublic,
+              setCollectionType: setOverviewCollectionType,
+              onEdit: () => setIsEditingOverview(true),
+              onCancel: () => {
+                setOverviewName(collection?.name || "")
+                setOverviewPublic(collection?.public === true)
+                setOverviewCollectionType(getCollectionType(collection))
+                setIsEditingOverview(false)
+              },
+              onSave: saveOverview,
+              onToggleUpload: () => setShowUploadForm((current) => !current),
+            })}
+
+            <div style={{ display: showUploadForm ? "block" : "none", marginBottom: showUploadForm ? 24 : 0 }}>
+              <RateCardExcelImportForm
+                groupId={groupId}
+                open={open}
+                submitLabel="Start Replacement Review"
+                description="Completed worksheets appear as draft cards. The existing rate card is replaced only after final submission."
+                completionMessage="The reviewed rate card replacement was submitted."
+                onStarted={() => onUpdate?.({})}
+                onCompleted={() => onUpdate?.({})}
+                onCancelled={() => onUpdate?.({})}
+              />
+            </div>
+
+            {renderServiceTableList({
+              serviceTableList,
+              selectedCollectionId,
+              setSelectedCollectionId,
+              rateCard,
+              priceChangeMap,
+              setPriceChangeMap,
+              savePriceUpdates,
+              vendorServiceMap,
+            })}
+          </>
+        )}
       </Drawer >
     </>
   )
 }
 
-function renderOverview({ collection, selectedCollection, rateCard, serviceTableList, vendorMap, vendorServiceMap }) {
-  const labelStyle = { width: 160, fontWeight: 600 }
-
+function renderOverview({ name, isPublic, collectionType, currency, isEditing, isSaving, showUploadForm, setName, setIsPublic, setCollectionType, onEdit, onCancel, onSave, onToggleUpload }) {
   return (
-    <>
-      <Descriptions
-        title="Summary"
-        layout="horizontal"
-        bordered
-        column={2}
-        labelStyle={labelStyle}
-        style={{ marginBottom: 16 }}
+    <div style={{ marginBottom: 24 }}>
+      <Space
+        align="center"
+        style={{ width: "100%", justifyContent: "space-between", marginBottom: 12 }}
       >
-        <Descriptions.Item label="Rate Card">{collection?.name || 'N/A'}</Descriptions.Item>
-        <Descriptions.Item label="Rate Rows">{rateCard?.recordCount || 0}</Descriptions.Item>
-        <Descriptions.Item label="Destinations">{rateCard?.destinationCount || 0}</Descriptions.Item>
-        <Descriptions.Item label="Service Tables">{serviceTableList.length}</Descriptions.Item>
-        <Descriptions.Item label="Selected Table">{formatServiceTableLabel(selectedCollection, vendorServiceMap)}</Descriptions.Item>
-        <Descriptions.Item label="Weight Range">{rateCard?.weightRangeLabel || "N/A"}</Descriptions.Item>
-        <Descriptions.Item label="Currency">{rateCard?.currency || "N/A"}</Descriptions.Item>
-      </Descriptions>
-
-      <Descriptions
-        title="Rate Card Details"
-        layout="horizontal"
-        bordered
-        column={2}
-        labelStyle={labelStyle}
-        style={{ marginBottom: 16 }}
-      >
-        <Descriptions.Item label="Type">Aggregate rate card</Descriptions.Item>
-        <Descriptions.Item label="Visibility">
-          {collection?.public ? <Tag color="green">Public</Tag> : <Tag>Private</Tag>}
-        </Descriptions.Item>
-      </Descriptions>
-
-      {renderServiceTableSummary({ serviceTableList, vendorMap, vendorServiceMap })}
-
-      <Text type="secondary" style={{ display: "block", marginTop: 16 }}>
-        Existing service-level records are shown as aggregate rate cards with one service table. Future merged cards can contain multiple service tables.
-      </Text>
-    </>
-  )
-}
-
-function renderServiceTableList({ serviceTableList, selectedCollectionId, setSelectedCollectionId, setActiveTabKey, vendorMap, vendorServiceMap }) {
-  const columns = [
-    {
-      title: 'Vendor',
-      dataIndex: 'vendor',
-      key: 'vendor',
-      render: (value) => vendorMap?.[value] || value || 'N/A',
-    },
-    {
-      title: 'Service',
-      dataIndex: 'vendor_service',
-      key: 'vendor_service',
-      render: (_, collection) => formatServiceName(collection, vendorServiceMap),
-    },
-    {
-      title: 'Delivery',
-      dataIndex: 'delivery_type',
-      key: 'delivery_type',
-      render: (value) => value?.toUpperCase() || 'N/A',
-    },
-    {
-      title: 'Type',
-      dataIndex: 'collection_type',
-      key: 'collection_type',
-      render: (value) => value?.toUpperCase() || 'N/A',
-    },
-    {
-      title: 'Package',
-      dataIndex: 'package_type',
-      key: 'package_type',
-      render: (value) => value || 'Standard',
-    },
-    {
-      title: '',
-      key: 'action',
-      render: (_, collection) => (
+        <Text strong>Overview</Text>
         <Space>
-          <Button
-            size="small"
-            type={collection.collection_id === selectedCollectionId ? "primary" : "default"}
-            onClick={() => {
-              setSelectedCollectionId(collection.collection_id)
-              setActiveTabKey("rates")
-            }}
-          >
-            View Rates
+          <Button onClick={onToggleUpload}>
+            {showUploadForm ? "Close Review" : "Replace Rate Card"}
           </Button>
-          <Button
-            size="small"
-            onClick={() => {
-              setSelectedCollectionId(collection.collection_id)
-              setActiveTabKey("update")
-            }}
-          >
-            Upload Version
-          </Button>
+          {isEditing ? (
+            <>
+              <Button onClick={onCancel} disabled={isSaving}>Cancel</Button>
+              <Button type="primary" onClick={onSave} loading={isSaving}>Save</Button>
+            </>
+          ) : (
+            <Button onClick={onEdit}>Edit</Button>
+          )}
         </Space>
-      ),
-    },
-  ]
-
-  return (
-    <>
-      <Alert
-        type="info"
-        showIcon
-        message="A rate card is made of one or more service tables."
-        description="Each service table owns its vendor, service, delivery type, package type, and rate grid. Existing data starts as one service table per aggregate rate card."
-        style={{ marginBottom: 16 }}
-      />
-      <Text strong style={{ display: "block", marginBottom: 8 }}>Service Tables</Text>
-      <Table
-        columns={columns}
-        dataSource={serviceTableList}
-        pagination={false}
-        rowKey="collection_id"
+      </Space>
+      <Descriptions
+        layout="horizontal"
+        bordered
         size="small"
-      />
-    </>
-  )
-}
-
-function renderServiceTableSummary({ serviceTableList, vendorMap, vendorServiceMap }) {
-  const columns = [
-    {
-      title: 'Vendor',
-      dataIndex: 'vendor',
-      key: 'vendor',
-      render: (value) => vendorMap?.[value] || value || 'N/A',
-    },
-    {
-      title: 'Service',
-      dataIndex: 'vendor_service',
-      key: 'vendor_service',
-      render: (_, collection) => formatServiceName(collection, vendorServiceMap),
-    },
-    {
-      title: 'Delivery',
-      dataIndex: 'delivery_type',
-      key: 'delivery_type',
-      render: (value) => value?.toUpperCase() || 'N/A',
-    },
-    {
-      title: 'Type',
-      dataIndex: 'collection_type',
-      key: 'collection_type',
-      render: (value) => value?.toUpperCase() || 'N/A',
-    },
-    {
-      title: 'Package',
-      dataIndex: 'package_type',
-      key: 'package_type',
-      render: (value) => value || 'Standard',
-    },
-  ]
-
-  return (
-    <>
-      <Text strong style={{ display: "block", marginBottom: 8 }}>Service Tables</Text>
-      <Table
-        columns={columns}
-        dataSource={serviceTableList}
-        pagination={false}
-        rowKey="collection_id"
-        size="small"
-      />
-    </>
-  )
-}
-
-function renderServiceTableSelect({ serviceTableList, selectedCollectionId, setSelectedCollectionId, vendorServiceMap }) {
-  return (
-    <div style={{ marginBottom: 16 }}>
-      <Text strong style={{ display: "block", marginBottom: 8 }}>Service Table</Text>
-      <Select
-        value={selectedCollectionId}
-        onChange={setSelectedCollectionId}
-        style={{ width: "100%" }}
-        disabled={serviceTableList.length <= 1}
+        column={4}
+        labelStyle={{ fontWeight: 600 }}
       >
-        {
-          serviceTableList.map((collection) => (
-            <Option key={collection.collection_id} value={collection.collection_id}>
-              {formatServiceTableLabel(collection, vendorServiceMap)}
-            </Option>
-          ))
-        }
-      </Select>
+        <Descriptions.Item label="Name">
+          {isEditing ? <Input value={name} maxLength={255} onChange={(event) => setName(event.target.value)} /> : name || "N/A"}
+        </Descriptions.Item>
+        <Descriptions.Item label="Visibility">
+          {isEditing ? (
+            <Space>
+              <Switch checked={isPublic} onChange={setIsPublic} />
+              <Text>{isPublic ? "Public" : "Private"}</Text>
+            </Space>
+          ) : (
+            isPublic ? <Tag color="green">Public</Tag> : <Tag>Private</Tag>
+          )}
+        </Descriptions.Item>
+        <Descriptions.Item label="Collection Type">
+          {isEditing ? (
+            <Select value={collectionType} onChange={setCollectionType} style={{ width: "100%" }}>
+              {Object.values(RATE_CARD_COLLECTION_TYPE).map((type) => (
+                <Option key={type} value={type}>{type.toUpperCase()}</Option>
+              ))}
+            </Select>
+          ) : (
+            collectionType?.toUpperCase() || "N/A"
+          )}
+        </Descriptions.Item>
+        <Descriptions.Item label="Currency">{currency || "N/A"}</Descriptions.Item>
+      </Descriptions>
     </div>
   )
+}
+
+function renderServiceTableList({ serviceTableList, selectedCollectionId, setSelectedCollectionId, rateCard, priceChangeMap, setPriceChangeMap, savePriceUpdates, vendorServiceMap }) {
+  const changedPriceList = Object.values(priceChangeMap)
+
+  return (
+    <>
+      <Text strong style={{ display: "block", marginBottom: 8 }}>Service Tables</Text>
+      <Collapse
+        accordion
+        activeKey={selectedCollectionId == null ? undefined : String(selectedCollectionId)}
+        onChange={(key) => {
+          if (changedPriceList.length <= 0) {
+            setSelectedCollectionId(key || null)
+            return
+          }
+          confirmDiscardPriceChanges("Switching tables", () => {
+            setPriceChangeMap({})
+            setSelectedCollectionId(key || null)
+          })
+        }}
+      >
+        {serviceTableList.map((collection) => (
+          <Collapse.Panel
+            key={String(collection.collection_id)}
+            header={
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, width: "100%" }}>
+                <span>{formatServiceTableLabel(collection, vendorServiceMap)}</span>
+                {String(collection.collection_id) === String(selectedCollectionId) && (
+                  <Space onClick={(event) => event.stopPropagation()}>
+                    <Button
+                      type="primary"
+                      size="small"
+                      disabled={changedPriceList.length <= 0}
+                      onClick={async () => {
+                        await savePriceUpdates(changedPriceList)
+                        setPriceChangeMap({})
+                        message.success("Rate prices updated")
+                      }}
+                    >
+                      Save Price Changes
+                    </Button>
+                    <Button
+                      size="small"
+                      disabled={changedPriceList.length <= 0}
+                      onClick={() => setPriceChangeMap({})}
+                    >
+                      Cancel
+                    </Button>
+                    <Text type="secondary">{changedPriceList.length} changed</Text>
+                  </Space>
+                )}
+              </div>
+            }
+          >
+            {String(collection.collection_id) === String(selectedCollectionId) && (
+              !!rateCard && (
+                <RateCardTable
+                  rateCard={rateCard}
+                  editable
+                  priceChangeMap={priceChangeMap}
+                  onPriceChangeMapChange={setPriceChangeMap}
+                />
+              )
+            )}
+          </Collapse.Panel>
+        ))}
+      </Collapse>
+    </>
+  )
+}
+
+function confirmDiscardPriceChanges(action, onDiscard) {
+  Modal.confirm({
+    title: "Discard unsaved changes?",
+    content: `You have unsaved rate card changes. ${action} will discard them.`,
+    okText: "Discard Changes",
+    cancelText: "Keep Editing",
+    onOk: onDiscard,
+  })
 }
 
 function formatServiceTableLabel(collection, vendorServiceMap) {
   if (!collection) return "N/A"
   const serviceName = formatServiceName(collection, vendorServiceMap)
   const deliveryType = collection.delivery_type?.toUpperCase() || "N/A"
-  const collectionType = collection.collection_type?.toUpperCase() || "N/A"
-  const packageType = collection.package_type || "Standard"
-  return `${serviceName} | ${deliveryType} | ${collectionType} | ${packageType}`
+  const packageType = collection.package_type || "General"
+  return `${deliveryType} | ${serviceName} (${packageType})`
+}
+
+function getCollectionType(collection) {
+  return collection?.collection_type || collection?.rate_card_collection_list?.[0]?.collection_type || null
 }
 
 function formatServiceName(collection, vendorServiceMap) {

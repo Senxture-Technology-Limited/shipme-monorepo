@@ -15,6 +15,69 @@ module.exports = {
   async listRateCardCollection(query, page, size, userType) {
     return strapiClient.post(`/rate-card-collection/list`, { query: query, pagination: { page, size } }, userType);
   },
+  async mergeRateCardCollection({ name, isPublic, collectionType, collectionIds }, userType) {
+    return strapiClient.post(`/rate-card-collection/merge`, {
+      name: name,
+      public: isPublic,
+      collection_type: collectionType,
+      collection_ids: collectionIds,
+    }, userType);
+  },
+  async updateRateCardGroup({ groupId, name, isPublic, collectionType }, userType) {
+    return strapiClient.post(`/rate-card-collection/update-group`, {
+      group_id: groupId,
+      name: name,
+      public: isPublic,
+      collection_type: collectionType,
+    }, userType);
+  },
+  async startRateCardImport({ groupId, uploadFileId, name, isPublic, collectionType }, userType) {
+    return strapiClient.post(`/rate-card-import/start`, {
+      group_id: groupId,
+      upload_file_id: uploadFileId,
+      name: name,
+      public: isPublic,
+      collection_type: collectionType,
+    }, userType);
+  },
+  async getRateCardImportStatus({ jobId }, userType) {
+    return strapiClient.post(`/rate-card-import/status`, {
+      job_id: jobId,
+    }, userType);
+  },
+  async listRateCardImportDrafts({ jobId }, userType) {
+    return strapiClient.post(`/rate-card-import/draft/list`, {
+      job_id: jobId,
+    }, userType);
+  },
+  async saveRateCardImportDraft({ jobId, draftId, table }, userType) {
+    return strapiClient.post(`/rate-card-import/draft/save`, {
+      job_id: jobId,
+      ...(draftId != null ? { draft_id: draftId } : {}),
+      table: table,
+    }, userType);
+  },
+  async deleteRateCardImportDraft({ jobId, draftId }, userType) {
+    return strapiClient.post(`/rate-card-import/draft/delete`, {
+      job_id: jobId,
+      draft_id: draftId,
+    }, userType);
+  },
+  async submitRateCardImport({ jobId }, userType) {
+    return strapiClient.post(`/rate-card-import/submit`, {
+      job_id: jobId,
+    }, userType, { inlineError: true });
+  },
+  async retryRateCardImport({ jobId }, userType) {
+    return strapiClient.post(`/rate-card-import/retry`, {
+      job_id: jobId,
+    }, userType);
+  },
+  async cancelRateCardImport({ jobId }, userType) {
+    return strapiClient.post(`/rate-card-import/cancel`, {
+      job_id: jobId,
+    }, userType);
+  },
   async listAllRateCardByCollectionId(collectionId, userType) {
     return strapiClient.post(`/rate-card/all`, { query: { collection_id: collectionId } }, userType)
   },

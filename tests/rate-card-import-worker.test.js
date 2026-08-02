@@ -14,6 +14,7 @@ async function run() {
     await testPerWorksheetPersistence()
     await testResumeSkipsCompletedWorksheet()
     await testCancellation()
+    await testRestartedWorksheetSurvivesHungWorker()
     console.log("rate-card import incremental worker checks passed")
   } finally {
     FileSvc.downloadFileB64ById = originalDownload
@@ -23,13 +24,19 @@ async function run() {
 }
 
 async function testPerWorksheetPersistence() {
-  const sheetNames = ["Multi Card", "Broken", "Single Card", "No Rates"]
+  const sheetNames = ["Multi Card", "Broken", "Single Card", "No Rates", "Extra One", "Extra Two"]
   FileSvc.downloadFileB64ById = async () => workbookBase64(sheetNames)
-  poeClient.classifyRateCardSheets = async () => sheetNames
+  poeClient.classifyRateCardSheets = async () => classifiedWorksheets(sheetNames).map((worksheet) => (
+    worksheet.sheet_name === "Multi Card"
+      ? { ...worksheet, vendor: "ups", service: "65", direction: "export" }
+      : worksheet
+  ))
 
   let active = 0
   let maxActive = 0
-  poeClient.createRateCardsFromWorksheet = async ({ sheetName }) => {
+  const receivedIdentities = {}
+  poeClient.createRateCardsFromWorksheet = async ({ sheetName, identity }) => {
+    receivedIdentities[sheetName] = identity
     active += 1
     maxActive = Math.max(maxActive, active)
     await new Promise((resolve) => setTimeout(resolve, 5))
@@ -61,25 +68,32 @@ async function testPerWorksheetPersistence() {
   const state = harness.getState()
   const worksheets = state.rate_card_import_worksheets
 
-  assert.strictEqual(maxActive, 3)
+  assert.strictEqual(maxActive, 5)
   assert.strictEqual(state.rate_card_import_jobs[0].status, "reviewing")
   assert.deepStrictEqual(worksheets.map((row) => row.sheet_name), sheetNames)
+  assert.deepStrictEqual(receivedIdentities["Multi Card"], {
+    vendor: "ups",
+    service: "65",
+    direction: "export",
+  })
+  assert.strictEqual(worksheets.find((row) => row.sheet_name === "Multi Card").vendor, "ups")
+  assert.strictEqual(worksheets.find((row) => row.sheet_name === "Multi Card").service, "65")
   assert.strictEqual(worksheets.find((row) => row.sheet_name === "Multi Card").rate_card_count, 2)
   assert.strictEqual(worksheets.find((row) => row.sheet_name === "Broken").status, "error")
   assert.match(worksheets.find((row) => row.sheet_name === "Broken").error, /could not be transcribed/)
   assert.strictEqual(worksheets.find((row) => row.sheet_name === "No Rates").status, "completed")
-  assert.strictEqual(state.rate_card_import_drafts.length, 3)
+  assert.strictEqual(state.rate_card_import_drafts.length, 5)
   assert.strictEqual(
     state.rate_card_import_drafts.filter((row) => row.source_sheet === "Multi Card").length,
     2,
   )
-  assert.strictEqual(state.rate_card_collections.length, 3)
+  assert.strictEqual(state.rate_card_collections.length, 5)
   assert.ok(state.rate_card_collections.every((row) => row.public === false))
   assert.ok(state.rate_card_collections.every((row) => row.published_at === null))
   assert.ok(state.rate_card_group_members.every((row) => row.published_at === null))
   assert.ok(state.rate_cards.every((row) => row.published_at === null))
   assert.strictEqual(state.rate_card_assignments.length, 0)
-  assert.strictEqual(state.rate_cards.length, 3)
+  assert.strictEqual(state.rate_cards.length, 5)
 }
 
 async function testResumeSkipsCompletedWorksheet() {
@@ -88,11 +102,11 @@ async function testResumeSkipsCompletedWorksheet() {
   let classificationCalls = 0
   poeClient.classifyRateCardSheets = async () => {
     classificationCalls += 1
-    return sheetNames
+    return classifiedWorksheets(sheetNames)
   }
   const analyzedSheets = []
-  poeClient.createRateCardsFromWorksheet = async ({ sheetName }) => {
-    analyzedSheets.push(sheetName)
+  poeClient.createRateCardsFromWorksheet = async ({ sheetName, identity }) => {
+    analyzedSheets.push({ sheetName, identity })
     return [canonicalTable(sheetName, "ups", "65", "import", null, 150)]
   }
 
@@ -101,7 +115,12 @@ async function testResumeSkipsCompletedWorksheet() {
     rate_card_import_jobs: [jobRow("job-resume")],
     rate_card_import_worksheets: [
       worksheetRow("job-resume", "worksheet-1", "Already Done", 0, "completed", 1),
-      worksheetRow("job-resume", "worksheet-2", "Interrupted", 1, "analyzing", 0),
+      {
+        ...worksheetRow("job-resume", "worksheet-2", "Interrupted", 1, "analyzing", 0),
+        vendor: "ups",
+        service: "65",
+        direction: "import",
+      },
     ],
     rate_card_import_drafts: [{
       id: 1,
@@ -169,7 +188,10 @@ async function testResumeSkipsCompletedWorksheet() {
   const state = harness.getState()
 
   assert.strictEqual(classificationCalls, 0)
-  assert.deepStrictEqual(analyzedSheets, ["Interrupted"])
+  assert.deepStrictEqual(analyzedSheets, [{
+    sheetName: "Interrupted",
+    identity: { vendor: "ups", service: "65", direction: "import" },
+  }])
   assert.ok(state.rate_card_import_drafts.some((row) => row.draft_id === "draft-existing"))
   assert.ok(!state.rate_card_import_drafts.some((row) => row.draft_id === "draft-interrupted-old"))
   assert.ok(!state.rate_card_collections.some((row) => row.collection_id === "interrupted-old-collection"))
@@ -190,6 +212,31 @@ async function testCancellation() {
   })
   await processRateCardImportJob(jobRow("cancelled-job"), harness.strapi)
   assert.strictEqual(downloads, 0)
+}
+
+async function testRestartedWorksheetSurvivesHungWorker() {
+  const sheetNames = ["Stuck"]
+  FileSvc.downloadFileB64ById = async () => workbookBase64(sheetNames)
+  poeClient.classifyRateCardSheets = async () => classifiedWorksheets(sheetNames)
+  const harness = createHarness({
+    rate_card_import_jobs: [jobRow("job-restart")],
+    rate_card_import_worksheets: [],
+    rate_card_import_drafts: [],
+  })
+  poeClient.createRateCardsFromWorksheet = async () => {
+    // Simulate the worksheet restart endpoint while the old request is hung.
+    await harness.strapi.db.connection("rate_card_import_worksheets")
+      .where({ job_id: "job-restart", sheet_name: "Stuck" })
+      .update({ status: "queued", error: null, rate_card_count: 0 })
+    await harness.strapi.db.connection("rate_card_import_jobs")
+      .where({ job_id: "job-restart" })
+      .update({ status: "queued", attempts: 0, locked_at: null })
+    throw new Error("Poe request cancelled")
+  }
+  await processRateCardImportJob(jobRow("job-restart"), harness.strapi)
+  const state = harness.getState()
+  assert.strictEqual(state.rate_card_import_worksheets[0].status, "queued")
+  assert.strictEqual(state.rate_card_import_jobs[0].status, "queued")
 }
 
 function canonicalTable(sheetName, vendor, service, deliveryType, packageType, price) {
@@ -220,6 +267,15 @@ function workbookBase64(sheetNames) {
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([["Weight", "Zone 1"]]), sheetName)
   })
   return XLSX.write(workbook, { type: "base64", bookType: "xlsx" })
+}
+
+function classifiedWorksheets(sheetNames) {
+  return sheetNames.map((sheetName) => ({
+    sheet_name: sheetName,
+    vendor: null,
+    service: null,
+    direction: null,
+  }))
 }
 
 function jobRow(jobId) {

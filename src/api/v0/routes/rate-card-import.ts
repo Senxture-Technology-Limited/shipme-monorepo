@@ -65,6 +65,15 @@ export default {
     },
     {
       method: "POST",
+      path: "/rate-card-import/worksheet/restart",
+      handler: "rate-card-import.restartWorksheet",
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: "POST",
       path: "/rate-card-import/cancel",
       handler: "rate-card-import.cancel",
       config: {

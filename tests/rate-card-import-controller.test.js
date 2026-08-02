@@ -14,6 +14,7 @@ async function run() {
     await testDuplicateSubmitReturnsCreating()
     await testSubmitRejectsConflictingDrafts()
     await testRetryAndCancelCleanup()
+    await testRestartWorksheet()
     console.log("rate-card import review controller checks passed")
   } finally {
     replacement.replaceRateCardGroup = originalReplace
@@ -288,6 +289,49 @@ async function testRetryAndCancelCleanup() {
   assert.strictEqual(cancelled.rate_card_import_worksheets.length, 0)
   assert.strictEqual(cancelled.rate_card_collections.length, 0)
   assert.strictEqual(cancelled.rate_cards.length, 0)
+}
+
+async function testRestartWorksheet() {
+  const harness = createHarness({
+    rate_card_import_jobs: [jobRow("job-restart-sheet", "reviewing")],
+    rate_card_import_worksheets: [
+      worksheetRow("job-restart-sheet", "w-done", "Done Sheet", 0, "completed"),
+      worksheetRow("job-restart-sheet", "w-stuck", "(Export)DHL Express", 1, "analyzing"),
+      worksheetRow("job-restart-sheet", "w-error", "Broken Sheet", 2, "error"),
+    ],
+    rate_card_import_drafts: [],
+  })
+  global.strapi = harness.strapi
+
+  const completedContext = context({ job_id: "job-restart-sheet", worksheet_id: "w-done" })
+  await controller.restartWorksheet(completedContext)
+  assert.match(completedContext.error, /cannot be restarted from status completed/)
+
+  const restartContext = context({ job_id: "job-restart-sheet", worksheet_id: "w-stuck" })
+  await controller.restartWorksheet(restartContext)
+  assert.ifError(restartContext.error)
+  let state = harness.getState()
+  const restarted = state.rate_card_import_worksheets.find((row) => row.worksheet_id === "w-stuck")
+  assert.strictEqual(restarted.status, "queued")
+  assert.strictEqual(restarted.error, null)
+  assert.strictEqual(restarted.rate_card_count, 0)
+  assert.strictEqual(state.rate_card_import_jobs[0].status, "queued")
+  assert.strictEqual(state.rate_card_import_jobs[0].attempts, 0)
+  assert.match(state.rate_card_import_jobs[0].message, /DHL Express/)
+
+  const errorContext = context({ job_id: "job-restart-sheet", worksheet_id: "w-error" })
+  await controller.restartWorksheet(errorContext)
+  assert.ifError(errorContext.error)
+  state = harness.getState()
+  assert.strictEqual(
+    state.rate_card_import_worksheets.find((row) => row.worksheet_id === "w-error").status,
+    "queued",
+  )
+
+  harness.updateJob("job-restart-sheet", { status: "cancelled" })
+  const cancelledContext = context({ job_id: "job-restart-sheet", worksheet_id: "w-error" })
+  await controller.restartWorksheet(cancelledContext)
+  assert.match(cancelledContext.error, /cannot be restarted from job status cancelled/)
 }
 
 function context(body) {

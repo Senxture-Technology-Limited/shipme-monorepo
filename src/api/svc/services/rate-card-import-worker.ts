@@ -6,6 +6,7 @@ import {
   TransientPoeError,
 } from "./poe-rate-card-client"
 import {
+  ClassifiedWorksheet,
   listWorkbookSheetNames,
   splitWorkbookIntoWorksheets,
 } from "./rate-card-ai-output-parser"
@@ -21,7 +22,7 @@ import { v4 as uuid } from "uuid"
 
 const PROCESSING_STATUSES = ["parsing", "validating"]
 const STALE_AFTER_MS = 15 * 60 * 1000
-const WORKSHEET_CONCURRENCY = 3
+const WORKSHEET_CONCURRENCY = 5
 const WORKSHEET_TABLE = "rate_card_import_worksheets"
 const DRAFT_TABLE = "rate_card_import_drafts"
 
@@ -48,7 +49,7 @@ export async function processRateCardImportJob(job: any, strapiInstance = strapi
         locked_at: new Date(),
       }, "parsing")
       if (!startedClassifying) return
-      const selectedSheetNames = await classifyRateCardSheets({
+      const selectedWorksheets = await classifyRateCardSheets({
         jobId: job.job_id,
         sheetNames: workbookSheetNames,
       })
@@ -56,7 +57,7 @@ export async function processRateCardImportJob(job: any, strapiInstance = strapi
       worksheetRows = await persistSelectedWorksheets(
         strapiInstance,
         job.job_id,
-        selectedSheetNames,
+        selectedWorksheets,
       )
     }
     if (await isJobCancelled(strapiInstance, job.job_id)) return
@@ -102,6 +103,7 @@ export async function processRateCardImportJob(job: any, strapiInstance = strapi
   } catch (error) {
     cancelActivePoeRequest(job.job_id)
     if (await isJobCancelled(strapiInstance, job.job_id)) return
+    if (!await isJobProcessing(strapiInstance, job.job_id)) return
     await handleJobError(job, error, strapiInstance)
   }
 }
@@ -147,6 +149,11 @@ async function processWorksheets(
           jobId,
           sheetName: worksheet.sheetName,
           workbookBase64: worksheet.workbookBase64,
+          identity: {
+            vendor: worksheetRow.vendor || null,
+            service: worksheetRow.service || null,
+            direction: worksheetRow.direction || null,
+          },
         }))
         if (await isJobCancelled(strapiInstance, jobId)) return
         const persisted = await persistWorksheetSuccess(
@@ -163,6 +170,7 @@ async function processWorksheets(
             worksheet_id: worksheetRow.worksheet_id,
             job_id: jobId,
           })
+          .whereIn("status", ["analyzing"])
           .update({
             status: "error",
             error: safeErrorMessage(error),
@@ -200,7 +208,7 @@ async function listWorksheetRows(strapiInstance: any, jobId: string): Promise<an
 async function persistSelectedWorksheets(
   strapiInstance: any,
   jobId: string,
-  sheetNames: string[],
+  worksheets: ClassifiedWorksheet[],
 ): Promise<any[]> {
   return await strapiInstance.db.connection.transaction(async (trx) => {
     const job = await trx("rate_card_import_jobs")
@@ -215,10 +223,13 @@ async function persistSelectedWorksheets(
     if (existing.length > 0) return existing
 
     const now = new Date()
-    await trx(WORKSHEET_TABLE).insert(sheetNames.map((sheetName, position) => ({
+    await trx(WORKSHEET_TABLE).insert(worksheets.map((worksheet, position) => ({
       worksheet_id: uuid(),
       job_id: jobId,
-      sheet_name: sheetName,
+      sheet_name: worksheet.sheet_name,
+      vendor: worksheet.vendor,
+      service: worksheet.service,
+      direction: worksheet.direction,
       position,
       status: "queued",
       error: null,
@@ -404,6 +415,14 @@ async function isJobCancelled(strapiInstance: any, jobId: string): Promise<boole
     .where("job_id", jobId)
     .first()
   return job?.status === "cancelled"
+}
+
+async function isJobProcessing(strapiInstance: any, jobId: string): Promise<boolean> {
+  const job = await strapiInstance.db.connection("rate_card_import_jobs")
+    .select("status")
+    .where("job_id", jobId)
+    .first()
+  return PROCESSING_STATUSES.includes(job?.status)
 }
 
 async function updateJob(

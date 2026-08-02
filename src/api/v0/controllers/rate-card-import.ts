@@ -1,6 +1,9 @@
 import { v4 as uuid } from "uuid"
 import FileSvc from "../../svc/services/FileSvc"
-import { cancelActivePoeRequest } from "../../svc/services/poe-rate-card-client"
+import {
+  cancelActivePoeRequest,
+  cancelActivePoeWorksheetRequest,
+} from "../../svc/services/poe-rate-card-client"
 import {
   RateCardImportValidationError,
   mergeExtractedRateTables,
@@ -33,6 +36,7 @@ export default {
   draftDelete,
   submit,
   retry,
+  restartWorksheet,
   cancel,
 }
 
@@ -355,6 +359,62 @@ async function retry(ctx) {
   }
 }
 
+async function restartWorksheet(ctx) {
+  try {
+    const jobId = requiredString(ctx.request.body?.job_id, "job_id")
+    const worksheetId = requiredString(ctx.request.body?.worksheet_id, "worksheet_id")
+    const job = await findJob(jobId)
+    if (!job) {
+      ctx.notFound("rate card import job does not exist")
+      return
+    }
+    if (["cancelled", "creating", "completed"].includes(job.status)) {
+      ctx.badRequest(`worksheet cannot be restarted from job status ${job.status}`)
+      return
+    }
+    const worksheet = await (strapi.db as any).connection(WORKSHEET_TABLE)
+      .where({ job_id: jobId, worksheet_id: worksheetId })
+      .first()
+    if (!worksheet) {
+      ctx.notFound("rate card import worksheet does not exist")
+      return
+    }
+    if (!["queued", "analyzing", "error"].includes(worksheet.status)) {
+      ctx.badRequest(`worksheet cannot be restarted from status ${worksheet.status}`)
+      return
+    }
+
+    cancelActivePoeWorksheetRequest(jobId, worksheet.sheet_name)
+    const now = new Date()
+    await (strapi.db as any).connection.transaction(async (trx) => {
+      await trx(WORKSHEET_TABLE)
+        .where({ job_id: jobId, worksheet_id: worksheetId })
+        .whereIn("status", ["queued", "analyzing", "error"])
+        .update({
+          status: "queued",
+          error: null,
+          rate_card_count: 0,
+          updated_at: now,
+        })
+      await trx("rate_card_import_jobs")
+        .where("job_id", jobId)
+        .whereIn("status", ["parsing", "validating", "reviewing", "failed"])
+        .update({
+          status: "queued",
+          message: `Restarting worksheet ${worksheet.sheet_name}`,
+          error: null,
+          attempts: 0,
+          next_attempt_at: now,
+          locked_at: null,
+          updated_at: now,
+        })
+    })
+    ctx.body = { data: formatJob(await findJob(jobId)) }
+  } catch (error) {
+    ctx.badRequest(safeMessage(error))
+  }
+}
+
 async function cancel(ctx) {
   try {
     const jobId = requiredString(ctx.request.body?.job_id, "job_id")
@@ -496,6 +556,9 @@ function formatWorksheet(worksheet: any) {
   return {
     worksheet_id: worksheet.worksheet_id,
     sheet_name: worksheet.sheet_name,
+    vendor: worksheet.vendor || null,
+    service: worksheet.service || null,
+    direction: worksheet.direction || null,
     position: worksheet.position,
     status: worksheet.status,
     error: worksheet.error,

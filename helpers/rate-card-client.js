@@ -73,6 +73,12 @@ module.exports = {
       job_id: jobId,
     }, userType);
   },
+  async restartRateCardImportWorksheet({ jobId, worksheetId }, userType) {
+    return strapiClient.post(`/rate-card-import/worksheet/restart`, {
+      job_id: jobId,
+      worksheet_id: worksheetId,
+    }, userType);
+  },
   async cancelRateCardImport({ jobId }, userType) {
     return strapiClient.post(`/rate-card-import/cancel`, {
       job_id: jobId,

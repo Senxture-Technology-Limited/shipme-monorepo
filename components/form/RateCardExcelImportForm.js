@@ -66,6 +66,7 @@ export default function RateCardExcelImportForm({
   const [isStarting, setIsStarting] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
+  const [restartingWorksheetIds, setRestartingWorksheetIds] = useState({});
   const [isLoadingDrafts, setIsLoadingDrafts] = useState(false);
   const [savingDraftIds, setSavingDraftIds] = useState({});
   const [deletingDraftIds, setDeletingDraftIds] = useState({});
@@ -322,6 +323,33 @@ export default function RateCardExcelImportForm({
       if (mountedRef.current) setRequestError(getErrorMessage(error, "Unable to retry rate card import"));
     } finally {
       if (mountedRef.current) setIsRetrying(false);
+    }
+  };
+
+  const restartWorksheet = async (worksheet) => {
+    if (!job?.job_id) return;
+    const worksheetKey = String(worksheet.worksheet_id);
+    try {
+      setRestartingWorksheetIds((current) => ({ ...current, [worksheetKey]: true }));
+      setRequestError("");
+      const resp = await rateCardClient.restartRateCardImportWorksheet({
+        jobId: job.job_id,
+        worksheetId: worksheet.worksheet_id,
+      }, "admin");
+      const nextJob = resp?.data;
+      if (!isImportJob(nextJob)) throw new Error("Worksheet restart was not confirmed");
+      if (!mountedRef.current) return;
+
+      message.success(`Restarting ${worksheet.sheet_name}`);
+      setJob((current) => (current ? { ...current, ...nextJob } : current));
+      previousJobStatusRef.current = nextJob.status;
+      setPollVersion((value) => value + 1);
+    } catch (error) {
+      if (mountedRef.current) setRequestError(getErrorMessage(error, "Unable to restart worksheet"));
+    } finally {
+      if (mountedRef.current) {
+        setRestartingWorksheetIds((current) => ({ ...current, [worksheetKey]: false }));
+      }
     }
   };
 
@@ -646,6 +674,15 @@ export default function RateCardExcelImportForm({
                       >
                         {worksheet.error || "Worksheet could not be imported"}
                       </Text>
+                    )}
+                    {["analyzing", "error"].includes(worksheet.status) && (
+                      <Button
+                        size="small"
+                        onClick={() => restartWorksheet(worksheet)}
+                        loading={!!restartingWorksheetIds[String(worksheet.worksheet_id)]}
+                      >
+                        Restart
+                      </Button>
                     )}
                   </Space>
                 </Space>

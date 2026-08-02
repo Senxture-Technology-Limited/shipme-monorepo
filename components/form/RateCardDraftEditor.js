@@ -1,7 +1,5 @@
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
-import { Alert, Button, Form, Input, InputNumber, Popconfirm, Select, Space, Table, Tag, Typography } from "antd";
-
-const { Text } = Typography;
+import { Alert, Button, Form, Input, InputNumber, Popconfirm, Select, Space, Table, Tag } from "antd";
 const { Option } = Select;
 
 export default function RateCardDraftEditor({
@@ -25,6 +23,23 @@ export default function RateCardDraftEditor({
   const updateRow = (rowKey, changes) => {
     updateEditor({
       rows: editor.rows.map((row) => row.key === rowKey ? { ...row, ...changes } : row),
+    });
+  };
+  const updateDestination = (destinationKey, changes) => {
+    updateEditor({
+      destinations: editor.destinations.map((destination) => (
+        destination.key === destinationKey ? { ...destination, ...changes } : destination
+      )),
+    });
+  };
+  const removeDestination = (destinationKey) => {
+    updateEditor({
+      destinations: editor.destinations.filter((destination) => destination.key !== destinationKey),
+      rows: editor.rows.map((row) => ({
+        ...row,
+        prices: omitKey(row.prices, destinationKey),
+        rateMeta: omitKey(row.rateMeta, destinationKey),
+      })),
     });
   };
 
@@ -63,16 +78,51 @@ export default function RateCardDraftEditor({
     },
     ...editor.destinations.map((destination) => ({
       title: (
-        <Space direction="vertical" size={0}>
-          <Text strong>{destination.code}</Text>
-          <Text type="secondary" style={{ fontSize: 11 }}>
-            {destination.type === "zone" ? "Zone" : "Country"}
-          </Text>
+        <Space direction="vertical" size={4} style={{ width: "100%" }}>
+          <Space size={4}>
+            <Select
+              size="small"
+              value={destination.type}
+              style={{ width: 92 }}
+              onChange={(type) => updateDestination(destination.key, {
+                type,
+                code: type === "country" ? String(destination.code || "").toUpperCase() : destination.code,
+              })}
+            >
+              <Option value="zone">Zone</Option>
+              <Option value="country">Country</Option>
+            </Select>
+            <Popconfirm
+              title="Delete this destination column and all its prices?"
+              okText="Delete"
+              okButtonProps={{ danger: true }}
+              onConfirm={() => removeDestination(destination.key)}
+            >
+              <Button
+                danger
+                type="text"
+                size="small"
+                aria-label={`Delete destination ${destination.code || "column"}`}
+                icon={<DeleteOutlined />}
+              />
+            </Popconfirm>
+          </Space>
+          <Input
+            size="small"
+            value={destination.code}
+            maxLength={destination.type === "country" ? 2 : 30}
+            placeholder={destination.type === "country" ? "HK" : "1"}
+            onChange={(event) => updateDestination(destination.key, {
+              code: destination.type === "country"
+                ? event.target.value.toUpperCase()
+                : event.target.value,
+            })}
+          />
         </Space>
       ),
       dataIndex: destination.key,
       key: destination.key,
-      width: 130,
+      width: 160,
       render: (_, row) => (
         <InputNumber
           min={0}
@@ -169,27 +219,44 @@ export default function RateCardDraftEditor({
         rowKey="key"
         columns={columns}
         dataSource={editor.rows}
-        scroll={{ x: Math.max(520, 322 + editor.destinations.length * 130) }}
+        scroll={{ x: Math.max(520, 322 + editor.destinations.length * 160) }}
       />
 
       <Space style={{ width: "100%", justifyContent: "space-between", marginTop: 12 }} wrap>
-        <Button
-          icon={<PlusOutlined />}
-          onClick={() => updateEditor({
-            rows: [
-              ...editor.rows,
-              {
-                key: `new-${Date.now()}-${editor.rows.length}`,
-                weight_from: null,
-                weight_till: null,
-                prices: {},
-                rateMeta: {},
-              },
-            ],
-          })}
-        >
-          Add Weight Row
-        </Button>
+        <Space wrap>
+          <Button
+            icon={<PlusOutlined />}
+            onClick={() => updateEditor({
+              rows: [
+                ...editor.rows,
+                {
+                  key: `new-${Date.now()}-${editor.rows.length}`,
+                  weight_from: null,
+                  weight_till: null,
+                  prices: {},
+                  rateMeta: {},
+                },
+              ],
+            })}
+          >
+            Add Weight Row
+          </Button>
+          <Button
+            icon={<PlusOutlined />}
+            onClick={() => updateEditor({
+              destinations: [
+                ...editor.destinations,
+                {
+                  key: `destination-${Date.now()}-${editor.destinations.length}`,
+                  code: "",
+                  type: "zone",
+                },
+              ],
+            })}
+          >
+            Add Destination Column
+          </Button>
+        </Space>
         <Space>
           <Tag color={draft._dirty ? "gold" : "default"}>
             {draft._dirty ? "Unsaved changes" : "Saved"}
@@ -281,7 +348,9 @@ export function serializeDraft(draft) {
         price_amt: Number(price),
         weight_unit: editor.weight_unit,
         price_ccy: editor.currency,
-        to_code: destination.code,
+        to_code: destination.type === "country"
+          ? String(destination.code || "").trim().toUpperCase()
+          : String(destination.code || "").trim(),
         to_code_type: destination.type,
         ...(meta.source_sheet ? { source_sheet: meta.source_sheet } : {}),
         ...(meta.source_cell ? { source_cell: meta.source_cell } : {}),
@@ -309,6 +378,28 @@ export function validateDraft(draft) {
   if (!editor.destinations.length) return "The rate card needs at least one destination column";
   if (!editor.rows.length) return "The rate card needs at least one weight row";
 
+  const destinationKeys = new Set();
+  for (let index = 0; index < editor.destinations.length; index += 1) {
+    const destination = editor.destinations[index];
+    const code = String(destination.code || "").trim();
+    if (!["zone", "country"].includes(destination.type)) {
+      return `Destination ${index + 1}: select Zone or Country`;
+    }
+    if (!code) return `Destination ${index + 1}: enter a code`;
+    if (destination.type === "country" && !/^[A-Z]{2}$/.test(code.toUpperCase())) {
+      return `Destination ${index + 1}: country code must contain two letters`;
+    }
+    const destinationKey = `${destination.type}:${destination.type === "country" ? code.toUpperCase() : code}`;
+    if (destinationKeys.has(destinationKey)) {
+      return `Destination ${index + 1}: ${destination.type} ${code} is duplicated`;
+    }
+    const hasPrice = editor.rows.some((row) => (
+      row.prices[destination.key] != null && row.prices[destination.key] !== ""
+    ));
+    if (!hasPrice) return `Destination ${index + 1}: enter at least one price`;
+    destinationKeys.add(destinationKey);
+  }
+
   for (let index = 0; index < editor.rows.length; index += 1) {
     const row = editor.rows[index];
     const weightFrom = Number(row.weight_from);
@@ -332,4 +423,8 @@ export function formatDraftTitle(draft, vendorServiceMap) {
   const service = vendorServiceMap?.[`${editor.vendor};${editor.service}`]
     || `${editor.vendor}-${editor.service}`;
   return `${editor.delivery_type?.toUpperCase() || "DIRECTION"} | ${service} (${editor.package_type || "General"})`;
+}
+
+function omitKey(object, key) {
+  return Object.fromEntries(Object.entries(object || {}).filter(([entryKey]) => entryKey !== key));
 }

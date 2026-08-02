@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button, Pagination, Space, Table, Tag } from 'antd';
 
-export default function BaseTable({ columns, data, pagination, onPageChange, onRowClick }) {
+export default function BaseTable({ columns, data, pagination, onPageChange, onRowClick, rowKey, rowSelection }) {
   return <>
     {
       !!pagination && <Pagination
@@ -16,6 +16,8 @@ export default function BaseTable({ columns, data, pagination, onPageChange, onR
     <Table
       columns={columns}
       dataSource={data}
+      rowKey={rowKey}
+      rowSelection={rowSelection}
       scroll={{ x: true, y: 500 }}
       pagination={pagination == true ? {
         position: ['top', 'bottom'],
@@ -25,6 +27,7 @@ export default function BaseTable({ columns, data, pagination, onPageChange, onR
       onRow={(record, rowIndex) => {
         return {
           onClick: event => {
+            if (event.target.closest?.('.ant-checkbox-wrapper, .ant-checkbox')) return
             if(!!onRowClick) onRowClick(record);
           }, // click row
           // You can also add other event handlers here...

@@ -24,7 +24,7 @@ function get(path, userType = 'user') {
   return fetch(url, requestOptions).then((resp) => { return handleResponse(resp, userType) }).catch(handleError);
 }
 
-function post(path, body, userType = 'user') {
+function post(path, body, userType = 'user', options = {}) {
   const url = `${baseUrl}${path}`
   const requestOptions = {
     method: 'POST',
@@ -32,7 +32,9 @@ function post(path, body, userType = 'user') {
     credentials: 'include',
     body: JSON.stringify(body)
   };
-  return fetch(url, requestOptions).then((resp) => { return handleResponse(resp, userType) }).catch(handleError);
+  return fetch(url, requestOptions)
+    .then((resp) => { return handleResponse(resp, userType, options) })
+    .catch((error) => handleError(error, options));
 }
 
 function put(path, body, userType = 'user') {
@@ -71,7 +73,7 @@ function authHeader(url, userType) {
   }
 }
 
-function handleResponse(response, userType) {
+function handleResponse(response, userType, options = {}) {
   return response.text().then(text => {
     const data = text && JSON.parse(text);
 
@@ -80,12 +82,15 @@ function handleResponse(response, userType) {
         userService.logout(userType);
       } else if ([400].includes(response.status)) {
         console.error(data)
-        message.error(data.error.message);
+        if (!options.inlineError) message.error(data.error.message);
       } else {
         console.error(data)
-        message.error(`Please contact the administrator: ${response.status}`)
+        if (!options.inlineError) message.error(`Please contact the administrator: ${response.status}`)
       }
 
+      if (options.inlineError) {
+        return Promise.reject(new Error(data?.error?.message || `Request failed with status ${response.status}`));
+      }
       return Promise.reject(response);
     }
 
@@ -93,6 +98,7 @@ function handleResponse(response, userType) {
   });
 }
 
-function handleError(err) {
+function handleError(err, options = {}) {
   console.log(err);
+  if (options.inlineError) return Promise.reject(err);
 }

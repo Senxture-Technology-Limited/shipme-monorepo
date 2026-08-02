@@ -1,0 +1,23 @@
+{
+  "kind": "collectionType",
+  "collectionName": "rate_card_group_members",
+  "info": {
+    "singularName": "rate-card-group-member",
+    "pluralName": "rate-card-group-members",
+    "displayName": "Rate Card Group Member",
+    "description": ""
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "group_id": {
+      "type": "string"
+    },
+    "collection_id": {
+      "type": "string",
+      "unique": true
+    }
+  }
+}

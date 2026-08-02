@@ -2,10 +2,19 @@ import moment from "moment";
 import OrderDAO from "../src/dao/OrderDAO";
 import { Pagination } from "../src/dao/common";
 import sendgrid from "../src/api/sendgrid/services/sendgrid";
+import { processNextRateCardImportJob } from "../src/api/svc/services/rate-card-import-worker";
 
 export default {
   // Reference: https://docs.strapi.io/dev-docs/configurations/cron
 
+  processRateCardImport: {
+    task: async ({ strapi }) => {
+      await processNextRateCardImportJob(strapi)
+    },
+    options: {
+      rule: "*/10 * * * * *",
+    },
+  },
   fetchFuelSurchargeList: {
     task: async ({ strapi }) => {
       // Sleep random 1 - 300 seconds

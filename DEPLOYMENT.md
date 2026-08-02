@@ -2,6 +2,41 @@
 
 ## Deployment Todo
 
+## 20260802
+1. Run `migration/rate-card-group-backfill.20260802.sql` after the 20260801 migration. It creates one group and member for every ungrouped rate-card collection without changing existing merged or import groups.
+2. Confirm both validation queries return `0`.
+3. Deploy the backend and frontend.
+4. Verify the admin Rate Cards table contains group rows only. Active imports should appear as `Drafting`; customer assignment and pricing lists must continue to exclude them.
+
+## 20260801
+1. Stop rate-card import workers.
+2. Run `migration/rate-card-production-drafts.20260801.sql` after the 20260730 migration. Its conditional DDL is replay-safe; cleanup only removes legacy JSON-backed mappings and unfinished jobs whose `draft_group_id` is null. Normalized imports are preserved.
+3. Deploy the backend and restart rate-card import workers.
+4. Verify customer assignment and pricing lists do not return groups where `is_draft = 1`.
+
+## 20260730
+1. Run `migration/rate-card-import-review.20260730.sql`.
+2. Grant the admin role:
+   1. `v0/rate-card-import/draft/list`
+   2. `v0/rate-card-import/draft/save`
+   3. `v0/rate-card-import/draft/delete`
+   4. `v0/rate-card-import/submit`
+
+## 20260728
+1. Run `migration/rate-card-group-collection-type.20260728.sql`.
+2. Set `POE_API_KEY` and optionally `POE_RATE_CARD_MODEL`.
+3. Grant the admin role:
+   1. `v0/rate-card-import/start`
+   2. `v0/rate-card-import/status`
+   3. `v0/rate-card-import/retry`
+   4. `v0/rate-card-import/cancel`
+   5. `v0/rate-card-collection/update-group`
+
+## 20260726
+1. Grant API
+   1. admin:
+      1. v0/rate-card-collection/merge
+
 ## 20260408
 1. Grant API Right
    1. user:

@@ -12,6 +12,9 @@ module.exports = {
   async listAllRateCardCollection(userType) {
     return strapiClient.post(`/rate-card-collection/all`, {}, userType);
   },
+  async listAssignableRateCardGroups(userType) {
+    return strapiClient.post(`/rate-card-collection/groups/assignable`, {}, userType);
+  },
   async listRateCardCollection(query, page, size, userType) {
     return strapiClient.post(`/rate-card-collection/list`, { query: query, pagination: { page, size } }, userType);
   },
@@ -87,18 +90,18 @@ module.exports = {
   async listAllRateCardByCollectionId(collectionId, userType) {
     return strapiClient.post(`/rate-card/all`, { query: { collection_id: collectionId } }, userType)
   },
-  async assignRateCardToCustomer({customerAcctNo, collectionId, userType}) {
+  async assignRateCardToCustomer({customerAcctNo, groupId, userType}) {
     return strapiClient.post(`/rate-card-collection/assign`, {
       source_type: 'customer',
       source_id: normalizeId(customerAcctNo),
-      collection_id: normalizeId(collectionId),
+      group_id: normalizeId(groupId),
     }, userType);
   },
-  async unassignRateCardCollection({customerAcctNo, collectionId}, userType) {
+  async unassignRateCardGroup({customerAcctNo, groupId}, userType) {
     return strapiClient.post(`/rate-card-collection/unassign`, {
       source_type: 'customer',
       source_id: normalizeId(customerAcctNo),
-      collection_id: normalizeId(collectionId),
+      group_id: normalizeId(groupId),
     }, userType);
   },
 }

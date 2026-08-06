@@ -4,11 +4,11 @@ import { useState } from "react";
 let rateCardClient = require('../../helpers/rate-card-client')
 
 
-export default function CustomerRateCardAssignForm({ customer, rateCardCollectionList, onAssigned }) {
+export default function CustomerRateCardAssignForm({ customer, rateCardGroupList, onAssigned }) {
   const { token } = theme.useToken();
   const [form] = Form.useForm();
 
-  const [collectionOptionList, setCollectionOptionList] = useState([]);
+  const [groupOptionList, setGroupOptionList] = useState([]);
 
   return (
     <>
@@ -37,12 +37,14 @@ export default function CustomerRateCardAssignForm({ customer, rateCardCollectio
             >
               <Select
                 onChange={(e) => {
-                  // refresh rate card collection by collection type
-                  setCollectionOptionList(rateCardCollectionList.filter((collection) => collection.collection_type === e))
+                  setGroupOptionList(rateCardGroupList.filter((group) => group.collection_type === e))
+                  form.setFieldValue("rate_card_group_id", undefined)
                 }}
               >
                 {
-                  Object.values(RATE_CARD_COLLECTION_TYPE).map((key) => { return <Option value={key}>{key.toUpperCase()}</Option> })
+                  Object.values(RATE_CARD_COLLECTION_TYPE).map((key) => (
+                    <Select.Option key={key} value={key}>{key.toUpperCase()}</Select.Option>
+                  ))
                 }
               </Select>
             </Form.Item>
@@ -50,14 +52,17 @@ export default function CustomerRateCardAssignForm({ customer, rateCardCollectio
 
           <div className="col-xxl-6 col-xl-6 col-lg-6">
             <Form.Item
-              name={`rate_card_collection_id`}
-              label={`Assign Rate Card`}
+              name={`rate_card_group_id`}
+              label={`Assign Rate Card Group`}
               rules={[{ required: true, message: 'missing' }]}
             >
               <Select>
                 {
-
-                  collectionOptionList.map((collection) => (<Option value={collection.collection_id}>{collection.name}</Option>))
+                  groupOptionList.map((group) => (
+                    <Select.Option key={group.rate_card_group_id} value={group.rate_card_group_id}>
+                      {group.name}
+                    </Select.Option>
+                  ))
                 }
               </Select>
             </Form.Item>
@@ -69,7 +74,7 @@ export default function CustomerRateCardAssignForm({ customer, rateCardCollectio
                 form.validateFields().then(values => {
                   rateCardClient.assignRateCardToCustomer({
                     customerAcctNo: customer.acct_no,
-                    collectionId: values.rate_card_collection_id,
+                    groupId: values.rate_card_group_id,
                     userType: 'admin',
                   }
                   ).then(resp => {

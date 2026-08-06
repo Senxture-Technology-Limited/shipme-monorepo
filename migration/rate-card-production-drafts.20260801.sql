@@ -1,6 +1,61 @@
 SET @schema_name = DATABASE();
 
 SET @ddl = IF(
+  (SELECT COUNT(*) FROM information_schema.tables
+   WHERE table_schema = @schema_name AND table_name = 'rate_card_groups'
+     AND engine <> 'InnoDB') > 0,
+  'ALTER TABLE rate_card_groups ENGINE=InnoDB ROW_FORMAT=DYNAMIC',
+  'SELECT 1'
+);
+PREPARE migration_statement FROM @ddl;
+EXECUTE migration_statement;
+DEALLOCATE PREPARE migration_statement;
+
+SET @ddl = IF(
+  (SELECT COUNT(*) FROM information_schema.tables
+   WHERE table_schema = @schema_name AND table_name = 'rate_card_group_members'
+     AND engine <> 'InnoDB') > 0,
+  'ALTER TABLE rate_card_group_members ENGINE=InnoDB ROW_FORMAT=DYNAMIC',
+  'SELECT 1'
+);
+PREPARE migration_statement FROM @ddl;
+EXECUTE migration_statement;
+DEALLOCATE PREPARE migration_statement;
+
+SET @ddl = IF(
+  (SELECT COUNT(*) FROM information_schema.tables
+   WHERE table_schema = @schema_name AND table_name = 'rate_card_import_jobs'
+     AND engine <> 'InnoDB') > 0,
+  'ALTER TABLE rate_card_import_jobs ENGINE=InnoDB ROW_FORMAT=DYNAMIC',
+  'SELECT 1'
+);
+PREPARE migration_statement FROM @ddl;
+EXECUTE migration_statement;
+DEALLOCATE PREPARE migration_statement;
+
+SET @ddl = IF(
+  (SELECT COUNT(*) FROM information_schema.tables
+   WHERE table_schema = @schema_name AND table_name = 'rate_card_import_worksheets'
+     AND engine <> 'InnoDB') > 0,
+  'ALTER TABLE rate_card_import_worksheets ENGINE=InnoDB ROW_FORMAT=DYNAMIC',
+  'SELECT 1'
+);
+PREPARE migration_statement FROM @ddl;
+EXECUTE migration_statement;
+DEALLOCATE PREPARE migration_statement;
+
+SET @ddl = IF(
+  (SELECT COUNT(*) FROM information_schema.tables
+   WHERE table_schema = @schema_name AND table_name = 'rate_card_import_drafts'
+     AND engine <> 'InnoDB') > 0,
+  'ALTER TABLE rate_card_import_drafts ENGINE=InnoDB ROW_FORMAT=DYNAMIC',
+  'SELECT 1'
+);
+PREPARE migration_statement FROM @ddl;
+EXECUTE migration_statement;
+DEALLOCATE PREPARE migration_statement;
+
+SET @ddl = IF(
   (SELECT COUNT(*) FROM information_schema.columns
    WHERE table_schema = @schema_name AND table_name = 'rate_card_groups' AND column_name = 'is_draft') = 0,
   'ALTER TABLE rate_card_groups ADD COLUMN is_draft tinyint(1) NOT NULL DEFAULT 0 AFTER public',
@@ -36,7 +91,7 @@ SET @ddl = IF(
   (SELECT COUNT(*) FROM information_schema.statistics
    WHERE table_schema = @schema_name AND table_name = 'rate_card_import_jobs'
      AND index_name = 'rate_card_import_jobs_draft_group_index') = 0,
-  'ALTER TABLE rate_card_import_jobs ADD KEY rate_card_import_jobs_draft_group_index (draft_group_id)',
+  'ALTER TABLE rate_card_import_jobs ADD KEY rate_card_import_jobs_draft_group_index (draft_group_id(191))',
   'SELECT 1'
 );
 PREPARE migration_statement FROM @ddl;
@@ -115,7 +170,7 @@ SET @ddl = IF(
   (SELECT COUNT(*) FROM information_schema.statistics
    WHERE table_schema = @schema_name AND table_name = 'rate_card_import_drafts'
      AND index_name = 'rate_card_import_drafts_collection_id_unique') = 0,
-  'ALTER TABLE rate_card_import_drafts ADD UNIQUE KEY rate_card_import_drafts_collection_id_unique (collection_id)',
+  'ALTER TABLE rate_card_import_drafts ADD UNIQUE KEY rate_card_import_drafts_collection_id_unique (collection_id(191))',
   'SELECT 1'
 );
 PREPARE migration_statement FROM @ddl;
@@ -126,7 +181,7 @@ SET @ddl = IF(
   (SELECT COUNT(*) FROM information_schema.statistics
    WHERE table_schema = @schema_name AND table_name = 'rate_card_import_drafts'
      AND index_name = 'rate_card_import_drafts_draft_group_index') = 0,
-  'ALTER TABLE rate_card_import_drafts ADD KEY rate_card_import_drafts_draft_group_index (draft_group_id)',
+  'ALTER TABLE rate_card_import_drafts ADD KEY rate_card_import_drafts_draft_group_index (draft_group_id(191))',
   'SELECT 1'
 );
 PREPARE migration_statement FROM @ddl;

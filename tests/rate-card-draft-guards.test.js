@@ -8,12 +8,15 @@ const rateCardSvc = require("../dist/src/api/svc/services/rate-card-svc").defaul
 
 async function run() {
   testMigrationIsReplaySafeAndScoped()
+  testRateCardTablesUseInnoDB()
   testGroupBackfillIsReplaySafe()
   await testAdminListReturnsGroupsIncludingDrafts()
   await testUnfilteredListsExcludeDraftRows()
   await testPricingIgnoresDraftAssignmentAndFallsBack()
   await testAssignRejectsDraftCollection()
   await testAssignmentLocksLiveMembership()
+  await testGroupAssignmentCoversEveryMember()
+  await testGroupUnassignmentRemovesEveryMember()
   await testMergeRejectsDraftCollection()
   await testUpdateRejectsDraftGroup()
   await testCreateOrUpdateRejectsGroupMismatch()
@@ -30,6 +33,38 @@ function testMigrationIsReplaySafeAndScoped() {
   assert.match(sql, /DELETE FROM rate_card_import_drafts\s+WHERE draft_group_id IS NULL;/)
   assert.match(sql, /DELETE FROM rate_card_import_jobs\s+WHERE draft_group_id IS NULL/)
   assert.match(sql, /information_schema\.statistics/)
+  assert.match(sql, /rate_card_import_jobs_draft_group_index \(draft_group_id\(191\)\)/)
+  assert.match(sql, /rate_card_import_drafts_collection_id_unique \(collection_id\(191\)\)/)
+  assert.match(sql, /rate_card_import_drafts_draft_group_index \(draft_group_id\(191\)\)/)
+  const convertedTables = [
+    "rate_card_groups",
+    "rate_card_group_members",
+    "rate_card_import_jobs",
+    "rate_card_import_worksheets",
+    "rate_card_import_drafts",
+  ]
+  convertedTables.forEach((tableName) => {
+    assert.match(sql, new RegExp(`ALTER TABLE ${tableName} ENGINE=InnoDB ROW_FORMAT=DYNAMIC`))
+  })
+}
+
+function testRateCardTablesUseInnoDB() {
+  const groupSql = fs.readFileSync(
+    path.join(__dirname, "../migration/rate-card-group.20260621.sql"),
+    "utf8",
+  )
+  const reviewSql = fs.readFileSync(
+    path.join(__dirname, "../migration/rate-card-import-review.20260730.sql"),
+    "utf8",
+  )
+  assert.strictEqual(
+    (groupSql.match(/ENGINE=InnoDB ROW_FORMAT=DYNAMIC/g) || []).length,
+    2,
+  )
+  assert.strictEqual(
+    (reviewSql.match(/ENGINE=InnoDB ROW_FORMAT=DYNAMIC/g) || []).length,
+    2,
+  )
 }
 
 function testGroupBackfillIsReplaySafe() {
@@ -144,8 +179,15 @@ async function testUnfilteredListsExcludeDraftRows() {
   const assignedContext = context({ query: { source_id: "C1" } })
   await collectionController.listAssigned(assignedContext)
   assert.deepStrictEqual(
-    assignedContext.body.data.map((collection) => collection.collection_id),
-    ["live-collection"],
+    assignedContext.body.data.map((group) => group.rate_card_group_id),
+    ["live-group"],
+  )
+
+  const assignableContext = context({})
+  await collectionController.listAssignableGroups(assignableContext)
+  assert.deepStrictEqual(
+    assignableContext.body.data.map((group) => group.rate_card_group_id),
+    ["live-group"],
   )
 
   const rateContext = context({ query: {} })
@@ -237,8 +279,68 @@ async function testAssignmentLocksLiveMembership() {
     "rate_card_groups",
     "rate_card_group_members",
     "rate_card_collections",
+    "rate_card_assignments",
   ])
   assert.strictEqual(state.rate_card_assignments.length, 1)
+}
+
+async function testGroupAssignmentCoversEveryMember() {
+  const state = {
+    rate_card_groups: [{ group_id: "live-group", is_draft: false }],
+    rate_card_group_members: [
+      { group_id: "live-group", collection_id: "collection-1" },
+      { group_id: "live-group", collection_id: "collection-2" },
+    ],
+    rate_card_collections: [
+      { collection_id: "collection-1" },
+      { collection_id: "collection-2" },
+    ],
+    rate_card_assignments: [{
+      source_type: "customer",
+      source_id: "C1",
+      rate_card_collection_id: "collection-1",
+    }],
+  }
+  global.strapi = transactionStrapi(state)
+  const ctx = context({
+    source_type: "customer",
+    source_id: "C1",
+    group_id: "live-group",
+  })
+  await collectionController.assign(ctx)
+  assert.ifError(ctx.error)
+  assert.deepStrictEqual(
+    state.rate_card_assignments.map((assignment) => assignment.rate_card_collection_id).sort(),
+    ["collection-1", "collection-2"],
+  )
+}
+
+async function testGroupUnassignmentRemovesEveryMember() {
+  const state = {
+    rate_card_groups: [{ group_id: "live-group", is_draft: false }],
+    rate_card_group_members: [
+      { group_id: "live-group", collection_id: "collection-1" },
+      { group_id: "live-group", collection_id: "collection-2" },
+    ],
+    rate_card_assignments: [
+      { source_type: "customer", source_id: "C1", rate_card_collection_id: "collection-1" },
+      { source_type: "customer", source_id: "C1", rate_card_collection_id: "collection-2" },
+      { source_type: "customer", source_id: "C2", rate_card_collection_id: "collection-1" },
+    ],
+  }
+  global.strapi = transactionStrapi(state)
+  const ctx = context({
+    source_type: "customer",
+    source_id: "C1",
+    group_id: "live-group",
+  })
+  await collectionController.unassign(ctx)
+  assert.ifError(ctx.error)
+  assert.deepStrictEqual(state.rate_card_assignments, [{
+    source_type: "customer",
+    source_id: "C2",
+    rate_card_collection_id: "collection-1",
+  }])
 }
 
 async function testMergeRejectsDraftCollection() {
@@ -421,6 +523,16 @@ function query(rows, table, lockLog) {
     },
     async insert(values) {
       rows.push(...clone(Array.isArray(values) ? values : [values]))
+    },
+    async del() {
+      const matchedRows = new Set(matching())
+      let removedCount = 0
+      for (let index = rows.length - 1; index >= 0; index -= 1) {
+        if (!matchedRows.has(rows[index])) continue
+        rows.splice(index, 1)
+        removedCount += 1
+      }
+      return removedCount
     },
     async first() {
       return clone(matching()[0])

@@ -11,6 +11,7 @@ const { v4: uuid } = require('uuid')
 export default {
   listAssigned,
   listAll,
+  listAssignableGroups,
   list,
   assign,
   unassign,
@@ -26,29 +27,40 @@ async function listAssigned(ctx, next) {
       sort: { createdAt: 'desc' },
     })
 
-    const collectionIdList = assignmentList.map(assignment => assignment.rate_card_collection_id)
-    const collectionList = await strapi.db.query("api::dao.rate-card-collection").findMany({
-      where: {
-        collection_id: { $in: collectionIdList },
-      },
-    })
-
-    const liveCollectionList = await filterLiveRateCardCollections(collectionList)
-    const sortedCollectionList = liveCollectionList.sort((a, b) => {
-      const aIndex = collectionIdList.indexOf(a.collection_id);
-      const bIndex = collectionIdList.indexOf(b.collection_id);
-
-      if (aIndex > bIndex) return 1;
-      if (aIndex < bIndex) return -1;
-      return 0;
-    });
+    const collectionIdList = [...new Set(
+      assignmentList.map(assignment => assignment.rate_card_collection_id),
+    )]
+    const memberList = collectionIdList.length > 0
+      ? await strapi.db.query("api::dao.rate-card-group-member").findMany({
+        where: { collection_id: { $in: collectionIdList } },
+      })
+      : []
+    const groupByCollection = new Map(
+      memberList.map((member) => [member.collection_id, member.group_id]),
+    )
+    const groupIdList = [...new Set(
+      collectionIdList.map((collectionId) => groupByCollection.get(collectionId)).filter(Boolean),
+    )] as string[]
+    const groupList = await RateCardCollectionDAO.listGroups({ groupIds: groupIdList })
+    const groupMap = new Map(groupList.map((group) => [group.rate_card_group_id, group]))
 
     ctx.body = {
-      data: sortedCollectionList,
+      data: groupIdList.map((groupId) => groupMap.get(groupId)).filter(Boolean),
     };
   } catch (err) {
     console.log(err)
     ctx.badRequest(err);
+  }
+}
+
+async function listAssignableGroups(ctx, next) {
+  try {
+    ctx.body = {
+      data: await RateCardCollectionDAO.listGroups({}),
+    }
+  } catch (err) {
+    console.log(err)
+    ctx.badRequest(err)
   }
 }
 
@@ -71,60 +83,91 @@ async function listAll(ctx, next) {
 
 async function assign(ctx, next) {
   try {
-    let { source_type: sourceType, source_id: sourceId, collection_id: collectionId } = ctx.request.body
+    let {
+      source_type: sourceType,
+      source_id: sourceId,
+      group_id: groupId,
+      collection_id: collectionId,
+    } = ctx.request.body
 
     sourceType = sourceType?.trim()?.toLowerCase()
     sourceId = sourceId?.trim()
+    groupId = groupId?.trim()
     collectionId = collectionId?.trim()
 
-    // validate source type exists
-    switch (sourceType) {
-      case 'customer':
-        break;
-      default:
-        ctx.badRequest("invalid source_type");
-        return
+    if (sourceType !== "customer") {
+      ctx.badRequest("invalid source_type")
+      return
+    }
+    if (!sourceId) {
+      ctx.badRequest("source_id is required")
+      return
+    }
+    if ((!groupId && !collectionId) || (groupId && collectionId)) {
+      ctx.badRequest("provide exactly one of group_id or collection_id")
+      return
     }
 
     // TODO validate customer exists
     await (strapi.db as any).connection.transaction(async (trx) => {
-      const initialMember = await trx("rate_card_group_members")
-        .select("group_id", "collection_id")
-        .where("collection_id", collectionId)
-        .first()
-      if (!initialMember) throw new Error("invalid collection_id")
-
+      let resolvedGroupId = groupId
+      if (!resolvedGroupId) {
+        const initialMember = await trx("rate_card_group_members")
+          .select("group_id", "collection_id")
+          .where("collection_id", collectionId)
+          .first()
+        if (!initialMember) throw new Error("invalid collection_id")
+        resolvedGroupId = initialMember.group_id
+      }
       const group = await trx("rate_card_groups")
-        .where("group_id", initialMember.group_id)
+        .where("group_id", resolvedGroupId)
         .forUpdate()
         .first()
       if (!group || group.is_draft === true || Number(group.is_draft) === 1) {
         throw new Error("draft rate card collections cannot be assigned")
       }
-      const member = await trx("rate_card_group_members")
-        .where({
-          group_id: initialMember.group_id,
-          collection_id: collectionId,
-        })
+      const memberList = await trx("rate_card_group_members")
+        .select("collection_id")
+        .where("group_id", resolvedGroupId)
         .forUpdate()
-        .first()
-      const collection = await trx("rate_card_collections")
-        .where("collection_id", collectionId)
-        .forUpdate()
-        .first()
-      if (!member || !collection) {
-        throw new Error("invalid collection_id")
+      const groupCollectionIds = memberList.map((member) => member.collection_id)
+      const assignmentCollectionIds = groupId ? groupCollectionIds : [collectionId]
+      const collectionList = assignmentCollectionIds.length > 0
+        ? await trx("rate_card_collections")
+          .select("collection_id")
+          .whereIn("collection_id", assignmentCollectionIds)
+          .forUpdate()
+        : []
+      if (
+        assignmentCollectionIds.length === 0
+        || collectionList.length !== assignmentCollectionIds.length
+      ) {
+        throw new Error(groupId ? "invalid group_id" : "invalid collection_id")
       }
 
+      const existingAssignments = await trx("rate_card_assignments")
+        .select("rate_card_collection_id")
+        .where({
+          source_type: sourceType,
+          source_id: sourceId,
+        })
+        .whereIn("rate_card_collection_id", assignmentCollectionIds)
+        .forUpdate()
+      const assignedIds = new Set(
+        existingAssignments.map((assignment) => assignment.rate_card_collection_id),
+      )
+      const missingIds = assignmentCollectionIds.filter((id) => !assignedIds.has(id))
+      if (missingIds.length === 0) return
+
       const now = new Date()
-      await trx("rate_card_assignments").insert({
+      await trx("rate_card_assignments").insert(missingIds.map((id) => ({
         source_type: sourceType,
         source_id: sourceId,
-        rate_card_collection_id: collectionId,
+        rate_card_collection_id: id,
         created_at: now,
         updated_at: now,
         published_at: now,
-      })
+      })))
     })
 
     ctx.body = { data: true, };
@@ -136,24 +179,59 @@ async function assign(ctx, next) {
 
 async function unassign(ctx, next) {
   try {
-    let { source_type: sourceType, source_id: sourceId, collection_id: collectionId } = ctx.request.body
+    let {
+      source_type: sourceType,
+      source_id: sourceId,
+      group_id: groupId,
+      collection_id: collectionId,
+    } = ctx.request.body
 
-    // TODO validate params
+    sourceType = sourceType?.trim()?.toLowerCase()
+    sourceId = sourceId?.trim()
+    groupId = groupId?.trim()
+    collectionId = collectionId?.trim()
 
-    let assignmentList = await strapi.entityService.findMany("api::rate-card-assignment.rate-card-assignment", {
-      filters: {
-        source_type: sourceType,
-        source_id: sourceId,
-        rate_card_collection_id: collectionId,
-      },
-      limit: 1
-    })
-    if (!assignmentList || assignmentList.length <= 0) {
-      ctx.badRequest("assignment not exists");
+    if (sourceType !== "customer") {
+      ctx.badRequest("invalid source_type")
+      return
+    }
+    if (!sourceId) {
+      ctx.badRequest("source_id is required")
+      return
+    }
+    if ((!groupId && !collectionId) || (groupId && collectionId)) {
+      ctx.badRequest("provide exactly one of group_id or collection_id")
       return
     }
 
-    await strapi.entityService.delete("api::rate-card-assignment.rate-card-assignment", assignmentList[0].id)
+    const removedCount = await (strapi.db as any).connection.transaction(async (trx) => {
+      let collectionIds = [collectionId]
+      if (groupId) {
+        const group = await trx("rate_card_groups")
+          .where("group_id", groupId)
+          .forUpdate()
+          .first()
+        if (!group) throw new Error("invalid group_id")
+        const memberList = await trx("rate_card_group_members")
+          .select("collection_id")
+          .where("group_id", groupId)
+        .forUpdate()
+        collectionIds = memberList.map((member) => member.collection_id)
+        if (collectionIds.length === 0) throw new Error("invalid group_id")
+      }
+
+      return await trx("rate_card_assignments")
+        .where({
+          source_type: sourceType,
+          source_id: sourceId,
+        })
+        .whereIn("rate_card_collection_id", collectionIds)
+        .del()
+    })
+    if (removedCount === 0) {
+      ctx.badRequest("assignment not exists")
+      return
+    }
 
     ctx.body = { data: true, };
   } catch (err) {

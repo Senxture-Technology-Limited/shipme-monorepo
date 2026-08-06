@@ -7,6 +7,7 @@ interface ListParams {
 }
 
 export default {
+  listGroups,
   async list({ query, pagination }: ListParams) {
     const queriedCollectionList = await strapi.db.query("api::dao.rate-card-collection").findMany({
       where: query,
@@ -66,6 +67,51 @@ export default {
       list: aggregateList.slice(offset, offset + pagination.size),
     }
   },
+}
+
+async function listGroups({
+  groupIds,
+  includeDrafts = false,
+}: {
+  groupIds?: string[],
+  includeDrafts?: boolean,
+}) {
+  if (groupIds && groupIds.length === 0) return []
+  const groupList = await strapi.db.query("api::dao.rate-card-group").findMany({
+    where: {
+      ...(!includeDrafts ? { is_draft: false } : {}),
+      ...(groupIds ? { group_id: { $in: groupIds } } : {}),
+    },
+    orderBy: { createdAt: "desc" },
+  })
+  if (groupList.length === 0) return []
+
+  const resolvedGroupIds = groupList.map((group) => group.group_id)
+  const memberList = await strapi.db.query("api::dao.rate-card-group-member").findMany({
+    where: { group_id: { $in: resolvedGroupIds } },
+  })
+  const collectionIds = memberList.map((member) => member.collection_id)
+  const collectionList = collectionIds.length > 0
+    ? await strapi.db.query("api::dao.rate-card-collection").findMany({
+      where: { collection_id: { $in: collectionIds } },
+    })
+    : []
+  const collectionMap = new Map(collectionList.map((collection) => [collection.collection_id, collection]))
+  const membersByGroup = new Map<string, any[]>()
+  memberList.forEach((member) => {
+    const members = membersByGroup.get(member.group_id) || []
+    const collection = collectionMap.get(member.collection_id)
+    if (collection) members.push(collection)
+    membersByGroup.set(member.group_id, members)
+  })
+
+  return groupList
+    .map((group) => formatAggregateRateCard({
+      group,
+      childCollectionList: membersByGroup.get(group.group_id) || [],
+      importJob: null,
+    }))
+    .filter((group) => group.rate_card_group_member_count > 0)
 }
 
 function formatAggregateRateCard({ group, childCollectionList, importJob }) {

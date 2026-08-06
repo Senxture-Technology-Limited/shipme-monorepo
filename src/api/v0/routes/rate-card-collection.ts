@@ -20,6 +20,15 @@ export default {
     },
     {
       method: 'POST',
+      path: '/rate-card-collection/groups/assignable',
+      handler: 'rate-card-collection.listAssignableGroups',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
       path: '/rate-card-collection/assign',
       handler: 'rate-card-collection.assign',
       config: {

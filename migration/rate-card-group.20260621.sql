@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS rate_card_groups (
   updated_by_id int unsigned NULL,
   PRIMARY KEY (id),
   UNIQUE KEY rate_card_groups_group_id_unique (group_id)
-);
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS rate_card_group_members (
   id int unsigned NOT NULL AUTO_INCREMENT,
@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS rate_card_group_members (
   PRIMARY KEY (id),
   UNIQUE KEY rate_card_group_members_collection_id_unique (collection_id),
   UNIQUE KEY rate_card_group_members_group_collection_unique (group_id, collection_id)
-);
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO rate_card_groups (
   group_id,

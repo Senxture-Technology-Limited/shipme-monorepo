@@ -1,6 +1,7 @@
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import { Alert, Button, Form, Input, InputNumber, Popconfirm, Select, Space, Table, Tag } from "antd";
 const { Option } = Select;
+const COUNTRY_DESTINATION_TYPE = "country_alpha_2";
 
 export default function RateCardDraftEditor({
   draft,
@@ -82,15 +83,17 @@ export default function RateCardDraftEditor({
           <Space size={4}>
             <Select
               size="small"
-              value={destination.type}
+              value={normalizeDestinationType(destination.type)}
               style={{ width: 92 }}
               onChange={(type) => updateDestination(destination.key, {
                 type,
-                code: type === "country" ? String(destination.code || "").toUpperCase() : destination.code,
+                code: type === COUNTRY_DESTINATION_TYPE
+                  ? String(destination.code || "").toUpperCase()
+                  : destination.code,
               })}
             >
               <Option value="zone">Zone</Option>
-              <Option value="country">Country</Option>
+              <Option value={COUNTRY_DESTINATION_TYPE}>Country</Option>
             </Select>
             <Popconfirm
               title="Delete this destination column and all its prices?"
@@ -110,10 +113,10 @@ export default function RateCardDraftEditor({
           <Input
             size="small"
             value={destination.code}
-            maxLength={destination.type === "country" ? 2 : 30}
-            placeholder={destination.type === "country" ? "HK" : "1"}
+            maxLength={isCountryDestination(destination.type) ? 2 : 30}
+            placeholder={isCountryDestination(destination.type) ? "HK" : "1"}
             onChange={(event) => updateDestination(destination.key, {
-              code: destination.type === "country"
+              code: isCountryDestination(destination.type)
                 ? event.target.value.toUpperCase()
                 : event.target.value,
             })}
@@ -286,12 +289,13 @@ export function normalizeDraft(draft) {
   const rowMap = {};
 
   (table.rates || []).forEach((rate) => {
-    const destinationKey = `${rate.to_code_type}:${rate.to_code}`;
+    const destinationType = normalizeDestinationType(rate.to_code_type);
+    const destinationKey = `${destinationType}:${rate.to_code}`;
     if (!destinationMap[destinationKey]) {
       destinationMap[destinationKey] = {
         key: destinationKey,
         code: rate.to_code,
-        type: rate.to_code_type,
+        type: destinationType,
       };
       destinations.push(destinationMap[destinationKey]);
     }
@@ -342,16 +346,17 @@ export function serializeDraft(draft) {
       const price = row.prices[destination.key];
       if (price == null || price === "") return;
       const meta = row.rateMeta[destination.key] || {};
+      const destinationType = normalizeDestinationType(destination.type);
       rates.push({
         weight_from: Number(row.weight_from),
         weight_till: row.weight_till == null || row.weight_till === "" ? null : Number(row.weight_till),
         price_amt: Number(price),
         weight_unit: editor.weight_unit,
         price_ccy: editor.currency,
-        to_code: destination.type === "country"
+        to_code: destinationType === COUNTRY_DESTINATION_TYPE
           ? String(destination.code || "").trim().toUpperCase()
           : String(destination.code || "").trim(),
-        to_code_type: destination.type,
+        to_code_type: destinationType,
         ...(meta.source_sheet ? { source_sheet: meta.source_sheet } : {}),
         ...(meta.source_cell ? { source_cell: meta.source_cell } : {}),
       });
@@ -382,16 +387,17 @@ export function validateDraft(draft) {
   for (let index = 0; index < editor.destinations.length; index += 1) {
     const destination = editor.destinations[index];
     const code = String(destination.code || "").trim();
-    if (!["zone", "country"].includes(destination.type)) {
+    const destinationType = normalizeDestinationType(destination.type);
+    if (!["zone", COUNTRY_DESTINATION_TYPE].includes(destinationType)) {
       return `Destination ${index + 1}: select Zone or Country`;
     }
     if (!code) return `Destination ${index + 1}: enter a code`;
-    if (destination.type === "country" && !/^[A-Z]{2}$/.test(code.toUpperCase())) {
+    if (destinationType === COUNTRY_DESTINATION_TYPE && !/^[A-Z]{2}$/.test(code.toUpperCase())) {
       return `Destination ${index + 1}: country code must contain two letters`;
     }
-    const destinationKey = `${destination.type}:${destination.type === "country" ? code.toUpperCase() : code}`;
+    const destinationKey = `${destinationType}:${destinationType === COUNTRY_DESTINATION_TYPE ? code.toUpperCase() : code}`;
     if (destinationKeys.has(destinationKey)) {
-      return `Destination ${index + 1}: ${destination.type} ${code} is duplicated`;
+      return `Destination ${index + 1}: ${destinationType} ${code} is duplicated`;
     }
     const hasPrice = editor.rows.some((row) => (
       row.prices[destination.key] != null && row.prices[destination.key] !== ""
@@ -423,6 +429,14 @@ export function formatDraftTitle(draft, vendorServiceMap) {
   const service = vendorServiceMap?.[`${editor.vendor};${editor.service}`]
     || `${editor.vendor}-${editor.service}`;
   return `${editor.delivery_type?.toUpperCase() || "DIRECTION"} | ${service} (${editor.package_type || "General"})`;
+}
+
+export function normalizeDestinationType(type) {
+  return type === "country" ? COUNTRY_DESTINATION_TYPE : type;
+}
+
+function isCountryDestination(type) {
+  return normalizeDestinationType(type) === COUNTRY_DESTINATION_TYPE;
 }
 
 function omitKey(object, key) {

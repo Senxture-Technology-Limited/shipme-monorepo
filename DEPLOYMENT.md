@@ -2,6 +2,19 @@
 
 ## Deployment Todo
 
+## 20260807
+1. Grant the admin role `v0/rate-card-collection/groups/assignable` (`listAssignableGroups`) for the customer rate-card group assignment dropdown.
+
+## 20260803
+1. Stop rate-card import workers.
+2. Check `rate_card_import_worksheets` for the `vendor`, `service`, and `direction` columns:
+   ```sql
+   SHOW COLUMNS FROM rate_card_import_worksheets;
+   ```
+3. If any of those columns are missing, run `migration/rate-card-import-worksheet-identity.20260803.sql` once.
+4. Grant the admin role `v0/rate-card-import/worksheet/restart`.
+5. Deploy the backend and restart rate-card import workers.
+
 ## 20260802
 1. Run `migration/rate-card-group-backfill.20260802.sql` after the 20260801 migration. It creates one group and member for every ungrouped rate-card collection without changing existing merged or import groups.
 2. Confirm both validation queries return `0`.

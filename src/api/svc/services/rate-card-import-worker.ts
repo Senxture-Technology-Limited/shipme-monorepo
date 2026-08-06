@@ -301,7 +301,6 @@ async function claimNextJob(strapiInstance: any): Promise<any | null> {
       .andWhere((builder) => builder.whereNull("next_attempt_at").orWhere("next_attempt_at", "<=", now))
       .orderBy("created_at", "asc")
       .forUpdate()
-      .skipLocked()
       .first()
     if (!job) return null
 

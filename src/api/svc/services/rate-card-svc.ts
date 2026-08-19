@@ -33,7 +33,10 @@ async function matchRateCardByCustomer(params: {
       rateCardWeight: weight,
       zone: zoneDO,
     })
-    if (rateCardDO) return rateCardDO
+    if (rateCardDO) return {
+      ...rateCardDO,
+      collection_type: rateCardCollection.collection_type,
+    }
   }
 
   throw ERRORS.ORDER_UNSUPPORTED_NO_RATECARD.message

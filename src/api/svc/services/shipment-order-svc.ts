@@ -42,10 +42,6 @@ async function quoteFromRateCard(data, fuelChargeMeta) {
   const receiver_country_a2 = req.receiver_country_a2.toUpperCase()
   const [vendor, service] = req.vendor_service.split(";")
 
-  // get service rating async
-  const ratingReq = await prepareRatingReqFromOrder({ ...req, vendor: vendor, service: service })
-  const serviceRatingPromise = RatingSvc.quoteServiceRating(ratingReq.req)
-
   // calculate billable weight
   const billableWeight = calculateBillableWeight(req.packages)
 
@@ -80,6 +76,25 @@ async function quoteFromRateCard(data, fuelChargeMeta) {
   if (rateCard.weight_from < rateCard.weight_till || !rateCard.weight_till) {
     base = base.multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
   }
+
+  if (rateCard.collection_type === "total") {
+    return {
+      billableWeight: billableWeight,
+      billableWeightUnit: "KG",
+      priceAmt: base.decimalPlaces(2, BigNumber.ROUND_UP),
+      priceCcy: rateCard.price_ccy,
+      breakdown: {
+        base: base.toNumber(),
+        demandSurcharge: 0,
+        serviceList: [],
+        fuelCharge: 0,
+      },
+    }
+  }
+
+  // get service rating async
+  const ratingReq = await prepareRatingReqFromOrder({ ...req, vendor: vendor, service: service })
+  const serviceRatingPromise = RatingSvc.quoteServiceRating(ratingReq.req)
 
   // get pss and calculate demand surcharge (may contain discount)
   const pssList = await strapi.entityService.findMany("api::dao.vendor-country-pss", {

@@ -12,7 +12,7 @@ async function run() {
   testGroupBackfillIsReplaySafe()
   await testAdminListReturnsGroupsIncludingDrafts()
   await testUnfilteredListsExcludeDraftRows()
-  await testPricingIgnoresDraftAssignmentAndFallsBack()
+  await testPricingIgnoresDraftAssignmentAndBlocksFallback()
   await testAssignRejectsDraftCollection()
   await testAssignmentLocksLiveMembership()
   await testGroupAssignmentCoversEveryMember()
@@ -198,7 +198,7 @@ async function testUnfilteredListsExcludeDraftRows() {
   )
 }
 
-async function testPricingIgnoresDraftAssignmentAndFallsBack() {
+async function testPricingIgnoresDraftAssignmentAndBlocksFallback() {
   const rows = visibilityRows()
   const mocked = visibilityStrapi(rows)
   mocked.query = () => ({
@@ -216,7 +216,7 @@ async function testPricingIgnoresDraftAssignmentAndFallsBack() {
     service: "65",
     isExport: true,
   })
-  assert.strictEqual(collection.collection_id, "live-collection")
+  assert.strictEqual(collection, null)
 }
 
 async function testAssignRejectsDraftCollection() {

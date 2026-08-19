@@ -243,6 +243,16 @@ async function run() {
   )
   assert.deepStrictEqual(createRollbackHarness.getState(), createState)
 
+  const duplicateHarness = createHarness(createState)
+  await assert.rejects(
+    () => replaceRateCardGroup({
+      jobId: "job-2",
+      tables: [tables[0], { ...tables[0], rates: clone(tables[0].rates) }],
+    }, duplicateHarness.strapi),
+    /already has this vendor, service, delivery type, and package type/,
+  )
+  assert.deepStrictEqual(duplicateHarness.getState(), createState)
+
   console.log("rate-card import replacement transaction checks passed")
 }
 

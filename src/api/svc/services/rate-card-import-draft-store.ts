@@ -107,6 +107,7 @@ export async function insertGroupCollections(
     tables: ExtractedRateTable[]
   },
 ): Promise<{ collectionIds: string[], rateCount: number }> {
+  assertUniqueServiceTables(params.tables)
   const now = new Date()
   const collectionIds = params.tables.map(() => uuid())
   await trx("rate_card_collections").insert(params.tables.map((table, index) => ({
@@ -150,6 +151,26 @@ export async function insertGroupCollections(
     await trx("rate_cards").insert(rateRows.slice(offset, offset + RATE_BATCH_SIZE))
   }
   return { collectionIds, rateCount: rateRows.length }
+}
+
+function assertUniqueServiceTables(tables: ExtractedRateTable[]): void {
+  const keySet = new Set()
+  tables.forEach((table) => {
+    const key = serviceTableKey(table)
+    if (keySet.has(key)) {
+      throw new Error("rate card group already has this vendor, service, delivery type, and package type")
+    }
+    keySet.add(key)
+  })
+}
+
+function serviceTableKey(table: Pick<ExtractedRateTable, "vendor" | "service" | "delivery_type" | "package_type">): string {
+  return [
+    table.vendor,
+    table.service,
+    table.delivery_type,
+    table.package_type || "",
+  ].map((value) => `${value || ""}`.trim().toLowerCase()).join("\u0000")
 }
 
 export async function replaceStoredDraft(

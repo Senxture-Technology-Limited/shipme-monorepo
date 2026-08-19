@@ -77,6 +77,19 @@ async function createOrUpdate(ctx, next) {
       ctx.badRequest("draft rate card groups and collections cannot be updated")
       return
     }
+    const packageType = req.package_type || null
+    const duplicateServiceTable = await hasDuplicateServiceTableInGroup({
+      groupId: group_id,
+      collectionId: collection_id,
+      vendor,
+      vendorService: vendor_service,
+      deliveryType: req.delivery_type,
+      packageType,
+    })
+    if (duplicateServiceTable) {
+      ctx.badRequest("rate card group already has this vendor, service, delivery type, and package type")
+      return
+    }
     let common = {
       collection_id: collection_id,
       weight_unit: "KGS",
@@ -84,7 +97,6 @@ async function createOrUpdate(ctx, next) {
     }
 
     // create or update collection
-    const packageType = req.package_type || null
     if (!isReqHasCollectionId) {
       await strapi.entityService.create('api::dao.rate-card-collection', {
         data: {
@@ -181,6 +193,38 @@ async function createOrUpdate(ctx, next) {
     console.log(err)
     ctx.badRequest(err);
   }
+}
+
+async function hasDuplicateServiceTableInGroup({
+  groupId,
+  collectionId,
+  vendor,
+  vendorService,
+  deliveryType,
+  packageType,
+}) {
+  const memberList = await strapi.db.query("api::dao.rate-card-group-member").findMany({
+    where: { group_id: groupId },
+  }) || []
+  const siblingCollectionIds = memberList
+    .map((member) => member.collection_id)
+    .filter((id) => id && id !== collectionId)
+  if (siblingCollectionIds.length <= 0) return false
+
+  const siblingList = await strapi.db.query("api::dao.rate-card-collection").findMany({
+    where: { collection_id: { $in: siblingCollectionIds } },
+  }) || []
+  const nextKey = serviceTableKey({ vendor, vendor_service: vendorService, delivery_type: deliveryType, package_type: packageType })
+  return siblingList.some((collection) => serviceTableKey(collection) === nextKey)
+}
+
+function serviceTableKey(table) {
+  return [
+    table.vendor,
+    table.vendor_service,
+    table.delivery_type,
+    table.package_type || "",
+  ].map((value) => `${value || ""}`.trim().toLowerCase()).join("\u0000")
 }
 
 async function updatePrices(ctx, next) {

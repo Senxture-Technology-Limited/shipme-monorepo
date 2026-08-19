@@ -287,7 +287,7 @@ async function merge(ctx, next) {
 
     await (strapi.db as any).connection.transaction(async (trx) => {
       const collectionList = await trx("rate_card_collections")
-        .select("collection_id")
+        .select("collection_id", "vendor", "vendor_service", "delivery_type", "package_type")
         .whereIn("collection_id", collectionIds)
       if (collectionList.length !== collectionIds.length) {
         throw new Error("one or more collection_ids do not exist")
@@ -305,6 +305,7 @@ async function merge(ctx, next) {
           throw new Error("draft rate card collections cannot be merged")
         }
       }
+      assertUniqueServiceTables(collectionList)
 
       const assignmentList = await trx("rate_card_assignments")
         .select("source_type", "source_id", "rate_card_collection_id")
@@ -385,6 +386,26 @@ async function merge(ctx, next) {
     console.log(err)
     ctx.badRequest(err.message || err)
   }
+}
+
+function assertUniqueServiceTables(collectionList) {
+  const keySet = new Set()
+  collectionList.forEach((collection) => {
+    const key = serviceTableKey(collection)
+    if (keySet.has(key)) {
+      throw new Error("rate card group already has this vendor, service, delivery type, and package type")
+    }
+    keySet.add(key)
+  })
+}
+
+function serviceTableKey(table) {
+  return [
+    table.vendor,
+    table.vendor_service,
+    table.delivery_type,
+    table.package_type || "",
+  ].map((value) => `${value || ""}`.trim().toLowerCase()).join("\u0000")
 }
 
 async function updateGroup(ctx, next) {

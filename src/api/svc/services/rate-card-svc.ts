@@ -77,13 +77,7 @@ async function matchRateCardCollectionsByCustomer(params: {
     collectionIdList: collectionIdList,
     packageType: packageType,
   })
-  if (assignedCollections.length > 0) return assignedCollections
-  return await findPublicRateCardCollectionList({
-    vendor: vendor,
-    service: service,
-    isExport: isExport,
-    packageType: packageType,
-  })
+  return assignedCollections
 }
 
 async function get(meta) {

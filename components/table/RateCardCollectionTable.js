@@ -14,6 +14,7 @@ export default function RateCardCollectionTable({ collectionList, pagination, ac
       dataIndex: 'name',
       key: 'name',
       fixed: 'left',
+      render: (name, record) => getRateCardDisplayName(name, record, vendorServiceMap),
     },
     {
       title: 'Service Tables',
@@ -109,4 +110,13 @@ function formatServiceTableLabel(collection, vendorMap, vendorServiceMap) {
   const serviceName = vendorServiceMap[`${collection.vendor};${collection.vendor_service}`] || collection.vendor_service || "N/A"
   const deliveryType = collection.delivery_type?.toUpperCase() || "N/A"
   return `${vendorName} / ${serviceName} / ${deliveryType}`
+}
+
+function getRateCardDisplayName(name, record, vendorServiceMap) {
+  if (name?.trim()) return name
+  const collection = record.rate_card_collection_list?.[0] || record
+  const serviceName = vendorServiceMap[`${collection.vendor};${collection.vendor_service}`] || collection.vendor_service || "N/A"
+  const deliveryType = collection.delivery_type?.toUpperCase() || "N/A"
+  const packageType = collection.package_type || "General"
+  return `${deliveryType} | ${serviceName} (${packageType})`
 }

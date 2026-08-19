@@ -39,6 +39,16 @@ function RateCard() {
     mergeForm.resetFields()
   }
 
+  const openMergeForm = () => {
+    const primaryRateCard = selectedRateCards[0]
+    mergeForm.setFieldsValue({
+      name: getDefaultMergeName(primaryRateCard),
+      public: primaryRateCard?.public === true,
+      collection_type: primaryRateCard?.collection_type || RATE_CARD_COLLECTION_TYPE.FREIGHT,
+    })
+    setShowMergeForm(true)
+  }
+
   const mergeRateCards = async () => {
     try {
       const values = await mergeForm.validateFields()
@@ -96,7 +106,7 @@ function RateCard() {
                   <Space>
                     <Button
                       disabled={selectedRowKeys.length < 2}
-                      onClick={() => setShowMergeForm(true)}
+                      onClick={openMergeForm}
                     >
                       Merge Rate Cards
                     </Button>
@@ -222,3 +232,9 @@ function RateCard() {
   );
 }
 export default RateCard;
+
+function getDefaultMergeName(rateCard) {
+  return rateCard?.name
+    || rateCard?.rate_card_collection_list?.[0]?.name
+    || "Merged Rate Card"
+}

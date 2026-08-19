@@ -24,6 +24,7 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
   const serviceTableList = collection?.rate_card_collection_list || (collection ? [collection] : [])
   const selectedCollection = serviceTableList.find((item) => String(item.collection_id) === String(selectedCollectionId)) || serviceTableList[0] || collection
   const groupId = collection?.rate_card_group_id || collection?.collection_id
+  const displayName = collection?.name?.trim() || formatServiceTableLabel(serviceTableList[0], vendorServiceMap)
 
   async function refresh(rateCollection) {
     if (!rateCollection) {
@@ -114,7 +115,7 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
   return (
     <>
       <Drawer
-        title={collection?.name}
+        title={displayName}
         placement="right"
         onClose={handleDrawerClose}
         open={open}
@@ -148,6 +149,7 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
           <>
             {renderOverview({
               name: overviewName,
+              displayName,
               isPublic: overviewPublic,
               collectionType: overviewCollectionType,
               currency: rateCard?.currency,
@@ -198,7 +200,7 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
   )
 }
 
-function renderOverview({ name, isPublic, collectionType, currency, isEditing, isSaving, showUploadForm, setName, setIsPublic, setCollectionType, onEdit, onCancel, onSave, onToggleUpload }) {
+function renderOverview({ name, displayName, isPublic, collectionType, currency, isEditing, isSaving, showUploadForm, setName, setIsPublic, setCollectionType, onEdit, onCancel, onSave, onToggleUpload }) {
   return (
     <div style={{ marginBottom: 24 }}>
       <Space
@@ -228,7 +230,7 @@ function renderOverview({ name, isPublic, collectionType, currency, isEditing, i
         labelStyle={{ fontWeight: 600 }}
       >
         <Descriptions.Item label="Name">
-          {isEditing ? <Input value={name} maxLength={255} onChange={(event) => setName(event.target.value)} /> : name || "N/A"}
+          {isEditing ? <Input value={name} maxLength={255} onChange={(event) => setName(event.target.value)} /> : displayName}
         </Descriptions.Item>
         <Descriptions.Item label="Visibility">
           {isEditing ? (

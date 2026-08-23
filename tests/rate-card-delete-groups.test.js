@@ -283,7 +283,7 @@ async function testAddCollectionInsertsLiveTable() {
   global.strapi = transactionStrapi(state)
   const ctx = context({
     group_id: "group-1",
-    table: canonicalTable(),
+    table: { ...canonicalTable(), name: "CSV UPS Saver" },
   })
   await collectionController.addCollection(ctx)
   assert.ifError(ctx.error)
@@ -297,6 +297,7 @@ async function testAddCollectionInsertsLiveTable() {
   assert.strictEqual(added.vendor, "ups")
   assert.strictEqual(added.vendor_service, "65")
   assert.strictEqual(added.delivery_type, "export")
+  assert.strictEqual(added.name, "CSV UPS Saver")
   assert.ok(added.published_at)
 }
 

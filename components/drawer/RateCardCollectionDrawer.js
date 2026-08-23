@@ -20,6 +20,9 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
   const [overviewCollectionType, setOverviewCollectionType] = useState(null)
   const [isEditingOverview, setIsEditingOverview] = useState(false)
   const [isSavingOverview, setIsSavingOverview] = useState(false)
+  const [editingCollectionId, setEditingCollectionId] = useState(null)
+  const [editingName, setEditingName] = useState("")
+  const [isSavingCollectionName, setIsSavingCollectionName] = useState(false)
   const [showUploadForm, setShowUploadForm] = useState(false)
   const serviceTableList = collection?.rate_card_collection_list || (collection ? [collection] : [])
   const selectedCollection = serviceTableList.find((item) => String(item.collection_id) === String(selectedCollectionId)) || serviceTableList[0] || collection
@@ -84,9 +87,33 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
     }
   }
 
+  async function saveCollectionName(collectionId) {
+    try {
+      setIsSavingCollectionName(true)
+      const resp = await rateCardClient.updateRateCardCollection({
+        collectionId: collectionId,
+        name: editingName,
+      }, "admin")
+      if (!resp?.data?.collection_id) {
+        throw new Error("Service table name was not updated")
+      }
+      setEditingCollectionId(null)
+      setEditingName("")
+      message.success("Service table name updated")
+      onUpdate?.({})
+    } catch (err) {
+      console.error(err)
+      message.error(err?.message || "Unable to update service table name")
+    } finally {
+      setIsSavingCollectionName(false)
+    }
+  }
+
   useEffect(() => {
     setSelectedCollectionId(null)
     setShowUploadForm(false)
+    setEditingCollectionId(null)
+    setEditingName("")
   }, [groupId])
 
   useEffect(() => {
@@ -192,6 +219,19 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
               setPriceChangeMap,
               savePriceUpdates,
               vendorServiceMap,
+              editingCollectionId,
+              editingName,
+              isSavingCollectionName,
+              onStartRename: (collection) => {
+                setEditingCollectionId(collection.collection_id)
+                setEditingName(collection.name || "")
+              },
+              onChangeName: setEditingName,
+              onCancelRename: () => {
+                setEditingCollectionId(null)
+                setEditingName("")
+              },
+              onSaveName: saveCollectionName,
             })}
           </>
         )}
@@ -259,7 +299,23 @@ function renderOverview({ name, displayName, isPublic, collectionType, currency,
   )
 }
 
-function renderServiceTableList({ serviceTableList, selectedCollectionId, setSelectedCollectionId, rateCard, priceChangeMap, setPriceChangeMap, savePriceUpdates, vendorServiceMap }) {
+function renderServiceTableList({
+  serviceTableList,
+  selectedCollectionId,
+  setSelectedCollectionId,
+  rateCard,
+  priceChangeMap,
+  setPriceChangeMap,
+  savePriceUpdates,
+  vendorServiceMap,
+  editingCollectionId,
+  editingName,
+  isSavingCollectionName,
+  onStartRename,
+  onChangeName,
+  onCancelRename,
+  onSaveName,
+}) {
   const changedPriceList = Object.values(priceChangeMap)
 
   return (
@@ -269,6 +325,7 @@ function renderServiceTableList({ serviceTableList, selectedCollectionId, setSel
         accordion
         activeKey={selectedCollectionId == null ? undefined : String(selectedCollectionId)}
         onChange={(key) => {
+          if (editingCollectionId) return
           if (changedPriceList.length <= 0) {
             setSelectedCollectionId(key || null)
             return
@@ -279,12 +336,62 @@ function renderServiceTableList({ serviceTableList, selectedCollectionId, setSel
           })
         }}
       >
-        {serviceTableList.map((collection) => (
+        {serviceTableList.map((collection) => {
+          const identity = formatServiceTableLabel(collection, vendorServiceMap)
+          const customName = collection.name?.trim()
+          const isEditingName = String(editingCollectionId) === String(collection.collection_id)
+          return (
           <Collapse.Panel
             key={String(collection.collection_id)}
             header={
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, width: "100%" }}>
-                <span>{formatServiceTableLabel(collection, vendorServiceMap)}</span>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  {isEditingName ? (
+                    <Space onClick={(event) => event.stopPropagation()}>
+                      <Input
+                        value={editingName}
+                        maxLength={255}
+                        placeholder={identity}
+                        onChange={(event) => onChangeName(event.target.value)}
+                        onPressEnter={() => onSaveName(collection.collection_id)}
+                        style={{ width: 280 }}
+                      />
+                      <Button
+                        type="primary"
+                        size="small"
+                        loading={isSavingCollectionName}
+                        onClick={() => onSaveName(collection.collection_id)}
+                      >
+                        Save
+                      </Button>
+                      <Button
+                        size="small"
+                        disabled={isSavingCollectionName}
+                        onClick={onCancelRename}
+                      >
+                        Cancel
+                      </Button>
+                    </Space>
+                  ) : (
+                    <Space align="start">
+                      <div>
+                        <div>{customName || identity}</div>
+                        {customName && customName !== identity && (
+                          <Text type="secondary" style={{ fontSize: 12 }}>{identity}</Text>
+                        )}
+                      </div>
+                      <Button
+                        size="small"
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          onStartRename(collection)
+                        }}
+                      >
+                        Rename
+                      </Button>
+                    </Space>
+                  )}
+                </div>
                 {String(collection.collection_id) === String(selectedCollectionId) && (
                   <Space onClick={(event) => event.stopPropagation()}>
                     <Button
@@ -323,7 +430,8 @@ function renderServiceTableList({ serviceTableList, selectedCollectionId, setSel
               )
             )}
           </Collapse.Panel>
-        ))}
+          )
+        })}
       </Collapse>
     </>
   )

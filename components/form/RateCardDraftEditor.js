@@ -160,6 +160,14 @@ export default function RateCardDraftEditor({
       {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
 
       <Form layout="vertical" requiredMark="optional">
+        <Form.Item label="Name">
+          <Input
+            value={editor.name}
+            maxLength={255}
+            placeholder={formatDraftIdentity({ _editor: editor }, vendorServiceMap)}
+            onChange={(event) => updateEditor({ name: event.target.value })}
+          />
+        </Form.Item>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "0 16px" }}>
           <Form.Item label="Vendor Service" required style={{ gridColumn: "span 2" }}>
             <Select
@@ -325,6 +333,7 @@ export function normalizeDraft(draft) {
     _dirty: false,
     _error: "",
     _editor: {
+      name: table.name || "",
       vendor: table.vendor || "",
       service: table.service || "",
       delivery_type: table.delivery_type || "",
@@ -363,7 +372,9 @@ export function serializeDraft(draft) {
     });
   });
 
+  const name = (editor.name || "").trim()
   return {
+    ...(name ? { name } : {}),
     vendor: editor.vendor.trim(),
     service: editor.service.trim(),
     delivery_type: editor.delivery_type,
@@ -424,11 +435,16 @@ export function validateDraft(draft) {
   return "";
 }
 
-export function formatDraftTitle(draft, vendorServiceMap) {
+export function formatDraftIdentity(draft, vendorServiceMap) {
   const editor = draft._editor;
   const service = vendorServiceMap?.[`${editor.vendor};${editor.service}`]
     || `${editor.vendor}-${editor.service}`;
   return `${editor.delivery_type?.toUpperCase() || "DIRECTION"} | ${service} (${editor.package_type || "General"})`;
+}
+
+export function formatDraftTitle(draft, vendorServiceMap) {
+  const name = draft._editor?.name?.trim()
+  return name || formatDraftIdentity(draft, vendorServiceMap)
 }
 
 export function normalizeDestinationType(type) {

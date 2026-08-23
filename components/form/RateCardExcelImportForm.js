@@ -5,6 +5,7 @@ import rateCardClient from "../../helpers/rate-card-client";
 import { fileService } from "../../services/file.service";
 import { vendorService } from "../../services/vendor.service";
 import RateCardDraftEditor, {
+  formatDraftIdentity,
   formatDraftTitle,
   normalizeDraft,
   serializeDraft,
@@ -613,7 +614,16 @@ export default function RateCardExcelImportForm({
                 key={String(draft.draft_id)}
                 header={(
                   <Space wrap>
-                    <Text strong>{formatDraftTitle(draft, vendorServiceMap)}</Text>
+                    <div>
+                      <Text strong>{formatDraftTitle(draft, vendorServiceMap)}</Text>
+                      {draft._editor?.name?.trim() && formatDraftTitle(draft, vendorServiceMap) !== formatDraftIdentity(draft, vendorServiceMap) && (
+                        <div>
+                          <Text type="secondary" style={{ fontSize: 12 }}>
+                            {formatDraftIdentity(draft, vendorServiceMap)}
+                          </Text>
+                        </div>
+                      )}
+                    </div>
                     <Tag>{draft.source_sheet || "Manual CSV"}</Tag>
                     <Tag color={draft.source === "manual" ? "blue" : "purple"}>
                       {draft.source === "manual" ? "Manual" : "AI"}

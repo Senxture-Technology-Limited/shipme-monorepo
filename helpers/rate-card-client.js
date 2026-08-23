@@ -18,12 +18,13 @@ module.exports = {
   async listRateCardCollection(query, page, size, userType) {
     return strapiClient.post(`/rate-card-collection/list`, { query: query, pagination: { page, size } }, userType);
   },
-  async mergeRateCardCollection({ name, isPublic, collectionType, collectionIds }, userType) {
+  async mergeRateCardCollection({ name, isPublic, collectionType, collectionIds, collectionNames }, userType) {
     return strapiClient.post(`/rate-card-collection/merge`, {
       name: name,
       public: isPublic,
       collection_type: collectionType,
       collection_ids: collectionIds,
+      collection_names: collectionNames,
     }, userType);
   },
   async updateRateCardGroup({ groupId, name, isPublic, collectionType }, userType) {
@@ -32,6 +33,12 @@ module.exports = {
       name: name,
       public: isPublic,
       collection_type: collectionType,
+    }, userType);
+  },
+  async updateRateCardCollection({ collectionId, name }, userType) {
+    return strapiClient.post(`/rate-card-collection/update-collection`, {
+      collection_id: collectionId,
+      name: name,
     }, userType);
   },
   async startRateCardImport({ groupId, uploadFileId, name, isPublic, collectionType }, userType) {

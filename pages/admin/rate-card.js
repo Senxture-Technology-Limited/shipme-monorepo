@@ -8,12 +8,14 @@ import RateCardCollectionDrawer from "../../components/drawer/RateCardCollection
 import { Button, Drawer, Form, Input, message, Modal, Select, Space, Switch, Typography } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
 import { RATE_CARD_COLLECTION_TYPE } from "../../services/constants";
+import { vendorService } from "../../services/vendor.service";
 
 let rateCardClient = require('../../helpers/rate-card-client')
 const { Text, Title } = Typography;
 
 function RateCard() {
   const [mergeForm] = Form.useForm();
+  const vendorServiceMap = vendorService.getVendorServiceMap();
 
   const [rateCardCollectionList, setRateCardCollectionList] = useState([])
   const [collectionPagination, setCollectionPagination] = useState({ page: 1, size: 30, total: 0 });
@@ -41,10 +43,15 @@ function RateCard() {
 
   const openMergeForm = () => {
     const primaryRateCard = selectedRateCards[0]
+    const collectionNames = {}
+    getSelectedServiceTables(selectedRateCards).forEach((collection) => {
+      collectionNames[collection.collection_id] = getDefaultServiceTableName(collection, vendorServiceMap)
+    })
     mergeForm.setFieldsValue({
       name: getDefaultMergeName(primaryRateCard),
       public: primaryRateCard?.public === true,
       collection_type: primaryRateCard?.collection_type || RATE_CARD_COLLECTION_TYPE.FREIGHT,
+      collection_names: collectionNames,
     })
     setShowMergeForm(true)
   }
@@ -52,9 +59,12 @@ function RateCard() {
   const mergeRateCards = async () => {
     try {
       const values = await mergeForm.validateFields()
-      const collectionIds = [...new Set(selectedRateCards.flatMap((rateCard) => (
-        (rateCard.rate_card_collection_list || [rateCard]).map((collection) => collection.collection_id)
-      )))]
+      const serviceTables = getSelectedServiceTables(selectedRateCards)
+      const collectionIds = serviceTables.map((collection) => collection.collection_id)
+      const collectionNames = serviceTables.map((collection) => ({
+        collection_id: collection.collection_id,
+        name: values.collection_names?.[collection.collection_id] || "",
+      }))
 
       setIsMerging(true)
       const resp = await rateCardClient.mergeRateCardCollection({
@@ -62,6 +72,7 @@ function RateCard() {
         isPublic: values.public,
         collectionType: values.collection_type,
         collectionIds: collectionIds,
+        collectionNames: collectionNames,
       }, 'admin')
       if (!resp?.data?.group_id || resp.data.member_count !== collectionIds.length) {
         throw new Error("Merge failed before the rate card group was created")
@@ -194,6 +205,8 @@ function RateCard() {
           onCancel={closeMergeForm}
           okText="Merge Rate Cards"
           confirmLoading={isMerging}
+          width={720}
+          forceRender
         >
           <Form
             form={mergeForm}
@@ -207,6 +220,21 @@ function RateCard() {
             >
               <Input maxLength={255} />
             </Form.Item>
+            <div style={{ marginBottom: 24 }}>
+              <Text style={{ display: "block", marginBottom: 8 }}>Service Tables</Text>
+              <div style={{ maxHeight: 280, overflowY: "auto" }}>
+                {getSelectedServiceTables(selectedRateCards).map((collection) => (
+                  <Form.Item
+                    key={collection.collection_id}
+                    name={["collection_names", collection.collection_id]}
+                    label={formatServiceTableLabel(collection, vendorServiceMap)}
+                    style={{ marginBottom: 12 }}
+                  >
+                    <Input maxLength={255} placeholder={formatServiceTableLabel(collection, vendorServiceMap)} />
+                  </Form.Item>
+                ))}
+              </div>
+            </div>
             <Form.Item
               name="public"
               label="Public"
@@ -234,7 +262,32 @@ function RateCard() {
 export default RateCard;
 
 function getDefaultMergeName(rateCard) {
-  return rateCard?.name
-    || rateCard?.rate_card_collection_list?.[0]?.name
+  return rateCard?.name?.trim()
+    || rateCard?.rate_card_collection_list?.[0]?.name?.trim()
     || "Merged Rate Card"
+}
+
+function getSelectedServiceTables(rateCards) {
+  const seen = new Set()
+  const tables = []
+  rateCards.forEach((rateCard) => {
+    (rateCard.rate_card_collection_list || [rateCard]).forEach((collection) => {
+      if (!collection?.collection_id || seen.has(collection.collection_id)) return
+      seen.add(collection.collection_id)
+      tables.push(collection)
+    })
+  })
+  return tables
+}
+
+function getDefaultServiceTableName(collection, vendorServiceMap) {
+  return collection?.name?.trim() || formatServiceTableLabel(collection, vendorServiceMap)
+}
+
+function formatServiceTableLabel(collection, vendorServiceMap) {
+  if (!collection) return "N/A"
+  const serviceName = vendorServiceMap?.[`${collection.vendor};${collection.vendor_service}`] || collection.vendor_service || "N/A"
+  const deliveryType = collection.delivery_type?.toUpperCase() || "N/A"
+  const packageType = collection.package_type || "General"
+  return `${deliveryType} | ${serviceName} (${packageType})`
 }

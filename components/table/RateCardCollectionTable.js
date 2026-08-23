@@ -96,7 +96,7 @@ function renderServiceTableTags(serviceTableList, vendorMap, vendorServiceMap) {
       {
         visibleServiceTableList.map((collection) => (
           <Tag key={collection.collection_id}>
-            {formatServiceTableLabel(collection, vendorMap, vendorServiceMap)}
+            {getServiceTableDisplayName(collection, vendorMap, vendorServiceMap)}
           </Tag>
         ))
       }
@@ -110,6 +110,11 @@ function formatServiceTableLabel(collection, vendorMap, vendorServiceMap) {
   const serviceName = vendorServiceMap[`${collection.vendor};${collection.vendor_service}`] || collection.vendor_service || "N/A"
   const deliveryType = collection.delivery_type?.toUpperCase() || "N/A"
   return `${vendorName} / ${serviceName} / ${deliveryType}`
+}
+
+function getServiceTableDisplayName(collection, vendorMap, vendorServiceMap) {
+  if (collection.name?.trim()) return collection.name.trim()
+  return formatServiceTableLabel(collection, vendorMap, vendorServiceMap)
 }
 
 function getRateCardDisplayName(name, record, vendorServiceMap) {

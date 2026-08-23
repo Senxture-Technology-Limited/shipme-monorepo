@@ -47,6 +47,7 @@ export type ExtractedRateTable = {
   currency: string
   weight_unit: string
   rates: ExtractedRate[]
+  name?: string
 }
 
 export class RateCardImportValidationError extends Error {
@@ -67,7 +68,7 @@ const TABLE_KEYS = [
 const DESTINATION_KEYS = ["column", "code", "type"]
 const IGNORED_SHEET_KEYS = ["sheet", "reason"]
 const EXTRACTED_TABLE_KEYS = [
-  "vendor", "service", "delivery_type", "package_type", "currency", "weight_unit", "rates",
+  "vendor", "service", "delivery_type", "package_type", "currency", "weight_unit", "rates", "name",
 ]
 const EXTRACTED_RATE_KEYS = [
   "weight_from", "weight_till", "price_amt", "weight_unit", "price_ccy",
@@ -284,7 +285,7 @@ export function validateExtractedRateTable(value: unknown, path = "table"): Extr
   if (!isObject(value)) {
     throw new RateCardImportValidationError([`${path} must be an object`])
   }
-  checkExactKeys(value, EXTRACTED_TABLE_KEYS, path, issues)
+  checkExactKeys(value, EXTRACTED_TABLE_KEYS, path, issues, ["name"])
 
   const vendor = typeof value.vendor === "string" ? value.vendor.trim() : ""
   const service = typeof value.service === "string" ? value.service.trim() : ""
@@ -335,6 +336,18 @@ export function validateExtractedRateTable(value: unknown, path = "table"): Extr
     )).filter((rate): rate is ExtractedRate => !!rate)
     : []
 
+  let name: string | undefined
+  if (Object.prototype.hasOwnProperty.call(value, "name")) {
+    if (typeof value.name !== "string") {
+      issues.push(`${path}.name must be a string`)
+    } else {
+      name = value.name.trim()
+      if (name.length > 255) {
+        issues.push(`${path}.name must be at most 255 characters`)
+      }
+    }
+  }
+
   const table: ExtractedRateTable = {
     vendor,
     service,
@@ -343,6 +356,7 @@ export function validateExtractedRateTable(value: unknown, path = "table"): Extr
     currency,
     weight_unit: weightUnit,
     rates,
+    ...(name !== undefined ? { name } : {}),
   }
   mergeExtractedRateTables([table], issues)
   if (issues.length > 0) throw new RateCardImportValidationError(issues)

@@ -134,6 +134,16 @@ async function testDraftApiAndStatus() {
   assert.deepStrictEqual(editContext.body.data.table, normalizedTable(canonicalTable("Manual", 1, 250)))
   assert.strictEqual(harness.getState().rate_cards.length, 1)
 
+  const namedContext = context({
+    job_id: "job-draft",
+    draft_id: saveContext.body.data.draft_id,
+    table: { ...canonicalTable("Manual", 1, 250), name: "  UPS Export IP  " },
+  })
+  await controller.draftSave(namedContext)
+  assert.ifError(namedContext.error)
+  assert.strictEqual(namedContext.body.data.table.name, "UPS Export IP")
+  assert.strictEqual(harness.getState().rate_card_collections[0].name, "UPS Export IP")
+
   const deleteContext = context({
     job_id: "job-draft",
     draft_id: saveContext.body.data.draft_id,

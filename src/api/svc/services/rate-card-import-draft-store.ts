@@ -112,7 +112,7 @@ export async function insertGroupCollections(
   const collectionIds = params.tables.map(() => uuid())
   await trx("rate_card_collections").insert(params.tables.map((table, index) => ({
     collection_id: collectionIds[index],
-    name: collectionName(params.groupName, table),
+    name: resolvedCollectionName(params.groupName, table, params.published),
     vendor: table.vendor,
     vendor_service: table.service,
     delivery_type: table.delivery_type,
@@ -183,7 +183,7 @@ export async function replaceStoredDraft(
   const updated = await trx("rate_card_collections")
     .where("collection_id", stored.collection_id)
     .update({
-      name: collectionName("Rate card import draft", table),
+      name: resolvedCollectionName("Rate card import draft", table, false),
       vendor: table.vendor,
       vendor_service: table.service,
       delivery_type: table.delivery_type,
@@ -272,6 +272,7 @@ export async function deleteCollectionRows(trx: any, collectionIds: string[]): P
 
 function tableFromLiveRows(collection: any, rates: any[]): ExtractedRateTable {
   const firstRate = rates[0]
+  const name = typeof collection.name === "string" ? collection.name.trim() : ""
   return {
     vendor: collection.vendor,
     service: collection.vendor_service,
@@ -288,7 +289,19 @@ function tableFromLiveRows(collection: any, rates: any[]): ExtractedRateTable {
       to_code: rate.to_code,
       to_code_type: rate.to_code_type,
     })),
+    ...(name ? { name } : {}),
   }
+}
+
+function resolvedCollectionName(
+  groupName: string,
+  table: ExtractedRateTable,
+  published: boolean,
+): string {
+  const customName = typeof table.name === "string" ? table.name.trim() : ""
+  if (customName) return customName.slice(0, 255)
+  if (!published) return ""
+  return collectionName(groupName, table)
 }
 
 function collectionName(groupName: string, table: ExtractedRateTable): string {

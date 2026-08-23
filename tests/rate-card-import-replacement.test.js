@@ -91,6 +91,7 @@ const tables = [
       source_sheet: "UPS",
       source_cell: "B5",
     }],
+    name: "Custom UPS",
   },
   {
     vendor: "fedex",
@@ -110,6 +111,7 @@ const tables = [
       source_sheet: "FedEx",
       source_cell: "B5",
     }],
+    name: "Custom FedEx",
   },
 ]
 
@@ -144,6 +146,10 @@ async function run() {
   )
   assert.ok(state.rate_card_assignments.every((row) => newCollectionIds.includes(row.rate_card_collection_id)))
   assert.ok(state.rate_card_collections.every((row) => row.published_at))
+  assert.deepStrictEqual(
+    Object.fromEntries(state.rate_card_collections.map((row) => [row.vendor, row.name])),
+    { ups: "Custom UPS", fedex: "Custom FedEx" },
+  )
   assert.ok(state.rate_card_group_members.every((row) => row.published_at))
   assert.ok(state.rate_cards.every((row) => row.published_at))
   assert.strictEqual(state.rate_card_import_drafts.length, 0)
@@ -210,6 +216,10 @@ async function run() {
   assert.ok(createdState.rate_card_collections.every((row) => row.collection_type === "total"))
   assert.ok(createdState.rate_card_collections.every((row) => row.public === true))
   assert.ok(createdState.rate_card_collections.every((row) => row.published_at))
+  assert.deepStrictEqual(
+    Object.fromEntries(createdState.rate_card_collections.map((row) => [row.vendor, row.name])),
+    { ups: "Custom UPS", fedex: "Custom FedEx" },
+  )
   assert.ok(createdState.rate_card_group_members.every((row) => row.published_at))
   assert.ok(createdState.rate_cards.every((row) => row.published_at))
   assert.strictEqual(createdState.rate_card_assignments.length, 0)

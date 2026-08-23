@@ -383,6 +383,7 @@ export default {
           "exportReason": order.invoice?.export_reason,
           "exportReasonType": "permanent",
           "shipmentType": "personal",
+          "placeOfIncoterm": receiverAddress.cityName,
         },
         "incoterm": incoterm,
         "unitOfMeasurement": "metric",

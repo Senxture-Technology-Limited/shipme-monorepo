@@ -72,5 +72,14 @@ export default {
         middlewares: [],
       },
     },
+    {
+      method: 'POST',
+      path: '/rate-card-collection/update-collection',
+      handler: 'rate-card-collection.updateCollection',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
   ],
 };

@@ -264,6 +264,15 @@ manualTable.rates.forEach((rate) => {
   delete rate.source_cell
 })
 assert.deepStrictEqual(validateExtractedRateTable(manualTable), manualTable)
+assert.deepStrictEqual(
+  validateExtractedRateTable({ ...manualTable, name: "  UPS Export  " }),
+  { ...manualTable, name: "UPS Export" },
+)
+assert.throws(
+  () => validateExtractedRateTable({ ...manualTable, name: "x".repeat(256) }),
+  (error) => error instanceof RateCardImportValidationError
+    && error.message.includes("at most 255 characters"),
+)
 const conflictingTable = JSON.parse(JSON.stringify(manualTable))
 conflictingTable.rates[0].price_amt += 1
 const conflictingIssues = []

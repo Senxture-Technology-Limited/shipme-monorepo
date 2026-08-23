@@ -17,6 +17,7 @@ export default {
   unassign,
   merge,
   updateGroup,
+  updateCollection,
 }
 
 async function listAssigned(ctx, next) {
@@ -280,6 +281,13 @@ async function merge(ctx, next) {
       ctx.badRequest("at least two distinct collection_ids are required")
       return
     }
+    const nameByCollectionId = parseCollectionNames(req.collection_names)
+    for (const collectionId of nameByCollectionId.keys()) {
+      if (!collectionIds.includes(collectionId)) {
+        ctx.badRequest("collection_names contains unknown collection_id")
+        return
+      }
+    }
 
     const groupId = uuid()
     const now = new Date()
@@ -337,6 +345,11 @@ async function merge(ctx, next) {
       await trx("rate_card_collections")
         .whereIn("collection_id", collectionIds)
         .update({ public: req.public, collection_type: collectionType, updated_at: now })
+      for (const [collectionId, collectionName] of nameByCollectionId.entries()) {
+        await trx("rate_card_collections")
+          .where("collection_id", collectionId)
+          .update({ name: collectionName, updated_at: now })
+      }
 
       const existingAssignmentKeySet = new Set(assignmentList.map((assignment) => (
         `${assignment.source_id};${assignment.rate_card_collection_id}`
@@ -475,4 +488,97 @@ async function updateGroup(ctx, next) {
     console.log(err)
     ctx.badRequest(err.message || err)
   }
+}
+
+async function updateCollection(ctx, next) {
+  try {
+    const req = ctx.request.body || {}
+    const collectionId = typeof req.collection_id === "string" ? req.collection_id.trim() : ""
+    if (!collectionId) {
+      ctx.badRequest("collection_id is required")
+      return
+    }
+    if (typeof req.name !== "string") {
+      ctx.badRequest("name must be a string")
+      return
+    }
+    const name = req.name.trim()
+    if (name.length > 255) {
+      ctx.badRequest("name must be at most 255 characters")
+      return
+    }
+
+    let groupId = ""
+    await (strapi.db as any).connection.transaction(async (trx) => {
+      const member = await trx("rate_card_group_members")
+        .select("group_id", "collection_id")
+        .where("collection_id", collectionId)
+        .first()
+      if (!member) {
+        throw new Error("invalid collection_id")
+      }
+      groupId = member.group_id
+
+      const group = await trx("rate_card_groups")
+        .where("group_id", groupId)
+        .forUpdate()
+        .first()
+      if (!group) {
+        throw new Error("rate card group does not exist")
+      }
+      if (group.is_draft === true || Number(group.is_draft) === 1) {
+        throw new Error("draft rate card groups and collections cannot be updated")
+      }
+
+      const collection = await trx("rate_card_collections")
+        .where("collection_id", collectionId)
+        .forUpdate()
+        .first()
+      if (!collection) {
+        throw new Error("invalid collection_id")
+      }
+
+      await trx("rate_card_collections")
+        .where("collection_id", collectionId)
+        .update({ name: name, updated_at: new Date() })
+    })
+
+    ctx.body = {
+      data: {
+        collection_id: collectionId,
+        group_id: groupId,
+        name: name,
+      },
+    }
+  } catch (err) {
+    console.log(err)
+    ctx.badRequest(err.message || err)
+  }
+}
+
+function parseCollectionNames(collectionNames) {
+  if (collectionNames == null) return new Map()
+  if (!Array.isArray(collectionNames)) {
+    throw new Error("collection_names must be an array")
+  }
+
+  const nameByCollectionId = new Map()
+  collectionNames.forEach((item) => {
+    const collectionId = typeof item?.collection_id === "string" ? item.collection_id.trim() : ""
+    if (!collectionId) {
+      throw new Error("collection_names[].collection_id is required")
+    }
+    if (typeof item?.name !== "string") {
+      throw new Error("collection_names[].name must be a string")
+    }
+    const name = item.name.trim()
+    if (name.length > 255) {
+      throw new Error("collection_names[].name must be at most 255 characters")
+    }
+    if (nameByCollectionId.has(collectionId)) {
+      throw new Error("collection_names contains duplicate collection_id")
+    }
+    nameByCollectionId.set(collectionId, name)
+  })
+  return nameByCollectionId
 }

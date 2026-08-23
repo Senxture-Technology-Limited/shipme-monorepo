@@ -1,5 +1,5 @@
 import { PlusOutlined, UploadOutlined } from "@ant-design/icons";
-import { Button, Form, Modal, Select, Space, Upload } from "antd";
+import { Button, Form, Input, Modal, Select, Space, Upload } from "antd";
 import { countries } from "countries-list";
 import { useState } from "react";
 import { VENDOR_MAP } from "../constants/vendor";
@@ -64,6 +64,14 @@ export default function RateCardManualCsvForm({ onCreate, saving }) {
           }}
           onFinish={createDraft}
         >
+          <Form.Item
+            name="name"
+            label="Name"
+            rules={[{ max: 255, message: "Name must be 255 characters or fewer" }]}
+          >
+            <Input placeholder="Service table name" />
+          </Form.Item>
+
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: "0 16px" }}>
             <Form.Item
               name="vendor_service"
@@ -209,6 +217,7 @@ async function parseManualCsv(file, values) {
 
   if (!destinationCount) throw new Error("The CSV needs at least one destination column");
   return {
+    ...(values.name?.trim() ? { name: values.name.trim() } : {}),
     vendor,
     service,
     delivery_type: values.delivery_type,

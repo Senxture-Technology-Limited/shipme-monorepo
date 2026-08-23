@@ -23,6 +23,7 @@ function RateCard() {
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [showMergeForm, setShowMergeForm] = useState(false);
   const [isMerging, setIsMerging] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
   const [selectedRateCards, setSelectedRateCards] = useState([]);
 
@@ -94,6 +95,50 @@ function RateCard() {
     }
   }
 
+  const deleteSelectedRateCards = () => {
+    const groupIds = selectedRateCards.map((rateCard) => rateCard.rate_card_group_id || rateCard.collection_id).filter(Boolean)
+    if (groupIds.length < 1) return
+    const count = groupIds.length
+    Modal.confirm({
+      title: `Delete ${count} rate card${count === 1 ? "" : "s"}?`,
+      content: "This removes the rate cards, their service tables, and customer assignments. This cannot be undone.",
+      okText: "Delete",
+      okButtonProps: { danger: true },
+      cancelText: "Cancel",
+      onOk: async () => {
+        try {
+          setIsDeleting(true)
+          const resp = await rateCardClient.deleteRateCardGroups({
+            groupIds,
+          }, "admin")
+          if (!resp?.data?.deleted_count) {
+            message.error("Rate cards were not deleted")
+            return
+          }
+          const linkedCustomerCount = resp?.data?.linked_customer_count || 0
+          message.success(
+            linkedCustomerCount > 0
+              ? `Deleted ${resp.data.deleted_count} rate card${resp.data.deleted_count === 1 ? "" : "s"} and ${linkedCustomerCount} customer assignment${linkedCustomerCount === 1 ? "" : "s"}`
+              : `Deleted ${resp.data.deleted_count} rate card${resp.data.deleted_count === 1 ? "" : "s"}`
+          )
+          const deletedIdSet = new Set(groupIds.map(String))
+          const openGroupId = collection?.rate_card_group_id || collection?.collection_id
+          if (openGroupId && deletedIdSet.has(String(openGroupId))) {
+            setCollection(null)
+          }
+          setSelectedRowKeys([])
+          setSelectedRateCards([])
+          await refresh(collectionPagination)
+        } catch (err) {
+          console.error(err)
+          message.error(err?.message || "Unable to delete rate cards")
+        } finally {
+          setIsDeleting(false)
+        }
+      },
+    })
+  }
+
   return (
     <>
       <LayoutAdmin
@@ -115,6 +160,14 @@ function RateCard() {
                     <Text type="secondary">Manage aggregate rate cards and the service tables they contain.</Text>
                   </div>
                   <Space>
+                    <Button
+                      danger
+                      disabled={selectedRowKeys.length < 1}
+                      loading={isDeleting}
+                      onClick={deleteSelectedRateCards}
+                    >
+                      Delete
+                    </Button>
                     <Button
                       disabled={selectedRowKeys.length < 2}
                       onClick={openMergeForm}

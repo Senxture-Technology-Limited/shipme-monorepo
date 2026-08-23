@@ -448,6 +448,17 @@ export default function RateCardExcelImportForm({
     setIsSavingManual(true);
     setRequestError("");
     try {
+      if (groupId && !isMutableImportJob(job)) {
+        const resp = await rateCardClient.addRateCardCollection({
+          groupId,
+          table,
+        }, "admin");
+        if (!resp?.data?.collection_id) throw new Error("CSV rate card was not added");
+        message.success("CSV rate card added");
+        onStartedRef.current?.(resp.data);
+        return;
+      }
+
       if (!job?.job_id) {
         const localDraft = normalizeDraft({
           draft_id: `local-${Date.now()}`,
@@ -471,9 +482,9 @@ export default function RateCardExcelImportForm({
       if (!resp?.data?.draft_id) throw new Error("Manual draft rate card was not returned");
       const savedDraft = normalizeDraft(resp.data);
       setDrafts((currentDrafts) => [...currentDrafts, savedDraft].sort(compareDrafts));
-      message.success("Manual rate card added to review");
+      message.success("CSV rate card added to review");
     } catch (error) {
-      const errorMessage = getErrorMessage(error, "Unable to add manual rate card");
+      const errorMessage = getErrorMessage(error, "Unable to add CSV rate card");
       setRequestError(errorMessage);
       throw new Error(errorMessage);
     } finally {
@@ -548,7 +559,10 @@ export default function RateCardExcelImportForm({
       <Alert
         type="info"
         showIcon
-        message="Import a workbook, review every detected card, then submit once."
+        message={groupId
+          ? "CSV is added to this rate card immediately. Workbooks still need review and submit."
+          : "Import a workbook, review every detected card, then submit once."
+        }
         description={description}
         style={{ marginBottom: 16 }}
       />
@@ -756,6 +770,10 @@ function validateXlsx(file) {
 
 function isImportJob(job) {
   return !!job?.job_id && IMPORT_STATUSES.includes(job.status);
+}
+
+function isMutableImportJob(job) {
+  return !!job?.job_id && ["queued", "parsing", "reviewing"].includes(job.status);
 }
 
 function getProgress(job) {

@@ -41,6 +41,22 @@ module.exports = {
       name: name,
     }, userType);
   },
+  async deleteRateCardGroups({ groupIds }, userType) {
+    return strapiClient.post(`/rate-card-collection/delete-groups`, {
+      group_ids: groupIds,
+    }, userType, { inlineError: true });
+  },
+  async deleteRateCardCollection({ collectionId }, userType) {
+    return strapiClient.post(`/rate-card-collection/delete-collection`, {
+      collection_id: collectionId,
+    }, userType, { inlineError: true });
+  },
+  async addRateCardCollection({ groupId, table }, userType) {
+    return strapiClient.post(`/rate-card-collection/add-collection`, {
+      group_id: groupId,
+      table: table,
+    }, userType, { inlineError: true });
+  },
   async startRateCardImport({ groupId, uploadFileId, name, isPublic, collectionType }, userType) {
     return strapiClient.post(`/rate-card-import/start`, {
       group_id: groupId,

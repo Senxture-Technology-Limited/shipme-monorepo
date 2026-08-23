@@ -23,6 +23,8 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
   const [editingCollectionId, setEditingCollectionId] = useState(null)
   const [editingName, setEditingName] = useState("")
   const [isSavingCollectionName, setIsSavingCollectionName] = useState(false)
+  const [isDeletingGroup, setIsDeletingGroup] = useState(false)
+  const [isRemovingCollection, setIsRemovingCollection] = useState(false)
   const [showUploadForm, setShowUploadForm] = useState(false)
   const serviceTableList = collection?.rate_card_collection_list || (collection ? [collection] : [])
   const selectedCollection = serviceTableList.find((item) => String(item.collection_id) === String(selectedCollectionId)) || serviceTableList[0] || collection
@@ -107,6 +109,75 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
     } finally {
       setIsSavingCollectionName(false)
     }
+  }
+
+  async function removeCollection(collection) {
+    const isLast = serviceTableList.length <= 1
+    Modal.confirm({
+      title: isLast ? "Delete this rate card?" : "Remove this service table?",
+      content: isLast
+        ? "This is the last service table. The rate card and its customer assignments will also be removed. This cannot be undone."
+        : "This removes this service table and its customer assignments. Other tables in the rate card are kept. This cannot be undone.",
+      okText: isLast ? "Delete" : "Remove",
+      okButtonProps: { danger: true },
+      cancelText: "Cancel",
+      onOk: async () => {
+        try {
+          setIsRemovingCollection(true)
+          const resp = await rateCardClient.deleteRateCardCollection({
+            collectionId: collection.collection_id,
+          }, "admin")
+          if (!resp?.data?.deleted_count) {
+            message.error("Service table was not removed")
+            return
+          }
+          if (resp.data.group_deleted) {
+            message.success("Rate card deleted")
+            onUpdate?.()
+            return
+          }
+          message.success("Service table removed")
+          if (String(selectedCollectionId) === String(collection.collection_id)) {
+            setSelectedCollectionId(null)
+          }
+          onUpdate?.({})
+        } catch (err) {
+          console.error(err)
+          message.error(err?.message || "Unable to remove service table")
+        } finally {
+          setIsRemovingCollection(false)
+        }
+      },
+    })
+  }
+
+  async function deleteGroup() {
+    Modal.confirm({
+      title: "Delete this rate card?",
+      content: "This removes the rate card, its service tables, and customer assignments. This cannot be undone.",
+      okText: "Delete",
+      okButtonProps: { danger: true },
+      cancelText: "Cancel",
+      onOk: async () => {
+        try {
+          setIsDeletingGroup(true)
+          const resp = await rateCardClient.deleteRateCardGroups({
+            groupIds: [groupId],
+          }, "admin")
+          if (!resp?.data?.deleted_count) {
+            message.error("Rate card was not deleted")
+            return
+          }
+          message.success("Rate card deleted")
+          onUpdate?.()
+        } catch (err) {
+          console.error(err)
+          message.error(err?.message || "Unable to delete rate card")
+        } finally {
+          setIsDeletingGroup(false)
+        }
+      },
+    })
   }
 
   useEffect(() => {
@@ -194,6 +265,8 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
                 setIsEditingOverview(false)
               },
               onSave: saveOverview,
+              onDelete: deleteGroup,
+              isDeleting: isDeletingGroup,
               onToggleUpload: () => setShowUploadForm((current) => !current),
             })}
 
@@ -201,9 +274,9 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
               <RateCardExcelImportForm
                 groupId={groupId}
                 open={open}
-                submitLabel="Start Replacement Review"
-                description="Completed worksheets appear as draft cards. The existing rate card is replaced only after final submission."
-                completionMessage="The reviewed rate card replacement was submitted."
+                submitLabel="Start Review"
+                description="CSV is added as a service table immediately. Workbook worksheets still appear as drafts and are added after you submit. Existing service tables are kept."
+                completionMessage="The reviewed rate cards were added."
                 onStarted={() => onUpdate?.({})}
                 onCompleted={() => onUpdate?.({})}
                 onCancelled={() => onUpdate?.({})}
@@ -232,6 +305,8 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
                 setEditingName("")
               },
               onSaveName: saveCollectionName,
+              isRemovingCollection,
+              onRemove: removeCollection,
             })}
           </>
         )}
@@ -240,7 +315,7 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
   )
 }
 
-function renderOverview({ name, displayName, isPublic, collectionType, currency, isEditing, isSaving, showUploadForm, setName, setIsPublic, setCollectionType, onEdit, onCancel, onSave, onToggleUpload }) {
+function renderOverview({ name, displayName, isPublic, collectionType, currency, isEditing, isSaving, isDeleting, showUploadForm, setName, setIsPublic, setCollectionType, onEdit, onCancel, onSave, onDelete, onToggleUpload }) {
   return (
     <div style={{ marginBottom: 24 }}>
       <Space
@@ -250,7 +325,7 @@ function renderOverview({ name, displayName, isPublic, collectionType, currency,
         <Text strong>Overview</Text>
         <Space>
           <Button onClick={onToggleUpload}>
-            {showUploadForm ? "Close Review" : "Replace Rate Card"}
+            {showUploadForm ? "Close Review" : "Add Rate Card"}
           </Button>
           {isEditing ? (
             <>
@@ -258,7 +333,10 @@ function renderOverview({ name, displayName, isPublic, collectionType, currency,
               <Button type="primary" onClick={onSave} loading={isSaving}>Save</Button>
             </>
           ) : (
-            <Button onClick={onEdit}>Edit</Button>
+            <>
+              <Button onClick={onEdit}>Edit</Button>
+              <Button danger onClick={onDelete} loading={isDeleting}>Delete</Button>
+            </>
           )}
         </Space>
       </Space>
@@ -315,6 +393,8 @@ function renderServiceTableList({
   onChangeName,
   onCancelRename,
   onSaveName,
+  isRemovingCollection,
+  onRemove,
 }) {
   const changedPriceList = Object.values(priceChangeMap)
 
@@ -388,6 +468,17 @@ function renderServiceTableList({
                         }}
                       >
                         Rename
+                      </Button>
+                      <Button
+                        size="small"
+                        danger
+                        loading={isRemovingCollection}
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          onRemove(collection)
+                        }}
+                      >
+                        Remove
                       </Button>
                     </Space>
                   )}

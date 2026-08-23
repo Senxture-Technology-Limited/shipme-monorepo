@@ -1,5 +1,6 @@
 import { ExtractedRateTable } from "./rate-card-import-parser"
 import {
+  assertIncomingServiceTablesAreUnique,
   deleteCollectionRows,
   deleteStoredDrafts,
   deleteTemporaryDraftGroup,
@@ -112,11 +113,12 @@ export async function replaceRateCardGroup(params: {
       if (oldMembers.length === 0) throw new Error("target rate card group has no service tables")
       const oldCollectionIds = oldMembers.map((member) => member.collection_id)
       const oldCollections = await trx("rate_card_collections")
-        .select("collection_id")
+        .select("collection_id", "vendor", "vendor_service", "delivery_type", "package_type")
         .whereIn("collection_id", oldCollectionIds)
       if (oldCollections.length !== oldCollectionIds.length) {
         throw new Error("target rate card group has missing service tables")
       }
+      assertIncomingServiceTablesAreUnique(oldCollections, params.tables)
       const oldAssignments = await trx("rate_card_assignments")
         .select("source_type", "source_id")
         .whereIn("rate_card_collection_id", oldCollectionIds)
@@ -157,7 +159,6 @@ export async function replaceRateCardGroup(params: {
       for (let offset = 0; offset < newAssignments.length; offset += 500) {
         await trx("rate_card_assignments").insert(newAssignments.slice(offset, offset + 500))
       }
-      await deleteCollectionRows(trx, oldCollectionIds)
       await deleteTemporaryDraftGroup(trx, job.draft_group_id, job.job_id)
       await trx("rate_card_groups")
         .where("group_id", group.group_id)

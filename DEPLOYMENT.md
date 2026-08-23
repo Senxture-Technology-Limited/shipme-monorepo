@@ -2,6 +2,13 @@
 
 ## Deployment Todo
 
+## 20260823
+1. Grant the admin role:
+   1. `v0/rate-card-collection/delete-groups` (`deleteGroups`)
+   2. `v0/rate-card-collection/delete-collection` (`deleteCollections`)
+   3. `v0/rate-card-collection/add-collection` (`addCollection`)
+   Restarting Strapi also grants these to any non-public role that already has rate-card `list`, `merge`, or `updateGroup`.
+
 ## 20260807
 1. Grant the admin role `v0/rate-card-collection/groups/assignable` (`listAssignableGroups`) for the customer rate-card group assignment dropdown.
 

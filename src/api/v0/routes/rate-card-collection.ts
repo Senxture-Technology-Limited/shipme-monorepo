@@ -81,5 +81,32 @@ export default {
         middlewares: [],
       },
     },
+    {
+      method: 'POST',
+      path: '/rate-card-collection/add-collection',
+      handler: 'rate-card-collection.addCollection',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
+      path: '/rate-card-collection/delete-groups',
+      handler: 'rate-card-collection.deleteGroups',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
+      path: '/rate-card-collection/delete-collection',
+      handler: 'rate-card-collection.deleteCollections',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
   ],
 };

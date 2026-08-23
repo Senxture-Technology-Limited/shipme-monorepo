@@ -262,7 +262,7 @@ async function submit(ctx) {
         .update({
         status: "creating",
         progress: 75,
-        message: "Replacing rate card service tables",
+        message: "Submitting rate card service tables",
         error: null,
         locked_at: now,
         updated_at: now,

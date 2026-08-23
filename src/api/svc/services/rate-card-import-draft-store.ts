@@ -164,7 +164,31 @@ function assertUniqueServiceTables(tables: ExtractedRateTable[]): void {
   })
 }
 
-function serviceTableKey(table: Pick<ExtractedRateTable, "vendor" | "service" | "delivery_type" | "package_type">): string {
+export function assertIncomingServiceTablesAreUnique(
+  existing: Array<{ vendor?: string, vendor_service?: string, service?: string, delivery_type?: string, package_type?: string | null }>,
+  incoming: ExtractedRateTable[],
+): void {
+  const existingKeys = new Set(existing.map((table) => serviceTableKey({
+    vendor: table.vendor,
+    service: table.service || table.vendor_service,
+    delivery_type: table.delivery_type,
+    package_type: table.package_type,
+  })))
+  incoming.forEach((table) => {
+    const key = serviceTableKey(table)
+    if (existingKeys.has(key)) {
+      throw new Error("rate card group already has this vendor, service, delivery type, and package type")
+    }
+  })
+  assertUniqueServiceTables(incoming)
+}
+
+function serviceTableKey(table: {
+  vendor?: string
+  service?: string
+  delivery_type?: string
+  package_type?: string | null
+}): string {
   return [
     table.vendor,
     table.service,

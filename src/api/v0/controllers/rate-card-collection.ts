@@ -4,6 +4,13 @@
 
 import RateCardCollectionDAO from "../../dao/services/RateCardCollectionDAO"
 import { filterLiveRateCardCollections } from "../../svc/services/rate-card-live-visibility"
+import {
+  assertIncomingServiceTablesAreUnique,
+  deleteCollectionRows,
+  deleteTemporaryDraftGroup,
+  insertGroupCollections,
+} from "../../svc/services/rate-card-import-draft-store"
+import { validateExtractedRateTable } from "../../svc/services/rate-card-import-parser"
 
 const BigNumber = require('bignumber.js')
 const { v4: uuid } = require('uuid')
@@ -18,6 +25,9 @@ export default {
   merge,
   updateGroup,
   updateCollection,
+  addCollection,
+  deleteGroups,
+  deleteCollections,
 }
 
 async function listAssigned(ctx, next) {
@@ -554,6 +564,267 @@ async function updateCollection(ctx, next) {
     console.log(err)
     ctx.badRequest(err.message || err)
   }
+}
+
+async function addCollection(ctx) {
+  try {
+    const req = ctx.request.body || {}
+    const groupId = typeof req.group_id === "string" ? req.group_id.trim() : ""
+    if (!groupId) {
+      ctx.badRequest("group_id is required")
+      return
+    }
+    const table = validateExtractedRateTable(req.table)
+
+    let collectionId = ""
+    let rateCount = 0
+    let linkedCustomerCount = 0
+    await (strapi.db as any).connection.transaction(async (trx) => {
+      const group = await trx("rate_card_groups")
+        .where("group_id", groupId)
+        .forUpdate()
+        .first()
+      if (!group) {
+        throw new Error("rate card group does not exist")
+      }
+      if (group.is_draft === true || Number(group.is_draft) === 1) {
+        throw new Error("draft rate card groups cannot be updated")
+      }
+      const collectionType = ["total", "freight"].includes(group.collection_type)
+        ? group.collection_type
+        : "freight"
+
+      const members = await trx("rate_card_group_members")
+        .select("collection_id")
+        .where("group_id", groupId)
+        .forUpdate()
+      const existingCollectionIds = members.map((member) => member.collection_id).filter(Boolean)
+      const existingCollections = existingCollectionIds.length > 0
+        ? await trx("rate_card_collections")
+          .select("collection_id", "vendor", "vendor_service", "delivery_type", "package_type")
+          .whereIn("collection_id", existingCollectionIds)
+        : []
+      if (existingCollections.length !== existingCollectionIds.length) {
+        throw new Error("rate card group has missing service tables")
+      }
+      assertIncomingServiceTablesAreUnique(existingCollections, [table])
+
+      const existingAssignments = existingCollectionIds.length > 0
+        ? await trx("rate_card_assignments")
+          .select("source_type", "source_id")
+          .whereIn("rate_card_collection_id", existingCollectionIds)
+        : []
+      const assignmentPairMap = new Map()
+      existingAssignments.forEach((assignment) => {
+        if (!assignment.source_type || assignment.source_id == null) return
+        const pair = {
+          source_type: String(assignment.source_type),
+          source_id: String(assignment.source_id),
+        }
+        assignmentPairMap.set(`${pair.source_type}\u0000${pair.source_id}`, pair)
+      })
+      const assignmentPairs = [...assignmentPairMap.values()]
+      linkedCustomerCount = [...new Set(
+        assignmentPairs
+          .filter((assignment) => assignment.source_type === "customer")
+          .map((assignment) => assignment.source_id),
+      )].length
+
+      const now = new Date()
+      const inserted = await insertGroupCollections(trx, {
+        groupId: group.group_id,
+        groupName: group.name || "",
+        collectionType,
+        public: group.public === true || Number(group.public) === 1,
+        published: true,
+        tables: [table],
+      })
+      collectionId = inserted.collectionIds[0]
+      rateCount = inserted.rateCount
+      const newAssignments = assignmentPairs.map((assignment) => ({
+        source_type: assignment.source_type,
+        source_id: assignment.source_id,
+        rate_card_collection_id: collectionId,
+        created_at: now,
+        updated_at: now,
+        published_at: now,
+      }))
+      if (newAssignments.length > 0) {
+        await trx("rate_card_assignments").insert(newAssignments)
+      }
+      await trx("rate_card_groups")
+        .where("group_id", groupId)
+        .update({
+          collection_type: collectionType,
+          updated_at: now,
+        })
+    })
+
+    ctx.body = {
+      data: {
+        group_id: groupId,
+        collection_id: collectionId,
+        rate_count: rateCount,
+        linked_customer_count: linkedCustomerCount,
+      },
+    }
+  } catch (err) {
+    console.log(err)
+    ctx.badRequest(err.message || err)
+  }
+}
+
+async function deleteGroups(ctx) {
+  try {
+    const req = ctx.request.body || {}
+    const groupIdList = req.group_ids
+    if (!Array.isArray(groupIdList) || groupIdList.some((id) => typeof id !== "string" || !id.trim())) {
+      ctx.badRequest("group_ids must be an array of non-empty strings")
+      return
+    }
+    const groupIds = [...new Set(groupIdList.map((id) => id.trim()))]
+    if (groupIds.length < 1) {
+      ctx.badRequest("at least one group_id is required")
+      return
+    }
+
+    let linkedCustomerCount = 0
+    await (strapi.db as any).connection.transaction(async (trx) => {
+      linkedCustomerCount = (await deleteLiveGroups(trx, groupIds)).linkedCustomerCount
+    })
+
+    ctx.body = {
+      data: {
+        deleted_count: groupIds.length,
+        linked_customer_count: linkedCustomerCount,
+        group_ids: groupIds,
+      },
+    }
+  } catch (err) {
+    console.log(err)
+    ctx.badRequest(err.message || err)
+  }
+}
+
+async function deleteCollections(ctx) {
+  try {
+    const req = ctx.request.body || {}
+    const collectionId = typeof req.collection_id === "string" ? req.collection_id.trim() : ""
+    if (!collectionId) {
+      ctx.badRequest("collection_id is required")
+      return
+    }
+
+    let groupId = ""
+    let groupDeleted = false
+    let linkedCustomerCount = 0
+    await (strapi.db as any).connection.transaction(async (trx) => {
+      const member = await trx("rate_card_group_members")
+        .select("group_id", "collection_id")
+        .where("collection_id", collectionId)
+        .first()
+      if (!member) {
+        throw new Error("invalid collection_id")
+      }
+      groupId = member.group_id
+
+      const group = await trx("rate_card_groups")
+        .where("group_id", groupId)
+        .forUpdate()
+        .first()
+      if (!group) {
+        throw new Error("rate card group does not exist")
+      }
+      if (group.is_draft === true || Number(group.is_draft) === 1) {
+        throw new Error("draft rate card groups cannot be deleted")
+      }
+
+      const memberList = await trx("rate_card_group_members")
+        .select("collection_id")
+        .where("group_id", groupId)
+      const remainingCollectionIds = memberList
+        .map((item) => `${item.collection_id || ""}`.trim())
+        .filter((id) => !!id && id !== collectionId)
+
+      if (remainingCollectionIds.length < 1) {
+        linkedCustomerCount = (await deleteLiveGroups(trx, [groupId])).linkedCustomerCount
+        groupDeleted = true
+        return
+      }
+
+      const assignmentList = await trx("rate_card_assignments")
+        .select("source_type", "source_id")
+        .where("source_type", "customer")
+        .whereIn("rate_card_collection_id", [collectionId])
+      linkedCustomerCount = [...new Set(
+        assignmentList.map((assignment) => assignment.source_id).filter(Boolean),
+      )].length
+      await deleteCollectionRows(trx, [collectionId])
+    })
+
+    ctx.body = {
+      data: {
+        deleted_count: 1,
+        collection_id: collectionId,
+        group_id: groupId,
+        group_deleted: groupDeleted,
+        linked_customer_count: linkedCustomerCount,
+      },
+    }
+  } catch (err) {
+    console.log(err)
+    ctx.badRequest(err.message || err)
+  }
+}
+
+async function deleteLiveGroups(trx, groupIds) {
+  const groups = await trx("rate_card_groups")
+    .select("group_id", "is_draft")
+    .whereIn("group_id", groupIds)
+    .forUpdate()
+  if (groups.length !== groupIds.length) {
+    throw new Error("one or more rate card groups do not exist")
+  }
+  if (groups.some((group) => group.is_draft === true || Number(group.is_draft) === 1)) {
+    throw new Error("draft rate card groups cannot be deleted")
+  }
+
+  const jobs = await trx("rate_card_import_jobs")
+    .select("job_id", "group_id", "draft_group_id")
+    .whereIn("group_id", groupIds)
+  const jobIds = jobs.map((job) => job.job_id).filter(Boolean)
+  for (const job of jobs) {
+    if (job.draft_group_id && job.draft_group_id !== job.group_id) {
+      await deleteTemporaryDraftGroup(trx, job.draft_group_id, job.job_id)
+    }
+  }
+  if (jobIds.length > 0) {
+    await trx("rate_card_import_worksheets").whereIn("job_id", jobIds).del()
+    await trx("rate_card_import_drafts").whereIn("job_id", jobIds).del()
+    await trx("rate_card_import_jobs").whereIn("job_id", jobIds).del()
+  }
+
+  const memberList = await trx("rate_card_group_members")
+    .select("collection_id")
+    .whereIn("group_id", groupIds)
+  const collectionIds = [...new Set(
+    memberList
+      .map((member) => `${member.collection_id || ""}`.trim())
+      .filter((id) => !!id),
+  )]
+  const assignmentList = collectionIds.length > 0
+    ? await trx("rate_card_assignments")
+      .select("source_type", "source_id")
+      .where("source_type", "customer")
+      .whereIn("rate_card_collection_id", collectionIds)
+    : []
+  const linkedCustomerCount = [...new Set(
+    assignmentList.map((assignment) => assignment.source_id).filter(Boolean),
+  )].length
+
+  await deleteCollectionRows(trx, collectionIds as string[])
+  await trx("rate_card_groups").whereIn("group_id", groupIds).del()
+  return { linkedCustomerCount }
 }
 
 function parseCollectionNames(collectionNames) {

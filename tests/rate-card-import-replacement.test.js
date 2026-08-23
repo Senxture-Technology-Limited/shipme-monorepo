@@ -122,7 +122,8 @@ async function run() {
     successHarness.strapi,
   )
   const state = successHarness.getState()
-  const newCollectionIds = state.rate_card_collections.map((row) => row.collection_id)
+  const addedCollections = state.rate_card_collections.filter((row) => !["old-1", "old-2"].includes(row.collection_id))
+  const addedCollectionIds = addedCollections.map((row) => row.collection_id)
 
   assert.strictEqual(summary.collection_count, 2)
   assert.strictEqual(summary.rate_count, 2)
@@ -131,27 +132,34 @@ async function run() {
   assert.strictEqual(state.rate_card_groups[0].collection_type, "freight")
   assert.strictEqual(state.rate_card_groups.length, 1)
   assert.strictEqual(state.rate_card_import_jobs[0].status, "completed")
-  assert.strictEqual(state.rate_cards.length, 2)
-  assert.strictEqual(state.rate_card_group_members.length, 2)
-  assert.ok(state.rate_card_collections.every((row) => row.public === true))
-  assert.ok(state.rate_card_collections.every((row) => row.collection_type === "freight"))
+  assert.strictEqual(state.rate_cards.length, 4)
+  assert.strictEqual(state.rate_card_group_members.length, 4)
+  assert.strictEqual(state.rate_card_collections.length, 4)
+  assert.ok(state.rate_card_collections.some((row) => row.collection_id === "old-1"))
+  assert.ok(state.rate_card_collections.some((row) => row.collection_id === "old-2"))
+  assert.ok(addedCollections.every((row) => row.public === true))
+  assert.ok(addedCollections.every((row) => row.collection_type === "freight"))
   assert.deepStrictEqual(
     [...new Set(state.rate_card_assignments.map((row) => row.source_id))].sort(),
     ["C1", "C2", "ignored"],
   )
-  assert.strictEqual(state.rate_card_assignments.length, 6)
+  assert.strictEqual(state.rate_card_assignments.length, 10)
   assert.strictEqual(
     state.rate_card_assignments.filter((row) => row.source_type === "other").length,
-    2,
+    3,
   )
-  assert.ok(state.rate_card_assignments.every((row) => newCollectionIds.includes(row.rate_card_collection_id)))
-  assert.ok(state.rate_card_collections.every((row) => row.published_at))
+  assert.ok(state.rate_card_assignments.some((row) => row.rate_card_collection_id === "old-1"))
+  assert.ok(state.rate_card_assignments.some((row) => row.rate_card_collection_id === "old-2"))
+  assert.ok(addedCollectionIds.every((collectionId) => (
+    state.rate_card_assignments.some((row) => row.rate_card_collection_id === collectionId)
+  )))
+  assert.ok(addedCollections.every((row) => row.published_at))
   assert.deepStrictEqual(
-    Object.fromEntries(state.rate_card_collections.map((row) => [row.vendor, row.name])),
+    Object.fromEntries(addedCollections.map((row) => [row.vendor, row.name])),
     { ups: "Custom UPS", fedex: "Custom FedEx" },
   )
-  assert.ok(state.rate_card_group_members.every((row) => row.published_at))
-  assert.ok(state.rate_cards.every((row) => row.published_at))
+  assert.ok(state.rate_card_group_members.filter((row) => addedCollectionIds.includes(row.collection_id)).every((row) => row.published_at))
+  assert.ok(state.rate_cards.filter((row) => addedCollectionIds.includes(row.collection_id)).every((row) => row.published_at))
   assert.strictEqual(state.rate_card_import_drafts.length, 0)
   assert.strictEqual(state.rate_card_import_worksheets.length, 0)
 
@@ -262,6 +270,21 @@ async function run() {
     /already has this vendor, service, delivery type, and package type/,
   )
   assert.deepStrictEqual(duplicateHarness.getState(), createState)
+
+  const existingDuplicateState = clone(initialState)
+  existingDuplicateState.rate_card_collections[0] = {
+    collection_id: "old-1",
+    vendor: "ups",
+    vendor_service: "65",
+    delivery_type: "export",
+    package_type: null,
+  }
+  const existingDuplicateHarness = createHarness(existingDuplicateState)
+  await assert.rejects(
+    () => replaceRateCardGroup({ jobId: "job-1", tables }, existingDuplicateHarness.strapi),
+    /already has this vendor, service, delivery type, and package type/,
+  )
+  assert.deepStrictEqual(existingDuplicateHarness.getState(), existingDuplicateState)
 
   console.log("rate-card import replacement transaction checks passed")
 }

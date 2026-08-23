@@ -1,3 +1,45 @@
+const RATE_CARD_COLLECTION_GRANT_ACTIONS = [
+  "api::v0.rate-card-collection.deleteGroups",
+  "api::v0.rate-card-collection.deleteCollections",
+  "api::v0.rate-card-collection.addCollection",
+]
+
+const RATE_CARD_COLLECTION_SIBLING_ACTIONS = [
+  "api::v0.rate-card-collection.merge",
+  "api::v0.rate-card-collection.updateGroup",
+  "api::v0.rate-card-collection.list",
+]
+
+async function grantRateCardCollectionPermissions(strapi) {
+  const publicRole = await strapi.query("plugin::users-permissions.role").findOne({
+    where: { type: "public" },
+  })
+  const publicRoleId = publicRole?.id
+  const siblingPermissions = await strapi.query("plugin::users-permissions.permission").findMany({
+    where: { action: { $in: RATE_CARD_COLLECTION_SIBLING_ACTIONS } },
+    populate: ["role"],
+  })
+
+  const roleIds = new Set()
+  for (const permission of siblingPermissions) {
+    const roleId = permission.role?.id ?? permission.role
+    if (!roleId || roleId === publicRoleId) continue
+    roleIds.add(roleId)
+  }
+
+  for (const roleId of roleIds) {
+    for (const action of RATE_CARD_COLLECTION_GRANT_ACTIONS) {
+      const existing = await strapi.query("plugin::users-permissions.permission").findOne({
+        where: { action, role: roleId },
+      })
+      if (existing) continue
+      await strapi.query("plugin::users-permissions.permission").create({
+        data: { action, role: roleId },
+      })
+    }
+  }
+}
+
 export default {
   /**
    * An asynchronous register function that runs before
@@ -14,5 +56,11 @@ export default {
    * This gives you an opportunity to set up your data model,
    * run jobs, or perform some special logic.
    */
-  bootstrap(/*{ strapi }*/) {},
+  async bootstrap({ strapi }) {
+    try {
+      await grantRateCardCollectionPermissions(strapi)
+    } catch (err) {
+      strapi.log.warn(`Unable to grant rate-card collection permissions: ${err?.message || err}`)
+    }
+  },
 };

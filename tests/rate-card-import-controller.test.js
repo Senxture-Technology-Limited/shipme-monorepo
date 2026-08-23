@@ -8,6 +8,7 @@ async function run() {
   const originalGetFile = FileSvc.getFileById
   try {
     await testStartCreatesPrivateDraftGroup()
+    await testStartRejectsMissingWorkbook()
     await testReplacementStartRejectsUnfinishedImport()
     await testDraftApiAndStatus()
     await testSubmitMergesAndIsIdempotent()
@@ -87,6 +88,20 @@ async function testStartCreatesPrivateDraftGroup() {
   )
   assert.strictEqual(state.rate_card_collections.length, 0)
   assert.strictEqual(state.rate_card_assignments.length, 0)
+}
+
+async function testStartRejectsMissingWorkbook() {
+  const harness = createHarness({})
+  global.strapi = harness.strapi
+  const startContext = context({
+    name: "CSV-only rate card",
+    public: false,
+    collection_type: "freight",
+  })
+  await controller.start(startContext)
+  assert.match(startContext.error, /upload_file_id must be a positive integer/)
+  assert.strictEqual(harness.getState().rate_card_import_jobs.length, 0)
+  assert.strictEqual(harness.getState().rate_card_groups.length, 0)
 }
 
 async function testDraftApiAndStatus() {

@@ -82,8 +82,6 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
   const fromCountryA2 = req.from.country_a2.toUpperCase()
   const toCountryA2 = req.to.country_a2.toUpperCase()
 
-  const vendorRatingPromise = !!req.flag?.is_service_required ? quoteVendorRating(req) : null
-
   const isExport = fromCountryA2 === "HK"
   const deliveryType = isExport ? 'export' : 'import';
   const countryAlpha2 = isExport ? toCountryA2 : fromCountryA2
@@ -106,52 +104,59 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
     packageType: req.package_type,
   });
 
-  // get pss and calculate demand surcharge (may contain discount)
-  const vendorCountryPssDO = await vendorCountryPssDao.get({
-    filter: {
-      country_alpha_2: countryAlpha2,
-      vendor: req.service.vendor,
-      service: req.service.service,
-      delivery_type: deliveryType,
-    }
-  })
-  if (!vendorCountryPssDO) throw ERRORS.ORDER_UNSUPPORTED_MISSING_PSS.message
-  let pss = new BigNumber(vendorCountryPssDO.pss).multipliedBy(weight.billable).decimalPlaces(2, BigNumber.ROUND_UP);
-  if (vendor == VENDOR.FEDEX && pss.isLessThan(new BigNumber(7.8)) && !pss.isLessThanOrEqualTo(0)) {
-    pss = new BigNumber(7.8)
-  }
+  let pss = new BigNumber(0)
+  let vendorRating: VendorRatingVO = null
+  let serviceChargeList: ServiceChargeVO[] = []
+  if (rateCardDO.collection_type !== "total") {
+    const vendorRatingPromise = !!req.flag?.is_service_required ? quoteVendorRating(req) : null
 
-  // get pss discount
-  const discountAssignmentDO = await discountAssignmentDao.get({
-    filter: {
-      source_type: 'customer',
-      source_id: req.customer_no,
-      vendor: req.service.vendor,
-      target_type: 'pss',
-      target_id: { $in: [`zone;${zoneDO.zone_code};${deliveryType}`, `country;${countryAlpha2};${deliveryType}`] }
+    // get pss and calculate demand surcharge (may contain discount)
+    const vendorCountryPssDO = await vendorCountryPssDao.get({
+      filter: {
+        country_alpha_2: countryAlpha2,
+        vendor: req.service.vendor,
+        service: req.service.service,
+        delivery_type: deliveryType,
+      }
+    })
+    if (!vendorCountryPssDO) throw ERRORS.ORDER_UNSUPPORTED_MISSING_PSS.message
+    pss = new BigNumber(vendorCountryPssDO.pss).multipliedBy(weight.billable).decimalPlaces(2, BigNumber.ROUND_UP);
+    if (vendor == VENDOR.FEDEX && pss.isLessThan(new BigNumber(7.8)) && !pss.isLessThanOrEqualTo(0)) {
+      pss = new BigNumber(7.8)
     }
-  })
-  if (!!discountAssignmentDO) {
-    pss = pss.multipliedBy(new BigNumber(1).minus(discountAssignmentDO.discount)).decimalPlaces(2, BigNumber.ROUND_UP)
-  }
 
-  // get service rating
-  const vendorRating = !!vendorRatingPromise ? await vendorRatingPromise : null
-  let isUpsReturnLabelFeeMissing = vendor == VENDOR.UPS && req.from.country_a2 == "US"
-  const serviceChargeList = (vendorRating?.service_list || []).map(serviceCharge => {
-    if (vendor == VENDOR.FEDEX) {
-      if (serviceCharge["code"] == "ANCILLARY_FEE") { serviceCharge["price"] = 20.6 } // US Inbound Processing Fee
+    // get pss discount
+    const discountAssignmentDO = await discountAssignmentDao.get({
+      filter: {
+        source_type: 'customer',
+        source_id: req.customer_no,
+        vendor: req.service.vendor,
+        target_type: 'pss',
+        target_id: { $in: [`zone;${zoneDO.zone_code};${deliveryType}`, `country;${countryAlpha2};${deliveryType}`] }
+      }
+    })
+    if (!!discountAssignmentDO) {
+      pss = pss.multipliedBy(new BigNumber(1).minus(discountAssignmentDO.discount)).decimalPlaces(2, BigNumber.ROUND_UP)
     }
-    if (vendor == VENDOR.UPS && serviceCharge["code"] == "250") {
-      isUpsReturnLabelFeeMissing = false
-    }
-    return serviceCharge
-  })
 
-  if (!!isUpsReturnLabelFeeMissing) {
-    const quantity = new BigNumber(req.package_list.reduce((sum, pkg) => sum + pkg.quantity, 0))
-    const price = quantity.times(new BigNumber(8)).toNumber()
-    serviceChargeList.push({ code: "250", name: "PRINT RETURN LABEL", currency: "HKD", price: price })
+    // get service rating
+    vendorRating = !!vendorRatingPromise ? await vendorRatingPromise : null
+    let isUpsReturnLabelFeeMissing = vendor == VENDOR.UPS && req.from.country_a2 == "US"
+    serviceChargeList = (vendorRating?.service_list || []).map(serviceCharge => {
+      if (vendor == VENDOR.FEDEX) {
+        if (serviceCharge["code"] == "ANCILLARY_FEE") { serviceCharge["price"] = 20.6 } // US Inbound Processing Fee
+      }
+      if (vendor == VENDOR.UPS && serviceCharge["code"] == "250") {
+        isUpsReturnLabelFeeMissing = false
+      }
+      return serviceCharge
+    })
+
+    if (!!isUpsReturnLabelFeeMissing) {
+      const quantity = new BigNumber(req.package_list.reduce((sum, pkg) => sum + pkg.quantity, 0))
+      const price = quantity.times(new BigNumber(8)).toNumber()
+      serviceChargeList.push({ code: "250", name: "PRINT RETURN LABEL", currency: "HKD", price: price })
+    }
   }
 
   // calculate prices
@@ -187,6 +192,7 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
       to_country_a2: toCountryA2,
       zone: zoneDO.zone_code,
       delivery_type: deliveryType,
+      collection_type: rateCardDO.collection_type,
     },
     tint: vendorRating?.tint,
   }
@@ -318,6 +324,15 @@ function calculatePrice(params: {
   let base = new BigNumber(rateCardDO.price_amt)
   if (rateCardDO.weight_from < rateCardDO.weight_till) {
     base = base.multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
+  }
+
+  if (rateCardDO.collection_type === "total") {
+    return {
+      base: base,
+      total: base,
+      fuelCharge: new BigNumber(0),
+      ccy: rateCardDO.price_ccy,
+    }
   }
 
   let total = new BigNumber(base).plus(pss);

@@ -31,6 +31,7 @@ export interface ServiceQuotationVO {
     to_country_a2: string;
     zone: string;
     delivery_type: string;
+    collection_type: "total" | "freight";
   };
   tint: TintVO;
 }

@@ -64,6 +64,7 @@ export default function ShipmentQuotationCard({ user, quotation, setQuotation, f
   }
 
   const tndType = form.getFieldValue(["tax_and_duty", "type"])
+  const isTotalRateCard = displayQuotation.additional?.collection_type === "total"
 
   return <>
     <Popover
@@ -117,13 +118,15 @@ export default function ShipmentQuotationCard({ user, quotation, setQuotation, f
             <div className="text-start">
               <div className="flex-grow-1">
                 <p className="mb-0">
-                  <span className="text-dark">{displayQuotation.unit.currency} {new BigNumber(displayQuotation.breakdown.base).plus(displayQuotation.breakdown.pss).toNumber()}</span> - FREIGHT
+                  <span className="text-dark">{displayQuotation.unit.currency} {new BigNumber(displayQuotation.breakdown.base).plus(displayQuotation.breakdown.pss).toNumber()}</span> - {isTotalRateCard ? "TOTAL" : "FREIGHT"}
                 </p>
-                <p className="mb-0">
-                  <span className="text-dark">{displayQuotation.unit.currency} {displayQuotation.breakdown.fuel}</span> - FUEL SURCHARGE
-                </p>
+                {!isTotalRateCard && (
+                  <p className="mb-0">
+                    <span className="text-dark">{displayQuotation.unit.currency} {displayQuotation.breakdown.fuel}</span> - FUEL SURCHARGE
+                  </p>
+                )}
                 {
-                  displayQuotation.service.vendor == "fedex" && tndType == "shipper" ?
+                  !isTotalRateCard && displayQuotation.service.vendor == "fedex" && tndType == "shipper" ?
                     <p className="mb-0">
                       <span className="text-dark">Depends on FedEx</span> - DUTY & TAX SURCHARGES
                     </p> : <></>
@@ -143,10 +146,23 @@ export default function ShipmentQuotationCard({ user, quotation, setQuotation, f
                       style={{ marginLeft: '5px' }}
                       onBlur={(e) => {
                         let q = { ...displayQuotation }
+                        const price = new BigNumber(e.target.value)
+                        if (isTotalRateCard) {
+                          q.price = price.toNumber()
+                          q.breakdown = {
+                            ...q.breakdown,
+                            base: price.toNumber(),
+                            pss: 0,
+                            fuel: 0,
+                          }
+                          setDisplayQuotation(q)
+                          setQuotation(q)
+                          return
+                        }
+
                         let { base, pss, fuel } = q.breakdown
 
                         // calculate frieght, fuel surcharge etc. revertly
-                        const price = new BigNumber(e.target.value)
                         fuel = new BigNumber(fuel)
                         base = new BigNumber(base)
                         pss = new BigNumber(pss)

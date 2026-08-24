@@ -1,6 +1,7 @@
 import { PlusOutlined, UploadOutlined } from "@ant-design/icons";
 import { Button, Form, Input, Modal, Select, Space, Upload } from "antd";
 import { countries } from "countries-list";
+import BigNumber from "bignumber.js";
 import { useState } from "react";
 import { VENDOR_MAP } from "../constants/vendor";
 import { vendorService } from "../../services/vendor.service";
@@ -191,8 +192,12 @@ async function parseManualCsv(file, values) {
       else if (zoneMap[key]) toCodeType = "zone";
       else throw new Error(`Invalid column: ${rawKey}`);
 
-      const price = Number(value);
-      if (!Number.isFinite(price) || price <= 0) {
+      const parsedPrice = new BigNumber(value);
+      if (!parsedPrice.isFinite() || parsedPrice.isLessThanOrEqualTo(0)) {
+        throw new Error(`Row ${rowIndex + 2}: invalid price for ${rawKey}`);
+      }
+      const price = parsedPrice.decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
+      if (price <= 0) {
         throw new Error(`Row ${rowIndex + 2}: invalid price for ${rawKey}`);
       }
       destinations.push({ toCode: key, toCodeType, price });

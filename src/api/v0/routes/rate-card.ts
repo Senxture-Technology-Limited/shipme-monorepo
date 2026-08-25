@@ -18,5 +18,14 @@ export default {
         middlewares: [],
       },
     },
+    {
+      method: 'POST',
+      path: '/rate-card/update-prices',
+      handler: 'rate-card.updatePrices',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
   ],
 };

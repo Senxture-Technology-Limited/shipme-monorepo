@@ -20,6 +20,15 @@ export default {
     },
     {
       method: 'POST',
+      path: '/rate-card-collection/groups/assignable',
+      handler: 'rate-card-collection.listAssignableGroups',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
       path: '/rate-card-collection/assign',
       handler: 'rate-card-collection.assign',
       config: {
@@ -40,6 +49,60 @@ export default {
       method: 'POST',
       path: '/rate-card-collection/list',
       handler: 'rate-card-collection.list',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
+      path: '/rate-card-collection/merge',
+      handler: 'rate-card-collection.merge',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
+      path: '/rate-card-collection/update-group',
+      handler: 'rate-card-collection.updateGroup',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
+      path: '/rate-card-collection/update-collection',
+      handler: 'rate-card-collection.updateCollection',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
+      path: '/rate-card-collection/add-collection',
+      handler: 'rate-card-collection.addCollection',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
+      path: '/rate-card-collection/delete-groups',
+      handler: 'rate-card-collection.deleteGroups',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
+      path: '/rate-card-collection/delete-collection',
+      handler: 'rate-card-collection.deleteCollections',
       config: {
         policies: [],
         middlewares: [],

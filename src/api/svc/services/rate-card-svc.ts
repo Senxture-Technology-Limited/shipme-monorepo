@@ -1,5 +1,6 @@
 import { ERRORS } from "../../../helpers/constants"
 import rateCardAssignmentDao from "../../dao/services/rate-card-assignment-dao"
+import { filterLiveRateCardCollections } from "./rate-card-live-visibility"
 
 export default {
   matchRateCardByCustomer,
@@ -32,7 +33,10 @@ async function matchRateCardByCustomer(params: {
       rateCardWeight: weight,
       zone: zoneDO,
     })
-    if (rateCardDO) return rateCardDO
+    if (rateCardDO) return {
+      ...rateCardDO,
+      collection_type: rateCardCollection.collection_type,
+    }
   }
 
   throw ERRORS.ORDER_UNSUPPORTED_NO_RATECARD.message
@@ -66,20 +70,22 @@ async function matchRateCardCollectionsByCustomer(params: {
 
   // get the matched rate card if collection is assigned
   collectionIdList = rateCardAssignmentList.map((collection) => collection.rate_card_collection_id)
-  return await findRateCardCollectionList({
+  const assignedCollections = await findRateCardCollectionList({
     vendor: vendor,
     service: service,
     isExport: isExport,
     collectionIdList: collectionIdList,
     packageType: packageType,
   })
+  return assignedCollections
 }
 
 async function get(meta) {
-  return (await strapi.entityService.findMany(
-    "api::dao.rate-card",
-    { ...meta, limit: 1 },
-  ))[0];
+  return (await strapi.db.query("api::dao.rate-card").findMany({
+    where: meta.filters || {},
+    orderBy: meta.sort,
+    limit: 1,
+  }))[0];
 }
 
 async function findPublicRateCardCollection({ vendor, service, isExport, packageType = null }) {
@@ -89,12 +95,11 @@ async function findPublicRateCardCollection({ vendor, service, isExport, package
 
 async function findPublicRateCardCollectionList({ vendor, service, isExport, packageType = null }) {
   const deliveryType = isExport ? "export" : "import"
-  const packageTypeFilter = getPackageTypeFilter(packageType)
   return await findRateCardCollectionsByType({
     vendor: vendor,
     service: service,
     deliveryType: deliveryType,
-    packageTypeFilter: packageTypeFilter,
+    packageType: packageType,
     extraWhere: { public: true },
   })
 }
@@ -106,39 +111,43 @@ async function findRateCardCollection({ vendor, service, isExport, collectionIdL
 
 async function findRateCardCollectionList({ vendor, service, isExport, collectionIdList, packageType = null }) {
   const deliveryType = isExport ? "export" : "import"
-  const packageTypeFilter = getPackageTypeFilter(packageType)
   return await findRateCardCollectionsByType({
     vendor: vendor,
     service: service,
     deliveryType: deliveryType,
-    packageTypeFilter: packageTypeFilter,
+    packageType: packageType,
     extraWhere: { collection_id: { $in: collectionIdList } },
   })
 }
 
-async function findRateCardCollectionsByType({ vendor, service, deliveryType, packageTypeFilter, extraWhere }) {
+async function findRateCardCollectionsByType({ vendor, service, deliveryType, packageType, extraWhere }) {
   let matchedCollectionList = []
-  for (const collectionType of ["total", "freight"]) {
-    const collectionList = await strapi.db.query("api::dao.rate-card-collection").findMany({
-      where: {
-        vendor: vendor,
-        vendor_service: service,
-        delivery_type: deliveryType,
-        collection_type: collectionType,
-        ...extraWhere,
-        ...packageTypeFilter,
-      },
-    }) || []
-    matchedCollectionList = [...matchedCollectionList, ...collectionList]
+  for (const packageTypeFilter of getPackageTypeFilters(packageType)) {
+    for (const collectionType of ["total", "freight"]) {
+      const collectionList = await strapi.db.query("api::dao.rate-card-collection").findMany({
+        where: {
+          vendor: vendor,
+          vendor_service: service,
+          delivery_type: deliveryType,
+          collection_type: collectionType,
+          ...extraWhere,
+          ...packageTypeFilter,
+        },
+      }) || []
+      matchedCollectionList = [...matchedCollectionList, ...collectionList]
+    }
   }
-  return matchedCollectionList
+  return await filterLiveRateCardCollections(matchedCollectionList)
 }
 
-function getPackageTypeFilter(packageType?: string) {
+function getPackageTypeFilters(packageType?: string) {
   if (!packageType || packageType === "YOUR_PACKAGING") {
-    return { package_type: { $null: true } }
+    return [{ package_type: { $null: true } }]
   }
-  return { package_type: packageType }
+  return [
+    { package_type: packageType },
+    { package_type: { $null: true } },
+  ]
 }
 
 async function findRateCard({

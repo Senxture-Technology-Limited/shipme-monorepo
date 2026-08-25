@@ -1,0 +1,44 @@
+{
+  "kind": "collectionType",
+  "collectionName": "rate_card_import_drafts",
+  "info": {
+    "singularName": "rate-card-import-draft",
+    "pluralName": "rate-card-import-drafts",
+    "displayName": "Rate Card Import Draft",
+    "description": "Durable review drafts for rate card imports"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "draft_id": {
+      "type": "uid",
+      "unique": true,
+      "required": true
+    },
+    "job_id": {
+      "type": "string",
+      "required": true
+    },
+    "draft_group_id": {
+      "type": "string",
+      "required": true
+    },
+    "collection_id": {
+      "type": "string",
+      "required": true
+    },
+    "source": {
+      "type": "enumeration",
+      "enum": ["ai", "manual"],
+      "required": true
+    },
+    "source_sheet": {
+      "type": "string"
+    },
+    "position": {
+      "type": "integer"
+    }
+  }
+}

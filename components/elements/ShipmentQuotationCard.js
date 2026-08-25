@@ -118,7 +118,7 @@ export default function ShipmentQuotationCard({ user, quotation, setQuotation, f
             <div className="text-start">
               <div className="flex-grow-1">
                 <p className="mb-0">
-                  <span className="text-dark">{displayQuotation.unit.currency} {new BigNumber(displayQuotation.breakdown.base).plus(displayQuotation.breakdown.pss).toNumber()}</span> - {isTotalRateCard ? "TOTAL" : "FREIGHT"}
+                  <span className="text-dark">{displayQuotation.unit.currency} {new BigNumber(displayQuotation.breakdown.base).plus(isTotalRateCard ? displayQuotation.breakdown.fuel : displayQuotation.breakdown.pss).toNumber()}</span> - {isTotalRateCard ? "TOTAL" : "FREIGHT"}
                 </p>
                 {!isTotalRateCard && (
                   <p className="mb-0">
@@ -148,12 +148,15 @@ export default function ShipmentQuotationCard({ user, quotation, setQuotation, f
                         let q = { ...displayQuotation }
                         const price = new BigNumber(e.target.value)
                         if (isTotalRateCard) {
+                          const services = (q.breakdown.service_list || []).reduce(
+                            (total, service) => total.plus(new BigNumber(service?.price || 0)),
+                            new BigNumber(0),
+                          )
                           q.price = price.toNumber()
                           q.breakdown = {
                             ...q.breakdown,
-                            base: price.toNumber(),
+                            base: price.minus(services).minus(q.breakdown.fuel).toNumber(),
                             pss: 0,
-                            fuel: 0,
                           }
                           setDisplayQuotation(q)
                           setQuotation(q)

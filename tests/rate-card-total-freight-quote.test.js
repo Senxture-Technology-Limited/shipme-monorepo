@@ -35,6 +35,9 @@ global.strapi = {
 const shipmentOrderSvc = require("../dist/src/api/svc/services/shipment-order-svc").default
 const rateCardSvc = require("../dist/src/api/svc/services/rate-card-svc").default
 const RatingSvc = require("../dist/src/api/svc/services/RatingSvc").default
+const partnerModule = require("../dist/src/partner/partner")
+const vendorCountryZoneDao = require("../dist/src/api/dao/services/vendor-country-zone-dao").default
+const shipmentSvc = require("../dist/src/api/svc/services/shipment-svc").default
 
 const quoteReq = {
   shipme_acct_no: "C1",
@@ -45,33 +48,74 @@ const quoteReq = {
   additional: {},
 }
 
+const v1QuoteReq = {
+  customer_no: "C1",
+  from: { country_a2: "HK" },
+  to: { country_a2: "GB" },
+  service: { vendor: "ups", service: "65" },
+  package_list: [{ weight: 2, length: 1, width: 1, height: 1, quantity: 1 }],
+  package_type: null,
+  tax_and_duty: { type: "shipper" },
+  additional: {},
+  flag: { is_service_required: true },
+}
+
 async function run() {
   const originalMatchRateCardByCustomer = rateCardSvc.matchRateCardByCustomer
   const originalQuoteServiceRating = RatingSvc.quoteServiceRating
+  const originalGetPartner = partnerModule.getPartner
+  const originalGetVendorCountryZone = vendorCountryZoneDao.get
+  const originalEntityServiceFindMany = global.strapi.entityService.findMany
 
   try {
     rateCardSvc.matchRateCardByCustomer = async () => ({
       price_amt: 10,
       price_ccy: "HKD",
       weight_from: 1,
-      weight_till: null,
+      weight_till: 10,
       collection_type: "total",
     })
-    RatingSvc.quoteServiceRating = async () => {
-      throw new Error("total rate card should not request service rating")
-    }
+    RatingSvc.quoteServiceRating = async () => [{ amount: 3 }]
 
     const totalQuote = await shipmentOrderSvc.quoteFromRateCard(quoteReq, { percentage: 0.1 })
-    assert.strictEqual(totalQuote.priceAmt.toNumber(), 20)
+    assert.strictEqual(totalQuote.priceAmt.toNumber(), 23.3)
     assert.strictEqual(totalQuote.breakdown.demandSurcharge, 0)
-    assert.deepStrictEqual(totalQuote.breakdown.serviceList, [])
-    assert.strictEqual(totalQuote.breakdown.fuelCharge, 0)
+    assert.deepStrictEqual(totalQuote.breakdown.serviceList, [{ amount: 3 }])
+    assert.strictEqual(totalQuote.breakdown.fuelCharge, 0.3)
+
+    vendorCountryZoneDao.get = async () => ({ country_alpha_2: "GB", zone_code: "1" })
+    partnerModule.getPartner = async () => ({
+      quote: async () => [{
+        rate: {
+          items: [{ code: "SERVICE", item: "SERVICE FEE", currency: "HKD", amount: 3 }],
+        },
+      }],
+    })
+    global.strapi.entityService.findMany = async (uid) => {
+      if (uid === "api::credential.credential") return [{ partner: "ups" }]
+      return originalEntityServiceFindMany(uid)
+    }
+
+    const v1TotalQuote = await shipmentSvc.quoteByRateCard({
+      req: v1QuoteReq,
+      fuelChargeDO: { percentage: 0.1 },
+    })
+    assert.strictEqual(v1TotalQuote.price, 23.3)
+    assert.strictEqual(v1TotalQuote.breakdown.base, 20)
+    assert.strictEqual(v1TotalQuote.breakdown.pss, 0)
+    assert.strictEqual(v1TotalQuote.breakdown.fuel, 0.3)
+    assert.deepStrictEqual(v1TotalQuote.breakdown.service_list, [{
+      code: "SERVICE",
+      name: "SERVICE FEE",
+      currency: "HKD",
+      price: 3,
+    }])
 
     rateCardSvc.matchRateCardByCustomer = async () => ({
       price_amt: 10,
       price_ccy: "HKD",
       weight_from: 1,
-      weight_till: null,
+      weight_till: 10,
       collection_type: "freight",
     })
     RatingSvc.quoteServiceRating = async () => [{ amount: 3 }]
@@ -86,6 +130,9 @@ async function run() {
   } finally {
     rateCardSvc.matchRateCardByCustomer = originalMatchRateCardByCustomer
     RatingSvc.quoteServiceRating = originalQuoteServiceRating
+    partnerModule.getPartner = originalGetPartner
+    vendorCountryZoneDao.get = originalGetVendorCountryZone
+    global.strapi.entityService.findMany = originalEntityServiceFindMany
   }
 }
 

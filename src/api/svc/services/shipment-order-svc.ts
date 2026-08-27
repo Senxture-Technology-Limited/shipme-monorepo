@@ -77,24 +77,34 @@ async function quoteFromRateCard(data, fuelChargeMeta) {
     base = base.multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
   }
 
+  // get service rating async
+  const ratingReq = await prepareRatingReqFromOrder({ ...req, vendor: vendor, service: service })
+  const serviceRatingPromise = RatingSvc.quoteServiceRating(ratingReq.req)
+
   if (rateCard.collection_type === "total") {
+    const serviceRating = await serviceRatingPromise;
+    let serviceTotal = new BigNumber(0);
+    (serviceRating || []).forEach((service) => {
+      serviceTotal = serviceTotal.plus(new BigNumber(service?.amount))
+    })
+    const fuelCharge = serviceTotal
+      .multipliedBy(new BigNumber(fuelChargeMeta.percentage))
+      .decimalPlaces(2, BigNumber.ROUND_UP)
+    const priceAmt = base.plus(serviceTotal).plus(fuelCharge)
+
     return {
       billableWeight: billableWeight,
       billableWeightUnit: "KG",
-      priceAmt: base.decimalPlaces(2, BigNumber.ROUND_UP),
+      priceAmt: priceAmt.decimalPlaces(2, BigNumber.ROUND_UP),
       priceCcy: rateCard.price_ccy,
       breakdown: {
         base: base.toNumber(),
         demandSurcharge: 0,
-        serviceList: [],
-        fuelCharge: 0,
+        serviceList: serviceRating,
+        fuelCharge: fuelCharge.toNumber(),
       },
     }
   }
-
-  // get service rating async
-  const ratingReq = await prepareRatingReqFromOrder({ ...req, vendor: vendor, service: service })
-  const serviceRatingPromise = RatingSvc.quoteServiceRating(ratingReq.req)
 
   // get pss and calculate demand surcharge (may contain discount)
   const pssList = await strapi.entityService.findMany("api::dao.vendor-country-pss", {

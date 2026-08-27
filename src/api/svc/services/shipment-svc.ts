@@ -107,9 +107,8 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
   let pss = new BigNumber(0)
   let vendorRating: VendorRatingVO = null
   let serviceChargeList: ServiceChargeVO[] = []
+  const vendorRatingPromise = !!req.flag?.is_service_required ? quoteVendorRating(req) : null
   if (rateCardDO.collection_type !== "total") {
-    const vendorRatingPromise = !!req.flag?.is_service_required ? quoteVendorRating(req) : null
-
     // get pss and calculate demand surcharge (may contain discount)
     const vendorCountryPssDO = await vendorCountryPssDao.get({
       filter: {
@@ -138,25 +137,25 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
     if (!!discountAssignmentDO) {
       pss = pss.multipliedBy(new BigNumber(1).minus(discountAssignmentDO.discount)).decimalPlaces(2, BigNumber.ROUND_UP)
     }
+  }
 
-    // get service rating
-    vendorRating = !!vendorRatingPromise ? await vendorRatingPromise : null
-    let isUpsReturnLabelFeeMissing = vendor == VENDOR.UPS && req.from.country_a2 == "US"
-    serviceChargeList = (vendorRating?.service_list || []).map(serviceCharge => {
-      if (vendor == VENDOR.FEDEX) {
-        if (serviceCharge["code"] == "ANCILLARY_FEE") { serviceCharge["price"] = 20.6 } // US Inbound Processing Fee
-      }
-      if (vendor == VENDOR.UPS && serviceCharge["code"] == "250") {
-        isUpsReturnLabelFeeMissing = false
-      }
-      return serviceCharge
-    })
-
-    if (!!isUpsReturnLabelFeeMissing) {
-      const quantity = new BigNumber(req.package_list.reduce((sum, pkg) => sum + pkg.quantity, 0))
-      const price = quantity.times(new BigNumber(8)).toNumber()
-      serviceChargeList.push({ code: "250", name: "PRINT RETURN LABEL", currency: "HKD", price: price })
+  // get service rating
+  vendorRating = !!vendorRatingPromise ? await vendorRatingPromise : null
+  let isUpsReturnLabelFeeMissing = vendor == VENDOR.UPS && req.from.country_a2 == "US"
+  serviceChargeList = (vendorRating?.service_list || []).map(serviceCharge => {
+    if (vendor == VENDOR.FEDEX) {
+      if (serviceCharge["code"] == "ANCILLARY_FEE") { serviceCharge["price"] = 20.6 } // US Inbound Processing Fee
     }
+    if (vendor == VENDOR.UPS && serviceCharge["code"] == "250") {
+      isUpsReturnLabelFeeMissing = false
+    }
+    return serviceCharge
+  })
+
+  if (!!isUpsReturnLabelFeeMissing) {
+    const quantity = new BigNumber(req.package_list.reduce((sum, pkg) => sum + pkg.quantity, 0))
+    const price = quantity.times(new BigNumber(8)).toNumber()
+    serviceChargeList.push({ code: "250", name: "PRINT RETURN LABEL", currency: "HKD", price: price })
   }
 
   // calculate prices
@@ -327,10 +326,18 @@ function calculatePrice(params: {
   }
 
   if (rateCardDO.collection_type === "total") {
+    let serviceTotal = new BigNumber(0);
+    (serviceChargeList || []).forEach((service) => {
+      serviceTotal = serviceTotal.plus(new BigNumber(service?.price))
+    })
+    const fuelCharge = serviceTotal
+      .multipliedBy(new BigNumber(fuelChargeDO.percentage))
+      .decimalPlaces(2, BigNumber.ROUND_UP)
+
     return {
       base: base,
-      total: base,
-      fuelCharge: new BigNumber(0),
+      total: base.plus(serviceTotal).plus(fuelCharge),
+      fuelCharge: fuelCharge,
       ccy: rateCardDO.price_ccy,
     }
   }

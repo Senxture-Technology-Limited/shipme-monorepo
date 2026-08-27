@@ -1,34 +1,138 @@
 import React from 'react';
-import { Table } from 'antd';
+import { Empty, InputNumber, Table, Typography } from 'antd';
 
+const { Text } = Typography;
 
-const RateCardTable = ({ rateCard }) => {
+const RateCardTable = ({ rateCard, editable, priceChangeMap = {}, onPriceChangeMapChange }) => {
+  const zoneColumnList = rateCard.zoneColumnList || [];
+  const countryColumnList = rateCard.countryColumnList || rateCard.columnList || [];
+
+  const destinationColumn = (column) => {
+    return {
+      title: column.toUpperCase(),
+      dataIndex: column,
+      key: column,
+      align: 'right',
+      render: (value, record) => {
+        if (!editable) return formatPrice(value, rateCard.currency)
+        const id = record._rateCardIdMap?.[column]
+        if (!id) return formatPrice(value, rateCard.currency)
+        const changedPrice = priceChangeMap[id]?.price_amt
+        const displayValue = changedPrice == null ? value : changedPrice
+
+        return (
+          <InputNumber
+            min={0.01}
+            precision={2}
+            value={displayValue}
+            onChange={(nextValue) => {
+              onPriceChangeMapChange((current) => {
+                const next = { ...current }
+                if (nextValue == null || Number(nextValue) === Number(value)) {
+                  delete next[id]
+                } else {
+                  next[id] = { id: id, price_amt: nextValue }
+                }
+                return next
+              })
+            }}
+            style={{
+              width: 110,
+              background: priceChangeMap[id] ? '#fff7e6' : undefined,
+            }}
+          />
+        )
+      },
+    }
+  }
+
   const columns = [
     {
       title: 'Weight',
       dataIndex: 'weightRange',
       key: 'weightRange',
       rowScope: 'row',
+      fixed: 'left',
+      width: 140,
+      render: (value) => <Text strong>{formatWeightRange(value, rateCard.weightUnit)}</Text>,
     },
-    ...rateCard.columnList.map((column) => {
-      return {
-        title: column.toUpperCase(),
-        dataIndex: column,
-        key: column,
-      }
-    })
+    ...buildDestinationColumnGroups({ zoneColumnList, countryColumnList, destinationColumn }),
   ];
 
-  const dataSource = rateCard.rowList;
-  dataSource = dataSource.sort((a, b) => {
-    return Number(a.weightRange) - Number(b.weightRange)
-  })
+  const dataSource = [...(rateCard.rowList || [])].sort(sortWeightRows)
+
+  if (dataSource.length <= 0) {
+    return <Empty description="No rates found for this collection" />
+  }
 
   return (
-    <>
-      <Table dataSource={dataSource} columns={columns} pagination={false} scroll={{ x: true, y: 500 }}/>
-    </>
+    <Table
+      dataSource={dataSource}
+      columns={columns}
+      pagination={false}
+      scroll={{ x: true, y: 500 }}
+      rowKey="key"
+      size="middle"
+    />
   );
 };
 
 export default RateCardTable;
+
+function buildDestinationColumnGroups({ zoneColumnList, countryColumnList, destinationColumn }) {
+  const groups = []
+  if (zoneColumnList.length > 0) {
+    groups.push({
+      title: 'Zones',
+      children: zoneColumnList.map(destinationColumn),
+    })
+  }
+  if (countryColumnList.length > 0) {
+    groups.push({
+      title: 'Countries',
+      children: countryColumnList.map(destinationColumn),
+    })
+  }
+  return groups
+}
+
+function sortWeightRows(a, b) {
+  const aFrom = Number.isFinite(a._weightFrom) ? a._weightFrom : Number.MAX_VALUE
+  const bFrom = Number.isFinite(b._weightFrom) ? b._weightFrom : Number.MAX_VALUE
+  if (aFrom !== bFrom) return aFrom - bFrom
+
+  const aTill = Number.isFinite(a._weightTill) ? a._weightTill : Number.MAX_VALUE
+  const bTill = Number.isFinite(b._weightTill) ? b._weightTill : Number.MAX_VALUE
+  return aTill - bTill
+}
+
+function formatWeightRange(weightRange, weightUnit) {
+  const unit = weightUnit || 'KGS'
+  if (!weightRange) return '-'
+  if (`${weightRange}`.startsWith('>')) return `> ${`${weightRange}`.replace('>', '')} ${unit}`
+  if (`${weightRange}`.includes('-')) return `${`${weightRange}`.replace('-', ' - ')} ${unit}`
+  return `${weightRange} ${unit}`
+}
+
+function formatPrice(value, currency) {
+  if (value == null || value === '') return <Text type="secondary">-</Text>
+
+  const number = Number(value)
+  const formattedValue = Number.isNaN(number)
+    ? value
+    : number.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const symbol = getCurrencySymbol(currency)
+
+  return <Text>{symbol}{formattedValue}</Text>
+}
+
+function getCurrencySymbol(currency) {
+  switch (currency) {
+    case 'HKD':
+      return 'HK$'
+    case 'USD':
+      return 'US$'
+    default:
+      return currency ? `${currency} ` : ''
+  }
+}

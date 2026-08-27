@@ -16,8 +16,8 @@ let rateCardClient = require('../../helpers/rate-card-client')
 export default function CustomerDrawer({ customer, open, onClose, onUpdate }) {
   const [showUpdate, setShowUpdate] = useState(false);
 
-  const [allRateCardCollectionList, setAllRateCardCollectionList] = useState([]);
-  const [rateCardCollectionList, setRateCardCollectionList] = useState([]);
+  const [allRateCardGroupList, setAllRateCardGroupList] = useState([]);
+  const [rateCardGroupList, setRateCardGroupList] = useState([]);
   const [discountAssignmentList, setDiscountAssignmentList] = useState([]);
   const [credentialAssignmentList, setCredentialAssignmentList] = useState([]);
   const [batchCreateCredentialAssignmentList, setBatchCreateCredentialAssignmentList] = useState([]);
@@ -25,14 +25,14 @@ export default function CustomerDrawer({ customer, open, onClose, onUpdate }) {
   const [allCredentialList, setAllCredentialList] = useState([]);
 
   async function refresh(customer) {
-    rateCardClient.listAllRateCardCollection('admin').then(resp => {
-      setAllRateCardCollectionList(resp?.data || [])
+    rateCardClient.listAssignableRateCardGroups('admin').then(resp => {
+      setAllRateCardGroupList(resp?.data || [])
     })
 
     if (!customer) return
 
     rateCardClient.listAssignedRateCardCollectionByCustomer(customer.acct_no, 'admin').then(resp => {
-      setRateCardCollectionList(resp?.data || [])
+      setRateCardGroupList(resp?.data || [])
     })
 
     discountClient.listCustomerAssignedPssDiscount(customer.acct_no, 'admin').then(resp => {
@@ -102,12 +102,12 @@ export default function CustomerDrawer({ customer, open, onClose, onUpdate }) {
           <Collapse.Panel header="Assigned Rate Cards" key="assigned_rate_cards">
             <CustomerRateCardAssignForm
               customer={customer}
-              rateCardCollectionList={filterAssignedRateCard(allRateCardCollectionList, rateCardCollectionList)}
+              rateCardGroupList={filterAssignedRateCardGroups(allRateCardGroupList, rateCardGroupList)}
               onAssigned={() => { refresh(customer) }}
             />
 
             <RateCardCollectionTable
-              collectionList={rateCardCollectionList}
+              collectionList={rateCardGroupList}
               pagination={false}
               actionColumnList={[
                 {
@@ -120,8 +120,8 @@ export default function CustomerDrawer({ customer, open, onClose, onUpdate }) {
                         title="Confirm Remove"
                         description="Confirm to remove this rate card assignment?"
                         onConfirm={() => {
-                          rateCardClient.unassignRateCardCollection({
-                            collectionId: record.collection_id,
+                          rateCardClient.unassignRateCardGroup({
+                            groupId: record.rate_card_group_id,
                             customerAcctNo: customer.acct_no,
                           }, 'admin').then(resp => {
                             if (!resp?.data) {
@@ -273,8 +273,7 @@ export default function CustomerDrawer({ customer, open, onClose, onUpdate }) {
   )
 }
 
-function filterAssignedRateCard(allList, assignedList) {
-  const assignedIdList = assignedList.map((assigned) => assigned.collection_id)
-  const allowed = allList.filter(collection => !assignedIdList.includes(collection.collection_id));
-  return allowed
+function filterAssignedRateCardGroups(allList, assignedList) {
+  const assignedIdList = assignedList.map((assigned) => assigned.rate_card_group_id)
+  return allList.filter((group) => !assignedIdList.includes(group.rate_card_group_id))
 }

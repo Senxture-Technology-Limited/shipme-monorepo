@@ -1,57 +1,76 @@
 import React from 'react';
+import { Button, Space, Tag } from 'antd';
 import BaseTable from './BaseTable';
 import { vendorService } from '../../services/vendor.service';
 
-export default function RateCardCollectionTable({ collectionList, pagination, actionColumnList, onRowClick, onPageChange }) {
+export default function RateCardCollectionTable({ collectionList, pagination, actionColumnList, onRowClick, onPageChange, rowSelection }) {
   const vendorMap = vendorService.getVendorMap()
   const vendorServiceMap = vendorService.getVendorServiceMap()
 
   const columns = [
     ...(actionColumnList || []),
     {
-      title: 'Name',
+      title: 'Rate Card',
       dataIndex: 'name',
       key: 'name',
       fixed: 'left',
+      render: (name, record) => getRateCardDisplayName(name, record, vendorServiceMap),
     },
     {
-      title: 'Collection Type',
-      dataIndex: 'collection_type',
-      key: 'collection_type',
+      title: 'Service Tables',
+      dataIndex: 'rate_card_group_member_count',
+      key: 'rate_card_group_member_count',
+      className: 'table-column-125',
+      render: (value) => {
+        const count = value ?? 1
+        return `${count} table${count === 1 ? '' : 's'}`
+      },
+    },
+    {
+      title: 'Includes',
+      key: 'rate_card_collection_list',
+      render: (_, record) => renderServiceTableTags(record.rate_card_collection_list || [record], vendorMap, vendorServiceMap),
+    },
+    {
+      title: 'Visibility',
+      dataIndex: 'public',
+      key: 'public',
       className: 'table-column-100',
+      render: (value) => value ? <Tag color="green">Public</Tag> : <Tag>Private</Tag>,
     },
     {
-      title: 'Vendor',
-      dataIndex: 'vendor_display',
-      key: 'vendor_display',
+      title: 'Status',
+      dataIndex: 'is_draft',
+      key: 'is_draft',
       className: 'table-column-100',
+      render: (value) => value
+        ? <Tag color="orange">Drafting</Tag>
+        : <Tag color="green">Live</Tag>,
     },
     {
-      title: 'Service',
-      dataIndex: 'vendor_service_display',
-      key: 'vendor_service_display',
-    },
-    {
-      title: 'Delivery Type',
-      dataIndex: 'delivery_type_display',
-      key: 'delivery_type_display',
-      className: 'table-column-150',
-    },
-    {
-      title: 'Package Type',
-      dataIndex: 'package_type_display',
-      key: 'package_type_display',
-      className: 'table-column-150',
+      title: '',
+      key: 'action',
+      fixed: 'right',
+      className: 'table-column-100',
+      render: (_, record) => (
+        <Button
+          size="small"
+          onClick={(event) => {
+            event.stopPropagation()
+            if (!!onRowClick) onRowClick(record)
+          }}
+        >
+          Manage
+        </Button>
+      ),
     },
   ];
 
   let data = collectionList.map((collection) => {
     return {
       ...collection,
-      vendor_display: vendorMap[collection.vendor],
-      vendor_service_display: vendorServiceMap[`${collection.vendor};${collection.vendor_service}`],
-      delivery_type_display: collection.delivery_type.toUpperCase(),
-      package_type_display: collection.package_type || "Standard",
+      rate_card_group_member_count: collection.rate_card_group_member_count ?? 1,
+      rate_card_collection_list: collection.rate_card_collection_list || [collection],
     }
   })
 
@@ -62,6 +81,47 @@ export default function RateCardCollectionTable({ collectionList, pagination, ac
       pagination={pagination}
       onPageChange={onPageChange}
       onRowClick={onRowClick}
+      rowKey={(record) => record.rate_card_group_id || record.collection_id}
+      rowSelection={rowSelection}
     />
   </>
 };
+
+function renderServiceTableTags(serviceTableList, vendorMap, vendorServiceMap) {
+  const visibleServiceTableList = serviceTableList.slice(0, 3)
+  const hiddenCount = serviceTableList.length - visibleServiceTableList.length
+
+  return (
+    <Space wrap>
+      {
+        visibleServiceTableList.map((collection) => (
+          <Tag key={collection.collection_id}>
+            {getServiceTableDisplayName(collection, vendorMap, vendorServiceMap)}
+          </Tag>
+        ))
+      }
+      {hiddenCount > 0 && <Tag>+{hiddenCount} more</Tag>}
+    </Space>
+  )
+}
+
+function formatServiceTableLabel(collection, vendorMap, vendorServiceMap) {
+  const vendorName = vendorMap[collection.vendor] || collection.vendor || "N/A"
+  const serviceName = vendorServiceMap[`${collection.vendor};${collection.vendor_service}`] || collection.vendor_service || "N/A"
+  const deliveryType = collection.delivery_type?.toUpperCase() || "N/A"
+  return `${vendorName} / ${serviceName} / ${deliveryType}`
+}
+
+function getServiceTableDisplayName(collection, vendorMap, vendorServiceMap) {
+  if (collection.name?.trim()) return collection.name.trim()
+  return formatServiceTableLabel(collection, vendorMap, vendorServiceMap)
+}
+
+function getRateCardDisplayName(name, record, vendorServiceMap) {
+  if (name?.trim()) return name
+  const collection = record.rate_card_collection_list?.[0] || record
+  const serviceName = vendorServiceMap[`${collection.vendor};${collection.vendor_service}`] || collection.vendor_service || "N/A"
+  const deliveryType = collection.delivery_type?.toUpperCase() || "N/A"
+  const packageType = collection.package_type || "General"
+  return `${deliveryType} | ${serviceName} (${packageType})`
+}

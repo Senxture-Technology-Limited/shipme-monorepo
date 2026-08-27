@@ -8,6 +8,7 @@ const baseUrl = `${publicRuntimeConfig.apiUrl}`;
 export const rateCardService = {
   list,
   createOrUpdate,
+  updatePrices,
 };
 
 /**
@@ -38,5 +39,11 @@ function createOrUpdate({ collectionId, name, vendorService, delivery_type, coll
     public: isPublic,
     package_type: packageType || null,
     rate_card_list: rateCardList,
+  }, 'admin');
+}
+
+function updatePrices({ updates }) {
+  return restClient.post(`${baseUrl}/rate-card/update-prices`, {
+    updates: updates,
   }, 'admin');
 }

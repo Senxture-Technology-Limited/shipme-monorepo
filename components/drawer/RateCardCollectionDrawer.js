@@ -1,110 +1,653 @@
 import { useEffect, useState } from "react";
-import { Button, Descriptions, Drawer, message } from "antd";
+import { Alert, Button, Collapse, Descriptions, Drawer, Input, message, Modal, Select, Space, Switch, Tag, Typography } from "antd";
 import rateCardClient from "../../helpers/rate-card-client";
 import RateCardTable from "../elements/RateCardTable";
-import RateCardCreateOrUpdateForm from "../form/RateCardCreateOrUpdateForm";
+import RateCardExcelImportForm from "../form/RateCardExcelImportForm";
 import { vendorService } from "../../services/vendor.service";
-import { Label } from "reactstrap";
+import { rateCardService } from "../../services/rate.card.service";
+import { RATE_CARD_COLLECTION_TYPE } from "../../services/constants";
+
+const { Text } = Typography;
+const { Option } = Select;
 
 export default function RateCardCollectionDrawer({ collection, open, onClose, onUpdate }) {
   const vendorServiceMap = vendorService.getVendorServiceMap();
   const [rateCard, setRateCard] = useState(null)
+  const [priceChangeMap, setPriceChangeMap] = useState({})
+  const [selectedCollectionId, setSelectedCollectionId] = useState(null)
+  const [overviewName, setOverviewName] = useState("")
+  const [overviewPublic, setOverviewPublic] = useState(false)
+  const [overviewCollectionType, setOverviewCollectionType] = useState(null)
+  const [isEditingOverview, setIsEditingOverview] = useState(false)
+  const [isSavingOverview, setIsSavingOverview] = useState(false)
+  const [editingCollectionId, setEditingCollectionId] = useState(null)
+  const [editingName, setEditingName] = useState("")
+  const [isSavingCollectionName, setIsSavingCollectionName] = useState(false)
+  const [isDeletingGroup, setIsDeletingGroup] = useState(false)
+  const [isRemovingCollection, setIsRemovingCollection] = useState(false)
+  const [showUploadForm, setShowUploadForm] = useState(false)
+  const serviceTableList = collection?.rate_card_collection_list || (collection ? [collection] : [])
+  const selectedCollection = serviceTableList.find((item) => String(item.collection_id) === String(selectedCollectionId)) || serviceTableList[0] || collection
+  const groupId = collection?.rate_card_group_id || collection?.collection_id
+  const displayName = collection?.name?.trim() || formatServiceTableLabel(serviceTableList[0], vendorServiceMap)
 
-  async function refresh(collection) {
-    if (!collection) return
-    console.log(collection)
-    let rateList = await rateCardClient.listAllRateCardByCollectionId(collection.collection_id, 'admin')
+  async function refresh(rateCollection) {
+    if (!rateCollection) {
+      setRateCard(null)
+      setPriceChangeMap({})
+      return
+    }
+    setRateCard(null)
+    setPriceChangeMap({})
+    let rateList = await rateCardClient.listAllRateCardByCollectionId(rateCollection.collection_id, 'admin')
     setRateCard(parseRateListToRateCard(rateList))
   }
 
+  async function savePriceUpdates(updates) {
+    await rateCardService.updatePrices({ updates })
+    await refresh(selectedCollection)
+  }
+
+  async function saveOverview() {
+    const name = overviewName.trim()
+    if (!name) {
+      message.error("Rate card name is required")
+      return
+    }
+    if (!Object.values(RATE_CARD_COLLECTION_TYPE).includes(overviewCollectionType)) {
+      message.error("Collection type is required")
+      return
+    }
+
+    try {
+      setIsSavingOverview(true)
+      const resp = await rateCardClient.updateRateCardGroup({
+        groupId: groupId,
+        name: name,
+        isPublic: overviewPublic,
+        collectionType: overviewCollectionType,
+      }, "admin")
+      if (!resp?.data?.group_id) {
+        throw new Error("Rate card details were not updated")
+      }
+
+      setOverviewName(resp.data.name)
+      setOverviewPublic(resp.data.public)
+      setOverviewCollectionType(resp.data.collection_type || overviewCollectionType)
+      setIsEditingOverview(false)
+      message.success("Rate card details updated")
+      onUpdate?.({
+        name: resp.data.name,
+        public: resp.data.public,
+        collection_type: resp.data.collection_type || overviewCollectionType,
+      })
+    } catch (err) {
+      console.error(err)
+      message.error(err?.message || "Unable to update rate card details")
+    } finally {
+      setIsSavingOverview(false)
+    }
+  }
+
+  async function saveCollectionName(collectionId) {
+    try {
+      setIsSavingCollectionName(true)
+      const resp = await rateCardClient.updateRateCardCollection({
+        collectionId: collectionId,
+        name: editingName,
+      }, "admin")
+      if (!resp?.data?.collection_id) {
+        throw new Error("Service table name was not updated")
+      }
+      setEditingCollectionId(null)
+      setEditingName("")
+      message.success("Service table name updated")
+      onUpdate?.({})
+    } catch (err) {
+      console.error(err)
+      message.error(err?.message || "Unable to update service table name")
+    } finally {
+      setIsSavingCollectionName(false)
+    }
+  }
+
+  async function removeCollection(collection) {
+    const isLast = serviceTableList.length <= 1
+    Modal.confirm({
+      title: isLast ? "Delete this rate card?" : "Remove this service table?",
+      content: isLast
+        ? "This is the last service table. The rate card and its customer assignments will also be removed. This cannot be undone."
+        : "This removes this service table and its customer assignments. Other tables in the rate card are kept. This cannot be undone.",
+      okText: isLast ? "Delete" : "Remove",
+      okButtonProps: { danger: true },
+      cancelText: "Cancel",
+      onOk: async () => {
+        try {
+          setIsRemovingCollection(true)
+          const resp = await rateCardClient.deleteRateCardCollection({
+            collectionId: collection.collection_id,
+          }, "admin")
+          if (!resp?.data?.deleted_count) {
+            message.error("Service table was not removed")
+            return
+          }
+          if (resp.data.group_deleted) {
+            message.success("Rate card deleted")
+            onUpdate?.()
+            return
+          }
+          message.success("Service table removed")
+          if (String(selectedCollectionId) === String(collection.collection_id)) {
+            setSelectedCollectionId(null)
+          }
+          onUpdate?.({})
+        } catch (err) {
+          console.error(err)
+          message.error(err?.message || "Unable to remove service table")
+        } finally {
+          setIsRemovingCollection(false)
+        }
+      },
+    })
+  }
+
+  async function deleteGroup() {
+    Modal.confirm({
+      title: "Delete this rate card?",
+      content: "This removes the rate card, its service tables, and customer assignments. This cannot be undone.",
+      okText: "Delete",
+      okButtonProps: { danger: true },
+      cancelText: "Cancel",
+      onOk: async () => {
+        try {
+          setIsDeletingGroup(true)
+          const resp = await rateCardClient.deleteRateCardGroups({
+            groupIds: [groupId],
+          }, "admin")
+          if (!resp?.data?.deleted_count) {
+            message.error("Rate card was not deleted")
+            return
+          }
+          message.success("Rate card deleted")
+          onUpdate?.()
+        } catch (err) {
+          console.error(err)
+          message.error(err?.message || "Unable to delete rate card")
+        } finally {
+          setIsDeletingGroup(false)
+        }
+      },
+    })
+  }
+
   useEffect(() => {
-    refresh(collection)
+    setSelectedCollectionId(null)
+    setShowUploadForm(false)
+    setEditingCollectionId(null)
+    setEditingName("")
+  }, [groupId])
+
+  useEffect(() => {
+    setOverviewName(collection?.name || "")
+    setOverviewPublic(collection?.public === true)
+    setOverviewCollectionType(getCollectionType(collection))
+    setIsEditingOverview(false)
   }, [collection])
+
+  useEffect(() => {
+    refresh(selectedCollection)
+  }, [selectedCollection?.collection_id])
+
+  const hasUnsavedPriceChanges = Object.keys(priceChangeMap).length > 0
+  const handleDrawerClose = () => {
+    if (!hasUnsavedPriceChanges) {
+      onClose()
+      return
+    }
+    confirmDiscardPriceChanges("Closing", () => {
+      setPriceChangeMap({})
+      onClose()
+    })
+  }
 
   return (
     <>
       <Drawer
-        title={collection?.name}
+        title={displayName}
         placement="right"
-        onClose={() => {
-          onClose()
-        }}
+        onClose={handleDrawerClose}
         open={open}
         width="75%"
       >
-        <Descriptions layout="vertical" bordered>
-          <Descriptions.Item label="Vendor">{collection?.vendor_display || 'N/A'}</Descriptions.Item>
-          <Descriptions.Item label="Service">{collection?.vendor_service_display || 'N/A'}</Descriptions.Item>
-          <Descriptions.Item label="Delivery Type">{collection?.delivery_type_display || 'N/A'}</Descriptions.Item>
-          {collection?.package_type && <Descriptions.Item label="Package Type">{collection?.package_type}</Descriptions.Item>}
-        </Descriptions>
+        {collection?.is_draft ? (
+          <>
+            <Space style={{ marginBottom: 16 }}>
+              <Tag color="orange">Drafting</Tag>
+              <Text type="secondary">This rate card is being prepared by an import job.</Text>
+            </Space>
+            {collection.rate_card_import_job_id ? (
+              <RateCardExcelImportForm
+                groupId={groupId}
+                initialJobId={collection.rate_card_import_job_id}
+                open={open}
+                description="Review completed worksheets and draft cards before submitting this rate card."
+                completionMessage="The reviewed rate card was submitted."
+                onCompleted={() => onUpdate?.()}
+                onCancelled={() => onUpdate?.()}
+              />
+            ) : (
+              <Alert
+                type="error"
+                showIcon
+                message="The import job for this draft rate card could not be found."
+              />
+            )}
+          </>
+        ) : (
+          <>
+            {renderOverview({
+              name: overviewName,
+              displayName,
+              isPublic: overviewPublic,
+              collectionType: overviewCollectionType,
+              currency: rateCard?.currency,
+              isEditing: isEditingOverview,
+              isSaving: isSavingOverview,
+              showUploadForm,
+              setName: setOverviewName,
+              setIsPublic: setOverviewPublic,
+              setCollectionType: setOverviewCollectionType,
+              onEdit: () => setIsEditingOverview(true),
+              onCancel: () => {
+                setOverviewName(collection?.name || "")
+                setOverviewPublic(collection?.public === true)
+                setOverviewCollectionType(getCollectionType(collection))
+                setIsEditingOverview(false)
+              },
+              onSave: saveOverview,
+              onDelete: deleteGroup,
+              isDeleting: isDeletingGroup,
+              onToggleUpload: () => setShowUploadForm((current) => !current),
+            })}
 
-        <br />
+            <div style={{ display: showUploadForm ? "block" : "none", marginBottom: showUploadForm ? 24 : 0 }}>
+              <RateCardExcelImportForm
+                groupId={groupId}
+                open={open}
+                submitLabel="Start Review"
+                description="CSV is added as a service table immediately. Workbook worksheets still appear as drafts and are added after you submit. Existing service tables are kept."
+                completionMessage="The reviewed rate cards were added."
+                onStarted={() => onUpdate?.({})}
+                onCompleted={() => onUpdate?.({})}
+                onCancelled={() => onUpdate?.({})}
+              />
+            </div>
 
-        {!!rateCard && <RateCardTable rateCard={rateCard} />}
-
-        <br />
-        <hr />
-        <br />
-
-        <label>UPDATE RATE CARD</label>
-
-        {
-          collection && <RateCardCreateOrUpdateForm
-            collection={collection}
-            vendorServiceMap={vendorServiceMap}
-            onSubmit={(resp) => { onUpdate() }}
-          />
-        }
+            {renderServiceTableList({
+              serviceTableList,
+              selectedCollectionId,
+              setSelectedCollectionId,
+              rateCard,
+              priceChangeMap,
+              setPriceChangeMap,
+              savePriceUpdates,
+              vendorServiceMap,
+              editingCollectionId,
+              editingName,
+              isSavingCollectionName,
+              onStartRename: (collection) => {
+                setEditingCollectionId(collection.collection_id)
+                setEditingName(collection.name || "")
+              },
+              onChangeName: setEditingName,
+              onCancelRename: () => {
+                setEditingCollectionId(null)
+                setEditingName("")
+              },
+              onSaveName: saveCollectionName,
+              isRemovingCollection,
+              onRemove: removeCollection,
+            })}
+          </>
+        )}
       </Drawer >
     </>
   )
 }
 
+function renderOverview({ name, displayName, isPublic, collectionType, currency, isEditing, isSaving, isDeleting, showUploadForm, setName, setIsPublic, setCollectionType, onEdit, onCancel, onSave, onDelete, onToggleUpload }) {
+  return (
+    <div style={{ marginBottom: 24 }}>
+      <Space
+        align="center"
+        style={{ width: "100%", justifyContent: "space-between", marginBottom: 12 }}
+      >
+        <Text strong>Overview</Text>
+        <Space>
+          <Button onClick={onToggleUpload}>
+            {showUploadForm ? "Close Review" : "Add Rate Card"}
+          </Button>
+          {isEditing ? (
+            <>
+              <Button onClick={onCancel} disabled={isSaving}>Cancel</Button>
+              <Button type="primary" onClick={onSave} loading={isSaving}>Save</Button>
+            </>
+          ) : (
+            <>
+              <Button onClick={onEdit}>Edit</Button>
+              <Button danger onClick={onDelete} loading={isDeleting}>Delete</Button>
+            </>
+          )}
+        </Space>
+      </Space>
+      <Descriptions
+        layout="horizontal"
+        bordered
+        size="small"
+        column={4}
+        labelStyle={{ fontWeight: 600 }}
+      >
+        <Descriptions.Item label="Name">
+          {isEditing ? <Input value={name} maxLength={255} onChange={(event) => setName(event.target.value)} /> : displayName}
+        </Descriptions.Item>
+        <Descriptions.Item label="Visibility">
+          {isEditing ? (
+            <Space>
+              <Switch checked={isPublic} onChange={setIsPublic} />
+              <Text>{isPublic ? "Public" : "Private"}</Text>
+            </Space>
+          ) : (
+            isPublic ? <Tag color="green">Public</Tag> : <Tag>Private</Tag>
+          )}
+        </Descriptions.Item>
+        <Descriptions.Item label="Collection Type">
+          {isEditing ? (
+            <Select value={collectionType} onChange={setCollectionType} style={{ width: "100%" }}>
+              {Object.values(RATE_CARD_COLLECTION_TYPE).map((type) => (
+                <Option key={type} value={type}>{type.toUpperCase()}</Option>
+              ))}
+            </Select>
+          ) : (
+            collectionType?.toUpperCase() || "N/A"
+          )}
+        </Descriptions.Item>
+        <Descriptions.Item label="Currency">{currency || "N/A"}</Descriptions.Item>
+      </Descriptions>
+    </div>
+  )
+}
+
+function renderServiceTableList({
+  serviceTableList,
+  selectedCollectionId,
+  setSelectedCollectionId,
+  rateCard,
+  priceChangeMap,
+  setPriceChangeMap,
+  savePriceUpdates,
+  vendorServiceMap,
+  editingCollectionId,
+  editingName,
+  isSavingCollectionName,
+  onStartRename,
+  onChangeName,
+  onCancelRename,
+  onSaveName,
+  isRemovingCollection,
+  onRemove,
+}) {
+  const changedPriceList = Object.values(priceChangeMap)
+
+  return (
+    <>
+      <Text strong style={{ display: "block", marginBottom: 8 }}>Service Tables</Text>
+      <Collapse
+        accordion
+        activeKey={selectedCollectionId == null ? undefined : String(selectedCollectionId)}
+        onChange={(key) => {
+          if (editingCollectionId) return
+          if (changedPriceList.length <= 0) {
+            setSelectedCollectionId(key || null)
+            return
+          }
+          confirmDiscardPriceChanges("Switching tables", () => {
+            setPriceChangeMap({})
+            setSelectedCollectionId(key || null)
+          })
+        }}
+      >
+        {serviceTableList.map((collection) => {
+          const identity = formatServiceTableLabel(collection, vendorServiceMap)
+          const customName = collection.name?.trim()
+          const isEditingName = String(editingCollectionId) === String(collection.collection_id)
+          return (
+          <Collapse.Panel
+            key={String(collection.collection_id)}
+            header={
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, width: "100%" }}>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  {isEditingName ? (
+                    <Space onClick={(event) => event.stopPropagation()}>
+                      <Input
+                        value={editingName}
+                        maxLength={255}
+                        placeholder={identity}
+                        onChange={(event) => onChangeName(event.target.value)}
+                        onPressEnter={() => onSaveName(collection.collection_id)}
+                        style={{ width: 280 }}
+                      />
+                      <Button
+                        type="primary"
+                        size="small"
+                        loading={isSavingCollectionName}
+                        onClick={() => onSaveName(collection.collection_id)}
+                      >
+                        Save
+                      </Button>
+                      <Button
+                        size="small"
+                        disabled={isSavingCollectionName}
+                        onClick={onCancelRename}
+                      >
+                        Cancel
+                      </Button>
+                    </Space>
+                  ) : (
+                    <Space align="start">
+                      <div>
+                        <div>{customName || identity}</div>
+                        {customName && customName !== identity && (
+                          <Text type="secondary" style={{ fontSize: 12 }}>{identity}</Text>
+                        )}
+                      </div>
+                      <Button
+                        size="small"
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          onStartRename(collection)
+                        }}
+                      >
+                        Rename
+                      </Button>
+                      <Button
+                        size="small"
+                        danger
+                        loading={isRemovingCollection}
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          onRemove(collection)
+                        }}
+                      >
+                        Remove
+                      </Button>
+                    </Space>
+                  )}
+                </div>
+                {String(collection.collection_id) === String(selectedCollectionId) && (
+                  <Space onClick={(event) => event.stopPropagation()}>
+                    <Button
+                      type="primary"
+                      size="small"
+                      disabled={changedPriceList.length <= 0}
+                      onClick={async () => {
+                        await savePriceUpdates(changedPriceList)
+                        setPriceChangeMap({})
+                        message.success("Rate prices updated")
+                      }}
+                    >
+                      Save Price Changes
+                    </Button>
+                    <Button
+                      size="small"
+                      disabled={changedPriceList.length <= 0}
+                      onClick={() => setPriceChangeMap({})}
+                    >
+                      Cancel
+                    </Button>
+                    <Text type="secondary">{changedPriceList.length} changed</Text>
+                  </Space>
+                )}
+              </div>
+            }
+          >
+            {String(collection.collection_id) === String(selectedCollectionId) && (
+              !!rateCard && (
+                <RateCardTable
+                  rateCard={rateCard}
+                  editable
+                  priceChangeMap={priceChangeMap}
+                  onPriceChangeMapChange={setPriceChangeMap}
+                />
+              )
+            )}
+          </Collapse.Panel>
+          )
+        })}
+      </Collapse>
+    </>
+  )
+}
+
+function confirmDiscardPriceChanges(action, onDiscard) {
+  Modal.confirm({
+    title: "Discard unsaved changes?",
+    content: `You have unsaved rate card changes. ${action} will discard them.`,
+    okText: "Discard Changes",
+    cancelText: "Keep Editing",
+    onOk: onDiscard,
+  })
+}
+
+function formatServiceTableLabel(collection, vendorServiceMap) {
+  if (!collection) return "N/A"
+  const serviceName = formatServiceName(collection, vendorServiceMap)
+  const deliveryType = collection.delivery_type?.toUpperCase() || "N/A"
+  const packageType = collection.package_type || "General"
+  return `${deliveryType} | ${serviceName} (${packageType})`
+}
+
+function getCollectionType(collection) {
+  return collection?.collection_type || collection?.rate_card_collection_list?.[0]?.collection_type || null
+}
+
+function formatServiceName(collection, vendorServiceMap) {
+  if (!collection) return "N/A"
+  return vendorServiceMap?.[`${collection.vendor};${collection.vendor_service}`] || collection.vendor_service || "N/A"
+}
+
 function parseRateListToRateCard(rateList) {
-  let rateCard = {};
-  for (let record of rateList) {
-    if (!rateCard.zone) rateCard.zone = {}
-    if (!rateCard.country) rateCard.country = {}
+  let rateCard = {
+    zone: {},
+    country: {},
+    recordCount: rateList?.length || 0,
+    currency: rateList?.[0]?.price_ccy || null,
+    weightUnit: rateList?.[0]?.weight_unit || "KGS",
+  };
+  let minWeight = null
+  let maxWeight = null
+  let openEndedFrom = null
+  let weightRangeMetaMap = {}
+
+  for (let record of rateList || []) {
+    const weightFrom = Number(record.weight_from)
+    const weightTill = record.weight_till == null ? null : Number(record.weight_till)
 
     let weightRange = `${record.weight_from}`
-    if (!record.weight_till) {
+    if (record.weight_till == null) {
       weightRange = ">" + weightRange
     } else if (record.weight_till > record.weight_from) {
       weightRange += `-${record.weight_till}`
+    }
+    weightRangeMetaMap[weightRange] = {
+      weightFrom: weightFrom,
+      weightTill: weightTill,
+    }
+
+    if (!isNaN(weightFrom)) {
+      minWeight = minWeight == null ? weightFrom : Math.min(minWeight, weightFrom)
+      if (record.weight_till == null) {
+        openEndedFrom = openEndedFrom == null ? weightFrom : Math.min(openEndedFrom, weightFrom)
+      } else if (!isNaN(weightTill)) {
+        maxWeight = maxWeight == null ? weightTill : Math.max(maxWeight, weightTill)
+      }
     }
 
     switch (record.to_code_type.toLowerCase()) {
       case "zone":
         if (!rateCard.zone[record.to_code]) rateCard.zone[record.to_code] = {}
-        rateCard.zone[record.to_code][weightRange] = record.price_amt
+        rateCard.zone[record.to_code][weightRange] = { id: record.id, price: record.price_amt }
         break;
       case "country_alpha_2":
         if (!rateCard.country[record.to_code]) rateCard.country[record.to_code] = {}
-        rateCard.country[record.to_code][weightRange] = record.price_amt
+        rateCard.country[record.to_code][weightRange] = { id: record.id, price: record.price_amt }
         break;
     }
   }
 
   let table = {
-    columnList: [...Object.keys(rateCard.zone), ...Object.keys(rateCard.country)],
+    zoneColumnList: Object.keys(rateCard.zone).sort(),
+    countryColumnList: Object.keys(rateCard.country).sort(),
     rowList: [],
+    recordCount: rateCard.recordCount,
+    currency: rateCard.currency,
+    weightUnit: rateCard.weightUnit,
   }
+  table.columnList = [...table.zoneColumnList, ...table.countryColumnList]
+  table.destinationCount = table.columnList.length
+  table.weightRangeLabel = formatWeightRangeSummary({ minWeight, maxWeight, openEndedFrom, weightUnit: table.weightUnit })
 
   let weightRangeRowMap = {}
   let entries = [...Object.entries(rateCard.zone), ...Object.entries(rateCard.country)]
   entries.map(([code, weightRangeRateMap]) => {
-    Object.entries(weightRangeRateMap).map(([weightRange, rate]) => {
+    Object.entries(weightRangeRateMap).map(([weightRange, rateCell]) => {
       let rowMap = weightRangeRowMap[weightRange] || {}
-      rowMap[code] = rate
+      rowMap[code] = rateCell.price
+      rowMap._rateCardIdMap = {
+        ...(rowMap._rateCardIdMap || {}),
+        [code]: rateCell.id,
+      }
 
       weightRangeRowMap[weightRange] = rowMap
     })
   })
 
   Object.entries(weightRangeRowMap).map(([weightRange, rowMap]) => {
-    table.rowList.push({ weightRange: weightRange, ...rowMap })
+    const meta = weightRangeMetaMap[weightRange] || {}
+    table.rowList.push({
+      key: weightRange,
+      weightRange: weightRange,
+      _weightFrom: meta.weightFrom,
+      _weightTill: meta.weightTill,
+      ...rowMap
+    })
   })
 
   return table
+}
+
+function formatWeightRangeSummary({ minWeight, maxWeight, openEndedFrom, weightUnit }) {
+  if (minWeight == null) return "N/A"
+  const unit = weightUnit || "KGS"
+  if (openEndedFrom != null) return `${minWeight} - >${openEndedFrom} ${unit}`
+  return `${minWeight} - ${maxWeight} ${unit}`
 }

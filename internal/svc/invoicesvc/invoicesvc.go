@@ -395,6 +395,35 @@ func normalizeRatePackageType(packageType string) string {
 	return packageType
 }
 
+func findRateCollection(
+	collectionMap map[string]dao.RateCardCollectionDO,
+	vendor string,
+	service string,
+	deliveryType string,
+	packageType string,
+) dao.RateCardCollectionDO {
+	collection := collectionMap[rateCollectionKey(vendor, service, deliveryType, packageType)]
+	if (collection != dao.RateCardCollectionDO{}) || normalizeRatePackageType(packageType) == "" {
+		return collection
+	}
+	return collectionMap[rateCollectionKey(vendor, service, deliveryType, "")]
+}
+
+func totalRateCardFreightFormula(totalCost float64, startRowNo int) string {
+	return fmt.Sprintf(
+		"=%f + SUM(%f, INDIRECT(\"%s%d:%s\"&(%s%d - 1))) * %s%d",
+		totalCost,
+		totalCost,
+		ExcelShipmentAmountValueColumn,
+		startRowNo+ExcelShipmentAdditional1Row,
+		ExcelShipmentAmountValueColumn,
+		ExcelShipmentTotalHiddenValueColumn,
+		startRowNo+ExcelShipmentTotalCellHiddenRow,
+		ExcelShipmentFuelValueColumn,
+		startRowNo+ExcelShipmentFuelCostRow,
+	)
+}
+
 func addShipmentDetailsToExcelInvoice(
 	db dao.Connection,
 	excel *excelize.File,
@@ -570,10 +599,9 @@ func addShipmentDetailsToExcelInvoice(
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentTotalHiddenHeaderColumn, startRowNo+ExcelShipmentTotalHiddenRow), "Total")
 	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalHiddenRow), fmt.Sprintf("=INDIRECT(\"%s\" & %s%d)", ExcelShipmentAmountValueColumn, ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalCellHiddenRow))
 
-	collectionKey := rateCollectionKey(vendorForRate, rateServiceCode, deliveryType, shipment.PackageType)
 	hasRateService := strings.TrimSpace(rateServiceCode) != ""
 	isRateCardFound := false
-	collection := totalRateCollectionMap[collectionKey]
+	collection := findRateCollection(totalRateCollectionMap, vendorForRate, rateServiceCode, deliveryType, shipment.PackageType)
 	if hasRateService && (collection != dao.RateCardCollectionDO{}) {
 		// TODO find rate by collection id,
 		rateSvc := ratesvc.New(db, logger.New())
@@ -583,38 +611,26 @@ func addShipmentDetailsToExcelInvoice(
 		}
 		isRateCardFound = rateCard != nil
 		if isRateCardFound {
-			if isUPSShipment {
-				totalCost := rateSvc.CalculateCost(rateCard, billableWeight)
-				excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), fmt.Sprintf("=%f + SUM(INDIRECT(\"%s%d:%s\"&(%s%d - 1))) * %s%d", totalCost, ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentAdditional1Row, ExcelShipmentAmountValueColumn, ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalCellHiddenRow, ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow))
-				excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFuelCostRow), 0, 10, 64)
-				excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), 0, 10, 64)
+			totalCost := rateSvc.CalculateCost(rateCard, billableWeight)
+			excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), totalRateCardFreightFormula(totalCost, startRowNo))
+			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFuelCostRow), 0, 10, 64)
+			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), 0, 10, 64)
 
-				excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFuelHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), "燃油附加費")
-				fuelPercentage := GetFuelPercentage(shipment.GetShipDate(), fuelSurchargeList)
-				if fuelPercentage <= 0 {
-					return 0, fmt.Errorf("shipment (%s, %s): %w", shipment.ShipmentNumber, shipment.GetShipDate(), errors.New("invalid fuel percentage"))
-				}
-				excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow), fuelPercentage, 4, 64)
-			} else {
-				freightCost := rateSvc.CalculateCost(rateCard, billableWeight)
-				excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), freightCost, 2, 64)
-				excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFuelHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), "Fuel Surcharge")
-				fuelPercentage := GetFuelPercentage(shipment.GetShipDate(), fuelSurchargeList)
-				if fuelPercentage <= 0 {
-					return 0, fmt.Errorf("shipment (%s, %s): %w", shipment.ShipmentNumber, shipment.GetShipDate(), errors.New("invalid fuel percentage"))
-				}
-				excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow), fuelPercentage, 4, 64)
-				excel.SetCellFormula(
-					page,
-					fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFuelCostRow),
-					fmt.Sprintf("=SUM(%s%d, INDIRECT(\"%s%d:%s\"&(%s%d - 1))) * %s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow, ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow, ExcelShipmentAmountValueColumn, ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalCellHiddenRow, ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow),
-				)
+			fuelLabel := "Fuel Surcharge"
+			if isUPSShipment {
+				fuelLabel = "燃油附加費"
 			}
+			excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFuelHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), fuelLabel)
+			fuelPercentage := GetFuelPercentage(shipment.GetShipDate(), fuelSurchargeList)
+			if fuelPercentage <= 0 {
+				return 0, fmt.Errorf("shipment (%s, %s): %w", shipment.ShipmentNumber, shipment.GetShipDate(), errors.New("invalid fuel percentage"))
+			}
+			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow), fuelPercentage, 4, 64)
 		}
 	}
 
 	if hasRateService && !isRateCardFound {
-		collection = rateCollectionMap[collectionKey]
+		collection = findRateCollection(rateCollectionMap, vendorForRate, rateServiceCode, deliveryType, shipment.PackageType)
 		if (collection == dao.RateCardCollectionDO{}) {
 			goto fallbackPricing
 		}

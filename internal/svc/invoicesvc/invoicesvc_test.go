@@ -1,9 +1,40 @@
 package invoicesvc
 
 import (
+	"shipme-go/internal/dao"
 	"shipme-go/internal/model"
+	"strings"
 	"testing"
 )
+
+func TestTotalRateCardFreightFormulaAppliesFuelToTotalAndAdditionalCharges(t *testing.T) {
+	formula := totalRateCardFreightFormula(100, 20)
+	if !strings.HasPrefix(formula, "=100.000000 + ") {
+		t.Fatalf("formula %q does not preserve the rate-card total", formula)
+	}
+	if !strings.Contains(formula, "SUM(100.000000, INDIRECT") {
+		t.Fatalf("formula %q does not apply fuel to the rate-card total and additional charges", formula)
+	}
+}
+
+func TestFindRateCollectionPrefersPackageSpecificThenGeneral(t *testing.T) {
+	general := dao.RateCardCollectionDO{CollectionID: "general"}
+	envelope := dao.RateCardCollectionDO{CollectionID: "envelope", PackageType: "FEDEX_ENVELOPE"}
+	collectionMap := map[string]dao.RateCardCollectionDO{
+		rateCollectionKey("fedex", "INTERNATIONAL_PRIORITY", "export", ""):               general,
+		rateCollectionKey("fedex", "INTERNATIONAL_PRIORITY", "export", "FEDEX_ENVELOPE"): envelope,
+	}
+
+	if got := findRateCollection(collectionMap, "fedex", "INTERNATIONAL_PRIORITY", "export", "FEDEX_ENVELOPE"); got.CollectionID != envelope.CollectionID {
+		t.Fatalf("specific package matched collection %q, want %q", got.CollectionID, envelope.CollectionID)
+	}
+	if got := findRateCollection(collectionMap, "fedex", "INTERNATIONAL_PRIORITY", "export", "FEDEX_PAK"); got.CollectionID != general.CollectionID {
+		t.Fatalf("missing package-specific rate matched collection %q, want general collection %q", got.CollectionID, general.CollectionID)
+	}
+	if got := findRateCollection(collectionMap, "fedex", "INTERNATIONAL_PRIORITY", "export", "YOUR_PACKAGING"); got.CollectionID != general.CollectionID {
+		t.Fatalf("YOUR_PACKAGING matched collection %q, want general collection %q", got.CollectionID, general.CollectionID)
+	}
+}
 
 func TestRoundBillableWeight(t *testing.T) {
 	tests := []struct {

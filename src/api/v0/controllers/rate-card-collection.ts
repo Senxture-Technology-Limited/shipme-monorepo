@@ -25,6 +25,7 @@ export default {
   merge,
   updateGroup,
   updateCollection,
+  createGroupFromCsv,
   addCollection,
   deleteGroups,
   deleteCollections,
@@ -558,6 +559,72 @@ async function updateCollection(ctx, next) {
         collection_id: collectionId,
         group_id: groupId,
         name: name,
+      },
+    }
+  } catch (err) {
+    console.log(err)
+    ctx.badRequest(err.message || err)
+  }
+}
+
+async function createGroupFromCsv(ctx) {
+  try {
+    const req = ctx.request.body || {}
+    const name = typeof req.name === "string" ? req.name.trim() : ""
+    if (!name || name.length > 255) {
+      ctx.badRequest("name must be between 1 and 255 characters")
+      return
+    }
+    if (typeof req.public !== "boolean") {
+      ctx.badRequest("public must be a boolean")
+      return
+    }
+    if (!["total", "freight"].includes(req.collection_type)) {
+      ctx.badRequest("collection_type must be total or freight")
+      return
+    }
+    if (!Array.isArray(req.tables) || req.tables.length < 1) {
+      ctx.badRequest("at least one CSV rate card is required")
+      return
+    }
+    const tables = req.tables.map((table) => validateExtractedRateTable(table))
+    const groupId = uuid()
+    let collectionIds = []
+    let rateCount = 0
+
+    await (strapi.db as any).connection.transaction(async (trx) => {
+      const now = new Date()
+      await trx("rate_card_groups").insert({
+        group_id: groupId,
+        name,
+        public: req.public,
+        is_draft: false,
+        collection_type: req.collection_type,
+        created_at: now,
+        updated_at: now,
+        published_at: now,
+      })
+      const inserted = await insertGroupCollections(trx, {
+        groupId,
+        groupName: name,
+        collectionType: req.collection_type,
+        public: req.public,
+        published: true,
+        tables,
+      })
+      collectionIds = inserted.collectionIds
+      rateCount = inserted.rateCount
+    })
+
+    ctx.body = {
+      data: {
+        group_id: groupId,
+        name,
+        public: req.public,
+        collection_type: req.collection_type,
+        collection_ids: collectionIds,
+        member_count: collectionIds.length,
+        rate_count: rateCount,
       },
     }
   } catch (err) {

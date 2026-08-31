@@ -1,6 +1,7 @@
 const RATE_CARD_COLLECTION_GRANT_ACTIONS = [
   "api::v0.rate-card-collection.deleteGroups",
   "api::v0.rate-card-collection.deleteCollections",
+  "api::v0.rate-card-collection.createGroupFromCsv",
   "api::v0.rate-card-collection.addCollection",
 ]
 

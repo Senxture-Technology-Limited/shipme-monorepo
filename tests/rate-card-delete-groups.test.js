@@ -15,6 +15,8 @@ async function run() {
   await testAddCollectionRejectsDuplicateIdentity()
   await testAddCollectionRejectsDraftGroup()
   await testAddCollectionRejectsMissingGroup()
+  await testCreateGroupFromCsvInsertsLiveGroup()
+  await testCreateGroupFromCsvRejectsMissingTables()
   console.log("rate-card delete groups checks passed")
 }
 
@@ -377,6 +379,55 @@ async function testAddCollectionRejectsMissingGroup() {
   await withoutConsoleLog(() => collectionController.addCollection(ctx))
   assert.match(ctx.error, /rate card group does not exist/)
   assert.strictEqual(state.rate_card_collections.length, 1)
+}
+
+async function testCreateGroupFromCsvInsertsLiveGroup() {
+  const state = liveGroupState({
+    rate_card_groups: [],
+    rate_card_group_members: [],
+    rate_card_collections: [],
+  })
+  global.strapi = transactionStrapi(state)
+  const ctx = context({
+    name: "CSV Group",
+    public: true,
+    collection_type: "total",
+    tables: [{ ...canonicalTable(), name: "CSV UPS Saver" }],
+  })
+  await collectionController.createGroupFromCsv(ctx)
+  assert.ifError(ctx.error)
+  assert.strictEqual(state.rate_card_groups.length, 1)
+  assert.strictEqual(state.rate_card_group_members.length, 1)
+  assert.strictEqual(state.rate_card_collections.length, 1)
+  assert.strictEqual(state.rate_cards.length, 1)
+  assert.strictEqual(state.rate_card_import_jobs.length, 0)
+  assert.strictEqual(state.rate_card_groups[0].name, "CSV Group")
+  assert.strictEqual(state.rate_card_groups[0].collection_type, "total")
+  assert.strictEqual(state.rate_card_groups[0].public, true)
+  assert.strictEqual(state.rate_card_groups[0].is_draft, false)
+  assert.strictEqual(state.rate_card_collections[0].name, "CSV UPS Saver")
+  assert.strictEqual(state.rate_card_collections[0].collection_type, "total")
+  assert.strictEqual(ctx.body.data.group_id, state.rate_card_groups[0].group_id)
+  assert.strictEqual(ctx.body.data.collection_ids[0], state.rate_card_collections[0].collection_id)
+  assert.strictEqual(ctx.body.data.rate_count, 1)
+}
+
+async function testCreateGroupFromCsvRejectsMissingTables() {
+  const state = liveGroupState({
+    rate_card_groups: [],
+    rate_card_group_members: [],
+    rate_card_collections: [],
+  })
+  global.strapi = transactionStrapi(state)
+  const ctx = context({
+    name: "CSV Group",
+    public: false,
+    collection_type: "freight",
+    tables: [],
+  })
+  await withoutConsoleLog(() => collectionController.createGroupFromCsv(ctx))
+  assert.match(ctx.error, /at least one CSV rate card is required/)
+  assert.strictEqual(state.rate_card_groups.length, 0)
 }
 
 function liveGroupState(overrides = {}) {

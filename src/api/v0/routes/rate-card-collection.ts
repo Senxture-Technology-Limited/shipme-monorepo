@@ -83,6 +83,15 @@ export default {
     },
     {
       method: 'POST',
+      path: '/rate-card-collection/create-group-from-csv',
+      handler: 'rate-card-collection.createGroupFromCsv',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
       path: '/rate-card-collection/add-collection',
       handler: 'rate-card-collection.addCollection',
       config: {

@@ -330,7 +330,7 @@ function calculatePrice(params: {
     (serviceChargeList || []).forEach((service) => {
       serviceTotal = serviceTotal.plus(new BigNumber(service?.price))
     })
-    const fuelCharge = serviceTotal
+    const fuelCharge = base.plus(serviceTotal)
       .multipliedBy(new BigNumber(fuelChargeDO.percentage))
       .decimalPlaces(2, BigNumber.ROUND_UP)
 

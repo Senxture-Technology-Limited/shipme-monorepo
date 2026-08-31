@@ -55,6 +55,7 @@ export default function RateCardExcelImportForm({
   onCompleted,
   onCancelled,
   startJob,
+  createDirect,
   validateStart,
   submitLabel = "Upload Workbook",
   description = "Completed worksheets appear below as soon as they are ready. Review all cards before final submission.",
@@ -542,6 +543,38 @@ export default function RateCardExcelImportForm({
     }
   };
 
+  const submitDirect = async () => {
+    const currentDrafts = draftsRef.current;
+    const validationErrors = currentDrafts
+      .map((draft) => ({ draft, error: validateDraft(draft) }))
+      .filter((item) => item.error);
+    if (validationErrors.length) {
+      validationErrors.forEach(({ draft, error }) => setDraftError(draft.draft_id, error));
+      setRequestError("Fix validation errors in the CSV rate cards before creating the group.");
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      setRequestError("");
+      await validateStart?.();
+      const resp = await createDirect(currentDrafts.map((draft) => serializeDraft(draft)));
+      const createdGroup = resp?.data;
+      if (!createdGroup?.group_id) throw new Error("Created rate card group was not returned");
+      if (!mountedRef.current) return;
+
+      setDrafts([]);
+      message.success("Rate card created");
+      onCompletedRef.current?.(createdGroup);
+    } catch (error) {
+      if (mountedRef.current) {
+        setRequestError(error?.errorFields ? "" : getErrorMessage(error, "Unable to create rate card"));
+      }
+    } finally {
+      if (mountedRef.current) setIsSubmitting(false);
+    }
+  };
+
   const setDraftError = (draftId, error) => {
     setDrafts((currentDrafts) => currentDrafts.map((draft) => (
       String(draft.draft_id) === String(draftId) ? { ...draft, _error: error } : draft
@@ -561,7 +594,7 @@ export default function RateCardExcelImportForm({
         showIcon
         message={groupId
           ? "CSV is added to this rate card immediately. Workbooks still need review and submit."
-          : "Import a workbook, review every detected card, then submit once."
+          : "Create immediately from CSV only, or select an XLSX workbook to use review and submit."
         }
         description={description}
         style={{ marginBottom: 16 }}
@@ -666,6 +699,20 @@ export default function RateCardExcelImportForm({
             ))}
           </Collapse>
         </section>
+      )}
+
+      {!groupId && !job && fileList.length === 0 && drafts.length > 0 && createDirect && (
+        <Space style={{ width: "100%", justifyContent: "flex-end", marginTop: 20 }}>
+          <Button
+            type="primary"
+            size="large"
+            disabled={isMutatingDrafts}
+            loading={isSubmitting}
+            onClick={submitDirect}
+          >
+            Create Rate Card
+          </Button>
+        </Space>
       )}
 
       {!!job?.worksheets?.length && (

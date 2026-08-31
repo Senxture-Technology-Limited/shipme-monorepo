@@ -57,6 +57,14 @@ module.exports = {
       table: table,
     }, userType, { inlineError: true });
   },
+  async createRateCardGroupFromCsv({ name, isPublic, collectionType, tables }, userType) {
+    return strapiClient.post(`/rate-card-collection/create-group-from-csv`, {
+      name: name,
+      public: isPublic,
+      collection_type: collectionType,
+      tables: tables,
+    }, userType, { inlineError: true });
+  },
   async startRateCardImport({ groupId, uploadFileId, name, isPublic, collectionType }, userType) {
     return strapiClient.post(`/rate-card-import/start`, {
       group_id: groupId,

@@ -150,7 +150,7 @@ export default function RateCardManualCsvForm({ onCreate, saving }) {
               Cancel
             </Button>
             <Button type="primary" htmlType="submit" loading={saving}>
-              Add to Review
+              Add CSV Rate Card
             </Button>
           </Space>
         </Form>

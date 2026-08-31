@@ -19,6 +19,16 @@ export default function RateCardCreateOrUpdateForm({ onSubmit, onStarted, onCanc
     }, "admin");
   };
 
+  const createFromCsv = async (tables) => {
+    const values = await form.validateFields();
+    return rateCardClient.createRateCardGroupFromCsv({
+      name: values.name.trim(),
+      isPublic: values.public === true,
+      collectionType: values.collection_type,
+      tables,
+    }, "admin");
+  };
+
   return (
     <div style={{ maxWidth: 680 }}>
       <div style={{ marginBottom: 24 }}>
@@ -70,14 +80,15 @@ export default function RateCardCreateOrUpdateForm({ onSubmit, onStarted, onCanc
         open={open}
         validateStart={() => form.validateFields()}
         startJob={startImport}
+        createDirect={createFromCsv}
         onStarted={onStarted}
         onCancelled={onCancelled}
         submitLabel="Start Workbook Review"
         resetOnCompleted
         description={
           isPublic
-            ? "The new rate card will be Public after you review and submit its drafts."
-            : "The new rate card will remain Private after you review and submit its drafts."
+            ? "CSV-only creation is Public immediately. Workbook imports become Public after review and submission."
+            : "CSV-only creation is Private immediately. Workbook imports remain Private after review and submission."
         }
         completionMessage="The reviewed rate card was created."
         onCompleted={(job) => {

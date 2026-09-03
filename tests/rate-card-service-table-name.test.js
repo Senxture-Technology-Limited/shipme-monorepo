@@ -4,6 +4,8 @@ const collectionController = require("../dist/src/api/v0/controllers/rate-card-c
 async function run() {
   await testUpdateCollectionRenamesLiveTable()
   await testUpdateCollectionAllowsEmptyName()
+  await testUpdateGroupChangesCurrencyOnAllTables()
+  await testUpdateGroupRejectsInvalidCurrency()
   await testUpdateCollectionRejectsDraft()
   await testMergeRenamesServiceTables()
   await testMergeKeepsExistingNamesWhenOmitted()
@@ -35,6 +37,40 @@ async function testUpdateCollectionAllowsEmptyName() {
   assert.ifError(ctx.error)
   assert.strictEqual(ctx.body.data.name, "")
   assert.strictEqual(findById(state.rate_card_collections, "collection-1").name, "")
+}
+
+async function testUpdateGroupChangesCurrencyOnAllTables() {
+  const state = liveState()
+  state.rate_card_collections.push({ collection_id: "collection-2", name: "Other UPS" })
+  state.rate_card_group_members.push({ group_id: "live-group", collection_id: "collection-2" })
+  state.rate_cards.push({ id: 3, collection_id: "collection-2", price_ccy: "HKD" })
+  global.strapi = transactionStrapi(state)
+  const ctx = context({
+    group_id: "live-group",
+    name: "Live",
+    public: true,
+    collection_type: "freight",
+    currency: "usd",
+  })
+  await collectionController.updateGroup(ctx)
+  assert.ifError(ctx.error)
+  assert.strictEqual(ctx.body.data.currency, "USD")
+  assert.deepStrictEqual(state.rate_cards.map((rate) => rate.price_ccy), ["USD", "USD", "USD"])
+}
+
+async function testUpdateGroupRejectsInvalidCurrency() {
+  const state = liveState()
+  global.strapi = transactionStrapi(state)
+  const ctx = context({
+    group_id: "live-group",
+    name: "Live",
+    public: true,
+    collection_type: "freight",
+    currency: "US",
+  })
+  await withoutConsoleLog(() => collectionController.updateGroup(ctx))
+  assert.match(ctx.error, /currency must be a three-letter code/)
+  assert.deepStrictEqual(state.rate_cards.map((rate) => rate.price_ccy), ["HKD", "HKD"])
 }
 
 async function testUpdateCollectionRejectsDraft() {
@@ -111,6 +147,10 @@ function liveState() {
     ],
     rate_card_groups: [
       { group_id: "live-group", is_draft: false },
+    ],
+    rate_cards: [
+      { id: 1, collection_id: "collection-1", price_ccy: "HKD" },
+      { id: 2, collection_id: "collection-1", price_ccy: "HKD" },
     ],
   }
 }

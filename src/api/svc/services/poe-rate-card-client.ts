@@ -141,6 +141,7 @@ export async function createRateCardsFromWorksheet(params: {
       ]
       : []),
     "Never output collection_type, name, public, or source-cell metadata.",
+    "Always output currency as HKD, regardless of any currency shown in the workbook.",
     "Return one object per final vendor/service/direction/package rate card. Combine normal-weight and multiplier/range rows for the same rate card.",
     ...RATE_CARD_PACKAGE_PROMPT_RULES,
     "Map Envelope to FEDEX_ENVELOPE, Pak to FEDEX_PAK, and Package/YOUR_PACKAGING to null (General).",
@@ -155,7 +156,7 @@ export async function createRateCardsFromWorksheet(params: {
         service: "supported service code",
         direction: "import|export",
         package_type: "FEDEX_ENVELOPE|FEDEX_PAK|null",
-        currency: "three-letter code",
+        currency: "HKD",
         weight_unit: "KG|KGS|LB|LBS",
         csv: [{
           weight_from: 0.5,

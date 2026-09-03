@@ -455,6 +455,11 @@ async function updateGroup(ctx, next) {
       ctx.badRequest("collection_type must be total or freight")
       return
     }
+    const currency = typeof req.currency === "string" ? req.currency.trim().toUpperCase() : ""
+    if (req.currency != null && !/^[A-Z]{3}$/.test(currency)) {
+      ctx.badRequest("currency must be a three-letter code")
+      return
+    }
 
     let memberCount = 0
     await (strapi.db as any).connection.transaction(async (trx) => {
@@ -484,6 +489,11 @@ async function updateGroup(ctx, next) {
       await trx("rate_card_collections")
         .whereIn("collection_id", memberList.map((member) => member.collection_id))
         .update({ public: req.public, collection_type: collectionType, updated_at: now })
+      if (req.currency != null) {
+        await trx("rate_cards")
+          .whereIn("collection_id", memberList.map((member) => member.collection_id))
+          .update({ price_ccy: currency, updated_at: now })
+      }
     })
 
     ctx.body = {
@@ -493,6 +503,7 @@ async function updateGroup(ctx, next) {
         public: req.public,
         collection_type: collectionType,
         member_count: memberCount,
+        ...(req.currency != null ? { currency } : {}),
       },
     }
   } catch (err) {

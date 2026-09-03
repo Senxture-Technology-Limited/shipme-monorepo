@@ -2,6 +2,11 @@
 
 ## Deployment Todo
 
+## 20260904
+1. Grant the admin role:
+   1. `v0/rate-card-collection/create-group-from-csv` (`createGroupFromCsv`)
+   Restarting Strapi also grants this to any non-public role that already has rate-card `list`, `merge`, or `updateGroup`.
+
 ## 20260823
 1. Grant the admin role:
    1. `v0/rate-card-collection/delete-groups` (`deleteGroups`)

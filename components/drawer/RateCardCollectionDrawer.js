@@ -9,6 +9,10 @@ import { RATE_CARD_COLLECTION_TYPE } from "../../services/constants";
 
 const { Text } = Typography;
 const { Option } = Select;
+const FALLBACK_CURRENCIES = ["HKD", "USD", "EUR", "GBP", "CNY", "JPY", "AUD", "CAD", "SGD"];
+const CURRENCY_OPTIONS = typeof Intl.supportedValuesOf === "function"
+  ? Intl.supportedValuesOf("currency")
+  : FALLBACK_CURRENCIES;
 
 export default function RateCardCollectionDrawer({ collection, open, onClose, onUpdate }) {
   const vendorServiceMap = vendorService.getVendorServiceMap();
@@ -18,6 +22,7 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
   const [overviewName, setOverviewName] = useState("")
   const [overviewPublic, setOverviewPublic] = useState(false)
   const [overviewCollectionType, setOverviewCollectionType] = useState(null)
+  const [overviewCurrency, setOverviewCurrency] = useState("HKD")
   const [isEditingOverview, setIsEditingOverview] = useState(false)
   const [isSavingOverview, setIsSavingOverview] = useState(false)
   const [editingCollectionId, setEditingCollectionId] = useState(null)
@@ -58,6 +63,10 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
       message.error("Collection type is required")
       return
     }
+    if (!/^[A-Z]{3}$/.test(overviewCurrency || "")) {
+      message.error("Currency must be a three-letter code")
+      return
+    }
 
     try {
       setIsSavingOverview(true)
@@ -66,6 +75,7 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
         name: name,
         isPublic: overviewPublic,
         collectionType: overviewCollectionType,
+        currency: overviewCurrency,
       }, "admin")
       if (!resp?.data?.group_id) {
         throw new Error("Rate card details were not updated")
@@ -74,6 +84,7 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
       setOverviewName(resp.data.name)
       setOverviewPublic(resp.data.public)
       setOverviewCollectionType(resp.data.collection_type || overviewCollectionType)
+      if (resp.data.currency) setOverviewCurrency(resp.data.currency)
       setIsEditingOverview(false)
       message.success("Rate card details updated")
       onUpdate?.({
@@ -81,6 +92,7 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
         public: resp.data.public,
         collection_type: resp.data.collection_type || overviewCollectionType,
       })
+      await refresh(selectedCollection)
     } catch (err) {
       console.error(err)
       message.error(err?.message || "Unable to update rate card details")
@@ -198,6 +210,12 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
     refresh(selectedCollection)
   }, [selectedCollection?.collection_id])
 
+  useEffect(() => {
+    if (!isEditingOverview && rateCard?.currency) {
+      setOverviewCurrency(rateCard.currency)
+    }
+  }, [rateCard?.currency, isEditingOverview])
+
   const hasUnsavedPriceChanges = Object.keys(priceChangeMap).length > 0
   const handleDrawerClose = () => {
     if (!hasUnsavedPriceChanges) {
@@ -250,18 +268,20 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
               displayName,
               isPublic: overviewPublic,
               collectionType: overviewCollectionType,
-              currency: rateCard?.currency,
+              currency: overviewCurrency,
               isEditing: isEditingOverview,
               isSaving: isSavingOverview,
               showUploadForm,
               setName: setOverviewName,
               setIsPublic: setOverviewPublic,
               setCollectionType: setOverviewCollectionType,
+              setCurrency: setOverviewCurrency,
               onEdit: () => setIsEditingOverview(true),
               onCancel: () => {
                 setOverviewName(collection?.name || "")
                 setOverviewPublic(collection?.public === true)
                 setOverviewCollectionType(getCollectionType(collection))
+                setOverviewCurrency(rateCard?.currency || "HKD")
                 setIsEditingOverview(false)
               },
               onSave: saveOverview,
@@ -315,7 +335,7 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
   )
 }
 
-function renderOverview({ name, displayName, isPublic, collectionType, currency, isEditing, isSaving, isDeleting, showUploadForm, setName, setIsPublic, setCollectionType, onEdit, onCancel, onSave, onDelete, onToggleUpload }) {
+function renderOverview({ name, displayName, isPublic, collectionType, currency, isEditing, isSaving, isDeleting, showUploadForm, setName, setIsPublic, setCollectionType, setCurrency, onEdit, onCancel, onSave, onDelete, onToggleUpload }) {
   return (
     <div style={{ marginBottom: 24 }}>
       <Space
@@ -371,7 +391,19 @@ function renderOverview({ name, displayName, isPublic, collectionType, currency,
             collectionType?.toUpperCase() || "N/A"
           )}
         </Descriptions.Item>
-        <Descriptions.Item label="Currency">{currency || "N/A"}</Descriptions.Item>
+        <Descriptions.Item label="Currency">
+          {isEditing ? (
+            <Select
+              showSearch
+              value={currency}
+              options={CURRENCY_OPTIONS.map((value) => ({ value, label: value }))}
+              onChange={setCurrency}
+              style={{ width: "100%" }}
+            />
+          ) : (
+            currency || "N/A"
+          )}
+        </Descriptions.Item>
       </Descriptions>
     </div>
   )

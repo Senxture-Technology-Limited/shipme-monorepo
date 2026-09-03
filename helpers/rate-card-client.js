@@ -27,12 +27,13 @@ module.exports = {
       collection_names: collectionNames,
     }, userType);
   },
-  async updateRateCardGroup({ groupId, name, isPublic, collectionType }, userType) {
+  async updateRateCardGroup({ groupId, name, isPublic, collectionType, currency }, userType) {
     return strapiClient.post(`/rate-card-collection/update-group`, {
       group_id: groupId,
       name: name,
       public: isPublic,
       collection_type: collectionType,
+      ...(currency != null ? { currency: currency } : {}),
     }, userType);
   },
   async updateRateCardCollection({ collectionId, name }, userType) {

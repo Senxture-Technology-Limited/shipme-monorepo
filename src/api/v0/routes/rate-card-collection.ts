@@ -56,6 +56,15 @@ export default {
     },
     {
       method: 'POST',
+      path: '/rate-card-collection/list-linkable',
+      handler: 'rate-card-collection.listLinkable',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
       path: '/rate-card-collection/merge',
       handler: 'rate-card-collection.merge',
       config: {
@@ -94,6 +103,24 @@ export default {
       method: 'POST',
       path: '/rate-card-collection/add-collection',
       handler: 'rate-card-collection.addCollection',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
+      path: '/rate-card-collection/link',
+      handler: 'rate-card-collection.link',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
+      path: '/rate-card-collection/unlink',
+      handler: 'rate-card-collection.unlink',
       config: {
         policies: [],
         middlewares: [],

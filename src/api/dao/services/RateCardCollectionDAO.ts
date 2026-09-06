@@ -1,4 +1,5 @@
 import { Pagination } from "../../../dao/common"
+import { isLinkedMembership, isOwnedMembership } from "../../svc/services/rate-card-group-membership"
 const BigNumber = require("bignumber.js")
 
 interface ListParams {
@@ -28,10 +29,12 @@ export default {
       : []
 
     const collectionMap = new Map(queriedCollectionList.map((collection) => [collection.collection_id, collection]))
+    const membershipMeta = membershipMetaFromMembers(memberList, groupList)
     const groupMemberMap = {}
     memberList.forEach((member) => {
       if (!groupMemberMap[member.group_id]) groupMemberMap[member.group_id] = []
-      groupMemberMap[member.group_id].push(member.collection_id)
+      const collection = collectionMap.get(member.collection_id)
+      if (collection) groupMemberMap[member.group_id].push({ collection, membership: member.membership })
     })
     const importJobMap = new Map()
     importJobList.forEach((job) => {
@@ -40,14 +43,11 @@ export default {
 
     let aggregateList = []
     groupList.forEach((group) => {
-      const childCollectionList = (groupMemberMap[group.group_id] || [])
-        .map((collectionId) => collectionMap.get(collectionId))
-        .filter((collection) => !!collection)
-
       aggregateList.push(formatAggregateRateCard({
         group,
-        childCollectionList,
+        childMembers: groupMemberMap[group.group_id] || [],
         importJob: importJobMap.get(group.group_id),
+        membershipMeta,
       }))
     })
 
@@ -101,30 +101,81 @@ async function listGroups({
   memberList.forEach((member) => {
     const members = membersByGroup.get(member.group_id) || []
     const collection = collectionMap.get(member.collection_id)
-    if (collection) members.push(collection)
+    if (collection) members.push({ collection, membership: member.membership })
     membersByGroup.set(member.group_id, members)
   })
+  const relatedCollectionIds = [...new Set(memberList.map((member) => member.collection_id).filter(Boolean))]
+  const relatedMembers = relatedCollectionIds.length > 0
+    ? await strapi.db.query("api::dao.rate-card-group-member").findMany({
+      where: { collection_id: { $in: relatedCollectionIds } },
+    })
+    : memberList
+  const extraOwnerGroupIds = [...new Set(
+    relatedMembers
+      .filter((member) => isOwnedMembership(member.membership))
+      .map((member) => member.group_id)
+      .filter((groupId) => !resolvedGroupIds.includes(groupId)),
+  )]
+  const extraOwnerGroups = extraOwnerGroupIds.length > 0
+    ? await strapi.db.query("api::dao.rate-card-group").findMany({
+      where: { group_id: { $in: extraOwnerGroupIds } },
+    })
+    : []
+  const membershipMeta = membershipMetaFromMembers(relatedMembers, [...groupList, ...extraOwnerGroups])
 
   return groupList
     .map((group) => formatAggregateRateCard({
       group,
-      childCollectionList: membersByGroup.get(group.group_id) || [],
+      childMembers: membersByGroup.get(group.group_id) || [],
       importJob: null,
+      membershipMeta,
     }))
     .filter((group) => group.rate_card_group_member_count > 0)
 }
 
-function formatAggregateRateCard({ group, childCollectionList, importJob }) {
+function membershipMetaFromMembers(memberList, groupList) {
+  const groupNameById = new Map(groupList.map((group) => [group.group_id, group.name]))
+  const ownerByCollection = new Map()
+  const linkedCountByCollection = new Map()
+  memberList.forEach((member) => {
+    if (isOwnedMembership(member.membership)) {
+      ownerByCollection.set(member.collection_id, member.group_id)
+      return
+    }
+    if (isLinkedMembership(member.membership)) {
+      linkedCountByCollection.set(
+        member.collection_id,
+        (linkedCountByCollection.get(member.collection_id) || 0) + 1,
+      )
+    }
+  })
+  return { groupNameById, ownerByCollection, linkedCountByCollection }
+}
+
+function formatAggregateRateCard({ group, childMembers, importJob, membershipMeta }) {
+  const childCollectionList = childMembers.map((member) => member.collection)
   const primaryCollection = childCollectionList[0]
   const collectionType = ["total", "freight"].includes(group.collection_type)
     && (childCollectionList.length === 0
       || childCollectionList.every((collection) => collection.collection_type === group.collection_type))
     ? group.collection_type
     : "freight"
-  const normalizedCollectionList = childCollectionList.map((collection) => ({
-    ...collection,
-    collection_type: collectionType,
-  }))
+  const normalizedCollectionList = childMembers.map((member) => {
+    const owned = isOwnedMembership(member.membership)
+    const ownerGroupId = owned
+      ? group.group_id
+      : membershipMeta.ownerByCollection.get(member.collection.collection_id) || group.group_id
+    return {
+      ...member.collection,
+      collection_type: collectionType,
+      membership: owned ? "owned" : "linked",
+      owner_group_id: ownerGroupId,
+      owner_group_name: membershipMeta.groupNameById.get(ownerGroupId) || group.name,
+      linked_group_count: owned
+        ? (membershipMeta.linkedCountByCollection.get(member.collection.collection_id) || 0)
+        : 0,
+    }
+  })
   return {
     ...(primaryCollection || {}),
     name: group.name,

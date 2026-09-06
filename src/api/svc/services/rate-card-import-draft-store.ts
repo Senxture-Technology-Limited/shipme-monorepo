@@ -126,6 +126,7 @@ export async function insertGroupCollections(
   await trx("rate_card_group_members").insert(collectionIds.map((collectionId) => ({
     group_id: params.groupId,
     collection_id: collectionId,
+    membership: "owned",
     created_at: now,
     updated_at: now,
     published_at: params.published ? now : null,

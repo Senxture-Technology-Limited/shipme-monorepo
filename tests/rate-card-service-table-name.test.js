@@ -190,7 +190,10 @@ function mergeState() {
 function transactionStrapi(state) {
   const connection = {
     async transaction(callback) {
-      return await callback((table) => query(state[table] || []))
+      return await callback((table) => {
+        if (!Array.isArray(state[table])) state[table] = []
+        return query(state[table])
+      })
     },
   }
   return { db: { connection } }

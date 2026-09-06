@@ -313,6 +313,10 @@ async function testGroupAssignmentCoversEveryMember() {
     state.rate_card_assignments.map((assignment) => assignment.rate_card_collection_id).sort(),
     ["collection-1", "collection-2"],
   )
+  assert.deepStrictEqual(
+    state.rate_card_group_assignments.map((assignment) => assignment.group_id),
+    ["live-group"],
+  )
 }
 
 async function testGroupUnassignmentRemovesEveryMember() {
@@ -326,6 +330,9 @@ async function testGroupUnassignmentRemovesEveryMember() {
       { source_type: "customer", source_id: "C1", rate_card_collection_id: "collection-1" },
       { source_type: "customer", source_id: "C1", rate_card_collection_id: "collection-2" },
       { source_type: "customer", source_id: "C2", rate_card_collection_id: "collection-1" },
+    ],
+    rate_card_group_assignments: [
+      { source_type: "customer", source_id: "C1", group_id: "live-group" },
     ],
   }
   global.strapi = transactionStrapi(state)
@@ -415,6 +422,10 @@ function visibilityRows() {
       { source_type: "customer", source_id: "C1", rate_card_collection_id: "draft-collection" },
       { source_type: "customer", source_id: "C1", rate_card_collection_id: "live-collection" },
     ],
+    groupAssignments: [
+      { source_type: "customer", source_id: "C1", group_id: "draft-group" },
+      { source_type: "customer", source_id: "C1", group_id: "live-group" },
+    ],
     collections: [
       {
         collection_id: "live-collection",
@@ -458,6 +469,7 @@ function visibilityStrapi(rows) {
     "api::dao.rate-card-group": rows.groups,
     "api::dao.rate-card-group-member": rows.members,
     "api::dao.rate-card": rows.rates,
+    "api::rate-card-group-assignment.rate-card-group-assignment": rows.groupAssignments || [],
   }
   return {
     entityService: {
@@ -491,7 +503,10 @@ function matchesWhere(row, where) {
 function transactionStrapi(state, lockLog = []) {
   const connection = {
     async transaction(callback) {
-      return await callback((table) => query(state[table] || [], table, lockLog))
+      return await callback((table) => {
+        if (!Array.isArray(state[table])) state[table] = []
+        return query(state[table], table, lockLog)
+      })
     },
   }
   return { db: { connection } }

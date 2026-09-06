@@ -305,6 +305,10 @@ async function testAddCollectionInsertsLiveTable() {
 
 async function testAddCollectionCopiesAssignments() {
   const state = liveGroupState({
+    rate_card_group_assignments: [
+      { source_type: "customer", source_id: "C1", group_id: "group-1" },
+      { source_type: "customer", source_id: "C2", group_id: "group-1" },
+    ],
     rate_card_assignments: [
       { source_type: "customer", source_id: "C1", rate_card_collection_id: "collection-1" },
       { source_type: "customer", source_id: "C2", rate_card_collection_id: "collection-1" },
@@ -426,7 +430,7 @@ async function testCreateGroupFromCsvRejectsMissingTables() {
     tables: [],
   })
   await withoutConsoleLog(() => collectionController.createGroupFromCsv(ctx))
-  assert.match(ctx.error, /at least one CSV rate card is required/)
+  assert.match(ctx.error, /at least one CSV rate card or linked service table is required/)
   assert.strictEqual(state.rate_card_groups.length, 0)
 }
 
@@ -451,6 +455,7 @@ function liveGroupState(overrides = {}) {
     }],
     rate_cards: [],
     rate_card_assignments: [],
+    rate_card_group_assignments: [],
     rate_card_import_jobs: [],
     rate_card_import_worksheets: [],
     rate_card_import_drafts: [],
@@ -483,7 +488,10 @@ function canonicalTable() {
 function transactionStrapi(state) {
   const connection = {
     async transaction(callback) {
-      return await callback((table) => query(state[table] || []))
+      return await callback((table) => {
+        if (!Array.isArray(state[table])) state[table] = []
+        return query(state[table])
+      })
     },
   }
   return { db: { connection } }

@@ -1,13 +1,18 @@
-import { Form, Input, Select, Space, Switch, Typography } from "antd";
+import { Button, Form, Input, Select, Space, Switch, Typography, message } from "antd";
+import { useState } from "react";
 import rateCardClient from "../../helpers/rate-card-client";
 import { RATE_CARD_COLLECTION_TYPE, RULES } from "../../services/constants";
 import RateCardExcelImportForm from "./RateCardExcelImportForm";
+import RateCardLinkPicker from "./RateCardLinkPicker";
 
 const { Text, Title } = Typography;
 
 export default function RateCardCreateOrUpdateForm({ onSubmit, onStarted, onCancelled, open = true }) {
   const [form] = Form.useForm();
   const isPublic = Form.useWatch("public", form) === true;
+  const collectionType = Form.useWatch("collection_type", form);
+  const linkCollectionIds = Form.useWatch("link_collection_ids", form) || [];
+  const [isCreatingLinks, setIsCreatingLinks] = useState(false);
 
   const startImport = async (uploadFileId) => {
     const values = await form.validateFields();
@@ -26,7 +31,49 @@ export default function RateCardCreateOrUpdateForm({ onSubmit, onStarted, onCanc
       isPublic: values.public === true,
       collectionType: values.collection_type,
       tables,
+      linkCollectionIds: values.link_collection_ids || [],
     }, "admin");
+  };
+
+  const createFromLinksOnly = async () => {
+    try {
+      const values = await form.validateFields();
+      if ((values.link_collection_ids || []).length < 1) {
+        message.error("Select at least one linked rate card, or add a CSV");
+        return;
+      }
+      setIsCreatingLinks(true);
+      const resp = await rateCardClient.createRateCardGroupFromCsv({
+        name: values.name.trim(),
+        isPublic: values.public === true,
+        collectionType: values.collection_type,
+        tables: [],
+        linkCollectionIds: values.link_collection_ids,
+      }, "admin");
+      if (!resp?.data?.group_id) throw new Error("Created rate card group was not returned");
+      message.success("Rate card created");
+      form.resetFields();
+      onSubmit?.(resp.data);
+    } catch (err) {
+      if (!err?.errorFields) {
+        console.error(err);
+        message.error(err?.message || "Unable to create rate card");
+      }
+    } finally {
+      setIsCreatingLinks(false);
+    }
+  };
+
+  const linkAfterImport = async (job) => {
+    const selected = form.getFieldValue("link_collection_ids") || [];
+    if (job?.job_id && job?.group_id && selected.length > 0) {
+      await rateCardClient.linkRateCardCollections({
+        groupId: job.group_id,
+        collectionIds: selected,
+      }, "admin");
+    }
+    form.resetFields();
+    onSubmit?.(job);
   };
 
   return (
@@ -74,7 +121,24 @@ export default function RateCardCreateOrUpdateForm({ onSubmit, onStarted, onCanc
             <Text>{isPublic ? "Public" : "Private"}</Text>
           </Space>
         </Form.Item>
+
+        <Form.Item
+          name="link_collection_ids"
+          label="Linked rate cards"
+          extra="Pick a group, then choose which of its rate cards to link. Those rate cards stay owned by the original group."
+          style={{ width: "100%" }}
+        >
+          <RateCardLinkPicker collectionType={collectionType} />
+        </Form.Item>
       </Form>
+
+      {linkCollectionIds.length > 0 && (
+        <div style={{ marginBottom: 16 }}>
+          <Button type="primary" loading={isCreatingLinks} onClick={createFromLinksOnly}>
+            Create with linked rate cards only
+          </Button>
+        </div>
+      )}
 
       <RateCardExcelImportForm
         open={open}
@@ -91,10 +155,7 @@ export default function RateCardCreateOrUpdateForm({ onSubmit, onStarted, onCanc
             : "CSV-only creation is Private immediately. Workbook imports remain Private after review and submission."
         }
         completionMessage="The reviewed rate card was created."
-        onCompleted={(job) => {
-          form.resetFields();
-          onSubmit?.(job);
-        }}
+        onCompleted={linkAfterImport}
       />
     </div>
   );

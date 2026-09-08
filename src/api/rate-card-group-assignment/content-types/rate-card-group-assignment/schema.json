@@ -1,0 +1,25 @@
+{
+  "kind": "collectionType",
+  "collectionName": "rate_card_group_assignments",
+  "info": {
+    "singularName": "rate-card-group-assignment",
+    "pluralName": "rate-card-group-assignments",
+    "displayName": "Rate Card Group Assignment",
+    "description": ""
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "source_type": {
+      "type": "string"
+    },
+    "source_id": {
+      "type": "string"
+    },
+    "group_id": {
+      "type": "string"
+    }
+  }
+}

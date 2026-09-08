@@ -4,6 +4,7 @@
 
 import rateCardCollectionSvc from "../../svc/services/rate-card-collection-svc";
 import { filterLiveRateCards } from "../../svc/services/rate-card-live-visibility";
+import { assertIncomingServiceTablesAreUnique } from "../../svc/services/rate-card-import-draft-store";
 
 
 const { v4: uuid } = require('uuid')
@@ -69,25 +70,23 @@ async function createOrUpdate(ctx, next) {
         return
       }
     }
-    if (existingGroup && existingGroup.collection_type !== req.collection_type) {
-      ctx.badRequest("collection_type must match the rate card group")
-      return
-    }
     if (existingGroup && (existingGroup.is_draft === true || Number(existingGroup.is_draft) === 1)) {
       ctx.badRequest("draft rate card groups and collections cannot be updated")
       return
     }
     const packageType = req.package_type || null
-    const duplicateServiceTable = await hasDuplicateServiceTableInGroup({
-      groupId: group_id,
-      collectionId: collection_id,
-      vendor,
-      vendorService: vendor_service,
-      deliveryType: req.delivery_type,
-      packageType,
-    })
-    if (duplicateServiceTable) {
-      ctx.badRequest("rate card group already has this vendor, service, delivery type, and package type")
+    try {
+      await assertNoDuplicateServiceTableInGroup({
+        groupId: group_id,
+        collectionId: collection_id,
+        vendor,
+        vendorService: vendor_service,
+        deliveryType: req.delivery_type,
+        packageType,
+        collectionType: req.collection_type,
+      })
+    } catch (err) {
+      ctx.badRequest(err.message || err)
       return
     }
     let common = {
@@ -195,13 +194,14 @@ async function createOrUpdate(ctx, next) {
   }
 }
 
-async function hasDuplicateServiceTableInGroup({
+async function assertNoDuplicateServiceTableInGroup({
   groupId,
   collectionId,
   vendor,
   vendorService,
   deliveryType,
   packageType,
+  collectionType,
 }) {
   const memberList = await strapi.db.query("api::dao.rate-card-group-member").findMany({
     where: { group_id: groupId },
@@ -209,22 +209,18 @@ async function hasDuplicateServiceTableInGroup({
   const siblingCollectionIds = memberList
     .map((member) => member.collection_id)
     .filter((id) => id && id !== collectionId)
-  if (siblingCollectionIds.length <= 0) return false
+  if (siblingCollectionIds.length <= 0) return
 
   const siblingList = await strapi.db.query("api::dao.rate-card-collection").findMany({
     where: { collection_id: { $in: siblingCollectionIds } },
   }) || []
-  const nextKey = serviceTableKey({ vendor, vendor_service: vendorService, delivery_type: deliveryType, package_type: packageType })
-  return siblingList.some((collection) => serviceTableKey(collection) === nextKey)
-}
-
-function serviceTableKey(table) {
-  return [
-    table.vendor,
-    table.vendor_service,
-    table.delivery_type,
-    table.package_type || "",
-  ].map((value) => `${value || ""}`.trim().toLowerCase()).join("\u0000")
+  assertIncomingServiceTablesAreUnique(siblingList, [{
+    vendor,
+    service: vendorService,
+    delivery_type: deliveryType,
+    package_type: packageType,
+    collection_type: collectionType,
+  }])
 }
 
 async function updatePrices(ctx, next) {

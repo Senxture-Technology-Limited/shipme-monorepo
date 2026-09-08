@@ -216,7 +216,7 @@ const validAiOutput = {
     service: "65",
     direction: "export",
     package_type: "Package",
-    currency: "HKD",
+    currency: "USD",
     weight_unit: "KG",
     csv: [
       {

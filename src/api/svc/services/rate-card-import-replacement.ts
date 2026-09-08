@@ -101,24 +101,21 @@ export async function replaceRateCardGroup(params: {
         .forUpdate()
         .first()
       if (!group || isTrue(group.is_draft)) throw new Error("target rate card group does not exist")
-      const groupCollectionType = ["total", "freight"].includes(group.collection_type)
-        ? group.collection_type
-        : "freight"
-      if (groupCollectionType !== job.collection_type) {
-        throw new Error("target rate card group collection_type changed after import was queued")
-      }
       const oldMembers = await trx("rate_card_group_members")
         .select("collection_id")
         .where("group_id", job.group_id)
       if (oldMembers.length === 0) throw new Error("target rate card group has no service tables")
       const oldCollectionIds = oldMembers.map((member) => member.collection_id)
       const oldCollections = await trx("rate_card_collections")
-        .select("collection_id", "vendor", "vendor_service", "delivery_type", "package_type")
+        .select("collection_id", "vendor", "vendor_service", "delivery_type", "package_type", "collection_type")
         .whereIn("collection_id", oldCollectionIds)
       if (oldCollections.length !== oldCollectionIds.length) {
         throw new Error("target rate card group has missing service tables")
       }
-      assertIncomingServiceTablesAreUnique(oldCollections, params.tables)
+      assertIncomingServiceTablesAreUnique(
+        oldCollections,
+        params.tables.map((table) => ({ ...table, collection_type: job.collection_type })),
+      )
       const oldAssignments = await trx("rate_card_assignments")
         .select("source_type", "source_id")
         .whereIn("rate_card_collection_id", oldCollectionIds)
@@ -163,7 +160,6 @@ export async function replaceRateCardGroup(params: {
       await trx("rate_card_groups")
         .where("group_id", group.group_id)
         .update({
-          collection_type: job.collection_type,
           updated_at: now,
         })
     }

@@ -2,6 +2,22 @@
 
 ## Deployment Todo
 
+## 20260906
+1. Stop rate-card import workers.
+2. Run `migration/rate-card-group-member-link.20260906.sql`. It adds `membership` (`owned` | `linked`), backfills existing members as `owned`, and drops the global unique index on `rate_card_group_members.collection_id` so one service table can belong to multiple groups.
+3. Grant the admin role:
+   1. `v0/rate-card-collection/list-linkable` (`listLinkable`)
+   2. `v0/rate-card-collection/link` (`link`)
+   3. `v0/rate-card-collection/unlink` (`unlink`)
+   Restarting Strapi also grants these to any non-public role that already has rate-card `list`, `merge`, or `updateGroup`.
+4. Run `migration/rate-card-group-assignment.20260906.sql`. It creates `rate_card_group_assignments` (which group is assigned to a customer) and backfills from fully covered collection assignments. Linking a card into another group does not assign that card's owner group.
+5. Deploy the backend and frontend and restart rate-card import workers.
+
+## 20260904
+1. Grant the admin role:
+   1. `v0/rate-card-collection/create-group-from-csv` (`createGroupFromCsv`)
+   Restarting Strapi also grants this to any non-public role that already has rate-card `list`, `merge`, or `updateGroup`.
+
 ## 20260823
 1. Grant the admin role:
    1. `v0/rate-card-collection/delete-groups` (`deleteGroups`)

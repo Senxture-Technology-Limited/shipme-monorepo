@@ -126,6 +126,7 @@ export async function insertGroupCollections(
   await trx("rate_card_group_members").insert(collectionIds.map((collectionId) => ({
     group_id: params.groupId,
     collection_id: collectionId,
+    membership: "owned",
     created_at: now,
     updated_at: now,
     published_at: params.published ? now : null,
@@ -153,45 +154,67 @@ export async function insertGroupCollections(
   return { collectionIds, rateCount: rateRows.length }
 }
 
-function assertUniqueServiceTables(tables: ExtractedRateTable[]): void {
-  const keySet = new Set()
+type ServiceTableIdentity = {
+  vendor?: string
+  service?: string
+  vendor_service?: string
+  delivery_type?: string
+  package_type?: string | null
+  collection_type?: string | null
+}
+
+function collectionTypeClashMessage(): string {
+  return "this vendor, service, delivery type, and package type cannot exist as both freight and total in the same group"
+}
+
+function duplicateIdentityMessage(): string {
+  return "rate card group already has this vendor, service, delivery type, and package type"
+}
+
+function assertUniqueServiceTables(tables: ServiceTableIdentity[]): void {
+  const byKey = new Map<string, ServiceTableIdentity>()
   tables.forEach((table) => {
     const key = serviceTableKey(table)
-    if (keySet.has(key)) {
-      throw new Error("rate card group already has this vendor, service, delivery type, and package type")
+    const existing = byKey.get(key)
+    if (existing) {
+      throw new Error(clashOrDuplicateMessage(existing.collection_type, table.collection_type))
     }
-    keySet.add(key)
+    byKey.set(key, table)
   })
 }
 
 export function assertIncomingServiceTablesAreUnique(
-  existing: Array<{ vendor?: string, vendor_service?: string, service?: string, delivery_type?: string, package_type?: string | null }>,
-  incoming: ExtractedRateTable[],
+  existing: ServiceTableIdentity[],
+  incoming: ServiceTableIdentity[],
 ): void {
-  const existingKeys = new Set(existing.map((table) => serviceTableKey({
+  const existingByKey = new Map(existing.map((table) => [serviceTableKey({
     vendor: table.vendor,
     service: table.service || table.vendor_service,
     delivery_type: table.delivery_type,
     package_type: table.package_type,
-  })))
+  }), table]))
   incoming.forEach((table) => {
     const key = serviceTableKey(table)
-    if (existingKeys.has(key)) {
-      throw new Error("rate card group already has this vendor, service, delivery type, and package type")
-    }
+    const matched = existingByKey.get(key)
+    if (!matched) return
+    const existingType = `${matched.collection_type || ""}`.trim()
+    const incomingType = `${table.collection_type || ""}`.trim()
+    throw new Error(clashOrDuplicateMessage(existingType, incomingType))
   })
   assertUniqueServiceTables(incoming)
 }
 
-function serviceTableKey(table: {
-  vendor?: string
-  service?: string
-  delivery_type?: string
-  package_type?: string | null
-}): string {
+function clashOrDuplicateMessage(existingType: unknown, incomingType: unknown): string {
+  const left = `${existingType || ""}`.trim()
+  const right = `${incomingType || ""}`.trim()
+  if (left && right && left !== right) return collectionTypeClashMessage()
+  return duplicateIdentityMessage()
+}
+
+function serviceTableKey(table: ServiceTableIdentity): string {
   return [
     table.vendor,
-    table.service,
+    table.service || table.vendor_service,
     table.delivery_type,
     table.package_type || "",
   ].map((value) => `${value || ""}`.trim().toLowerCase()).join("\u0000")

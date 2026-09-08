@@ -7,7 +7,7 @@
     "develop": "strapi develop",
     "start": "strapi start",
     "build": "strapi build",
-    "test:rate-card-import": "tsc --pretty false && node tests/rate-card-import.test.js && node tests/rate-card-import-replacement.test.js && node tests/rate-card-import-worker.test.js && node tests/rate-card-import-controller.test.js && node tests/rate-card-draft-guards.test.js && node tests/rate-card-total-freight-quote.test.js && node tests/rate-card-assigned-no-public-fallback.test.js && node tests/rate-card-service-table-name.test.js && node tests/rate-card-delete-groups.test.js",
+    "test:rate-card-import": "tsc --pretty false && node tests/rate-card-import.test.js && node tests/rate-card-import-replacement.test.js && node tests/rate-card-import-worker.test.js && node tests/rate-card-import-controller.test.js && node tests/rate-card-draft-guards.test.js && node tests/rate-card-total-freight-quote.test.js && node tests/rate-card-assigned-no-public-fallback.test.js && node tests/rate-card-service-table-name.test.js && node tests/rate-card-delete-groups.test.js && node tests/rate-card-link.test.js",
     "strapi": "strapi"
   },
   "dependencies": {

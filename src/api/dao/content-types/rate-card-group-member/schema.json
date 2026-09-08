@@ -16,8 +16,12 @@
       "type": "string"
     },
     "collection_id": {
-      "type": "string",
-      "unique": true
+      "type": "string"
+    },
+    "membership": {
+      "type": "enumeration",
+      "enum": ["owned", "linked"],
+      "default": "owned"
     }
   }
 }

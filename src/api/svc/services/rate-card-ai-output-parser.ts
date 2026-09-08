@@ -319,7 +319,7 @@ function parseRateCard(
   const vendor = identity?.vendor || normalizedString(value.vendor)
   const service = identity?.service || (typeof value.service === "string" ? value.service.trim() : "")
   const direction = identity?.direction || normalizedString(value.direction)
-  const currency = typeof value.currency === "string" ? value.currency.trim().toUpperCase() : ""
+  const currency = "HKD"
 
   if (!Object.prototype.hasOwnProperty.call(PARTNER_MAP, vendor)) {
     issues.push(`${path}.vendor is not supported`)
@@ -331,10 +331,6 @@ function parseRateCard(
   if (!["import", "export"].includes(direction)) {
     issues.push(`${path}.direction must be import or export`)
   }
-  if (!/^[A-Z]{3}$/.test(currency)) {
-    issues.push(`${path}.currency must be a three-letter currency code`)
-  }
-
   let packageType: string | null = null
   try {
     packageType = normalizePackageType(value.package_type)

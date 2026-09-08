@@ -87,7 +87,7 @@ async function quoteFromRateCard(data, fuelChargeMeta) {
     (serviceRating || []).forEach((service) => {
       serviceTotal = serviceTotal.plus(new BigNumber(service?.amount))
     })
-    const fuelCharge = serviceTotal
+    const fuelCharge = base.plus(serviceTotal)
       .multipliedBy(new BigNumber(fuelChargeMeta.percentage))
       .decimalPlaces(2, BigNumber.ROUND_UP)
     const priceAmt = base.plus(serviceTotal).plus(fuelCharge)

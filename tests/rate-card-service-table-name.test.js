@@ -4,6 +4,10 @@ const collectionController = require("../dist/src/api/v0/controllers/rate-card-c
 async function run() {
   await testUpdateCollectionRenamesLiveTable()
   await testUpdateCollectionAllowsEmptyName()
+  await testUpdateCollectionChangesType()
+  await testUpdateCollectionRejectsFreightTotalClash()
+  await testUpdateGroupChangesCurrencyOnAllTables()
+  await testUpdateGroupRejectsInvalidCurrency()
   await testUpdateCollectionRejectsDraft()
   await testMergeRenamesServiceTables()
   await testMergeKeepsExistingNamesWhenOmitted()
@@ -35,6 +39,77 @@ async function testUpdateCollectionAllowsEmptyName() {
   assert.ifError(ctx.error)
   assert.strictEqual(ctx.body.data.name, "")
   assert.strictEqual(findById(state.rate_card_collections, "collection-1").name, "")
+}
+
+async function testUpdateCollectionChangesType() {
+  const state = liveState()
+  global.strapi = transactionStrapi(state)
+  const ctx = context({
+    collection_id: "collection-1",
+    name: "UPS Export IP",
+    collection_type: "total",
+  })
+  await collectionController.updateCollection(ctx)
+  assert.ifError(ctx.error)
+  assert.strictEqual(ctx.body.data.collection_type, "total")
+  assert.strictEqual(findById(state.rate_card_collections, "collection-1").collection_type, "total")
+}
+
+async function testUpdateCollectionRejectsFreightTotalClash() {
+  const state = liveState()
+  state.rate_card_collections.push({
+    collection_id: "collection-2",
+    name: "UPS Export IP Total",
+    vendor: "ups",
+    vendor_service: "65",
+    delivery_type: "export",
+    package_type: null,
+    collection_type: "total",
+  })
+  state.rate_card_group_members.push({ group_id: "live-group", collection_id: "collection-2" })
+  global.strapi = transactionStrapi(state)
+  const ctx = context({
+    collection_id: "collection-1",
+    name: "UPS Export IP",
+    collection_type: "total",
+  })
+  await withoutConsoleLog(() => collectionController.updateCollection(ctx))
+  assert.match(ctx.error, /cannot exist as both freight and total/)
+  assert.strictEqual(findById(state.rate_card_collections, "collection-1").collection_type, "freight")
+}
+
+async function testUpdateGroupChangesCurrencyOnAllTables() {
+  const state = liveState()
+  state.rate_card_collections.push({ collection_id: "collection-2", name: "Other UPS" })
+  state.rate_card_group_members.push({ group_id: "live-group", collection_id: "collection-2" })
+  state.rate_cards.push({ id: 3, collection_id: "collection-2", price_ccy: "HKD" })
+  global.strapi = transactionStrapi(state)
+  const ctx = context({
+    group_id: "live-group",
+    name: "Live",
+    public: true,
+    collection_type: "freight",
+    currency: "usd",
+  })
+  await collectionController.updateGroup(ctx)
+  assert.ifError(ctx.error)
+  assert.strictEqual(ctx.body.data.currency, "USD")
+  assert.deepStrictEqual(state.rate_cards.map((rate) => rate.price_ccy), ["USD", "USD", "USD"])
+}
+
+async function testUpdateGroupRejectsInvalidCurrency() {
+  const state = liveState()
+  global.strapi = transactionStrapi(state)
+  const ctx = context({
+    group_id: "live-group",
+    name: "Live",
+    public: true,
+    collection_type: "freight",
+    currency: "US",
+  })
+  await withoutConsoleLog(() => collectionController.updateGroup(ctx))
+  assert.match(ctx.error, /currency must be a three-letter code/)
+  assert.deepStrictEqual(state.rate_cards.map((rate) => rate.price_ccy), ["HKD", "HKD"])
 }
 
 async function testUpdateCollectionRejectsDraft() {
@@ -104,13 +179,25 @@ async function testMergeRejectsUnknownCollectionName() {
 function liveState() {
   return {
     rate_card_collections: [
-      { collection_id: "collection-1", name: "Original UPS" },
+      {
+        collection_id: "collection-1",
+        name: "Original UPS",
+        vendor: "ups",
+        vendor_service: "65",
+        delivery_type: "export",
+        package_type: null,
+        collection_type: "freight",
+      },
     ],
     rate_card_group_members: [
       { group_id: "live-group", collection_id: "collection-1" },
     ],
     rate_card_groups: [
       { group_id: "live-group", is_draft: false },
+    ],
+    rate_cards: [
+      { id: 1, collection_id: "collection-1", price_ccy: "HKD" },
+      { id: 2, collection_id: "collection-1", price_ccy: "HKD" },
     ],
   }
 }
@@ -150,7 +237,10 @@ function mergeState() {
 function transactionStrapi(state) {
   const connection = {
     async transaction(callback) {
-      return await callback((table) => query(state[table] || []))
+      return await callback((table) => {
+        if (!Array.isArray(state[table])) state[table] = []
+        return query(state[table])
+      })
     },
   }
   return { db: { connection } }

@@ -129,7 +129,7 @@ async function run() {
   assert.strictEqual(summary.rate_count, 2)
   assert.strictEqual(summary.linked_customer_count, 2)
   assert.strictEqual(state.rate_card_groups[0].public, true)
-  assert.strictEqual(state.rate_card_groups[0].collection_type, "freight")
+  assert.strictEqual(state.rate_card_groups[0].collection_type, null)
   assert.strictEqual(state.rate_card_groups.length, 1)
   assert.strictEqual(state.rate_card_import_jobs[0].status, "completed")
   assert.strictEqual(state.rate_cards.length, 4)
@@ -285,6 +285,22 @@ async function run() {
     /already has this vendor, service, delivery type, and package type/,
   )
   assert.deepStrictEqual(existingDuplicateHarness.getState(), existingDuplicateState)
+
+  const typeClashState = clone(initialState)
+  typeClashState.rate_card_collections[0] = {
+    collection_id: "old-1",
+    vendor: "ups",
+    vendor_service: "65",
+    delivery_type: "export",
+    package_type: null,
+    collection_type: "total",
+  }
+  const typeClashHarness = createHarness(typeClashState)
+  await assert.rejects(
+    () => replaceRateCardGroup({ jobId: "job-1", tables }, typeClashHarness.strapi),
+    /cannot exist as both freight and total/,
+  )
+  assert.deepStrictEqual(typeClashHarness.getState(), typeClashState)
 
   console.log("rate-card import replacement transaction checks passed")
 }

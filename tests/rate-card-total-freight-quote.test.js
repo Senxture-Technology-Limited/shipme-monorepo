@@ -78,10 +78,10 @@ async function run() {
     RatingSvc.quoteServiceRating = async () => [{ amount: 3 }]
 
     const totalQuote = await shipmentOrderSvc.quoteFromRateCard(quoteReq, { percentage: 0.1 })
-    assert.strictEqual(totalQuote.priceAmt.toNumber(), 23.3)
+    assert.strictEqual(totalQuote.priceAmt.toNumber(), 25.3)
     assert.strictEqual(totalQuote.breakdown.demandSurcharge, 0)
     assert.deepStrictEqual(totalQuote.breakdown.serviceList, [{ amount: 3 }])
-    assert.strictEqual(totalQuote.breakdown.fuelCharge, 0.3)
+    assert.strictEqual(totalQuote.breakdown.fuelCharge, 2.3)
 
     vendorCountryZoneDao.get = async () => ({ country_alpha_2: "GB", zone_code: "1" })
     partnerModule.getPartner = async () => ({
@@ -100,10 +100,10 @@ async function run() {
       req: v1QuoteReq,
       fuelChargeDO: { percentage: 0.1 },
     })
-    assert.strictEqual(v1TotalQuote.price, 23.3)
+    assert.strictEqual(v1TotalQuote.price, 25.3)
     assert.strictEqual(v1TotalQuote.breakdown.base, 20)
     assert.strictEqual(v1TotalQuote.breakdown.pss, 0)
-    assert.strictEqual(v1TotalQuote.breakdown.fuel, 0.3)
+    assert.strictEqual(v1TotalQuote.breakdown.fuel, 2.3)
     assert.deepStrictEqual(v1TotalQuote.breakdown.service_list, [{
       code: "SERVICE",
       name: "SERVICE FEE",

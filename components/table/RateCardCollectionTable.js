@@ -97,6 +97,7 @@ function renderServiceTableTags(serviceTableList, vendorMap, vendorServiceMap) {
         visibleServiceTableList.map((collection) => (
           <Tag key={collection.collection_id}>
             {getServiceTableDisplayName(collection, vendorMap, vendorServiceMap)}
+            {collection.collection_type ? ` · ${String(collection.collection_type).toUpperCase()}` : ""}
           </Tag>
         ))
       }

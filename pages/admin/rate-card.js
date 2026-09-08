@@ -5,9 +5,8 @@ import { useEffect, useState } from "react";
 import RateCardCreateOrUpdateForm from "../../components/form/RateCardCreateOrUpdateForm";
 import RateCardCollectionTable from "../../components/table/RateCardCollectionTable";
 import RateCardCollectionDrawer from "../../components/drawer/RateCardCollectionDrawer";
-import { Button, Drawer, Form, Input, message, Modal, Select, Space, Switch, Typography } from "antd";
+import { Button, Drawer, Form, Input, message, Modal, Space, Switch, Typography } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
-import { RATE_CARD_COLLECTION_TYPE } from "../../services/constants";
 import { vendorService } from "../../services/vendor.service";
 
 let rateCardClient = require('../../helpers/rate-card-client')
@@ -51,7 +50,6 @@ function RateCard() {
     mergeForm.setFieldsValue({
       name: getDefaultMergeName(primaryRateCard),
       public: primaryRateCard?.public === true,
-      collection_type: primaryRateCard?.collection_type || RATE_CARD_COLLECTION_TYPE.FREIGHT,
       collection_names: collectionNames,
     })
     setShowMergeForm(true)
@@ -75,7 +73,6 @@ function RateCard() {
       const resp = await rateCardClient.mergeRateCardCollection({
         name: values.name,
         isPublic: values.public,
-        collectionType: values.collection_type,
         collectionIds: collectionIds,
         collectionNames: collectionNames,
       }, 'admin')
@@ -307,17 +304,6 @@ function RateCard() {
               valuePropName="checked"
             >
               <Switch />
-            </Form.Item>
-            <Form.Item
-              name="collection_type"
-              label="Collection Type"
-              rules={[{ required: true, message: "Missing collection type" }]}
-            >
-              <Select>
-                {Object.values(RATE_CARD_COLLECTION_TYPE).map((type) => (
-                  <Select.Option key={type} value={type}>{type.toUpperCase()}</Select.Option>
-                ))}
-              </Select>
             </Form.Item>
           </Form>
         </Modal>

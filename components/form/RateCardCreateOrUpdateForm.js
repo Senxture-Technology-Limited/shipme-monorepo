@@ -10,12 +10,11 @@ const { Text, Title } = Typography;
 export default function RateCardCreateOrUpdateForm({ onSubmit, onStarted, onCancelled, open = true }) {
   const [form] = Form.useForm();
   const isPublic = Form.useWatch("public", form) === true;
-  const collectionType = Form.useWatch("collection_type", form);
   const linkCollectionIds = Form.useWatch("link_collection_ids", form) || [];
   const [isCreatingLinks, setIsCreatingLinks] = useState(false);
 
   const startImport = async (uploadFileId) => {
-    const values = await form.validateFields();
+    const values = await form.validateFields(["name", "collection_type", "public"]);
     return rateCardClient.startRateCardImport({
       uploadFileId,
       name: values.name.trim(),
@@ -25,20 +24,21 @@ export default function RateCardCreateOrUpdateForm({ onSubmit, onStarted, onCanc
   };
 
   const createFromCsv = async (tables) => {
-    const values = await form.validateFields();
+    const values = await form.validateFields(["name", "collection_type", "public"]);
     return rateCardClient.createRateCardGroupFromCsv({
       name: values.name.trim(),
       isPublic: values.public === true,
       collectionType: values.collection_type,
       tables,
-      linkCollectionIds: values.link_collection_ids || [],
+      linkCollectionIds: form.getFieldValue("link_collection_ids") || [],
     }, "admin");
   };
 
   const createFromLinksOnly = async () => {
     try {
-      const values = await form.validateFields();
-      if ((values.link_collection_ids || []).length < 1) {
+      const values = await form.validateFields(["name", "public"]);
+      const selectedLinkIds = form.getFieldValue("link_collection_ids") || [];
+      if (selectedLinkIds.length < 1) {
         message.error("Select at least one linked rate card, or add a CSV");
         return;
       }
@@ -46,9 +46,8 @@ export default function RateCardCreateOrUpdateForm({ onSubmit, onStarted, onCanc
       const resp = await rateCardClient.createRateCardGroupFromCsv({
         name: values.name.trim(),
         isPublic: values.public === true,
-        collectionType: values.collection_type,
         tables: [],
-        linkCollectionIds: values.link_collection_ids,
+        linkCollectionIds: selectedLinkIds,
       }, "admin");
       if (!resp?.data?.group_id) throw new Error("Created rate card group was not returned");
       message.success("Rate card created");
@@ -101,10 +100,11 @@ export default function RateCardCreateOrUpdateForm({ onSubmit, onStarted, onCanc
 
         <Form.Item
           name="collection_type"
-          label="Collection Type"
+          label="Rate card type"
+          extra="Applies to new CSV and workbook rate cards. Linked cards keep their own type."
           rules={[RULES.required]}
         >
-          <Select placeholder="Select how rates are applied">
+          <Select placeholder="Select freight or total for new cards">
             {Object.values(RATE_CARD_COLLECTION_TYPE).map((type) => (
               <Select.Option key={type} value={type}>
                 {type.toUpperCase()}
@@ -128,7 +128,7 @@ export default function RateCardCreateOrUpdateForm({ onSubmit, onStarted, onCanc
           extra="Pick a group, then choose which of its rate cards to link. Those rate cards stay owned by the original group."
           style={{ width: "100%" }}
         >
-          <RateCardLinkPicker collectionType={collectionType} />
+          <RateCardLinkPicker />
         </Form.Item>
       </Form>
 

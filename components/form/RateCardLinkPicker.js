@@ -5,7 +5,7 @@ import { vendorService } from "../../services/vendor.service";
 
 const { Text } = Typography;
 
-export default function RateCardLinkPicker({ groupId, collectionType, value, onChange, disabled }) {
+export default function RateCardLinkPicker({ groupId, value, onChange, disabled }) {
   const vendorServiceMap = vendorService.getVendorServiceMap();
   const selectedIds = value || [];
   const [tables, setTables] = useState([]);
@@ -13,16 +13,10 @@ export default function RateCardLinkPicker({ groupId, collectionType, value, onC
   const [selectedGroupId, setSelectedGroupId] = useState(null);
 
   useEffect(() => {
-    if (!groupId && !collectionType) {
-      setTables([]);
-      setSelectedGroupId(null);
-      return;
-    }
     let cancelled = false;
     setLoading(true);
     rateCardClient.listLinkableRateCardCollections({
       groupId,
-      collectionType,
     }, "admin").then((resp) => {
       if (cancelled) return;
       setTables(resp?.data || []);
@@ -34,7 +28,7 @@ export default function RateCardLinkPicker({ groupId, collectionType, value, onC
     return () => {
       cancelled = true;
     };
-  }, [groupId, collectionType]);
+  }, [groupId]);
 
   const groups = useMemo(() => {
     const seen = new Map();
@@ -93,7 +87,7 @@ export default function RateCardLinkPicker({ groupId, collectionType, value, onC
         allowClear
         optionFilterProp="label"
         loading={loading}
-        disabled={disabled || (!groupId && !collectionType)}
+        disabled={disabled}
         style={{ width: "100%" }}
         dropdownMatchSelectWidth
         value={selectedGroupId}
@@ -105,9 +99,7 @@ export default function RateCardLinkPicker({ groupId, collectionType, value, onC
           }
           selectGroup(nextGroupId);
         }}
-        placeholder={groupId || collectionType
-          ? "Select a group"
-          : "Select a collection type first"}
+        placeholder="Select a group"
         options={groups}
       />
       {selectedGroupId && (
@@ -142,7 +134,10 @@ export default function RateCardLinkPicker({ groupId, collectionType, value, onC
                     style={{ alignItems: "flex-start", width: "100%" }}
                   >
                     <div>
-                      <div>{name && name !== identity ? name : identity}</div>
+                      <div>
+                        {name && name !== identity ? name : identity}
+                        {table.collection_type ? ` · ${String(table.collection_type).toUpperCase()}` : ""}
+                      </div>
                       {name && name !== identity && (
                         <Text type="secondary" style={{ fontSize: 12, display: "block" }}>{identity}</Text>
                       )}
@@ -174,6 +169,9 @@ function formatTableIdentity(collection, vendorServiceMap) {
 
 function blockedReasonLabel(reason) {
   if (reason === "already_linked") return "Already linked to this group";
+  if (reason === "freight_total_clash") {
+    return "This vendor, service, delivery type, and package type cannot exist as both freight and total in the same group";
+  }
   if (reason === "duplicate_identity") return "This group already has this vendor, service, delivery type, and package type";
   return "Cannot be linked";
 }

@@ -6,10 +6,8 @@ import RateCardExcelImportForm from "../form/RateCardExcelImportForm";
 import RateCardLinkPicker from "../form/RateCardLinkPicker";
 import { vendorService } from "../../services/vendor.service";
 import { rateCardService } from "../../services/rate.card.service";
-import { RATE_CARD_COLLECTION_TYPE } from "../../services/constants";
 
 const { Text } = Typography;
-const { Option } = Select;
 const FALLBACK_CURRENCIES = ["HKD", "USD", "EUR", "GBP", "CNY", "JPY", "AUD", "CAD", "SGD"];
 const CURRENCY_OPTIONS = typeof Intl.supportedValuesOf === "function"
   ? Intl.supportedValuesOf("currency")
@@ -22,7 +20,6 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
   const [selectedCollectionId, setSelectedCollectionId] = useState(null)
   const [overviewName, setOverviewName] = useState("")
   const [overviewPublic, setOverviewPublic] = useState(false)
-  const [overviewCollectionType, setOverviewCollectionType] = useState(null)
   const [overviewCurrency, setOverviewCurrency] = useState("HKD")
   const [isEditingOverview, setIsEditingOverview] = useState(false)
   const [isSavingOverview, setIsSavingOverview] = useState(false)
@@ -63,10 +60,6 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
       message.error("Rate card name is required")
       return
     }
-    if (!Object.values(RATE_CARD_COLLECTION_TYPE).includes(overviewCollectionType)) {
-      message.error("Collection type is required")
-      return
-    }
     if (!/^[A-Z]{3}$/.test(overviewCurrency || "")) {
       message.error("Currency must be a three-letter code")
       return
@@ -78,7 +71,6 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
         groupId: groupId,
         name: name,
         isPublic: overviewPublic,
-        collectionType: overviewCollectionType,
         currency: overviewCurrency,
       }, "admin")
       if (!resp?.data?.group_id) {
@@ -87,14 +79,12 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
 
       setOverviewName(resp.data.name)
       setOverviewPublic(resp.data.public)
-      setOverviewCollectionType(resp.data.collection_type || overviewCollectionType)
       if (resp.data.currency) setOverviewCurrency(resp.data.currency)
       setIsEditingOverview(false)
       message.success("Rate card details updated")
       onUpdate?.({
         name: resp.data.name,
         public: resp.data.public,
-        collection_type: resp.data.collection_type || overviewCollectionType,
       })
       await refresh(selectedCollection)
     } catch (err) {
@@ -124,6 +114,25 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
       message.error(err?.message || "Unable to update rate card name")
     } finally {
       setIsSavingCollectionName(false)
+    }
+  }
+
+  async function saveCollectionType(collection, nextType) {
+    if (!nextType || nextType === collection.collection_type) return
+    try {
+      const resp = await rateCardClient.updateRateCardCollection({
+        collectionId: collection.collection_id,
+        name: collection.name || "",
+        collectionType: nextType,
+      }, "admin")
+      if (!resp?.data?.collection_id) {
+        throw new Error("Rate card type was not updated")
+      }
+      message.success("Rate card type updated")
+      onUpdate?.({})
+    } catch (err) {
+      console.error(err)
+      message.error(err?.message || "Unable to update rate card type")
     }
   }
 
@@ -290,7 +299,6 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
   useEffect(() => {
     setOverviewName(collection?.name || "")
     setOverviewPublic(collection?.public === true)
-    setOverviewCollectionType(getCollectionType(collection))
     setIsEditingOverview(false)
   }, [collection])
 
@@ -355,20 +363,17 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
               name: overviewName,
               displayName,
               isPublic: overviewPublic,
-              collectionType: overviewCollectionType,
               currency: overviewCurrency,
               isEditing: isEditingOverview,
               isSaving: isSavingOverview,
               showUploadForm,
               setName: setOverviewName,
               setIsPublic: setOverviewPublic,
-              setCollectionType: setOverviewCollectionType,
               setCurrency: setOverviewCurrency,
               onEdit: () => setIsEditingOverview(true),
               onCancel: () => {
                 setOverviewName(collection?.name || "")
                 setOverviewPublic(collection?.public === true)
-                setOverviewCollectionType(getCollectionType(collection))
                 setOverviewCurrency(rateCard?.currency || "HKD")
                 setIsEditingOverview(false)
               },
@@ -445,6 +450,7 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
                 setEditingName("")
               },
               onSaveName: saveCollectionName,
+              onChangeType: saveCollectionType,
               isRemovingCollection,
               onRemove: removeCollection,
             })}
@@ -455,7 +461,7 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
   )
 }
 
-function renderOverview({ name, displayName, isPublic, collectionType, currency, isEditing, isSaving, isDeleting, showUploadForm, showLinkForm, setName, setIsPublic, setCollectionType, setCurrency, onEdit, onCancel, onSave, onDelete, onToggleUpload, onToggleLink }) {
+function renderOverview({ name, displayName, isPublic, currency, isEditing, isSaving, isDeleting, showUploadForm, showLinkForm, setName, setIsPublic, setCurrency, onEdit, onCancel, onSave, onDelete, onToggleUpload, onToggleLink }) {
   return (
     <div style={{ marginBottom: 24 }}>
       <Space
@@ -487,7 +493,7 @@ function renderOverview({ name, displayName, isPublic, collectionType, currency,
         layout="horizontal"
         bordered
         size="small"
-        column={4}
+        column={3}
         labelStyle={{ fontWeight: 600 }}
       >
         <Descriptions.Item label="Name">
@@ -501,17 +507,6 @@ function renderOverview({ name, displayName, isPublic, collectionType, currency,
             </Space>
           ) : (
             isPublic ? <Tag color="green">Public</Tag> : <Tag>Private</Tag>
-          )}
-        </Descriptions.Item>
-        <Descriptions.Item label="Collection Type">
-          {isEditing ? (
-            <Select value={collectionType} onChange={setCollectionType} style={{ width: "100%" }}>
-              {Object.values(RATE_CARD_COLLECTION_TYPE).map((type) => (
-                <Option key={type} value={type}>{type.toUpperCase()}</Option>
-              ))}
-            </Select>
-          ) : (
-            collectionType?.toUpperCase() || "N/A"
           )}
         </Descriptions.Item>
         <Descriptions.Item label="Currency">
@@ -548,6 +543,7 @@ function renderServiceTableList({
   onChangeName,
   onCancelRename,
   onSaveName,
+  onChangeType,
   isRemovingCollection,
   onRemove,
 }) {
@@ -568,6 +564,7 @@ function renderServiceTableList({
     onChangeName,
     onCancelRename,
     onSaveName,
+    onChangeType,
     isRemovingCollection,
     onRemove,
   }
@@ -608,6 +605,7 @@ function renderServiceTableSection({
   onChangeName,
   onCancelRename,
   onSaveName,
+  onChangeType,
   isRemovingCollection,
   onRemove,
 }) {
@@ -672,7 +670,12 @@ function renderServiceTableSection({
                   ) : (
                     <Space align="start">
                       <div>
-                        <div>{customName || identity}</div>
+                        <div>
+                          {customName || identity}
+                          {collection.collection_type ? (
+                            <Tag style={{ marginLeft: 8 }}>{String(collection.collection_type).toUpperCase()}</Tag>
+                          ) : null}
+                        </div>
                         {customName && customName !== identity && (
                           <Text type="secondary" style={{ fontSize: 12, display: "block" }}>{identity}</Text>
                         )}
@@ -683,15 +686,28 @@ function renderServiceTableSection({
                         )}
                       </div>
                       {!linked && (
-                        <Button
-                          size="small"
-                          onClick={(event) => {
-                            event.stopPropagation()
-                            onStartRename(collection)
-                          }}
-                        >
-                          Rename
-                        </Button>
+                        <>
+                          <Select
+                            size="small"
+                            value={collection.collection_type}
+                            style={{ width: 110 }}
+                            onClick={(event) => event.stopPropagation()}
+                            onChange={(value) => onChangeType(collection, value)}
+                            options={["freight", "total"].map((type) => ({
+                              value: type,
+                              label: type.toUpperCase(),
+                            }))}
+                          />
+                          <Button
+                            size="small"
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              onStartRename(collection)
+                            }}
+                          >
+                            Rename
+                          </Button>
+                        </>
                       )}
                       <Button
                         size="small"
@@ -768,10 +784,6 @@ function formatServiceTableLabel(collection, vendorServiceMap) {
   const deliveryType = collection.delivery_type?.toUpperCase() || "N/A"
   const packageType = collection.package_type || "General"
   return `${deliveryType} | ${serviceName} (${packageType})`
-}
-
-function getCollectionType(collection) {
-  return collection?.collection_type || collection?.rate_card_collection_list?.[0]?.collection_type || null
 }
 
 function isLinkedMembership(collection) {

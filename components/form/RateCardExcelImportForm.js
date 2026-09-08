@@ -1,9 +1,10 @@
 import { UploadOutlined } from "@ant-design/icons";
-import { Alert, Button, Collapse, List, Progress, Space, Tag, Typography, Upload, message } from "antd";
+import { Alert, Button, Collapse, List, Progress, Select, Space, Tag, Typography, Upload, message } from "antd";
 import { useCallback, useEffect, useRef, useState } from "react";
 import rateCardClient from "../../helpers/rate-card-client";
 import { fileService } from "../../services/file.service";
 import { vendorService } from "../../services/vendor.service";
+import { RATE_CARD_COLLECTION_TYPE } from "../../services/constants";
 import RateCardDraftEditor, {
   formatDraftIdentity,
   formatDraftTitle,
@@ -75,6 +76,7 @@ export default function RateCardExcelImportForm({
   const [isSavingManual, setIsSavingManual] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [requestError, setRequestError] = useState("");
+  const [incomingCollectionType, setIncomingCollectionType] = useState();
   const [pollVersion, setPollVersion] = useState(0);
   const mountedRef = useRef(true);
   const draftsRef = useRef([]);
@@ -87,6 +89,7 @@ export default function RateCardExcelImportForm({
   const onCompletedRef = useRef(onCompleted);
   const onCancelledRef = useRef(onCancelled);
   const vendorServiceMap = vendorService.getVendorServiceMap();
+  const needsIncomingType = Boolean(groupId && !startJob && !initialJobId);
 
   onStartedRef.current = onStarted;
   onCompletedRef.current = onCompleted;
@@ -104,6 +107,7 @@ export default function RateCardExcelImportForm({
     setFileList([]);
     setDrafts([]);
     setRequestError("");
+    setIncomingCollectionType();
     draftLoadSequenceRef.current += 1;
     completedWorksheetSignatureRef.current = "";
     previousJobStatusRef.current = null;
@@ -254,6 +258,10 @@ export default function RateCardExcelImportForm({
       setIsStarting(true);
       setRequestError("");
       await validateStart?.();
+      if (needsIncomingType && !incomingCollectionType) {
+        message.error("Select a rate card type");
+        return;
+      }
 
       const uploadResp = await fileService.upload(file, "admin");
       const uploadedFile = uploadResp?.data?.[0];
@@ -264,6 +272,7 @@ export default function RateCardExcelImportForm({
         : await rateCardClient.startRateCardImport({
           groupId,
           uploadFileId: uploadedFile.id,
+          collectionType: incomingCollectionType,
         }, "admin");
       const nextJob = startResp?.data;
       if (!isImportJob(nextJob)) throw new Error("Import job was not started");
@@ -450,9 +459,13 @@ export default function RateCardExcelImportForm({
     setRequestError("");
     try {
       if (groupId && !isMutableImportJob(job)) {
+        if (needsIncomingType && !incomingCollectionType) {
+          throw new Error("Select a rate card type");
+        }
         const resp = await rateCardClient.addRateCardCollection({
           groupId,
           table,
+          collectionType: incomingCollectionType,
         }, "admin");
         if (!resp?.data?.collection_id) throw new Error("CSV rate card was not added");
         message.success("CSV rate card added");
@@ -599,6 +612,25 @@ export default function RateCardExcelImportForm({
         description={description}
         style={{ marginBottom: 16 }}
       />
+
+      {needsIncomingType && (
+        <div style={{ marginBottom: 16, maxWidth: 280 }}>
+          <Text style={{ display: "block", marginBottom: 8 }}>Rate card type</Text>
+          <Select
+            placeholder="Select freight or total"
+            value={incomingCollectionType}
+            onChange={setIncomingCollectionType}
+            style={{ width: "100%" }}
+            options={Object.values(RATE_CARD_COLLECTION_TYPE).map((type) => ({
+              value: type,
+              label: type.toUpperCase(),
+            }))}
+          />
+          <Text type="secondary" style={{ fontSize: 12, display: "block", marginTop: 4 }}>
+            Applies to new CSV and workbook rate cards added here.
+          </Text>
+        </div>
+      )}
 
       {canSelectWorkbook && (
         <Space align="start" wrap>

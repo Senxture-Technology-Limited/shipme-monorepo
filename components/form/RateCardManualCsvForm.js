@@ -70,7 +70,7 @@ export default function RateCardManualCsvForm({ onCreate, saving }) {
             label="Name"
             rules={[{ max: 255, message: "Name must be 255 characters or fewer" }]}
           >
-            <Input placeholder="Service table name" />
+            <Input placeholder="Rate card name" />
           </Form.Item>
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: "0 16px" }}>
@@ -150,7 +150,7 @@ export default function RateCardManualCsvForm({ onCreate, saving }) {
               Cancel
             </Button>
             <Button type="primary" htmlType="submit" loading={saving}>
-              Add to Review
+              Add CSV Rate Card
             </Button>
           </Space>
         </Form>

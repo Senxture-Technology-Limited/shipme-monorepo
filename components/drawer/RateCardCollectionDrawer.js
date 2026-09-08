@@ -3,12 +3,15 @@ import { Alert, Button, Collapse, Descriptions, Drawer, Input, message, Modal, S
 import rateCardClient from "../../helpers/rate-card-client";
 import RateCardTable from "../elements/RateCardTable";
 import RateCardExcelImportForm from "../form/RateCardExcelImportForm";
+import RateCardLinkPicker from "../form/RateCardLinkPicker";
 import { vendorService } from "../../services/vendor.service";
 import { rateCardService } from "../../services/rate.card.service";
-import { RATE_CARD_COLLECTION_TYPE } from "../../services/constants";
 
 const { Text } = Typography;
-const { Option } = Select;
+const FALLBACK_CURRENCIES = ["HKD", "USD", "EUR", "GBP", "CNY", "JPY", "AUD", "CAD", "SGD"];
+const CURRENCY_OPTIONS = typeof Intl.supportedValuesOf === "function"
+  ? Intl.supportedValuesOf("currency")
+  : FALLBACK_CURRENCIES;
 
 export default function RateCardCollectionDrawer({ collection, open, onClose, onUpdate }) {
   const vendorServiceMap = vendorService.getVendorServiceMap();
@@ -17,7 +20,7 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
   const [selectedCollectionId, setSelectedCollectionId] = useState(null)
   const [overviewName, setOverviewName] = useState("")
   const [overviewPublic, setOverviewPublic] = useState(false)
-  const [overviewCollectionType, setOverviewCollectionType] = useState(null)
+  const [overviewCurrency, setOverviewCurrency] = useState("HKD")
   const [isEditingOverview, setIsEditingOverview] = useState(false)
   const [isSavingOverview, setIsSavingOverview] = useState(false)
   const [editingCollectionId, setEditingCollectionId] = useState(null)
@@ -26,6 +29,9 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
   const [isDeletingGroup, setIsDeletingGroup] = useState(false)
   const [isRemovingCollection, setIsRemovingCollection] = useState(false)
   const [showUploadForm, setShowUploadForm] = useState(false)
+  const [showLinkForm, setShowLinkForm] = useState(false)
+  const [linkCollectionIds, setLinkCollectionIds] = useState([])
+  const [isLinking, setIsLinking] = useState(false)
   const serviceTableList = collection?.rate_card_collection_list || (collection ? [collection] : [])
   const selectedCollection = serviceTableList.find((item) => String(item.collection_id) === String(selectedCollectionId)) || serviceTableList[0] || collection
   const groupId = collection?.rate_card_group_id || collection?.collection_id
@@ -54,8 +60,8 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
       message.error("Rate card name is required")
       return
     }
-    if (!Object.values(RATE_CARD_COLLECTION_TYPE).includes(overviewCollectionType)) {
-      message.error("Collection type is required")
+    if (!/^[A-Z]{3}$/.test(overviewCurrency || "")) {
+      message.error("Currency must be a three-letter code")
       return
     }
 
@@ -65,7 +71,7 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
         groupId: groupId,
         name: name,
         isPublic: overviewPublic,
-        collectionType: overviewCollectionType,
+        currency: overviewCurrency,
       }, "admin")
       if (!resp?.data?.group_id) {
         throw new Error("Rate card details were not updated")
@@ -73,14 +79,14 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
 
       setOverviewName(resp.data.name)
       setOverviewPublic(resp.data.public)
-      setOverviewCollectionType(resp.data.collection_type || overviewCollectionType)
+      if (resp.data.currency) setOverviewCurrency(resp.data.currency)
       setIsEditingOverview(false)
       message.success("Rate card details updated")
       onUpdate?.({
         name: resp.data.name,
         public: resp.data.public,
-        collection_type: resp.data.collection_type || overviewCollectionType,
       })
+      await refresh(selectedCollection)
     } catch (err) {
       console.error(err)
       message.error(err?.message || "Unable to update rate card details")
@@ -97,27 +103,121 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
         name: editingName,
       }, "admin")
       if (!resp?.data?.collection_id) {
-        throw new Error("Service table name was not updated")
+        throw new Error("Rate card name was not updated")
       }
       setEditingCollectionId(null)
       setEditingName("")
-      message.success("Service table name updated")
+      message.success("Rate card name updated")
       onUpdate?.({})
     } catch (err) {
       console.error(err)
-      message.error(err?.message || "Unable to update service table name")
+      message.error(err?.message || "Unable to update rate card name")
     } finally {
       setIsSavingCollectionName(false)
     }
   }
 
-  async function removeCollection(collection) {
+  async function saveCollectionType(collection, nextType) {
+    if (!nextType || nextType === collection.collection_type) return
+    try {
+      const resp = await rateCardClient.updateRateCardCollection({
+        collectionId: collection.collection_id,
+        name: collection.name || "",
+        collectionType: nextType,
+      }, "admin")
+      if (!resp?.data?.collection_id) {
+        throw new Error("Rate card type was not updated")
+      }
+      message.success("Rate card type updated")
+      onUpdate?.({})
+    } catch (err) {
+      console.error(err)
+      message.error(err?.message || "Unable to update rate card type")
+    }
+  }
+
+  async function unlinkCollection(collection) {
     const isLast = serviceTableList.length <= 1
     Modal.confirm({
-      title: isLast ? "Delete this rate card?" : "Remove this service table?",
+      title: isLast ? "Unlink the last rate card?" : "Unlink this rate card?",
       content: isLast
-        ? "This is the last service table. The rate card and its customer assignments will also be removed. This cannot be undone."
-        : "This removes this service table and its customer assignments. Other tables in the rate card are kept. This cannot be undone.",
+        ? "This is the last rate card. Unlinking it removes this group. The original owned rate card is kept."
+        : "This group will no longer include this rate card. The original owned rate card is kept.",
+      okText: "Unlink",
+      cancelText: "Cancel",
+      onOk: async () => {
+        try {
+          setIsRemovingCollection(true)
+          const resp = await rateCardClient.unlinkRateCardCollection({
+            groupId,
+            collectionId: collection.collection_id,
+          }, "admin")
+          if (!resp?.data?.collection_id) {
+            message.error("Rate card was not unlinked")
+            return
+          }
+          if (resp.data.group_deleted) {
+            message.success("Rate card deleted")
+            onUpdate?.()
+            return
+          }
+          message.success("Rate card unlinked")
+          if (String(selectedCollectionId) === String(collection.collection_id)) {
+            setSelectedCollectionId(null)
+          }
+          onUpdate?.({})
+        } catch (err) {
+          console.error(err)
+          message.error(err?.message || "Unable to unlink rate card")
+        } finally {
+          setIsRemovingCollection(false)
+        }
+      },
+    })
+  }
+
+  async function linkCollections() {
+    if (linkCollectionIds.length < 1) {
+      message.error("Select at least one rate card to link")
+      return
+    }
+    try {
+      setIsLinking(true)
+      const resp = await rateCardClient.linkRateCardCollections({
+        groupId,
+        collectionIds: linkCollectionIds,
+      }, "admin")
+      if (!resp?.data?.linked_count) {
+        throw new Error("Rate cards were not linked")
+      }
+      message.success(`Linked ${resp.data.linked_count} rate card${resp.data.linked_count === 1 ? "" : "s"}`)
+      setShowLinkForm(false)
+      setLinkCollectionIds([])
+      onUpdate?.({})
+    } catch (err) {
+      console.error(err)
+      message.error(err?.message || "Unable to link rate cards")
+    } finally {
+      setIsLinking(false)
+    }
+  }
+
+  async function removeCollection(collection) {
+    if (isLinkedMembership(collection)) {
+      await unlinkCollection(collection)
+      return
+    }
+    const isLast = serviceTableList.length <= 1
+    const brokenLinkCount = Number(collection.linked_group_count) || 0
+    const brokenLinkNote = brokenLinkCount > 0
+      ? ` This also removes it from ${brokenLinkCount} other group${brokenLinkCount === 1 ? "" : "s"} that linked it.`
+      : ""
+    Modal.confirm({
+      title: isLast ? "Delete this group?" : "Remove this rate card?",
+      content: (isLast
+        ? "This is the last rate card. The group and its customer assignments will also be removed. This cannot be undone."
+        : "This removes this rate card and its customer assignments. Other rate cards in the group are kept. This cannot be undone.")
+        + brokenLinkNote,
       okText: isLast ? "Delete" : "Remove",
       okButtonProps: { danger: true },
       cancelText: "Cancel",
@@ -128,7 +228,7 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
             collectionId: collection.collection_id,
           }, "admin")
           if (!resp?.data?.deleted_count) {
-            message.error("Service table was not removed")
+            message.error("Rate card was not removed")
             return
           }
           if (resp.data.group_deleted) {
@@ -136,14 +236,14 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
             onUpdate?.()
             return
           }
-          message.success("Service table removed")
+          message.success("Rate card removed")
           if (String(selectedCollectionId) === String(collection.collection_id)) {
             setSelectedCollectionId(null)
           }
           onUpdate?.({})
         } catch (err) {
           console.error(err)
-          message.error(err?.message || "Unable to remove service table")
+          message.error(err?.message || "Unable to remove rate card")
         } finally {
           setIsRemovingCollection(false)
         }
@@ -152,9 +252,16 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
   }
 
   async function deleteGroup() {
+    const brokenLinkCount = serviceTableList.reduce((sum, item) => {
+      if (isLinkedMembership(item)) return sum
+      return sum + (Number(item.linked_group_count) || 0)
+    }, 0)
+    const brokenLinkNote = brokenLinkCount > 0
+      ? ` Linked copies in ${brokenLinkCount} other group${brokenLinkCount === 1 ? "" : "s"} will disappear.`
+      : ""
     Modal.confirm({
       title: "Delete this rate card?",
-      content: "This removes the rate card, its service tables, and customer assignments. This cannot be undone.",
+      content: `This removes the group, its owned rate cards, and customer assignments. Linked rate cards owned by other groups are kept.${brokenLinkNote} This cannot be undone.`,
       okText: "Delete",
       okButtonProps: { danger: true },
       cancelText: "Cancel",
@@ -183,6 +290,8 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
   useEffect(() => {
     setSelectedCollectionId(null)
     setShowUploadForm(false)
+    setShowLinkForm(false)
+    setLinkCollectionIds([])
     setEditingCollectionId(null)
     setEditingName("")
   }, [groupId])
@@ -190,13 +299,18 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
   useEffect(() => {
     setOverviewName(collection?.name || "")
     setOverviewPublic(collection?.public === true)
-    setOverviewCollectionType(getCollectionType(collection))
     setIsEditingOverview(false)
   }, [collection])
 
   useEffect(() => {
     refresh(selectedCollection)
   }, [selectedCollection?.collection_id])
+
+  useEffect(() => {
+    if (!isEditingOverview && rateCard?.currency) {
+      setOverviewCurrency(rateCard.currency)
+    }
+  }, [rateCard?.currency, isEditingOverview])
 
   const hasUnsavedPriceChanges = Object.keys(priceChangeMap).length > 0
   const handleDrawerClose = () => {
@@ -249,33 +363,64 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
               name: overviewName,
               displayName,
               isPublic: overviewPublic,
-              collectionType: overviewCollectionType,
-              currency: rateCard?.currency,
+              currency: overviewCurrency,
               isEditing: isEditingOverview,
               isSaving: isSavingOverview,
               showUploadForm,
               setName: setOverviewName,
               setIsPublic: setOverviewPublic,
-              setCollectionType: setOverviewCollectionType,
+              setCurrency: setOverviewCurrency,
               onEdit: () => setIsEditingOverview(true),
               onCancel: () => {
                 setOverviewName(collection?.name || "")
                 setOverviewPublic(collection?.public === true)
-                setOverviewCollectionType(getCollectionType(collection))
+                setOverviewCurrency(rateCard?.currency || "HKD")
                 setIsEditingOverview(false)
               },
               onSave: saveOverview,
               onDelete: deleteGroup,
               isDeleting: isDeletingGroup,
               onToggleUpload: () => setShowUploadForm((current) => !current),
+              onToggleLink: () => setShowLinkForm((current) => !current),
+              showLinkForm,
             })}
+
+            {showLinkForm && (
+              <div style={{ marginBottom: 24 }}>
+                <Text style={{ display: "block", marginBottom: 12 }}>
+                  Link rate cards owned by other groups. This group can assign them but cannot edit them.
+                </Text>
+                <div style={{ marginBottom: 12 }}>
+                  <RateCardLinkPicker
+                    groupId={groupId}
+                    value={linkCollectionIds}
+                    onChange={setLinkCollectionIds}
+                    disabled={isLinking}
+                  />
+                </div>
+                <Space>
+                  <Button type="primary" loading={isLinking} onClick={linkCollections}>
+                    Link Selected
+                  </Button>
+                  <Button
+                    disabled={isLinking}
+                    onClick={() => {
+                      setShowLinkForm(false)
+                      setLinkCollectionIds([])
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                </Space>
+              </div>
+            )}
 
             <div style={{ display: showUploadForm ? "block" : "none", marginBottom: showUploadForm ? 24 : 0 }}>
               <RateCardExcelImportForm
                 groupId={groupId}
                 open={open}
                 submitLabel="Start Review"
-                description="CSV is added as a service table immediately. Workbook worksheets still appear as drafts and are added after you submit. Existing service tables are kept."
+                description="CSV is added as a rate card immediately. Workbook worksheets still appear as drafts and are added after you submit. Existing rate cards are kept."
                 completionMessage="The reviewed rate cards were added."
                 onStarted={() => onUpdate?.({})}
                 onCompleted={() => onUpdate?.({})}
@@ -305,6 +450,7 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
                 setEditingName("")
               },
               onSaveName: saveCollectionName,
+              onChangeType: saveCollectionType,
               isRemovingCollection,
               onRemove: removeCollection,
             })}
@@ -315,7 +461,7 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
   )
 }
 
-function renderOverview({ name, displayName, isPublic, collectionType, currency, isEditing, isSaving, isDeleting, showUploadForm, setName, setIsPublic, setCollectionType, onEdit, onCancel, onSave, onDelete, onToggleUpload }) {
+function renderOverview({ name, displayName, isPublic, currency, isEditing, isSaving, isDeleting, showUploadForm, showLinkForm, setName, setIsPublic, setCurrency, onEdit, onCancel, onSave, onDelete, onToggleUpload, onToggleLink }) {
   return (
     <div style={{ marginBottom: 24 }}>
       <Space
@@ -326,6 +472,9 @@ function renderOverview({ name, displayName, isPublic, collectionType, currency,
         <Space>
           <Button onClick={onToggleUpload}>
             {showUploadForm ? "Close Review" : "Add Rate Card"}
+          </Button>
+          <Button onClick={onToggleLink}>
+            {showLinkForm ? "Close Link" : "Link Rate Cards"}
           </Button>
           {isEditing ? (
             <>
@@ -344,7 +493,7 @@ function renderOverview({ name, displayName, isPublic, collectionType, currency,
         layout="horizontal"
         bordered
         size="small"
-        column={4}
+        column={3}
         labelStyle={{ fontWeight: 600 }}
       >
         <Descriptions.Item label="Name">
@@ -360,18 +509,19 @@ function renderOverview({ name, displayName, isPublic, collectionType, currency,
             isPublic ? <Tag color="green">Public</Tag> : <Tag>Private</Tag>
           )}
         </Descriptions.Item>
-        <Descriptions.Item label="Collection Type">
+        <Descriptions.Item label="Currency">
           {isEditing ? (
-            <Select value={collectionType} onChange={setCollectionType} style={{ width: "100%" }}>
-              {Object.values(RATE_CARD_COLLECTION_TYPE).map((type) => (
-                <Option key={type} value={type}>{type.toUpperCase()}</Option>
-              ))}
-            </Select>
+            <Select
+              showSearch
+              value={currency}
+              options={CURRENCY_OPTIONS.map((value) => ({ value, label: value }))}
+              onChange={setCurrency}
+              style={{ width: "100%" }}
+            />
           ) : (
-            collectionType?.toUpperCase() || "N/A"
+            currency || "N/A"
           )}
         </Descriptions.Item>
-        <Descriptions.Item label="Currency">{currency || "N/A"}</Descriptions.Item>
       </Descriptions>
     </div>
   )
@@ -393,17 +543,81 @@ function renderServiceTableList({
   onChangeName,
   onCancelRename,
   onSaveName,
+  onChangeType,
+  isRemovingCollection,
+  onRemove,
+}) {
+  const ownedTables = serviceTableList.filter((collection) => !isLinkedMembership(collection))
+  const linkedTables = serviceTableList.filter((collection) => isLinkedMembership(collection))
+  const listProps = {
+    selectedCollectionId,
+    setSelectedCollectionId,
+    rateCard,
+    priceChangeMap,
+    setPriceChangeMap,
+    savePriceUpdates,
+    vendorServiceMap,
+    editingCollectionId,
+    editingName,
+    isSavingCollectionName,
+    onStartRename,
+    onChangeName,
+    onCancelRename,
+    onSaveName,
+    onChangeType,
+    isRemovingCollection,
+    onRemove,
+  }
+
+  return (
+    <>
+      {ownedTables.length > 0 && renderServiceTableSection({
+        title: "Rate Cards",
+        collections: ownedTables,
+        linkedSection: false,
+        ...listProps,
+      })}
+      {linkedTables.length > 0 && renderServiceTableSection({
+        title: "Linked Rate Cards",
+        collections: linkedTables,
+        linkedSection: true,
+        ...listProps,
+      })}
+    </>
+  )
+}
+
+function renderServiceTableSection({
+  title,
+  collections,
+  linkedSection,
+  selectedCollectionId,
+  setSelectedCollectionId,
+  rateCard,
+  priceChangeMap,
+  setPriceChangeMap,
+  savePriceUpdates,
+  vendorServiceMap,
+  editingCollectionId,
+  editingName,
+  isSavingCollectionName,
+  onStartRename,
+  onChangeName,
+  onCancelRename,
+  onSaveName,
+  onChangeType,
   isRemovingCollection,
   onRemove,
 }) {
   const changedPriceList = Object.values(priceChangeMap)
+  const selectedInSection = collections.some((collection) => String(collection.collection_id) === String(selectedCollectionId))
 
   return (
-    <>
-      <Text strong style={{ display: "block", marginBottom: 8 }}>Service Tables</Text>
+    <div style={{ marginBottom: 24 }}>
+      <Text strong style={{ display: "block", marginBottom: 8 }}>{title}</Text>
       <Collapse
         accordion
-        activeKey={selectedCollectionId == null ? undefined : String(selectedCollectionId)}
+        activeKey={selectedInSection ? String(selectedCollectionId) : undefined}
         onChange={(key) => {
           if (editingCollectionId) return
           if (changedPriceList.length <= 0) {
@@ -416,10 +630,11 @@ function renderServiceTableList({
           })
         }}
       >
-        {serviceTableList.map((collection) => {
+        {collections.map((collection) => {
           const identity = formatServiceTableLabel(collection, vendorServiceMap)
           const customName = collection.name?.trim()
           const isEditingName = String(editingCollectionId) === String(collection.collection_id)
+          const linked = linkedSection || isLinkedMembership(collection)
           return (
           <Collapse.Panel
             key={String(collection.collection_id)}
@@ -455,20 +670,45 @@ function renderServiceTableList({
                   ) : (
                     <Space align="start">
                       <div>
-                        <div>{customName || identity}</div>
+                        <div>
+                          {customName || identity}
+                          {collection.collection_type ? (
+                            <Tag style={{ marginLeft: 8 }}>{String(collection.collection_type).toUpperCase()}</Tag>
+                          ) : null}
+                        </div>
                         {customName && customName !== identity && (
-                          <Text type="secondary" style={{ fontSize: 12 }}>{identity}</Text>
+                          <Text type="secondary" style={{ fontSize: 12, display: "block" }}>{identity}</Text>
+                        )}
+                        {linked && (
+                          <Text type="secondary" style={{ fontSize: 12, display: "block" }}>
+                            Owned by {collection.owner_group_name || "another group"}
+                          </Text>
                         )}
                       </div>
-                      <Button
-                        size="small"
-                        onClick={(event) => {
-                          event.stopPropagation()
-                          onStartRename(collection)
-                        }}
-                      >
-                        Rename
-                      </Button>
+                      {!linked && (
+                        <>
+                          <Select
+                            size="small"
+                            value={collection.collection_type}
+                            style={{ width: 110 }}
+                            onClick={(event) => event.stopPropagation()}
+                            onChange={(value) => onChangeType(collection, value)}
+                            options={["freight", "total"].map((type) => ({
+                              value: type,
+                              label: type.toUpperCase(),
+                            }))}
+                          />
+                          <Button
+                            size="small"
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              onStartRename(collection)
+                            }}
+                          >
+                            Rename
+                          </Button>
+                        </>
+                      )}
                       <Button
                         size="small"
                         danger
@@ -478,12 +718,12 @@ function renderServiceTableList({
                           onRemove(collection)
                         }}
                       >
-                        Remove
+                        {linked ? "Unlink" : "Remove"}
                       </Button>
                     </Space>
                   )}
                 </div>
-                {String(collection.collection_id) === String(selectedCollectionId) && (
+                {String(collection.collection_id) === String(selectedCollectionId) && !linked && (
                   <Space onClick={(event) => event.stopPropagation()}>
                     <Button
                       type="primary"
@@ -514,7 +754,7 @@ function renderServiceTableList({
               !!rateCard && (
                 <RateCardTable
                   rateCard={rateCard}
-                  editable
+                  editable={!linked}
                   priceChangeMap={priceChangeMap}
                   onPriceChangeMapChange={setPriceChangeMap}
                 />
@@ -524,7 +764,7 @@ function renderServiceTableList({
           )
         })}
       </Collapse>
-    </>
+    </div>
   )
 }
 
@@ -546,8 +786,8 @@ function formatServiceTableLabel(collection, vendorServiceMap) {
   return `${deliveryType} | ${serviceName} (${packageType})`
 }
 
-function getCollectionType(collection) {
-  return collection?.collection_type || collection?.rate_card_collection_list?.[0]?.collection_type || null
+function isLinkedMembership(collection) {
+  return collection?.membership === "linked"
 }
 
 function formatServiceName(collection, vendorServiceMap) {

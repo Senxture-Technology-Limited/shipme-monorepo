@@ -17,13 +17,13 @@ export default function RateCardCollectionTable({ collectionList, pagination, ac
       render: (name, record) => getRateCardDisplayName(name, record, vendorServiceMap),
     },
     {
-      title: 'Service Tables',
+      title: 'Rate Cards',
       dataIndex: 'rate_card_group_member_count',
       key: 'rate_card_group_member_count',
       className: 'table-column-125',
       render: (value) => {
         const count = value ?? 1
-        return `${count} table${count === 1 ? '' : 's'}`
+        return `${count} rate card${count === 1 ? '' : 's'}`
       },
     },
     {
@@ -97,6 +97,7 @@ function renderServiceTableTags(serviceTableList, vendorMap, vendorServiceMap) {
         visibleServiceTableList.map((collection) => (
           <Tag key={collection.collection_id}>
             {getServiceTableDisplayName(collection, vendorMap, vendorServiceMap)}
+            {collection.collection_type ? ` · ${String(collection.collection_type).toUpperCase()}` : ""}
           </Tag>
         ))
       }

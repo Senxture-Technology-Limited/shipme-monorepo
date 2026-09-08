@@ -18,27 +18,27 @@ module.exports = {
   async listRateCardCollection(query, page, size, userType) {
     return strapiClient.post(`/rate-card-collection/list`, { query: query, pagination: { page, size } }, userType);
   },
-  async mergeRateCardCollection({ name, isPublic, collectionType, collectionIds, collectionNames }, userType) {
+  async mergeRateCardCollection({ name, isPublic, collectionIds, collectionNames }, userType) {
     return strapiClient.post(`/rate-card-collection/merge`, {
       name: name,
       public: isPublic,
-      collection_type: collectionType,
       collection_ids: collectionIds,
       collection_names: collectionNames,
     }, userType);
   },
-  async updateRateCardGroup({ groupId, name, isPublic, collectionType }, userType) {
+  async updateRateCardGroup({ groupId, name, isPublic, currency }, userType) {
     return strapiClient.post(`/rate-card-collection/update-group`, {
       group_id: groupId,
       name: name,
       public: isPublic,
-      collection_type: collectionType,
+      ...(currency != null ? { currency: currency } : {}),
     }, userType);
   },
-  async updateRateCardCollection({ collectionId, name }, userType) {
+  async updateRateCardCollection({ collectionId, name, collectionType }, userType) {
     return strapiClient.post(`/rate-card-collection/update-collection`, {
       collection_id: collectionId,
       name: name,
+      ...(collectionType ? { collection_type: collectionType } : {}),
     }, userType);
   },
   async deleteRateCardGroups({ groupIds }, userType) {
@@ -51,10 +51,37 @@ module.exports = {
       collection_id: collectionId,
     }, userType, { inlineError: true });
   },
-  async addRateCardCollection({ groupId, table }, userType) {
+  async addRateCardCollection({ groupId, table, collectionType }, userType) {
     return strapiClient.post(`/rate-card-collection/add-collection`, {
       group_id: groupId,
       table: table,
+      collection_type: collectionType,
+    }, userType, { inlineError: true });
+  },
+  async createRateCardGroupFromCsv({ name, isPublic, collectionType, tables, linkCollectionIds }, userType) {
+    return strapiClient.post(`/rate-card-collection/create-group-from-csv`, {
+      name: name,
+      public: isPublic,
+      ...(collectionType ? { collection_type: collectionType } : {}),
+      tables: tables,
+      link_collection_ids: linkCollectionIds || [],
+    }, userType, { inlineError: true });
+  },
+  async listLinkableRateCardCollections({ groupId }, userType) {
+    return strapiClient.post(`/rate-card-collection/list-linkable`, {
+      group_id: groupId,
+    }, userType);
+  },
+  async linkRateCardCollections({ groupId, collectionIds }, userType) {
+    return strapiClient.post(`/rate-card-collection/link`, {
+      group_id: groupId,
+      collection_ids: collectionIds,
+    }, userType, { inlineError: true });
+  },
+  async unlinkRateCardCollection({ groupId, collectionId }, userType) {
+    return strapiClient.post(`/rate-card-collection/unlink`, {
+      group_id: groupId,
+      collection_id: collectionId,
     }, userType, { inlineError: true });
   },
   async startRateCardImport({ groupId, uploadFileId, name, isPublic, collectionType }, userType) {

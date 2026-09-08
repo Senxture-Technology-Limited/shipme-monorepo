@@ -5,9 +5,8 @@ import { useEffect, useState } from "react";
 import RateCardCreateOrUpdateForm from "../../components/form/RateCardCreateOrUpdateForm";
 import RateCardCollectionTable from "../../components/table/RateCardCollectionTable";
 import RateCardCollectionDrawer from "../../components/drawer/RateCardCollectionDrawer";
-import { Button, Drawer, Form, Input, message, Modal, Select, Space, Switch, Typography } from "antd";
+import { Button, Drawer, Form, Input, message, Modal, Space, Switch, Typography } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
-import { RATE_CARD_COLLECTION_TYPE } from "../../services/constants";
 import { vendorService } from "../../services/vendor.service";
 
 let rateCardClient = require('../../helpers/rate-card-client')
@@ -51,7 +50,6 @@ function RateCard() {
     mergeForm.setFieldsValue({
       name: getDefaultMergeName(primaryRateCard),
       public: primaryRateCard?.public === true,
-      collection_type: primaryRateCard?.collection_type || RATE_CARD_COLLECTION_TYPE.FREIGHT,
       collection_names: collectionNames,
     })
     setShowMergeForm(true)
@@ -61,6 +59,10 @@ function RateCard() {
     try {
       const values = await mergeForm.validateFields()
       const serviceTables = getSelectedServiceTables(selectedRateCards)
+      if (serviceTables.length < 2) {
+        message.error("Select at least two owned rate cards to merge. Linked rate cards cannot be merged.")
+        return
+      }
       const collectionIds = serviceTables.map((collection) => collection.collection_id)
       const collectionNames = serviceTables.map((collection) => ({
         collection_id: collection.collection_id,
@@ -71,7 +73,6 @@ function RateCard() {
       const resp = await rateCardClient.mergeRateCardCollection({
         name: values.name,
         isPublic: values.public,
-        collectionType: values.collection_type,
         collectionIds: collectionIds,
         collectionNames: collectionNames,
       }, 'admin')
@@ -99,9 +100,18 @@ function RateCard() {
     const groupIds = selectedRateCards.map((rateCard) => rateCard.rate_card_group_id || rateCard.collection_id).filter(Boolean)
     if (groupIds.length < 1) return
     const count = groupIds.length
+    const brokenLinkCount = selectedRateCards.reduce((sum, rateCard) => {
+      return sum + (rateCard.rate_card_collection_list || []).reduce((inner, collection) => {
+        if (collection?.membership === "linked") return inner
+        return inner + (Number(collection?.linked_group_count) || 0)
+      }, 0)
+    }, 0)
+    const brokenLinkNote = brokenLinkCount > 0
+      ? ` Linked copies in ${brokenLinkCount} other group${brokenLinkCount === 1 ? "" : "s"} will disappear.`
+      : ""
     Modal.confirm({
       title: `Delete ${count} rate card${count === 1 ? "" : "s"}?`,
-      content: "This removes the rate cards, their service tables, and customer assignments. This cannot be undone.",
+      content: `This removes the groups, their owned rate cards, and customer assignments. Linked rate cards owned by other groups are kept.${brokenLinkNote} This cannot be undone.`,
       okText: "Delete",
       okButtonProps: { danger: true },
       cancelText: "Cancel",
@@ -157,7 +167,7 @@ function RateCard() {
                 >
                   <div>
                     <Title level={4} style={{ marginBottom: 4 }}>Rate Cards</Title>
-                    <Text type="secondary">Manage aggregate rate cards and the service tables they contain.</Text>
+                    <Text type="secondary">Manage rate card groups and the rate cards they contain.</Text>
                   </div>
                   <Space>
                     <Button
@@ -274,7 +284,7 @@ function RateCard() {
               <Input maxLength={255} />
             </Form.Item>
             <div style={{ marginBottom: 24 }}>
-              <Text style={{ display: "block", marginBottom: 8 }}>Service Tables</Text>
+              <Text style={{ display: "block", marginBottom: 8 }}>Rate Cards</Text>
               <div style={{ maxHeight: 280, overflowY: "auto" }}>
                 {getSelectedServiceTables(selectedRateCards).map((collection) => (
                   <Form.Item
@@ -294,17 +304,6 @@ function RateCard() {
               valuePropName="checked"
             >
               <Switch />
-            </Form.Item>
-            <Form.Item
-              name="collection_type"
-              label="Collection Type"
-              rules={[{ required: true, message: "Missing collection type" }]}
-            >
-              <Select>
-                {Object.values(RATE_CARD_COLLECTION_TYPE).map((type) => (
-                  <Select.Option key={type} value={type}>{type.toUpperCase()}</Select.Option>
-                ))}
-              </Select>
             </Form.Item>
           </Form>
         </Modal>
@@ -326,6 +325,7 @@ function getSelectedServiceTables(rateCards) {
   rateCards.forEach((rateCard) => {
     (rateCard.rate_card_collection_list || [rateCard]).forEach((collection) => {
       if (!collection?.collection_id || seen.has(collection.collection_id)) return
+      if (collection.membership === "linked") return
       seen.add(collection.collection_id)
       tables.push(collection)
     })

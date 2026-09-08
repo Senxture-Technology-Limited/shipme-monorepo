@@ -3,7 +3,8 @@ const collectionController = require("../dist/src/api/v0/controllers/rate-card-c
 
 async function run() {
   await testLinkInsertsLinkedMemberAndCopiesAssignments()
-  await testLinkRejectsCrossCollectionType()
+  await testLinkAllowsCrossCollectionType()
+  await testLinkRejectsFreightTotalIdentity()
   await testLinkRejectsDuplicateIdentity()
   await testAssignGroupIncludesLinkedCollections()
   await testUnassignLinkedGroupDoesNotLeaveOwnerGroups()
@@ -34,13 +35,31 @@ async function testLinkInsertsLinkedMemberAndCopiesAssignments() {
   )
 }
 
-async function testLinkRejectsCrossCollectionType() {
+async function testLinkAllowsCrossCollectionType() {
   const state = linkedFixture()
   state.rate_card_collections.find((row) => row.collection_id === "collection-4").collection_type = "total"
   global.strapi = transactionStrapi(state)
   const ctx = context({ group_id: "group-c", collection_ids: ["collection-4"] })
+  await collectionController.link(ctx)
+  assert.ifError(ctx.error)
+  assert.strictEqual(ctx.body.data.linked_count, 1)
+  assert.ok(state.rate_card_group_members.some((row) => (
+    row.group_id === "group-c" && row.collection_id === "collection-4" && row.membership === "linked"
+  )))
+}
+
+async function testLinkRejectsFreightTotalIdentity() {
+  const state = linkedFixture()
+  const collection4 = state.rate_card_collections.find((row) => row.collection_id === "collection-4")
+  collection4.vendor = "ups"
+  collection4.vendor_service = "65"
+  collection4.delivery_type = "export"
+  collection4.package_type = null
+  collection4.collection_type = "total"
+  global.strapi = transactionStrapi(state)
+  const ctx = context({ group_id: "group-c", collection_ids: ["collection-4"] })
   await withoutConsoleLog(() => collectionController.link(ctx))
-  assert.match(ctx.error, /different collection type/)
+  assert.match(ctx.error, /cannot exist as both freight and total/)
 }
 
 async function testLinkRejectsDuplicateIdentity() {
@@ -217,13 +236,12 @@ async function testUpdateGroupSkipsLinkedCollections() {
     group_id: "group-c",
     name: "Group C Updated",
     public: true,
-    collection_type: "total",
     currency: "USD",
   })
   await collectionController.updateGroup(ctx)
   assert.ifError(ctx.error)
-  assert.strictEqual(state.rate_card_groups.find((row) => row.group_id === "group-c").collection_type, "total")
-  assert.strictEqual(state.rate_card_collections.find((row) => row.collection_id === "collection-7").collection_type, "total")
+  assert.strictEqual(state.rate_card_groups.find((row) => row.group_id === "group-c").collection_type, "freight")
+  assert.strictEqual(state.rate_card_collections.find((row) => row.collection_id === "collection-7").collection_type, "freight")
   assert.strictEqual(state.rate_card_collections.find((row) => row.collection_id === "collection-7").public, true)
   assert.strictEqual(state.rate_cards.find((row) => row.collection_id === "collection-7").price_ccy, "USD")
   assert.strictEqual(state.rate_card_collections.find((row) => row.collection_id === "collection-4").collection_type, "freight")
@@ -256,7 +274,6 @@ async function testCreateGroupFromCsvWithLinksOnly() {
   const ctx = context({
     name: "Group D",
     public: false,
-    collection_type: "freight",
     tables: [],
     link_collection_ids: ["collection-3", "collection-4"],
   })

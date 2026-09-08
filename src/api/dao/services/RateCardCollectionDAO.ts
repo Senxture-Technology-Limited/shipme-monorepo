@@ -155,19 +155,21 @@ function membershipMetaFromMembers(memberList, groupList) {
 function formatAggregateRateCard({ group, childMembers, importJob, membershipMeta }) {
   const childCollectionList = childMembers.map((member) => member.collection)
   const primaryCollection = childCollectionList[0]
-  const collectionType = ["total", "freight"].includes(group.collection_type)
-    && (childCollectionList.length === 0
-      || childCollectionList.every((collection) => collection.collection_type === group.collection_type))
-    ? group.collection_type
-    : "freight"
+  const collectionTypes = [...new Set(
+    childCollectionList
+      .map((collection) => collection.collection_type)
+      .filter((type) => type === "total" || type === "freight"),
+  )]
+  const collectionType = collectionTypes.length === 1 ? collectionTypes[0] : null
   const normalizedCollectionList = childMembers.map((member) => {
     const owned = isOwnedMembership(member.membership)
     const ownerGroupId = owned
       ? group.group_id
       : membershipMeta.ownerByCollection.get(member.collection.collection_id) || group.group_id
+    const memberType = member.collection.collection_type === "total" ? "total" : "freight"
     return {
       ...member.collection,
-      collection_type: collectionType,
+      collection_type: memberType,
       membership: owned ? "owned" : "linked",
       owner_group_id: ownerGroupId,
       owner_group_name: membershipMeta.groupNameById.get(ownerGroupId) || group.name,

@@ -13,6 +13,8 @@ async function run() {
   await testAddCollectionInsertsLiveTable()
   await testAddCollectionCopiesAssignments()
   await testAddCollectionRejectsDuplicateIdentity()
+  await testAddCollectionRejectsFreightTotalIdentity()
+  await testAddCollectionRejectsMissingCollectionType()
   await testAddCollectionRejectsDraftGroup()
   await testAddCollectionRejectsMissingGroup()
   await testCreateGroupFromCsvInsertsLiveGroup()
@@ -285,6 +287,7 @@ async function testAddCollectionInsertsLiveTable() {
   global.strapi = transactionStrapi(state)
   const ctx = context({
     group_id: "group-1",
+    collection_type: "freight",
     table: { ...canonicalTable(), name: "CSV UPS Saver" },
   })
   await collectionController.addCollection(ctx)
@@ -299,6 +302,7 @@ async function testAddCollectionInsertsLiveTable() {
   assert.strictEqual(added.vendor, "ups")
   assert.strictEqual(added.vendor_service, "65")
   assert.strictEqual(added.delivery_type, "export")
+  assert.strictEqual(added.collection_type, "freight")
   assert.strictEqual(added.name, "CSV UPS Saver")
   assert.ok(added.published_at)
 }
@@ -317,6 +321,7 @@ async function testAddCollectionCopiesAssignments() {
   global.strapi = transactionStrapi(state)
   const ctx = context({
     group_id: "group-1",
+    collection_type: "freight",
     table: canonicalTable(),
   })
   await collectionController.addCollection(ctx)
@@ -340,17 +345,53 @@ async function testAddCollectionRejectsDuplicateIdentity() {
       vendor_service: "65",
       delivery_type: "export",
       package_type: null,
+      collection_type: "freight",
     }],
   })
   global.strapi = transactionStrapi(state)
   const ctx = context({
     group_id: "group-1",
+    collection_type: "freight",
     table: canonicalTable(),
   })
   await withoutConsoleLog(() => collectionController.addCollection(ctx))
   assert.match(ctx.error, /already has this vendor, service, delivery type, and package type/)
   assert.strictEqual(state.rate_card_collections.length, 1)
   assert.strictEqual(state.rate_cards.length, 0)
+}
+
+async function testAddCollectionRejectsFreightTotalIdentity() {
+  const state = liveGroupState({
+    rate_card_collections: [{
+      collection_id: "collection-1",
+      vendor: "ups",
+      vendor_service: "65",
+      delivery_type: "export",
+      package_type: null,
+      collection_type: "freight",
+    }],
+  })
+  global.strapi = transactionStrapi(state)
+  const ctx = context({
+    group_id: "group-1",
+    collection_type: "total",
+    table: canonicalTable(),
+  })
+  await withoutConsoleLog(() => collectionController.addCollection(ctx))
+  assert.match(ctx.error, /cannot exist as both freight and total/)
+  assert.strictEqual(state.rate_card_collections.length, 1)
+}
+
+async function testAddCollectionRejectsMissingCollectionType() {
+  const state = liveGroupState()
+  global.strapi = transactionStrapi(state)
+  const ctx = context({
+    group_id: "group-1",
+    table: canonicalTable(),
+  })
+  await withoutConsoleLog(() => collectionController.addCollection(ctx))
+  assert.match(ctx.error, /collection_type must be total or freight/)
+  assert.strictEqual(state.rate_card_collections.length, 1)
 }
 
 async function testAddCollectionRejectsDraftGroup() {
@@ -366,6 +407,7 @@ async function testAddCollectionRejectsDraftGroup() {
   global.strapi = transactionStrapi(state)
   const ctx = context({
     group_id: "group-1",
+    collection_type: "freight",
     table: canonicalTable(),
   })
   await withoutConsoleLog(() => collectionController.addCollection(ctx))
@@ -378,6 +420,7 @@ async function testAddCollectionRejectsMissingGroup() {
   global.strapi = transactionStrapi(state)
   const ctx = context({
     group_id: "missing",
+    collection_type: "freight",
     table: canonicalTable(),
   })
   await withoutConsoleLog(() => collectionController.addCollection(ctx))

@@ -11,6 +11,7 @@ import {
   validateExtractedRateTables,
 } from "../../svc/services/rate-card-import-parser"
 import { replaceRateCardGroup } from "../../svc/services/rate-card-import-replacement"
+import { parseCollectionType } from "../../svc/services/rate-card-group-membership"
 import {
   deleteStoredDrafts,
   deleteTemporaryDraftGroup,
@@ -50,9 +51,13 @@ async function start(ctx) {
     }
 
     const createNew = !req.group_id
+    const incomingCollectionType = parseCollectionType(req.collection_type)
     const target = createNew
       ? validateNewRateCardTarget(req)
-      : await loadValidGroup(requiredString(req.group_id, "group_id"))
+      : {
+        ...(await loadValidGroup(requiredString(req.group_id, "group_id"))),
+        collection_type: incomingCollectionType,
+      }
     const file = await FileSvc.getFileById(uploadFileId)
     validateXlsxFile(file)
 
@@ -68,12 +73,6 @@ async function start(ctx) {
           .first()
         if (!lockedTarget || isTrue(lockedTarget.is_draft)) {
           throw new Error("target rate card group does not exist")
-        }
-        const collectionType = ["total", "freight"].includes(lockedTarget.collection_type)
-          ? lockedTarget.collection_type
-          : "freight"
-        if (collectionType !== target.collection_type) {
-          throw new Error("target rate card group changed before import could start")
         }
         const unfinished = await trx("rate_card_import_jobs")
           .select("job_id")
@@ -320,7 +319,7 @@ async function retry(ctx) {
       throw new Error("rate card import draft group does not exist")
     }
     if (!job.create_new) {
-      await loadValidGroup(job.group_id, job.collection_type)
+      await loadValidGroup(job.group_id)
     }
     const now = new Date()
     const updatedCount = await (strapi.db as any).connection.transaction(async (trx) => {
@@ -476,18 +475,12 @@ async function cancel(ctx) {
   }
 }
 
-async function loadValidGroup(groupId: string, expectedCollectionType?: string): Promise<any> {
+async function loadValidGroup(groupId: string): Promise<any> {
   const group = await strapi.db.query("api::dao.rate-card-group").findOne({
     where: { group_id: groupId },
   })
   if (!group) throw new Error("rate card group does not exist")
   if (isTrue(group.is_draft)) throw new Error("draft rate card groups cannot be imported into")
-  const collectionType = ["total", "freight"].includes(group.collection_type)
-    ? group.collection_type
-    : "freight"
-  if (expectedCollectionType && collectionType !== expectedCollectionType) {
-    throw new Error("rate card group collection_type changed after the job was created")
-  }
 
   const members = await strapi.db.query("api::dao.rate-card-group-member").findMany({
     where: { group_id: groupId },
@@ -497,7 +490,7 @@ async function loadValidGroup(groupId: string, expectedCollectionType?: string):
     where: { collection_id: { $in: members.map((member) => member.collection_id) } },
   })
   if (collections.length !== members.length) throw new Error("rate card group has missing service tables")
-  return { ...group, collection_type: collectionType }
+  return group
 }
 
 async function findJob(jobId: string): Promise<any | null> {

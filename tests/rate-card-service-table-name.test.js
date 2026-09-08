@@ -4,6 +4,8 @@ const collectionController = require("../dist/src/api/v0/controllers/rate-card-c
 async function run() {
   await testUpdateCollectionRenamesLiveTable()
   await testUpdateCollectionAllowsEmptyName()
+  await testUpdateCollectionChangesType()
+  await testUpdateCollectionRejectsFreightTotalClash()
   await testUpdateGroupChangesCurrencyOnAllTables()
   await testUpdateGroupRejectsInvalidCurrency()
   await testUpdateCollectionRejectsDraft()
@@ -37,6 +39,43 @@ async function testUpdateCollectionAllowsEmptyName() {
   assert.ifError(ctx.error)
   assert.strictEqual(ctx.body.data.name, "")
   assert.strictEqual(findById(state.rate_card_collections, "collection-1").name, "")
+}
+
+async function testUpdateCollectionChangesType() {
+  const state = liveState()
+  global.strapi = transactionStrapi(state)
+  const ctx = context({
+    collection_id: "collection-1",
+    name: "UPS Export IP",
+    collection_type: "total",
+  })
+  await collectionController.updateCollection(ctx)
+  assert.ifError(ctx.error)
+  assert.strictEqual(ctx.body.data.collection_type, "total")
+  assert.strictEqual(findById(state.rate_card_collections, "collection-1").collection_type, "total")
+}
+
+async function testUpdateCollectionRejectsFreightTotalClash() {
+  const state = liveState()
+  state.rate_card_collections.push({
+    collection_id: "collection-2",
+    name: "UPS Export IP Total",
+    vendor: "ups",
+    vendor_service: "65",
+    delivery_type: "export",
+    package_type: null,
+    collection_type: "total",
+  })
+  state.rate_card_group_members.push({ group_id: "live-group", collection_id: "collection-2" })
+  global.strapi = transactionStrapi(state)
+  const ctx = context({
+    collection_id: "collection-1",
+    name: "UPS Export IP",
+    collection_type: "total",
+  })
+  await withoutConsoleLog(() => collectionController.updateCollection(ctx))
+  assert.match(ctx.error, /cannot exist as both freight and total/)
+  assert.strictEqual(findById(state.rate_card_collections, "collection-1").collection_type, "freight")
 }
 
 async function testUpdateGroupChangesCurrencyOnAllTables() {
@@ -140,7 +179,15 @@ async function testMergeRejectsUnknownCollectionName() {
 function liveState() {
   return {
     rate_card_collections: [
-      { collection_id: "collection-1", name: "Original UPS" },
+      {
+        collection_id: "collection-1",
+        name: "Original UPS",
+        vendor: "ups",
+        vendor_service: "65",
+        delivery_type: "export",
+        package_type: null,
+        collection_type: "freight",
+      },
     ],
     rate_card_group_members: [
       { group_id: "live-group", collection_id: "collection-1" },

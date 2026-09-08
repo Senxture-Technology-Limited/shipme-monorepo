@@ -24,6 +24,19 @@ export function uniqueStrings(values: unknown[]): string[] {
   return [...new Set(values.map((value) => `${value || ""}`.trim()).filter((value) => value.length > 0))]
 }
 
+export function parseCollectionType(value: unknown, required?: true): "total" | "freight"
+export function parseCollectionType(value: unknown, required: false): "total" | "freight" | undefined
+export function parseCollectionType(value: unknown, required = true): "total" | "freight" | undefined {
+  if (value == null || value === "") {
+    if (required) throw new Error("collection_type must be total or freight")
+    return undefined
+  }
+  if (value !== "total" && value !== "freight") {
+    throw new Error("collection_type must be total or freight")
+  }
+  return value
+}
+
 export async function linkCollectionsIntoGroup(
   trx: any,
   params: { groupId: string, collectionIds: string[] },
@@ -39,9 +52,6 @@ export async function linkCollectionsIntoGroup(
     .first()
   if (!group) throw new Error("rate card group does not exist")
   if (isDraft(group)) throw new Error("draft rate card groups cannot be updated")
-  const collectionType = ["total", "freight"].includes(group.collection_type)
-    ? group.collection_type
-    : "freight"
 
   const existingMembers = await trx("rate_card_group_members")
     .select("group_id", "collection_id", "membership")
@@ -70,9 +80,6 @@ export async function linkCollectionsIntoGroup(
     .forUpdate()
   if (collections.length !== collectionIds.length) {
     throw new Error("one or more collection_ids do not exist")
-  }
-  if (collections.some((collection) => collection.collection_type !== collectionType)) {
-    throw new Error("cannot link a service table with a different collection type")
   }
 
   const ownerMembers = await trx("rate_card_group_members")
@@ -112,7 +119,8 @@ export async function linkCollectionsIntoGroup(
       service: collection.vendor_service,
       delivery_type: collection.delivery_type,
       package_type: collection.package_type,
-    })) as any,
+      collection_type: collection.collection_type,
+    })),
   )
 
   const assignmentPairs = await sourcePairsAssignedToGroup(trx, params.groupId)

@@ -52,6 +52,7 @@ async function testReplacementStartRejectsUnfinishedImport() {
   const startContext = context({
     upload_file_id: 1,
     group_id: "target-group",
+    collection_type: "freight",
   })
   await controller.start(startContext)
   assert.match(startContext.error, /already has an unfinished import/)

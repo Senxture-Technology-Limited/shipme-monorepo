@@ -6,6 +6,7 @@ const RATE_CARD_COLLECTION_GRANT_ACTIONS = [
   "api::v0.rate-card-collection.listLinkable",
   "api::v0.rate-card-collection.link",
   "api::v0.rate-card-collection.unlink",
+  "api::v0.rate-card-collection.updateCollection",
 ]
 
 const RATE_CARD_COLLECTION_SIBLING_ACTIONS = [

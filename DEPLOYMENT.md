@@ -252,3 +252,17 @@ KLD_OMS_URL=https://www.i-oms.cn
 KLD_OMS_DEVICE_ID=tester
 KLD_OIS_BASE_URL=https://ois.intelink.net.cn
 ```
+
+ITEM	DETAILS
+Role
+Full-Stack Engineer
+Engagement
+Independent contractor
+
+
+Monthly base
+480 USD / 30,000 PHP
+Payment
+13 months per year
+Bonus
+Performance-based, subject to company and individual performance

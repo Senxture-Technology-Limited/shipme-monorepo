@@ -2,6 +2,7 @@
 import LayoutAdmin from "../../components/layout/LayoutAdmin";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/router";
 import RateCardCreateOrUpdateForm from "../../components/form/RateCardCreateOrUpdateForm";
 import RateCardCollectionTable from "../../components/table/RateCardCollectionTable";
 import RateCardCollectionDrawer from "../../components/drawer/RateCardCollectionDrawer";
@@ -13,8 +14,12 @@ let rateCardClient = require('../../helpers/rate-card-client')
 const { Text, Title } = Typography;
 
 function RateCard() {
+  const router = useRouter();
   const [mergeForm] = Form.useForm();
   const vendorServiceMap = vendorService.getVendorServiceMap();
+  const requestedGroupId = Array.isArray(router.query.group_id)
+    ? router.query.group_id[0]
+    : router.query.group_id;
 
   const [rateCardCollectionList, setRateCardCollectionList] = useState([])
   const [collectionPagination, setCollectionPagination] = useState({ page: 1, size: 30, total: 0 });
@@ -35,6 +40,31 @@ function RateCard() {
   }
 
   useEffect(() => { refresh(collectionPagination) }, []);
+  useEffect(() => {
+    if (!router.isReady || !requestedGroupId) return
+
+    // Load direct links independently from the paginated table.
+    let cancelled = false
+    rateCardClient.listAssignableRateCardGroups('admin').then((resp) => {
+      if (cancelled) return
+      const requestedGroup = (resp?.data || []).find((group) => (
+        String(group.rate_card_group_id || group.collection_id) === String(requestedGroupId)
+      ))
+      if (!requestedGroup) {
+        message.error("Rate card not found")
+        return
+      }
+      setCollection(requestedGroup)
+    }).catch((err) => {
+      if (cancelled) return
+      console.error(err)
+      message.error("Unable to load rate card")
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [router.isReady, requestedGroupId]);
 
   const closeMergeForm = () => {
     setShowMergeForm(false)

@@ -3,7 +3,7 @@ import { Button, Space, Tag } from 'antd';
 import BaseTable from './BaseTable';
 import { vendorService } from '../../services/vendor.service';
 
-export default function RateCardCollectionTable({ collectionList, pagination, actionColumnList, onRowClick, onPageChange, rowSelection }) {
+export default function RateCardCollectionTable({ collectionList, pagination, actionColumnList, onRowClick, onPageChange, rowSelection, getManageHref }) {
   const vendorMap = vendorService.getVendorMap()
   const vendorServiceMap = vendorService.getVendorServiceMap()
 
@@ -52,17 +52,23 @@ export default function RateCardCollectionTable({ collectionList, pagination, ac
       key: 'action',
       fixed: 'right',
       className: 'table-column-100',
-      render: (_, record) => (
-        <Button
-          size="small"
-          onClick={(event) => {
-            event.stopPropagation()
-            if (!!onRowClick) onRowClick(record)
-          }}
-        >
-          Manage
-        </Button>
-      ),
+      render: (_, record) => {
+        const manageHref = getManageHref?.(record)
+        return (
+          <Button
+            size="small"
+            href={manageHref}
+            target={manageHref ? "_blank" : undefined}
+            rel={manageHref ? "noopener noreferrer" : undefined}
+            onClick={(event) => {
+              event.stopPropagation()
+              if (!manageHref && !!onRowClick) onRowClick(record)
+            }}
+          >
+            Manage
+          </Button>
+        )
+      },
     },
   ];
 

@@ -109,6 +109,10 @@ export default function CustomerDrawer({ customer, open, onClose, onUpdate }) {
             <RateCardCollectionTable
               collectionList={rateCardGroupList}
               pagination={false}
+              getManageHref={(record) => {
+                const groupId = record.rate_card_group_id || record.collection_id
+                return `/admin/rate-card?group_id=${encodeURIComponent(groupId)}`
+              }}
               actionColumnList={[
                 {
                   title: '',

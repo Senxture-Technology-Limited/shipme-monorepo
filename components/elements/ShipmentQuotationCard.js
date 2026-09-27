@@ -118,15 +118,13 @@ export default function ShipmentQuotationCard({ user, quotation, setQuotation, f
             <div className="text-start">
               <div className="flex-grow-1">
                 <p className="mb-0">
-                  <span className="text-dark">{displayQuotation.unit.currency} {new BigNumber(displayQuotation.breakdown.base).plus(isTotalRateCard ? displayQuotation.breakdown.fuel : displayQuotation.breakdown.pss).toNumber()}</span> - {isTotalRateCard ? "TOTAL" : "FREIGHT"}
+                  <span className="text-dark">{displayQuotation.unit.currency} {new BigNumber(displayQuotation.breakdown.base).plus(displayQuotation.breakdown.pss).toNumber()}</span> - FREIGHT
                 </p>
-                {!isTotalRateCard && (
-                  <p className="mb-0">
-                    <span className="text-dark">{displayQuotation.unit.currency} {displayQuotation.breakdown.fuel}</span> - FUEL SURCHARGE
-                  </p>
-                )}
+                <p className="mb-0">
+                  <span className="text-dark">{displayQuotation.unit.currency} {displayQuotation.breakdown.fuel}</span> - FUEL SURCHARGE
+                </p>
                 {
-                  !isTotalRateCard && displayQuotation.service.vendor == "fedex" && tndType == "shipper" ?
+                  displayQuotation.service.vendor == "fedex" && tndType == "shipper" ?
                     <p className="mb-0">
                       <span className="text-dark">Depends on FedEx</span> - DUTY & TAX SURCHARGES
                     </p> : <></>

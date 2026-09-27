@@ -330,13 +330,17 @@ function calculatePrice(params: {
     (serviceChargeList || []).forEach((service) => {
       serviceTotal = serviceTotal.plus(new BigNumber(service?.price))
     })
-    const fuelCharge = base.plus(serviceTotal)
-      .multipliedBy(new BigNumber(fuelChargeDO.percentage))
+    const fuelChargePercentage = new BigNumber(fuelChargeDO.percentage)
+    const freight = base
+      .dividedBy(new BigNumber(1).plus(fuelChargePercentage))
+      .decimalPlaces(2, BigNumber.ROUND_UP)
+    const fuelCharge = base.minus(freight)
+      .plus(serviceTotal.multipliedBy(fuelChargePercentage))
       .decimalPlaces(2, BigNumber.ROUND_UP)
 
     return {
-      base: base,
-      total: base.plus(serviceTotal).plus(fuelCharge),
+      base: freight,
+      total: freight.plus(serviceTotal).plus(fuelCharge),
       fuelCharge: fuelCharge,
       ccy: rateCardDO.price_ccy,
     }

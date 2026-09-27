@@ -69,25 +69,26 @@ async function run() {
 
   try {
     rateCardSvc.matchRateCardByCustomer = async () => ({
-      price_amt: 10,
+      price_amt: 200,
       price_ccy: "HKD",
       weight_from: 1,
       weight_till: 10,
       collection_type: "total",
     })
-    RatingSvc.quoteServiceRating = async () => [{ amount: 3 }]
+    RatingSvc.quoteServiceRating = async () => [{ amount: 20 }]
 
-    const totalQuote = await shipmentOrderSvc.quoteFromRateCard(quoteReq, { percentage: 0.1 })
-    assert.strictEqual(totalQuote.priceAmt.toNumber(), 25.3)
+    const totalQuote = await shipmentOrderSvc.quoteFromRateCard(quoteReq, { percentage: 0.3 })
+    assert.strictEqual(totalQuote.priceAmt.toNumber(), 426)
+    assert.strictEqual(totalQuote.breakdown.base, 307.7)
     assert.strictEqual(totalQuote.breakdown.demandSurcharge, 0)
-    assert.deepStrictEqual(totalQuote.breakdown.serviceList, [{ amount: 3 }])
-    assert.strictEqual(totalQuote.breakdown.fuelCharge, 2.3)
+    assert.deepStrictEqual(totalQuote.breakdown.serviceList, [{ amount: 20 }])
+    assert.strictEqual(totalQuote.breakdown.fuelCharge, 98.3)
 
     vendorCountryZoneDao.get = async () => ({ country_alpha_2: "GB", zone_code: "1" })
     partnerModule.getPartner = async () => ({
       quote: async () => [{
         rate: {
-          items: [{ code: "SERVICE", item: "SERVICE FEE", currency: "HKD", amount: 3 }],
+          items: [{ code: "SERVICE", item: "SERVICE FEE", currency: "HKD", amount: 20 }],
         },
       }],
     })
@@ -98,17 +99,17 @@ async function run() {
 
     const v1TotalQuote = await shipmentSvc.quoteByRateCard({
       req: v1QuoteReq,
-      fuelChargeDO: { percentage: 0.1 },
+      fuelChargeDO: { percentage: 0.3 },
     })
-    assert.strictEqual(v1TotalQuote.price, 25.3)
-    assert.strictEqual(v1TotalQuote.breakdown.base, 20)
+    assert.strictEqual(v1TotalQuote.price, 426)
+    assert.strictEqual(v1TotalQuote.breakdown.base, 307.7)
     assert.strictEqual(v1TotalQuote.breakdown.pss, 0)
-    assert.strictEqual(v1TotalQuote.breakdown.fuel, 2.3)
+    assert.strictEqual(v1TotalQuote.breakdown.fuel, 98.3)
     assert.deepStrictEqual(v1TotalQuote.breakdown.service_list, [{
       code: "SERVICE",
       name: "SERVICE FEE",
       currency: "HKD",
-      price: 3,
+      price: 20,
     }])
 
     rateCardSvc.matchRateCardByCustomer = async () => ({

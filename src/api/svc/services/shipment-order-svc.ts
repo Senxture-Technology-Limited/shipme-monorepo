@@ -87,10 +87,14 @@ async function quoteFromRateCard(data, fuelChargeMeta) {
     (serviceRating || []).forEach((service) => {
       serviceTotal = serviceTotal.plus(new BigNumber(service?.amount))
     })
-    const fuelCharge = base.plus(serviceTotal)
-      .multipliedBy(new BigNumber(fuelChargeMeta.percentage))
+    const fuelChargePercentage = new BigNumber(fuelChargeMeta.percentage)
+    const freight = base
+      .dividedBy(new BigNumber(1).plus(fuelChargePercentage))
       .decimalPlaces(2, BigNumber.ROUND_UP)
-    const priceAmt = base.plus(serviceTotal).plus(fuelCharge)
+    const fuelCharge = base.minus(freight)
+      .plus(serviceTotal.multipliedBy(fuelChargePercentage))
+      .decimalPlaces(2, BigNumber.ROUND_UP)
+    const priceAmt = freight.plus(serviceTotal).plus(fuelCharge)
 
     return {
       billableWeight: billableWeight,
@@ -98,7 +102,7 @@ async function quoteFromRateCard(data, fuelChargeMeta) {
       priceAmt: priceAmt.decimalPlaces(2, BigNumber.ROUND_UP),
       priceCcy: rateCard.price_ccy,
       breakdown: {
-        base: base.toNumber(),
+        base: freight.toNumber(),
         demandSurcharge: 0,
         serviceList: serviceRating,
         fuelCharge: fuelCharge.toNumber(),

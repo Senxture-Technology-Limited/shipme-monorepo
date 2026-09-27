@@ -1,19 +1,58 @@
 package invoicesvc
 
 import (
+	"math"
 	"shipme-go/internal/dao"
 	"shipme-go/internal/model"
-	"strings"
+	"strconv"
 	"testing"
+
+	"github.com/xuri/excelize/v2"
 )
 
-func TestTotalRateCardFreightFormulaAppliesFuelToTotalAndAdditionalCharges(t *testing.T) {
-	formula := totalRateCardFreightFormula(100, 20)
-	if !strings.HasPrefix(formula, "=100.000000 + ") {
-		t.Fatalf("formula %q does not preserve the rate-card total", formula)
+func TestTotalRateCardFormulasSplitIncludedAndServiceFuel(t *testing.T) {
+	freightFormula := totalRateCardFreightFormula(400, 20)
+	wantFreightFormula := "=ROUNDUP(400.000000 / (1 + O22), 2)"
+	if freightFormula != wantFreightFormula {
+		t.Fatalf("totalRateCardFreightFormula() = %q, want %q", freightFormula, wantFreightFormula)
 	}
-	if !strings.Contains(formula, "SUM(100.000000, INDIRECT") {
-		t.Fatalf("formula %q does not apply fuel to the rate-card total and additional charges", formula)
+
+	fuelFormula := totalRateCardFuelFormula(400, 20)
+	wantFuelFormula := "=ROUNDUP((400.000000 - K21) + SUM(INDIRECT(\"K24:K\"&(Y22 - 1))) * O22, 2)"
+	if fuelFormula != wantFuelFormula {
+		t.Fatalf("totalRateCardFuelFormula() = %q, want %q", fuelFormula, wantFuelFormula)
+	}
+}
+
+func TestTotalRateCardFormulasCalculateExpectedBreakdown(t *testing.T) {
+	excel := excelize.NewFile()
+	defer excel.Close()
+	sheet := excel.GetSheetName(0)
+
+	excel.SetCellFloat(sheet, "O22", 0.3, 4, 64)
+	excel.SetCellFloat(sheet, "K24", 20, 2, 64)
+	excel.SetCellInt(sheet, "Y22", 25)
+	excel.SetCellFormula(sheet, "K21", totalRateCardFreightFormula(400, 20))
+	excel.SetCellFormula(sheet, "K22", totalRateCardFuelFormula(400, 20))
+	excel.SetCellFormula(sheet, "K25", "=SUM(K21:K24)")
+
+	assertCalculatedAmount(t, excel, sheet, "K21", 307.7)
+	assertCalculatedAmount(t, excel, sheet, "K22", 98.3)
+	assertCalculatedAmount(t, excel, sheet, "K25", 426)
+}
+
+func assertCalculatedAmount(t *testing.T, excel *excelize.File, sheet, cell string, want float64) {
+	t.Helper()
+	value, err := excel.CalcCellValue(sheet, cell)
+	if err != nil {
+		t.Fatalf("calculate %s: %v", cell, err)
+	}
+	got, err := strconv.ParseFloat(value, 64)
+	if err != nil {
+		t.Fatalf("parse %s value %q: %v", cell, value, err)
+	}
+	if math.Abs(got-want) > 0.000001 {
+		t.Fatalf("%s = %v, want %v", cell, got, want)
 	}
 }
 

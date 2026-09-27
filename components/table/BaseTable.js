@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button, Pagination, Space, Table, Tag } from 'antd';
 
-export default function BaseTable({ columns, data, pagination, onPageChange, onRowClick, rowKey, rowSelection }) {
+export default function BaseTable({ columns, data, pagination, onPageChange, onRowClick, rowKey, rowSelection, scroll = { x: true, y: 500 }, sticky }) {
   return <>
     {
       !!pagination && <Pagination
@@ -18,7 +18,8 @@ export default function BaseTable({ columns, data, pagination, onPageChange, onR
       dataSource={data}
       rowKey={rowKey}
       rowSelection={rowSelection}
-      scroll={{ x: true, y: 500 }}
+      scroll={scroll}
+      sticky={sticky}
       pagination={pagination == true ? {
         position: ['top', 'bottom'],
         showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} items`,

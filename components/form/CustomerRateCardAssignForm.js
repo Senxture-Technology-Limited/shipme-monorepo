@@ -25,7 +25,11 @@ export default function CustomerRateCardAssignForm({ customer, rateCardGroupList
               label={`Assign Rate Card Group`}
               rules={[{ required: true, message: 'missing' }]}
             >
-              <Select>
+              <Select
+                showSearch
+                optionFilterProp="children"
+                placeholder="Search rate card group"
+              >
                 {
                   (rateCardGroupList || []).map((group) => (
                     <Select.Option key={group.rate_card_group_id} value={group.rate_card_group_id}>

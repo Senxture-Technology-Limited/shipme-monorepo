@@ -163,12 +163,17 @@ type ServiceTableIdentity = {
   collection_type?: string | null
 }
 
-function collectionTypeClashMessage(): string {
-  return "this vendor, service, delivery type, and package type cannot exist as both freight and total in the same group"
-}
-
 function duplicateIdentityMessage(): string {
   return "rate card group already has this vendor, service, delivery type, and package type"
+}
+
+// A freight and a total card may coexist in the same group for the same service table.
+// Only treat the same collection_type (or a missing collection_type) as a duplicate.
+function isDuplicateCollectionType(existingType: unknown, incomingType: unknown): boolean {
+  const left = `${existingType || ""}`.trim()
+  const right = `${incomingType || ""}`.trim()
+  if (left && right && left !== right) return false
+  return true
 }
 
 function assertUniqueServiceTables(tables: ServiceTableIdentity[]): void {
@@ -176,10 +181,10 @@ function assertUniqueServiceTables(tables: ServiceTableIdentity[]): void {
   tables.forEach((table) => {
     const key = serviceTableKey(table)
     const existing = byKey.get(key)
-    if (existing) {
-      throw new Error(clashOrDuplicateMessage(existing.collection_type, table.collection_type))
+    if (existing && isDuplicateCollectionType(existing.collection_type, table.collection_type)) {
+      throw new Error(duplicateIdentityMessage())
     }
-    byKey.set(key, table)
+    if (!existing) byKey.set(key, table)
   })
 }
 
@@ -197,18 +202,10 @@ export function assertIncomingServiceTablesAreUnique(
     const key = serviceTableKey(table)
     const matched = existingByKey.get(key)
     if (!matched) return
-    const existingType = `${matched.collection_type || ""}`.trim()
-    const incomingType = `${table.collection_type || ""}`.trim()
-    throw new Error(clashOrDuplicateMessage(existingType, incomingType))
+    if (!isDuplicateCollectionType(matched.collection_type, table.collection_type)) return
+    throw new Error(duplicateIdentityMessage())
   })
   assertUniqueServiceTables(incoming)
-}
-
-function clashOrDuplicateMessage(existingType: unknown, incomingType: unknown): string {
-  const left = `${existingType || ""}`.trim()
-  const right = `${incomingType || ""}`.trim()
-  if (left && right && left !== right) return collectionTypeClashMessage()
-  return duplicateIdentityMessage()
 }
 
 function serviceTableKey(table: ServiceTableIdentity): string {

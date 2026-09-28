@@ -13,7 +13,7 @@ async function run() {
   await testAddCollectionInsertsLiveTable()
   await testAddCollectionCopiesAssignments()
   await testAddCollectionRejectsDuplicateIdentity()
-  await testAddCollectionRejectsFreightTotalIdentity()
+  await testAddCollectionAllowsFreightTotalSameTable()
   await testAddCollectionRejectsMissingCollectionType()
   await testAddCollectionRejectsDraftGroup()
   await testAddCollectionRejectsMissingGroup()
@@ -360,7 +360,7 @@ async function testAddCollectionRejectsDuplicateIdentity() {
   assert.strictEqual(state.rate_cards.length, 0)
 }
 
-async function testAddCollectionRejectsFreightTotalIdentity() {
+async function testAddCollectionAllowsFreightTotalSameTable() {
   const state = liveGroupState({
     rate_card_collections: [{
       collection_id: "collection-1",
@@ -377,9 +377,10 @@ async function testAddCollectionRejectsFreightTotalIdentity() {
     collection_type: "total",
     table: canonicalTable(),
   })
-  await withoutConsoleLog(() => collectionController.addCollection(ctx))
-  assert.match(ctx.error, /cannot exist as both freight and total/)
-  assert.strictEqual(state.rate_card_collections.length, 1)
+  await collectionController.addCollection(ctx)
+  assert.ifError(ctx.error)
+  assert.strictEqual(state.rate_card_collections.length, 2)
+  assert.ok(state.rate_card_collections.some((row) => row.collection_type === "total"))
 }
 
 async function testAddCollectionRejectsMissingCollectionType() {

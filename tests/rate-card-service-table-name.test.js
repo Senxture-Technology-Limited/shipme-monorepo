@@ -5,7 +5,7 @@ async function run() {
   await testUpdateCollectionRenamesLiveTable()
   await testUpdateCollectionAllowsEmptyName()
   await testUpdateCollectionChangesType()
-  await testUpdateCollectionRejectsFreightTotalClash()
+  await testUpdateCollectionRejectsDuplicateType()
   await testUpdateGroupChangesCurrencyOnAllTables()
   await testUpdateGroupRejectsInvalidCurrency()
   await testUpdateCollectionRejectsDraft()
@@ -55,7 +55,7 @@ async function testUpdateCollectionChangesType() {
   assert.strictEqual(findById(state.rate_card_collections, "collection-1").collection_type, "total")
 }
 
-async function testUpdateCollectionRejectsFreightTotalClash() {
+async function testUpdateCollectionRejectsDuplicateType() {
   const state = liveState()
   state.rate_card_collections.push({
     collection_id: "collection-2",
@@ -74,7 +74,7 @@ async function testUpdateCollectionRejectsFreightTotalClash() {
     collection_type: "total",
   })
   await withoutConsoleLog(() => collectionController.updateCollection(ctx))
-  assert.match(ctx.error, /cannot exist as both freight and total/)
+  assert.match(ctx.error, /already has this vendor, service, delivery type, and package type/)
   assert.strictEqual(findById(state.rate_card_collections, "collection-1").collection_type, "freight")
 }
 

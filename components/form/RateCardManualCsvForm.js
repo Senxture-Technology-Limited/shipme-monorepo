@@ -4,6 +4,7 @@ import { countries } from "countries-list";
 import BigNumber from "bignumber.js";
 import { useState } from "react";
 import { VENDOR_MAP } from "../constants/vendor";
+import { RATE_CARD_COLLECTION_TYPE } from "../../services/constants";
 import { vendorService } from "../../services/vendor.service";
 import { zoneService } from "../../services/zone.service";
 import csv from "../../utils/csv";
@@ -14,7 +15,7 @@ const CURRENCY_OPTIONS = typeof Intl.supportedValuesOf === "function"
   ? Intl.supportedValuesOf("currency")
   : FALLBACK_CURRENCIES;
 
-export default function RateCardManualCsvForm({ onCreate, saving }) {
+export default function RateCardManualCsvForm({ onCreate, saving, needsIncomingType }) {
   const [form] = Form.useForm();
   const [open, setOpen] = useState(false);
   const vendorServiceValue = Form.useWatch("vendor_service", form);
@@ -25,7 +26,7 @@ export default function RateCardManualCsvForm({ onCreate, saving }) {
     try {
       const file = values.csv?.[0]?.originFileObj || values.csv?.[0];
       const table = await parseManualCsv(file, values);
-      await onCreate(table);
+      await onCreate(table, values.collection_type);
       form.resetFields();
       setOpen(false);
     } catch (error) {
@@ -72,6 +73,20 @@ export default function RateCardManualCsvForm({ onCreate, saving }) {
           >
             <Input placeholder="Rate card name" />
           </Form.Item>
+
+          {needsIncomingType && (
+            <Form.Item
+              name="collection_type"
+              label="Rate card type"
+              rules={[{ required: true, message: "Select a rate card type" }]}
+            >
+              <Select placeholder="Select freight or total">
+                {Object.values(RATE_CARD_COLLECTION_TYPE).map((type) => (
+                  <Option key={type} value={type}>{type.toUpperCase()}</Option>
+                ))}
+              </Select>
+            </Form.Item>
+          )}
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: "0 16px" }}>
             <Form.Item

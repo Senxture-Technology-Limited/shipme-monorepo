@@ -454,18 +454,19 @@ export default function RateCardExcelImportForm({
     }
   };
 
-  const createManualDraft = async (table) => {
+  const createManualDraft = async (table, collectionType) => {
     setIsSavingManual(true);
     setRequestError("");
     try {
+      const resolvedCollectionType = collectionType || incomingCollectionType;
       if (groupId && !isMutableImportJob(job)) {
-        if (needsIncomingType && !incomingCollectionType) {
+        if (needsIncomingType && !resolvedCollectionType) {
           throw new Error("Select a rate card type");
         }
         const resp = await rateCardClient.addRateCardCollection({
           groupId,
           table,
-          collectionType: incomingCollectionType,
+          collectionType: resolvedCollectionType,
         }, "admin");
         if (!resp?.data?.collection_id) throw new Error("CSV rate card was not added");
         message.success("CSV rate card added");
@@ -678,7 +679,7 @@ export default function RateCardExcelImportForm({
       )}
 
       {(!job || ["queued", "parsing", "reviewing"].includes(job.status)) && (
-        <RateCardManualCsvForm onCreate={createManualDraft} saving={isSavingManual} />
+        <RateCardManualCsvForm onCreate={createManualDraft} saving={isSavingManual} needsIncomingType={needsIncomingType} />
       )}
 
       {(drafts.length > 0 || isLoadingDrafts) && (

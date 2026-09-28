@@ -169,9 +169,6 @@ function formatTableIdentity(collection, vendorServiceMap) {
 
 function blockedReasonLabel(reason) {
   if (reason === "already_linked") return "Already linked to this group";
-  if (reason === "freight_total_clash") {
-    return "This vendor, service, delivery type, and package type cannot exist as both freight and total in the same group";
-  }
   if (reason === "duplicate_identity") return "This group already has this vendor, service, delivery type, and package type";
   return "Cannot be linked";
 }

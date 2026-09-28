@@ -49,6 +49,8 @@ function DashboardShipmentOrderTable({ orderList, pagination, onPageChange }) {
         data={data}
         pagination={pagination}
         onPageChange={onPageChange}
+        scroll={{ x: true }}
+        sticky={{ offsetHeader: 85 }}
       />
     </>
   );

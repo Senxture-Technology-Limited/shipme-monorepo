@@ -893,10 +893,10 @@ async function listLinkable(ctx) {
         .map((collection) => {
           const alreadyLinked = excludeIds.has(collection.collection_id)
           const matched = existingByKey.get(serviceTableKey(collection))
-          const duplicateIdentity = !alreadyLinked && !!matched
           const existingType = `${matched?.collection_type || ""}`.trim()
           const incomingType = `${collection.collection_type || ""}`.trim()
-          const freightTotalClash = duplicateIdentity && existingType && incomingType && existingType !== incomingType
+          const coexists = !!matched && !!existingType && !!incomingType && existingType !== incomingType
+          const duplicateIdentity = !alreadyLinked && !!matched && !coexists
           return {
             ...collection,
             owner_group_id: ownedByCollection.get(collection.collection_id),
@@ -904,11 +904,9 @@ async function listLinkable(ctx) {
             linkable: !alreadyLinked && !duplicateIdentity,
             blocked_reason: alreadyLinked
               ? "already_linked"
-              : freightTotalClash
-                ? "freight_total_clash"
-                : duplicateIdentity
-                  ? "duplicate_identity"
-                  : null,
+              : duplicateIdentity
+                ? "duplicate_identity"
+                : null,
           }
         }),
     }

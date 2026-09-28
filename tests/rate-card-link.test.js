@@ -4,7 +4,7 @@ const collectionController = require("../dist/src/api/v0/controllers/rate-card-c
 async function run() {
   await testLinkInsertsLinkedMemberAndCopiesAssignments()
   await testLinkAllowsCrossCollectionType()
-  await testLinkRejectsFreightTotalIdentity()
+  await testLinkAllowsFreightTotalSameTable()
   await testLinkRejectsDuplicateIdentity()
   await testAssignGroupIncludesLinkedCollections()
   await testUnassignLinkedGroupDoesNotLeaveOwnerGroups()
@@ -48,7 +48,7 @@ async function testLinkAllowsCrossCollectionType() {
   )))
 }
 
-async function testLinkRejectsFreightTotalIdentity() {
+async function testLinkAllowsFreightTotalSameTable() {
   const state = linkedFixture()
   const collection4 = state.rate_card_collections.find((row) => row.collection_id === "collection-4")
   collection4.vendor = "ups"
@@ -58,8 +58,12 @@ async function testLinkRejectsFreightTotalIdentity() {
   collection4.collection_type = "total"
   global.strapi = transactionStrapi(state)
   const ctx = context({ group_id: "group-c", collection_ids: ["collection-4"] })
-  await withoutConsoleLog(() => collectionController.link(ctx))
-  assert.match(ctx.error, /cannot exist as both freight and total/)
+  await collectionController.link(ctx)
+  assert.ifError(ctx.error)
+  assert.strictEqual(ctx.body.data.linked_count, 1)
+  assert.ok(state.rate_card_group_members.some((row) => (
+    row.group_id === "group-c" && row.collection_id === "collection-4" && row.membership === "linked"
+  )))
 }
 
 async function testLinkRejectsDuplicateIdentity() {

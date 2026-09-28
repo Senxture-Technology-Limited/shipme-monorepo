@@ -296,11 +296,11 @@ async function run() {
     collection_type: "total",
   }
   const typeClashHarness = createHarness(typeClashState)
-  await assert.rejects(
-    () => replaceRateCardGroup({ jobId: "job-1", tables }, typeClashHarness.strapi),
-    /cannot exist as both freight and total/,
-  )
-  assert.deepStrictEqual(typeClashHarness.getState(), typeClashState)
+  const typeClashSummary = await replaceRateCardGroup({ jobId: "job-1", tables }, typeClashHarness.strapi)
+  const typeClashResult = typeClashHarness.getState()
+  assert.strictEqual(typeClashSummary.collection_count, 2)
+  assert.ok(typeClashResult.rate_card_collections.some((row) => row.collection_id === "old-1" && row.collection_type === "total"))
+  assert.ok(typeClashResult.rate_card_collections.some((row) => row.vendor === "ups" && row.collection_type === "freight"))
 
   console.log("rate-card import replacement transaction checks passed")
 }

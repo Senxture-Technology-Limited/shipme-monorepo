@@ -1,4 +1,4 @@
-import { Channel, CredentialRating, LocationResult, LocationReq, TrackResult } from '../../helpers/model';
+import { Channel, CredentialRating, LocationResult, LocationReq, ShipmentOrderDocument, TrackResult } from '../../helpers/model';
 import { ResultError, VENDOR } from '../../helpers/constants';
 import dhlBasicClient from "./basic.client";
 import { RatingReq } from "../../helpers/request";
@@ -8,6 +8,7 @@ import scrapper from './scrapper';
 export default () => ({
   quote,
   submitOrder,
+  uploadShipmentDocuments,
   schedulePickup,
   track,
   fetchFuelSurchargeList,
@@ -31,6 +32,12 @@ async function quote({ credential, req }: { credential: any, req: RatingReq }): 
 async function submitOrder({ credential, order }: { credential: any, order: any }) {
   const client = await getClientByCredential(credential)
   return client.submitOrder({ credential: credential, order: order })
+}
+
+async function uploadShipmentDocuments({ order }: { order: any, detail?: any }): Promise<ShipmentOrderDocument[]> {
+  const credential = order?.credential_rating?.credential
+  const client = await getClientByCredential(credential)
+  return client.uploadShipmentDocuments({ order })
 }
 
 async function track({ credential, trackNo }): Promise<[TrackResult, ResultError]> {

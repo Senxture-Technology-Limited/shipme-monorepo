@@ -17,7 +17,43 @@ const WEIGHT_UNITS = new Map<string, string>([
   ["imperial", "LBS"],
 ])
 
+async function uploadShipmentDocuments({ order }): Promise<ShipmentOrderDocument[]> {
+  const existing = order?.document_list || []
+  const records = await PartnerRequestResponseDAO.findRecent({
+    partner: PARTNER.DHL,
+    source: SOURCE.ORDER,
+    source_type: SOURCE_TYPE.ORDER,
+    source_id: order.order_id,
+  })
+  const documents = (records || [])
+    .map((record) => record?.response?.data?.documents || [])
+    .find((list) => list.length > 0)
+  if (!documents) return existing
+
+  const missing = documents.filter((document) => {
+    const type = document?.typeCode?.toLowerCase() || document?.type
+    return !!type && !hasUploadedFile(existing, type) && !!(document?.content || document?.file?.id)
+  })
+  if (missing.length === 0) return existing
+
+  const uploaded = await Promise.all(missing.map(async (document): Promise<ShipmentOrderDocument> => {
+    const type = (document.typeCode || document.type || '').toLowerCase()
+    const format = (document.imageFormat || document.format || '').toLowerCase()
+    if (document.file?.id) return { type, format, file: document.file }
+    const file = await uploader.uploadBase64Txt(document.content)
+    return { type, format, file }
+  }))
+  const missingTypes = new Set(uploaded.map((document) => document.type))
+  const kept = existing.filter((document) => !missingTypes.has(document?.type))
+  return [...kept, ...uploaded]
+}
+
+function hasUploadedFile(documentList, type) {
+  return (documentList || []).some((document) => document?.type === type && document?.file?.id)
+}
+
 export default {
+  uploadShipmentDocuments,
   async rating({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
     const url = strapi.config.get('url.dhl.rating.v1_basic', '')
     let valueAddedServiceList = []
@@ -480,25 +516,12 @@ export default {
     })
     const result = await post({ credential: credential, url: url, reqBody: req })
     const successStatus = 201
-    const respDocumentList = result?.data?.documents || []
-    let data = result?.data
-    if (respDocumentList.length > 0) {
-      const documentList = await Promise.all(respDocumentList?.map(async (document): Promise<ShipmentOrderDocument> => {
-        const uploadedFile = await uploader.uploadBase64Txt(document.content)
-        return {
-          type: document.typeCode?.toLowerCase(),
-          format: document.imageFormat?.toLowerCase(),
-          file: uploadedFile,
-        }
-      }))
-      data = { ...data, documents: documentList }
-    }
     partnerRequestResponseDO = await PartnerRequestResponseDAO.updateById({
       id: partnerRequestResponseDO.id, params: {
         response: result.status == successStatus ? {
           status: result?.status,
           headers: result?.headers,
-          data: data,
+          data: result?.data,
         } : {
           status: result?.response?.status,
           headers: result?.response?.headers,
@@ -517,13 +540,14 @@ export default {
     const resp = response.data
     const trackNo = resp?.shipmentTrackingNumber
     const prn = resp?.dispatchConfirmationNumber
+    const documentList = await uploadShipmentDocuments({ order })
 
     return {
       orderId: order.order_id,
       trackNo: trackNo,
       prn: prn, // pickup request number
 
-      documentList: resp?.documents,
+      documentList: documentList,
     }
   },
   async track({ credential, trackNo }): Promise<[TrackResult, ResultError]> {

@@ -10,6 +10,7 @@ import moment from 'moment';
 export default () => ({
   quote,
   submitOrder,
+  uploadShipmentDocuments,
   schedulePickup,
 
   handleCredential,
@@ -51,6 +52,10 @@ async function submitOrder({ credential, channel, order }): Promise<ShipmentOrde
   })
 
   return result
+}
+
+async function uploadShipmentDocuments() {
+  return null
 }
 
 async function schedulePickup(credential, pickup, order, orderId, detailId) {

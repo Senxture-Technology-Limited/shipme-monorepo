@@ -30,6 +30,7 @@ export default {
   submitReview,
 
   trackAndUpdateOrder,
+  ensureShipmentDocuments,
 
   isExportOrder,
 }
@@ -467,6 +468,26 @@ async function prepareRatingReqFromOrder(order): Promise<{ req: RatingReq, isNeg
     },
     isNegotiatedRateRequired: true
   }
+}
+
+async function ensureShipmentDocuments({ order, detail }) {
+  const partnerId = order?.credential_rating?.credential?.partner || order?.vendor
+  const partner = getPartner(partnerId)
+  if (!partner?.uploadShipmentDocuments) return order
+  try {
+    const documentList = await partner.uploadShipmentDocuments({ order, detail })
+    if (!documentList || sameDocuments(order.document_list, documentList)) return order
+    await ShipmentOrderDAO.updateById({ id: order.id, params: { document_list: documentList } })
+    return { ...order, document_list: documentList }
+  } catch (e) {
+    console.error("ensure shipment documents", order?.order_id, e)
+    return order
+  }
+}
+
+function sameDocuments(left, right) {
+  const signature = (list) => (list || []).map((document) => `${document?.type}:${document?.format}:${document?.file?.id || ''}:${document?.url || ''}`).join('|')
+  return signature(left) === signature(right)
 }
 
 async function trackAndUpdateOrder({ credential, order, detail }) {

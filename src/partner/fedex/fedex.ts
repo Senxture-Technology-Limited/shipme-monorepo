@@ -1,4 +1,4 @@
-import { Channel, CredentialRating, LocationResult, LocationReq, PickupResult, ShipmentOrderResult, TrackResult } from '../../helpers/model';
+import { Channel, CredentialRating, LocationResult, LocationReq, PickupResult, ShipmentOrderDocument, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import { PARTNER_VERSION, ResultError } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
 import v1Client from './v1/client';
@@ -9,6 +9,7 @@ import credentialDao from '../../api/dao/services/credential-dao';
 export default () => ({
   quote,
   submitOrder,
+  uploadShipmentDocuments,
   schedulePickup,
   track,
   fetchFuelSurchargeList,
@@ -46,6 +47,12 @@ async function submitOrder({ credential, order }): Promise<ShipmentOrderResult> 
   }
 
   return result
+}
+
+async function uploadShipmentDocuments({ order }: { order: any, detail?: any }): Promise<ShipmentOrderDocument[]> {
+  const credential = order?.credential_rating?.credential
+  const client = await getClientByCredential({ credential })
+  return client.uploadShipmentDocuments({ order })
 }
 
 async function track({ credential, trackNo }): Promise<[TrackResult, ResultError]> {
@@ -89,6 +96,7 @@ function isSupported(req: RatingReq): boolean {
 interface Client {
   rate(params: { credential: any, req: RatingReq }): Promise<CredentialRating[]>
   ship(params: { credential: any, order: any }): Promise<ShipmentOrderResult>
+  uploadShipmentDocuments(params: { order: any }): Promise<ShipmentOrderDocument[]>
   pickup(params: { credential: any, order: any }): Promise<PickupResult>
   track(params: { credential: any, trackNo: string }): Promise<[TrackResult, ResultError]>
   handleCredential(params: { credential: any }): Promise<void>

@@ -41,4 +41,11 @@ export default {
     const result = await strapi.entityService.update(MODEL, id, { data: params });
     return result
   },
+  async findRecent({ partner, source, source_type, source_id, limit = 5 }: { partner: string, source: string, source_type: string, source_id: string, limit?: number }) {
+    return await strapi.query(MODEL).findMany({
+      where: { partner, source, source_type, source_id },
+      orderBy: { createdAt: 'desc' },
+      limit,
+    })
+  },
 }

@@ -36,6 +36,7 @@ async function get(ctx, next) {
       [order, detail] = await ShipmentOrderSvc.trackAndUpdateOrder({ credential: null, order, detail });
 
       order = { ...detail, ...order }
+      order = await ShipmentOrderSvc.ensureShipmentDocuments({ order, detail })
     }
 
     ctx.body = order;

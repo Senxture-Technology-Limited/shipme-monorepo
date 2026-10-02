@@ -415,41 +415,7 @@ export class FedexV1ShipmentClient {
     // parse response and return result
     const shipment = (resp?.data?.output?.transactionShipments || [])[0];
     const trackNo = shipment.masterTrackingNumber;
-
-    let documentList = []
-    const documentTypeMap = { "COMMERCIAL_INVOICE": "invoice", "MERGED_LABEL_DOCUMENTS": "label", "LABEL": "label" }
-    let isLabelDocumentExisted = false
-    for (const document of (shipment.shipmentDocuments || [])) {
-      let documentType = documentTypeMap[document.contentType];
-      if (!documentType) continue
-
-      documentList.push({ type: documentType, format: document.docType, url: document.url });
-      if (documentType == "label") isLabelDocumentExisted = true
-    }
-    if (!isLabelDocumentExisted) {
-      for (const piece of (shipment.pieceResponses || [])) {
-        for (const document of (piece.packageDocuments || [])) {
-          let documentType = documentTypeMap[document.contentType];
-          if (!!documentType) documentList.push({ type: documentType, format: document.docType, url: document.url });
-        }
-      }
-    }
-    if (documentList.length > 0) {
-      documentList = await Promise.all(documentList?.map(async (document): Promise<ShipmentOrderDocument> => {
-        const tempPath = await downloader.downloadPdf(document.url)
-        const uploadedFile = await uploader.upload(tempPath, "upload")
-        return {
-          type: document.type?.toLowerCase(),
-          format: document.format?.toLowerCase(),
-          file: uploadedFile,
-        }
-      }))
-    }
-    // get uploaded documents from additional
-    for (const upload of (order.additional?.upload || [])) {
-      const fileInfo = await FileSvc.getFileById(upload.upload_file_id);
-      documentList.push({ type: upload.type, format: fileInfo.ext.replace(/^\./, ''), file: fileInfo });
-    }
+    const documentList = await this.uploadShipmentDocuments({ order })
 
     return {
       orderId: order.order_id,
@@ -457,6 +423,45 @@ export class FedexV1ShipmentClient {
 
       documentList: documentList,
     }
+  }
+
+  async uploadShipmentDocuments(params: { order: any }): Promise<ShipmentOrderDocument[]> {
+    const { order } = params
+    const existing = order?.document_list || []
+    const records = await PartnerRequestResponseDAO.findRecent({
+      partner: PARTNER.FEDEX,
+      source: SOURCE.ORDER,
+      source_type: SOURCE_TYPE.ORDER,
+      source_id: order.order_id,
+    })
+    const shipment = (records || [])
+      .map((record) => (record?.response?.data?.output?.transactionShipments || [])[0])
+      .find((item) => !!item)
+    if (!shipment) return existing
+
+    const missing = fedexDocumentRefs(shipment).filter((document) => !hasUploadedFile(existing, document.type))
+    const additionalMissing = (order.additional?.upload || []).filter((upload) => {
+      return !(existing || []).some((document) => document?.file?.id == upload.upload_file_id)
+    })
+    if (missing.length === 0 && additionalMissing.length === 0) return existing
+
+    const uploaded = await Promise.all(missing.map(async (document): Promise<ShipmentOrderDocument> => {
+      const tempPath = await downloader.downloadPdf(document.url)
+      const uploadedFile = await uploader.upload(tempPath, "upload")
+      return {
+        type: document.type?.toLowerCase(),
+        format: document.format?.toLowerCase(),
+        file: uploadedFile,
+      }
+    }))
+    const additional = []
+    for (const upload of additionalMissing) {
+      const fileInfo = await FileSvc.getFileById(upload.upload_file_id);
+      additional.push({ type: upload.type, format: fileInfo.ext.replace(/^\./, ''), file: fileInfo });
+    }
+    const missingTypes = new Set(missing.map((document) => document.type))
+    const kept = existing.filter((document) => !missingTypes.has(document?.type))
+    return [...kept, ...uploaded, ...additional]
   }
 
   protected getDefaultReq(): ShipmentReq {
@@ -702,6 +707,32 @@ interface ValueWrapper<T> {
 interface AmountWrapper<T> {
   amount: T;
   currency: string;
+}
+
+function fedexDocumentRefs(shipment) {
+  const documentTypeMap = { "COMMERCIAL_INVOICE": "invoice", "MERGED_LABEL_DOCUMENTS": "label", "LABEL": "label" }
+  let documentList = []
+  let isLabelDocumentExisted = false
+  for (const document of (shipment.shipmentDocuments || [])) {
+    let documentType = documentTypeMap[document.contentType];
+    if (!documentType) continue
+
+    documentList.push({ type: documentType, format: document.docType, url: document.url });
+    if (documentType == "label") isLabelDocumentExisted = true
+  }
+  if (!isLabelDocumentExisted) {
+    for (const piece of (shipment.pieceResponses || [])) {
+      for (const document of (piece.packageDocuments || [])) {
+        let documentType = documentTypeMap[document.contentType];
+        if (!!documentType) documentList.push({ type: documentType, format: document.docType, url: document.url });
+      }
+    }
+  }
+  return documentList
+}
+
+function hasUploadedFile(documentList, type) {
+  return (documentList || []).some((document) => document?.type === type && document?.file?.id)
 }
 
 function getUploadDocumentType(type: string): string {

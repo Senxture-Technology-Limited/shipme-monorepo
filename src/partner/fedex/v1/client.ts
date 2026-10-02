@@ -46,6 +46,10 @@ class FedexV1Client {
     return this.shipmentClient.ship({ credential: credential, order: order })
   }
 
+  async uploadShipmentDocuments({ order }: { order: any }) {
+    return this.shipmentClient.uploadShipmentDocuments({ order })
+  }
+
   async pickup(params: { credential: any, order: any }): Promise<PickupResult> {
     const pickup = params.order?.pickup
     if (!params.credential || !pickup?.is_needed) return

@@ -2,7 +2,7 @@ import ups from "./ups/ups";
 import dhl from "./dhl/dhl";
 import fedex from "./fedex/fedex";
 import { RatingReq } from "../helpers/request";
-import { Channel, CredentialRating, LocationResult, LocationReq, ShipmentOrderResult, TrackResult } from '../helpers/model';
+import { Channel, CredentialRating, LocationResult, LocationReq, ShipmentOrderDocument, ShipmentOrderResult, TrackResult } from '../helpers/model';
 import { ERRORS, ResultError, VENDOR } from "../helpers/constants";
 import kld from "./kld/kld";
 import { VendorFuelSurchargeVO } from "../models/vo";
@@ -45,6 +45,10 @@ class Partner {
       throw e
     }
   }
+  async uploadShipmentDocuments(params: { order: any, detail?: any }): Promise<ShipmentOrderDocument[] | null> {
+    if (!this.partner.uploadShipmentDocuments) return null
+    return await this.partner.uploadShipmentDocuments(params)
+  }
   async schedulePickup(credential, pickup, order, orderId, orderDetailId) {
     try {
       return await this.partner.schedulePickup(credential, pickup, order, orderId, orderDetailId)
@@ -76,6 +80,7 @@ class Partner {
 interface PartnerInterface {
   quote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]>
   submitOrder({ credential, channel, order }): Promise<ShipmentOrderResult>
+  uploadShipmentDocuments(params: { order: any, detail?: any }): Promise<ShipmentOrderDocument[] | null>
   schedulePickup(credential, pickup, order, orderId, orderDetailId)
 
   handleCredential(params: { credential: any }): Promise<void>

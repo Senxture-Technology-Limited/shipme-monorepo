@@ -11,6 +11,7 @@ const BigNumber = require('bignumber.js')
 export default () => ({
   quote,
   submitOrder,
+  uploadShipmentDocuments,
   schedulePickup,
 
   handleCredential,
@@ -52,6 +53,10 @@ async function submitOrder({ credential, channel, order }) {
   })
 
   return result
+}
+
+async function uploadShipmentDocuments() {
+  return null
 }
 
 async function schedulePickup(credential, pickup, order, orderId, detailId) {

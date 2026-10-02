@@ -141,6 +141,7 @@ const WEIGHT_UNITS = new Map<string, string>([
 export default () => ({
   quote,
   submitOrder,
+  uploadShipmentDocuments,
   schedulePickup,
   track,
   fetchFuelSurchargeList,
@@ -781,15 +782,7 @@ async function submitOrder({ credential, order }): Promise<ShipmentOrderResult> 
     await schedulePickup(credential, order.pickup, order, order.id, detail.id)
 
     const orderDO = await shipmentOrderDao.get({ filter: { id: order.id } })
-    const upsCopyBase64 = await draftUpsCopy({ order: orderDO, details: detail })
-    const awbLabelList = await draftUpsAwbLabelList({ order: orderDO, details: detail })
-    const invoice = await draftUpsInvoice({ order: orderDO, details: detail })
-    const documentList = [
-      ...(orderDO.document_list || []),
-      ...awbLabelList,
-      ...invoice,
-      upsCopyBase64,
-    ]
+    const documentList = await uploadShipmentDocuments({ order: orderDO, detail })
 
     await shipmentOrderDao.updateById({ id: orderDO.id, data: { document_list: documentList, additional: { ...order.additional, is_credential_address_used: isCredentialAddressShouldBeUsed } } })
 
@@ -1167,6 +1160,41 @@ async function listLocation({ location }: { location: LocationReq }): Promise<Lo
 
 function isSupported(req: RatingReq): boolean {
   return req.vendor == 'ups'
+}
+
+async function uploadShipmentDocuments({ order, detail }: { order: any, detail?: ShipmentOrderDetailDO }) {
+  if (!detail?.vendor_resp) {
+    detail = await shipmentOrderDetailDao.get({ filter: { order_id: order.order_id } })
+  }
+  const existing = order?.document_list || []
+  const result = detail?.vendor_resp?.ShipmentResponse?.ShipmentResults
+  if (!result) return existing
+
+  const needLabel = !hasUploadedFile(existing, 'label') && upsPackagesHaveLabel(result)
+  const needInvoice = !hasUploadedFile(existing, 'invoice') && !!result?.Form?.Image?.GraphicImage
+  const needCopy = !hasUploadedFile(existing, 'copy')
+  if (!needLabel && !needInvoice && !needCopy) return existing
+
+  const kept = existing.filter((document) => {
+    if (needLabel && document?.type === 'label') return false
+    if (needInvoice && document?.type === 'invoice') return false
+    if (needCopy && document?.type === 'copy') return false
+    return true
+  })
+  const labelList = needLabel ? await draftUpsAwbLabelList({ order, details: detail }) : []
+  const invoiceList = needInvoice ? await draftUpsInvoice({ order, details: detail }) : []
+  const copyList = needCopy ? [await draftUpsCopy({ order, details: detail })] : []
+  return [...kept, ...labelList, ...invoiceList, ...copyList]
+}
+
+function upsPackagesHaveLabel(result) {
+  let packages = result?.PackageResults || []
+  packages = Array.isArray(packages) ? packages : [packages]
+  return packages.some((pkg) => !!pkg?.ShippingLabel?.GraphicImage)
+}
+
+function hasUploadedFile(documentList, type) {
+  return (documentList || []).some((document) => document?.type === type && document?.file?.id)
 }
 
 async function draftUpsInvoice(params: { order: ShipmentOrderDO, details: ShipmentOrderDetailDO }) {

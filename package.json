@@ -7,6 +7,7 @@
     "develop": "strapi develop",
     "start": "strapi start",
     "build": "strapi build",
+    "test:database-config": "tsc --pretty false && node tests/database-config.test.js",
     "test:rate-card-import": "tsc --pretty false && node tests/rate-card-import.test.js && node tests/rate-card-import-replacement.test.js && node tests/rate-card-import-worker.test.js && node tests/rate-card-import-controller.test.js && node tests/rate-card-draft-guards.test.js && node tests/rate-card-total-freight-quote.test.js && node tests/rate-card-assigned-no-public-fallback.test.js && node tests/rate-card-service-table-name.test.js && node tests/rate-card-delete-groups.test.js && node tests/rate-card-link.test.js",
     "strapi": "strapi"
   },
@@ -32,6 +33,7 @@
     "mysql": "2.18.1",
     "node-rest-client": "^3.1.1",
     "pdf-lib": "^1.17.1",
+    "pg": "^8.11.3",
     "sharp": "^0.33.5",
     "upng-js": "^2.1.0",
     "xlsx": "^0.18.5"

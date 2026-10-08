@@ -56,6 +56,50 @@ func assertCalculatedAmount(t *testing.T, excel *excelize.File, sheet, cell stri
 	}
 }
 
+func TestInvoiceRateCandidatesPreferAssignedFreightOverPublicTotal(t *testing.T) {
+	lookup := invoiceRateLookup{
+		assignedFreight: map[string]dao.RateCardCollectionDO{
+			rateCollectionKey("ups", "65", "import", ""): {CollectionID: "assigned-freight"},
+		},
+		publicTotal: map[string]dao.RateCardCollectionDO{
+			rateCollectionKey("ups", "65", "import", ""): {CollectionID: "public-total", CollectionType: "total"},
+		},
+	}
+
+	candidates := invoiceRateCandidates(lookup, "ups", "65", "import", "")
+	if len(candidates) != 2 {
+		t.Fatalf("candidate count = %d, want 2", len(candidates))
+	}
+	if candidates[0].collection.CollectionID != "assigned-freight" || candidates[0].isTotal {
+		t.Fatalf("first candidate = %+v, want assigned freight", candidates[0])
+	}
+	if candidates[1].collection.CollectionID != "public-total" || !candidates[1].isTotal {
+		t.Fatalf("second candidate = %+v, want public total", candidates[1])
+	}
+}
+
+func TestInvoiceRateCandidatesTryAssignedTotalBeforeAssignedFreight(t *testing.T) {
+	lookup := invoiceRateLookup{
+		assignedTotal: map[string]dao.RateCardCollectionDO{
+			rateCollectionKey("ups", "65", "import", ""): {CollectionID: "assigned-total", CollectionType: "total"},
+		},
+		assignedFreight: map[string]dao.RateCardCollectionDO{
+			rateCollectionKey("ups", "65", "import", ""): {CollectionID: "assigned-freight"},
+		},
+	}
+
+	candidates := invoiceRateCandidates(lookup, "ups", "65", "import", "")
+	if len(candidates) != 2 {
+		t.Fatalf("candidate count = %d, want 2", len(candidates))
+	}
+	if candidates[0].collection.CollectionID != "assigned-total" || !candidates[0].isTotal {
+		t.Fatalf("first candidate = %+v, want assigned total", candidates[0])
+	}
+	if candidates[1].collection.CollectionID != "assigned-freight" || candidates[1].isTotal {
+		t.Fatalf("second candidate = %+v, want assigned freight", candidates[1])
+	}
+}
+
 func TestFindRateCollectionPrefersPackageSpecificThenGeneral(t *testing.T) {
 	general := dao.RateCardCollectionDO{CollectionID: "general"}
 	envelope := dao.RateCardCollectionDO{CollectionID: "envelope", PackageType: "FEDEX_ENVELOPE"}

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"gorm.io/driver/mysql"
+	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
 
@@ -35,6 +36,11 @@ func New(config Config) (conn Connection, err error) {
 		if err != nil {
 			return nil, fmt.Errorf("setup mysql: %w", err)
 		}
+	case enum.DbTypePostgres:
+		conn, err = SetupPostgres(config)
+		if err != nil {
+			return nil, fmt.Errorf("setup postgres: %w", err)
+		}
 	default:
 		return nil, ErrInvalidDbType
 	}
@@ -55,6 +61,23 @@ func SetupMySQL(config Config) (conn Connection, err error) {
 	}
 	err = sqlDB.Ping()
 	if err != nil {
+		return nil, fmt.Errorf("db.DB.Ping: %w", err)
+	}
+
+	return &ConnectionImpl{db: db}, nil
+}
+
+func SetupPostgres(config Config) (conn Connection, err error) {
+	db, err := gorm.Open(postgres.Open(config.DbSource), &gorm.Config{})
+	if err != nil {
+		return nil, fmt.Errorf("gorm.Open: %w", err)
+	}
+
+	sqlDB, err := db.DB()
+	if err != nil {
+		return nil, fmt.Errorf("db.DB: %w", err)
+	}
+	if err := sqlDB.Ping(); err != nil {
 		return nil, fmt.Errorf("db.DB.Ping: %w", err)
 	}
 

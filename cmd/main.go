@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"shipme-go/internal/api"
 	"shipme-go/internal/constant/enum"
@@ -11,14 +12,12 @@ import (
 func main() {
 	MustSetup()
 
-	dbType := enum.DbType(os.Getenv("SHIPME_DB_TYPE"))
-	if !dbType.IsValid() {
-		panic("invalid db type: " + dbType)
-	}
+	strapiDbType := getDbType("SHIPME_STRAPI_DB_TYPE")
+	goDbType := getDbType("SHIPME_GO_DB_TYPE")
 
 	// setup database access object
 	strapiDAO, err := dao.New(dao.Config{
-		DbType:   dbType,
+		DbType:   strapiDbType,
 		DbSource: os.Getenv("SHIPME_STRAPI_DB_SOURCE"),
 	})
 	if err != nil {
@@ -26,7 +25,7 @@ func main() {
 	}
 
 	goDAO, err := dao.New(dao.Config{
-		DbType:   dbType,
+		DbType:   goDbType,
 		DbSource: os.Getenv("SHIPME_GO_DB_SOURCE"),
 	})
 	if err != nil {
@@ -41,6 +40,20 @@ func main() {
 	}
 
 	// TODO: consider graceful shutdown
+}
+
+func getDbType(envName string) enum.DbType {
+	value := os.Getenv(envName)
+	if value == "" {
+		value = os.Getenv("SHIPME_DB_TYPE")
+	}
+
+	dbType := enum.DbType(value)
+	if !dbType.IsValid() {
+		panic(fmt.Sprintf("invalid db type for %s: %s", envName, dbType))
+	}
+
+	return dbType
 }
 
 func MustSetup() {

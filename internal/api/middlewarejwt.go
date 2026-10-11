@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"shipme-go/internal/constant"
 	"shipme-go/internal/model"
+	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -16,7 +17,7 @@ const (
 
 // TODO: move to model in the future
 type User struct {
-	ID int `json:"id"`
+	ID json.Number `json:"id"`
 }
 
 func (api *API) RequireJWT(c *gin.Context) {
@@ -52,7 +53,14 @@ func (api *API) RequireJWT(c *gin.Context) {
 		return
 	}
 
+	userID, err := strconv.Atoi(user.ID.String())
+	if err != nil {
+		api.log.Error("Unable to parse user ID: %v", err)
+		api.ReturnError(c, model.RespCodeUnexpected)
+		return
+	}
+
 	// request authed successfully
-	c.Set(CtxKeyUserID, user.ID)
+	c.Set(CtxKeyUserID, userID)
 	c.Next()
 }

@@ -10,8 +10,8 @@ WORKDIR /usr/src/app
 COPY . /usr/src/app
 
 # Building app
-RUN go mod tidy && go mod vendor
+RUN go mod tidy && go mod vendor && go build -o /usr/local/bin/shipme-go ./cmd
 EXPOSE 1357
 
 # Running the app
-CMD "go" "run" "./cmd/main.go"
+CMD ["/usr/local/bin/shipme-go"]

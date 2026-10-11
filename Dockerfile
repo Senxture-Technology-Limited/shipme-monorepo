@@ -10,7 +10,7 @@ WORKDIR /usr/src/app
 COPY . /usr/src/app
 
 # Building app
-RUN go mod tidy
+RUN go mod tidy && go mod vendor
 EXPOSE 1357
 
 # Running the app

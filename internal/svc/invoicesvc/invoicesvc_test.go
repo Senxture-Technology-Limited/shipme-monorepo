@@ -212,6 +212,25 @@ func TestFormatAdditionalChargeLabelPreservesNonDHLLabels(t *testing.T) {
 	}
 }
 
+func TestShouldIgnoreCalculatedDemandChargeKeepsAdditionalHandlingSurcharge(t *testing.T) {
+	tests := []struct {
+		title string
+		want  bool
+	}{
+		{title: "Demand Surcharge", want: true},
+		{title: "Peak/Demand Season", want: true},
+		{title: "Demand - Additional Handling Surcharge", want: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.title, func(t *testing.T) {
+			if got := shouldIgnoreCalculatedDemandCharge(tt.title); got != tt.want {
+				t.Fatalf("shouldIgnoreCalculatedDemandCharge(%q) = %v, want %v", tt.title, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestFormatServiceLabelShortensFedExService(t *testing.T) {
 	tests := []struct {
 		name    string

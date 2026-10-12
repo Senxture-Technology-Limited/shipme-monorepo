@@ -378,6 +378,12 @@ func discountKey(vendor, targetID string) string {
 	return strings.Join([]string{strings.ToLower(strings.TrimSpace(vendor)), strings.TrimSpace(targetID)}, ";")
 }
 
+func shouldIgnoreCalculatedDemandCharge(title string) bool {
+	lowerTitle := strings.ToLower(strings.TrimSpace(title))
+	return strings.Contains(lowerTitle, strings.ToLower(UPSChargeKeywordDemand)) &&
+		!strings.Contains(lowerTitle, "additional handling")
+}
+
 func rateCollectionKey(vendor, service, deliveryType, packageType string) string {
 	return strings.Join([]string{
 		strings.ToLower(strings.TrimSpace(vendor)),
@@ -605,7 +611,7 @@ func addShipmentDetailsToExcelInvoice(
 			serviceLabel = formatServiceLabel(shipment, deliveryType, service.ExcelVal)
 		} else if strings.Contains(lowerTitle, strings.ToLower(UPSChargeKeywordFuel)) {
 			carrierFuelCharge += charge.Amount
-		} else if isPSSCalculated && strings.Contains(lowerTitle, strings.ToLower(UPSChargeKeywordDemand)) {
+		} else if isPSSCalculated && shouldIgnoreCalculatedDemandCharge(charge.Title) {
 			// ignore demand surcharge (same as peak season surcharge calculated above)
 		} else if strings.HasPrefix(lowerTitle, strings.ToLower(UPSChargeKeywordSurgeEmergencyFee)) {
 			// ignore surge emergency fee (all vendors)

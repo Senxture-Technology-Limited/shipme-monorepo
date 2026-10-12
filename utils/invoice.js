@@ -62,6 +62,12 @@ function resolveFedExServiceCode(serviceLabel) {
   return [code, packageType];
 }
 
+function resolveFedExShipmentReference(record) {
+  return [record.shipmentRef3, record.shipmentRef2, record.shipmentRef1]
+    .map((reference) => `${reference || ""}`.replaceAll(" ", "").trim())
+    .find((reference) => /^00A\d+(?:-|$)/i.test(reference)) || "";
+}
+
 function mergeInvoiceMap(a, b) {
   let merged = { ...a }
   Object.entries(b).forEach(([shipmeAcctNo, invoice]) => {
@@ -214,7 +220,8 @@ function parseFedExRecordListToInvoiceMap(recordList, invoiceMap) {
     let shipmentNumber = record.shipmentNo?.trim();
     if (!shipmentNumber) return;
 
-    let [shipmeAcctNo, weight] = record.shipmentRef1?.replaceAll(" ", "")?.split("-") || ["", ""]
+    const shipmentReference = resolveFedExShipmentReference(record);
+    let [shipmeAcctNo, weight] = shipmentReference.split("-")
     if (!shipmeAcctNo) return;
     weight = isNaN(weight) ? 0 : parseFloat(weight)
     const [serviceCode, packageType] = resolveFedExServiceCode(record.serviceLabel);

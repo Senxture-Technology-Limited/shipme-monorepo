@@ -15,6 +15,9 @@ const RATE_CARD_COLLECTION_SIBLING_ACTIONS = [
   "api::v0.rate-card-collection.list",
 ]
 
+const SHIPMENT_DRAFT_QUOTE_ACTION = "api::v1.user.shipmentDraftQuote"
+const SHIPMENT_QUOTE_ACTION = "api::v1.user.shipmentQuote"
+
 async function grantRateCardCollectionPermissions(strapi) {
   const publicRole = await strapi.query("plugin::users-permissions.role").findOne({
     where: { type: "public" },
@@ -45,6 +48,28 @@ async function grantRateCardCollectionPermissions(strapi) {
   }
 }
 
+async function grantShipmentDraftQuotePermission(strapi) {
+  const publicRole = await strapi.query("plugin::users-permissions.role").findOne({
+    where: { type: "public" },
+  })
+  const permissions = await strapi.query("plugin::users-permissions.permission").findMany({
+    where: { action: SHIPMENT_QUOTE_ACTION },
+    populate: ["role"],
+  })
+
+  for (const permission of permissions) {
+    const roleId = permission.role?.id ?? permission.role
+    if (!roleId || roleId === publicRole?.id) continue
+    const existing = await strapi.query("plugin::users-permissions.permission").findOne({
+      where: { action: SHIPMENT_DRAFT_QUOTE_ACTION, role: roleId },
+    })
+    if (existing) continue
+    await strapi.query("plugin::users-permissions.permission").create({
+      data: { action: SHIPMENT_DRAFT_QUOTE_ACTION, role: roleId },
+    })
+  }
+}
+
 export default {
   /**
    * An asynchronous register function that runs before
@@ -66,6 +91,11 @@ export default {
       await grantRateCardCollectionPermissions(strapi)
     } catch (err) {
       strapi.log.warn(`Unable to grant rate-card collection permissions: ${err?.message || err}`)
+    }
+    try {
+      await grantShipmentDraftQuotePermission(strapi)
+    } catch (err) {
+      strapi.log.warn(`Unable to grant shipment draft quote permission: ${err?.message || err}`)
     }
   },
 };

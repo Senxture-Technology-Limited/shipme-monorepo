@@ -4,7 +4,7 @@
  */
 
 import moment from "moment";
-import { VENDOR } from "../../../helpers/constants";
+import { ORDER_STATUS, VENDOR } from "../../../helpers/constants";
 import fuelChargeSvc from "../../svc/services/fuel-charge-svc";
 import ShipmentOrderSvc from "../../svc/services/shipment-order-svc";
 
@@ -137,7 +137,7 @@ async function update(ctx, next) {
     if (!order) {
       ctx.badRequest("Order not found");
       return
-    } else if (userType === "user" && order.status !== 'pending_submit') {
+    } else if (userType === "user" && ![ORDER_STATUS.DRAFT, ORDER_STATUS.PENDING_SUBMIT].includes(order.status)) {
       ctx.badRequest("Order is not pending submit");
       return
     } else if (userType === "admin" && order.status !== 'pending') {

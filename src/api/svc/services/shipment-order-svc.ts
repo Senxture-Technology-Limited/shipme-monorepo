@@ -4,7 +4,7 @@
 
 import moment from 'moment';
 import { getPartner, getVendor } from '../../../partner/partner';
-import { ERRORS, FINALIZED_TRACKING_STATUS_CODE_LIST, ONGOING_TRACKING_STATUS_CODE_LIST, PARTNER, TND_PAY_BY, TRACKING_STATUS, TRANSPORTATION_PAY_BY, VENDOR } from '../../../helpers/constants';
+import { ERRORS, FINALIZED_TRACKING_STATUS_CODE_LIST, ONGOING_TRACKING_STATUS_CODE_LIST, ORDER_STATUS, PARTNER, TND_PAY_BY, TRACKING_STATUS, TRANSPORTATION_PAY_BY, VENDOR } from '../../../helpers/constants';
 import random from '../../../helpers/random';
 import ShipmentOrderDAO from '../../dao/services/ShipmentOrderDAO';
 import amount from '../../../helpers/amount';
@@ -25,6 +25,7 @@ import shipmentOrderDetailDao from '../../dao/services/shipment-order-detail-dao
 
 export default {
   quoteFromRateCard,
+  saveDraft,
   create,
   update,
   submitReview,
@@ -169,53 +170,36 @@ async function quoteFromRateCard(data, fuelChargeMeta) {
   }
 }
 
+async function saveDraft(data, userId, existingOrder = null, status = ORDER_STATUS.DRAFT) {
+  const toSave = { ...data }
+  delete toSave.id
+  delete toSave.createdAt
+  delete toSave.updatedAt
+  delete toSave.publishedAt
+
+  toSave.user_id = userId
+  if (toSave.vendor_service) {
+    [toSave.vendor, toSave.service] = toSave.vendor_service.split(";")
+  }
+  toSave.total_weight = toSave.packages.reduce((acc, pkg) =>
+    acc.plus(new BigNumber(pkg.weight).multipliedBy(pkg.quantity)), new BigNumber(0)
+  )
+
+  if (existingOrder) {
+    toSave.order_id = existingOrder.order_id
+    toSave.status = existingOrder.status
+    return await strapi.entityService.update("api::dao.shipment-order", existingOrder.id, { data: toSave })
+  }
+
+  toSave.order_id = genAutoId()
+  toSave.status = status
+  await strapi.entityService.create("api::shipment-order-detail.shipment-order-detail", { data: { order_id: toSave.order_id } })
+  return await strapi.entityService.create("api::dao.shipment-order", { data: toSave })
+}
+
 async function create(data, userType, userId, isBatchCreate) {
-  data.order_id = genAutoId();
-
-  data.total_weight = data.packages.reduce((acc, pkg) => acc.plus(new BigNumber(pkg.weight).multipliedBy(pkg.quantity)), new BigNumber(0))
-
-  data.credential_rating = await quoteOrderFromVendor(data, isBatchCreate);
-  let quotation = await quoteFromRateCard(data, data.credential_rating?.fuel_charge);
-  data.billing_weight = quotation.billableWeight;
-  data.price_amt = quotation.priceAmt;
-  data.price_ccy = quotation.priceCcy;
-  // TODO: verify last & current quotation
-
-  const total = data.credential_rating?.rate?.total
-  data.quotation_amt = total?.negotiatedAmount || total?.amount
-  data.quotation_ccy = total?.negotiatedCurrency || total?.currency
-
-  if (!data.price_ccy) {
-    data.price_ccy = data.quotation_ccy
-  }
-  if (data.quotation_ccy == data.price_ccy) {
-    data.revenue_in_price_ccy = data.price_amt - data.quotation_amt
-  }
-
-  // TODO wrap into transaction
-  await strapi.entityService.create("api::shipment-order-detail.shipment-order-detail", { data: { order_id: data.order_id } })
-  let order = await strapi.entityService.create("api::dao.shipment-order", { data: data })
-
-  try {
-    const isAutoApprove = await isUserAutoApproveOrder(order.user_id)
-    if (isAutoApprove) {
-      if (order.revenue_in_price_ccy > 0) {
-        order = await submitReview({
-          order,
-          reviewResult: "approved",
-          reviewReason: "Auto Approve",
-          priceCcy: "HKD",
-          userType: "system",
-          userId: "system"
-        })
-      }
-    }
-  } catch (err) {
-    console.error("auto approve order", err)
-    order = await shipmentOrderDao.getById({ id: order.id })
-  }
-
-  return order;
+  const order = await saveDraft(data, userId, null, ORDER_STATUS.PENDING_SUBMIT)
+  return await update(order, {}, userType, userId, isBatchCreate)
 }
 
 async function isUserAutoApproveOrder(userId) {
@@ -224,25 +208,45 @@ async function isUserAutoApproveOrder(userId) {
   return !!user?.order_auto_approve
 }
 
-async function update(order, updateParams, userType, userId) {
+async function update(order, updateParams, userType, userId, isBatchCreate = false) {
   const updatedOrderParams = { ...order, ...updateParams }
 
-  const credentialRating = await quoteOrderFromVendor(updatedOrderParams, false)
-  let params = { ...updatedOrderParams, vendor_service: order.vendor + ";" + order.service }
-  let quotation = await quoteFromRateCard(params, credentialRating.fuel_charge);
-  updateParams.billing_weight = quotation.billableWeight;
-  updateParams.price_amt = quotation.priceAmt;
+  await strapi.entityService.update("api::dao.shipment-order", order.id, {
+    data: { ...updateParams, status: order.status },
+  })
+
+  let credentialRating
+  let quotation
+  try {
+    credentialRating = await quoteOrderFromVendor(updatedOrderParams, isBatchCreate)
+    const params = {
+      ...updatedOrderParams,
+      vendor_service: updatedOrderParams.vendor + ";" + updatedOrderParams.service,
+    }
+    quotation = await quoteFromRateCard(params, credentialRating.fuel_charge)
+  } catch (err) {
+    console.error("quote shipment order", err)
+    return await saveOrderError(order.id, "quotation", err)
+  }
 
   const total = credentialRating?.rate?.total
+  const quotationAmt = total?.negotiatedAmount || total?.amount
+  const quotationCcy = total?.negotiatedCurrency || total?.currency
+  const priceCcy = quotation.priceCcy || quotationCcy
   let data = {
     ...updateParams,
     credential_rating: credentialRating,
-    quotation_amt: total?.negotiatedAmount || total?.amount,
-    quotation_ccy: total?.negotiatedCurrency || total?.currency,
-    total_weight: params.packages.reduce((acc, pkg) =>
+    billing_weight: quotation.billableWeight,
+    price_amt: quotation.priceAmt,
+    price_ccy: priceCcy,
+    quotation_amt: quotationAmt,
+    quotation_ccy: quotationCcy,
+    revenue_in_price_ccy: quotationCcy == priceCcy ? quotation.priceAmt - quotationAmt : null,
+    total_weight: updatedOrderParams.packages.reduce((acc, pkg) =>
       acc.plus(new BigNumber(pkg.weight).multipliedBy(pkg.quantity)), new BigNumber(0)
     ),
-    status: 'pending',
+    status: ORDER_STATUS.PENDING,
+    display_err: {},
   };
 
   let updated = await strapi.entityService.update("api::dao.shipment-order", order.id, { data: data })
@@ -250,7 +254,7 @@ async function update(order, updateParams, userType, userId) {
   try {
     const isAutoApprove = await isUserAutoApproveOrder(order.user_id)
     if (isAutoApprove) {
-      if (order.revenue_in_price_ccy > 0) {
+      if (updated.revenue_in_price_ccy > 0) {
         updated = await submitReview({
           order: updated,
           reviewResult: "approved",
@@ -263,6 +267,7 @@ async function update(order, updateParams, userType, userId) {
     }
   } catch (err) {
     console.error("update auto approve order", err)
+    updated = await saveOrderError(order.id, "order", err)
   }
 
   return updated;
@@ -289,8 +294,13 @@ async function submitReview({ order, reviewResult, reviewReason, priceCcy, userT
   })
 
   if (reviewResult === 'approved') {
-    await submitOrder({ credential: credential, channel: channel, order: order })
-    updated = strapi.entityService.findOne("api::dao.shipment-order", order.id)
+    try {
+      await submitOrder({ credential: credential, channel: channel, order: order })
+      updated = await strapi.entityService.findOne("api::dao.shipment-order", order.id)
+    } catch (err) {
+      console.error("submit shipment order", err)
+      updated = await saveOrderError(order.id, "order", err)
+    }
   }
 
   return updated
@@ -304,6 +314,31 @@ const FEDEX_ZONE_F_EXCLUDED_ACCOUNT_NO = "207105286"
 
 function genAutoId() {
   return uuid();
+}
+
+async function saveOrderError(orderId, type, err) {
+  const latest = await shipmentOrderDao.getById({ id: orderId })
+  const displayErr = { ...(latest?.display_err || {}) }
+  if (type !== "order" || !displayErr.order) {
+    displayErr[type] = getErrorMessage(err)
+  }
+  return await strapi.entityService.update("api::dao.shipment-order", orderId, {
+    data: {
+      status: ORDER_STATUS.PENDING_SUBMIT,
+      display_err: displayErr,
+    },
+  })
+}
+
+function getErrorMessage(err) {
+  if (typeof err === "string") return err
+  return err?.response?.headers?.apierrormsg
+    || err?.response?.data?.detail
+    || err?.response?.data?.message
+    || err?.data?.detail
+    || err?.data?.message
+    || err?.message
+    || "Please contact the administrator"
 }
 
 async function quoteOrderFromVendor(order, isBatchCreate) {

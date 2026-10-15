@@ -74,6 +74,15 @@ export default {
     },
     {
       method: 'POST',
+      path: '/v1/user/shipment/draft-quote',
+      handler: 'user.shipmentDraftQuote',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
       path: '/v1/user/shipment/list',
       handler: 'user.shipmentList',
       config: {

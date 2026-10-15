@@ -3,7 +3,7 @@ import { QuotationReq, ShipmentPackageReq } from "../../../models/requests"
 import fuelChargeSvc from "./fuel-charge-svc"
 import { ServiceQuotationVO, ServiceChargeVO, VendorRatingVO } from "../../../models/vo"
 import vendorCountryZoneDao from "../../dao/services/vendor-country-zone-dao"
-import { ERRORS, VENDOR } from "../../../helpers/constants"
+import { ERRORS, ORDER_STATUS, VENDOR } from "../../../helpers/constants"
 import rateCardSvc from "./rate-card-svc"
 import vendorCountryPssDao from "../../dao/services/vendor-country-pss-dao"
 import discountAssignmentDao from "../../dao/services/discount-assignment-dao"
@@ -19,6 +19,7 @@ import shipmentOrderDao from "../../dao/services/shipment-order-dao"
 export default {
   create,
   createInBatch,
+  quoteAndSaveDraft,
 
   quoteByRateCard,
   quoteByRateCardInBatch,
@@ -33,6 +34,64 @@ async function create(params: { req: any, user: any, isBatchCreate: boolean }): 
   req.status = 'pending';
   req.vendor_service = `${req.vendor};${req.service}`;
   return await shipmentOrderSvc.create(req, userType, userId, isBatchCreate);
+}
+
+async function quoteAndSaveDraft(params: { draftId?: number, orderReq: any, user: any }): Promise<any> {
+  const { draftId, orderReq, user } = params
+  const userId = user.id.toString()
+  let existingOrder = null
+
+  if (draftId) {
+    existingOrder = await shipmentOrderDao.get({
+      filter: {
+        id: draftId,
+        user_id: userId,
+      },
+    })
+    if (!existingOrder || ![ORDER_STATUS.DRAFT, ORDER_STATUS.PENDING_SUBMIT].includes(existingOrder.status)) {
+      throw new Error(ERRORS.INVALID_REQUEST.message)
+    }
+  }
+
+  const order = await shipmentOrderSvc.saveDraft(orderReq, userId, existingOrder)
+  const quotationReq = parseOrderToQuotationReq(orderReq)
+
+  try {
+    const quotation = await quoteByRateCard({ req: quotationReq })
+    const displayErr = { ...(order.display_err || {}) }
+    delete displayErr.quotation
+    const updatedOrder = await shipmentOrderDao.updateById({
+      id: order.id,
+      data: {
+        billing_weight: quotation.weight.billable,
+        price_amt: quotation.price,
+        price_ccy: quotation.unit.currency,
+        display_err: displayErr,
+      },
+    })
+    return { order: updatedOrder, quotation: quotation }
+  } catch (err) {
+    const message = getErrorMessage(err)
+    const updatedOrder = await shipmentOrderDao.updateById({
+      id: order.id,
+      data: {
+        billing_weight: null,
+        price_amt: null,
+        price_ccy: null,
+        display_err: {
+          ...(order.display_err || {}),
+          quotation: message,
+        },
+      },
+    })
+    return {
+      order: updatedOrder,
+      quotation: {
+        service: quotationReq.service,
+        error: { message: message },
+      },
+    }
+  }
 }
 
 async function createInBatch(params: { batchId: number, customerNo: string, remarks: string, orderReqList: any[], user: any }): Promise<any> {
@@ -58,7 +117,7 @@ async function createInBatch(params: { batchId: number, customerNo: string, rema
       create({ req: { ...req, batch_id: batchOrderDO.id }, user: user, isBatchCreate: true })
         .then((resp) => {
           if (resp.status != "reviewed") {
-            return { external_id: externalId, error: resp.display_err?.order, id: resp.id };
+            return { external_id: externalId, error: resp.display_err?.order || resp.display_err?.quotation, id: resp.id };
           }
           return { external_id: externalId, order_id: resp.order_id, id: resp.id }
         }).catch((err) => {
@@ -221,6 +280,56 @@ async function quoteByRateCardInBatch(params: { reqList: QuotationReq[] }): Prom
 
 function getUserTypeAndId(user) {
   return [user.role.name.toLowerCase(), user.id.toString()];
+}
+
+function parseOrderToQuotationReq(req): QuotationReq {
+  const [vendor, service] = req.vendor_service.split(";")
+  return {
+    customer_no: req.shipme_acct_no,
+    from: {
+      country_a2: req.shipper_country_a2,
+      postal_code: req.shipper_postcode,
+      sp_code: req.shipper_spcode,
+      city: req.shipper_city,
+      is_residential: req.shipper_is_residential,
+    },
+    to: {
+      country_a2: req.receiver_country_a2,
+      postal_code: req.receiver_postcode,
+      sp_code: req.receiver_spcode,
+      city: req.receiver_city,
+      is_residential: req.receiver_is_residential,
+    },
+    service: { vendor: vendor, service: service },
+    package_list: req.packages,
+    package_type: vendor === VENDOR.FEDEX ? (req.additional?.package_type || "YOUR_PACKAGING") : undefined,
+    tax_and_duty: {
+      type: req.tax_and_duty?.pay_by,
+    },
+    additional: {
+      lithium_cells: req.additional?.lithium_cells,
+      pi966: req.additional?.pi966,
+      pi967: req.additional?.pi967,
+      is_direct_delivery_only: req.is_direct_delivery_only,
+      signature_type: req.signature_type,
+      declared_val: req.declared_val_amt,
+    },
+    flag: {
+      is_tint_required: false,
+      is_service_required: true,
+    },
+  }
+}
+
+function getErrorMessage(err) {
+  if (typeof err === "string") return err
+  return err?.response?.headers?.apierrormsg
+    || err?.response?.data?.detail
+    || err?.response?.data?.message
+    || err?.data?.detail
+    || err?.data?.message
+    || err?.message
+    || "Please contact the administrator"
 }
 
 async function quoteVendorRating(req: QuotationReq): Promise<VendorRatingVO> {

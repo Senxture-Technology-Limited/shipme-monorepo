@@ -146,6 +146,7 @@ export const VENDOR_SERVICE_CHARGE_MAP = {
 }
 
 export const ORDER_STATUS = {
+  DRAFT: 'draft',
   PENDING_SUBMIT: 'pending_submit',
   PENDING: 'pending',
   REVIEWED: 'reviewed',

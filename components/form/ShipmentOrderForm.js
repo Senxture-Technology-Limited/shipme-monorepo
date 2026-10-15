@@ -266,6 +266,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   const [form] = Form.useForm();
   const [isQuoting, setIsQuoting] = useState(false)
   const [isCreatingOrder, setIsCreatingOrder] = useState(false)
+  const [draftOrderId, setDraftOrderId] = useState(!forceCreate ? values?.id : null)
 
   const [vendor, setVendor] = useState(initialValues.vendor_service.split(';')[0])
   const [isExport, setIsExport] = useState(initialValues.shipper_country_a2 ? initialValues.shipper_country_a2 == 'HK' : null)
@@ -2380,48 +2381,34 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     if (!confirmed) return
                   }
 
-                  const values = form.getFieldsValue()
-                  const [v, service] = values.vendor_service?.split(';')
-                  const req = {
-                    customer_no: values.shipme_acct_no,
-                    from: {
-                      country_a2: values.shipper_country_a2,
-                      postal_code: values.shipper_postcode,
-                      sp_code: values.shipper_spcode,
-                      city: values.shipper_city,
-                      is_residential: values.shipper_is_residential,
-                    },
-                    to: {
-                      country_a2: values.receiver_country_a2,
-                      postal_code: values.receiver_postcode,
-                      sp_code: values.receiver_spcode,
-                      city: values.receiver_city,
-                      is_residential: values.receiver_is_residential,
-                    },
-                    service: { vendor: vendor, service: service },
-                    package_list: values.packages,
-                    package_type: vendor === "fedex" ? (values.additional?.package_type || "YOUR_PACKAGING") : undefined,
-                    tax_and_duty: {
-                      type: values.tax_and_duty?.pay_by,
-                    },
-                    additional: {
-                      lithium_cells: values.additional?.lithium_cells,
-                      pi966: values.additional?.pi966,
-                      pi967: values.additional?.pi967,
-                      is_direct_delivery_only: values.is_direct_delivery_only,
-                      signature_type: values.signature_type,
-                      declared_val: values.declared_val_amt,
-                    },
+                  const order = {
+                    ...form.getFieldsValue(),
+                    pickup: preparePickup(),
+                  }
+                  if (!!order.invoice?.file) delete order.invoice.file
 
-                    // flag control
-                    flag: {
-                      is_tint_required: false,
-                      is_service_required: true,
-                    },
-                  };
+                  if (isServicePointEnabled && selectedServicePoint) {
+                    order.service_point = {
+                      location_id: selectedServicePoint.locationId,
+                      location_type: selectedServicePoint.locationType,
+                      company_name: selectedServicePoint.contactAndAddress?.contact?.companyName,
+                      display_name: selectedServicePoint.contactAndAddress?.addressAncillaryDetail?.displayName,
+                      address: {
+                        street_lines: selectedServicePoint.contactAndAddress?.address?.streetLines,
+                        city: selectedServicePoint.contactAndAddress?.address?.city,
+                        state_or_province_code: selectedServicePoint.contactAndAddress?.address?.stateOrProvinceCode,
+                        postal_code: selectedServicePoint.contactAndAddress?.address?.postalCode,
+                        country_code: selectedServicePoint.contactAndAddress?.address?.countryCode,
+                      },
+                    }
+                  }
 
-                  const resp = await shipmentOrderService.quoteByRateCard([req]);
-                  const q = Array.isArray(resp) ? resp[0] : resp
+                  const resp = await shipmentOrderService.quoteAndSaveDraft({
+                    draftId: draftOrderId,
+                    order: order,
+                  })
+                  if (!!resp?.order?.id) setDraftOrderId(resp.order.id)
+                  const q = resp?.quotation
                   if (!!q?.error?.message) {
                     message.error(q.error?.message)
                     return
@@ -2497,7 +2484,9 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                           v.additional.upload = uploadedDocs
                         }
 
-                        let resp = !values || !!forceCreate ? await shipmentOrderService.create(v, 'user') : await shipmentOrderService.update(values.id, v, 'user')
+                        let resp = draftOrderId
+                          ? await shipmentOrderService.update(draftOrderId, v, 'user')
+                          : await shipmentOrderService.create(v, 'user')
 
                         let toCreate = []
                         let shipperAddress = v.shipper_company_name ? `${v.shipper_company_name},${v.shipper_country_a2},${v.shipper_postcode},${v.shipper_spcode},${v.shipper_city},${v.shipper_street},${v.shipper_addr},${v.shipper_addr_2},${v.shipper_is_residential},${v.shipper_name},${v.shipper_email},${v.shipper_phone_country_code},${v.shipper_phone_no}` : null
@@ -2639,7 +2628,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                           { title: 'Negotiated', key: 'negotiated', dataIndex: 'negotiated', className: 'table-column-125' },
                           { title: 'Total', key: 'total', dataIndex: 'total', className: 'table-column-125' },
                           {
-                            title: 'Action', key: 'action', render: (text, record) => <PlaceOrderButton user={user} credentialId={record.id} values={values} forceCreate={forceCreate} userAddressList={userAddressList} form={form} validateForm={validateForm} preparePickup={preparePickup} quotation={quotation} safeUploadInvoice={safeUploadInvoice} safeUploadAdditionalDocuments={safeUploadAdditionalDocuments} onSubmit={onSubmit} isServicePointEnabled={isServicePointEnabled} selectedServicePoint={selectedServicePoint} />,
+                            title: 'Action', key: 'action', render: (text, record) => <PlaceOrderButton user={user} credentialId={record.id} draftOrderId={draftOrderId} userAddressList={userAddressList} form={form} validateForm={validateForm} preparePickup={preparePickup} quotation={quotation} safeUploadInvoice={safeUploadInvoice} safeUploadAdditionalDocuments={safeUploadAdditionalDocuments} onSubmit={onSubmit} isServicePointEnabled={isServicePointEnabled} selectedServicePoint={selectedServicePoint} />,
                           },
                         ]}
                         data={credentialRatingList.map((credentialRating) => {
@@ -2665,7 +2654,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   );
 }
 
-function PlaceOrderButton({ user, credentialId, values, forceCreate, userAddressList, form, validateForm, preparePickup, quotation, safeUploadInvoice, safeUploadAdditionalDocuments, onSubmit, isServicePointEnabled, selectedServicePoint }) {
+function PlaceOrderButton({ user, credentialId, draftOrderId, userAddressList, form, validateForm, preparePickup, quotation, safeUploadInvoice, safeUploadAdditionalDocuments, onSubmit, isServicePointEnabled, selectedServicePoint }) {
   const [open, setOpen] = useState(false)
   const [isLoading, setIsloading] = useState(false)
 
@@ -2706,7 +2695,9 @@ function PlaceOrderButton({ user, credentialId, values, forceCreate, userAddress
             const uploadedDocs = await safeUploadAdditionalDocuments()
             if (uploadedDocs === false) return; // Upload failed
             v.additional["credential_id"] = credentialId
-            let resp = !values || !!forceCreate ? await shipmentOrderService.create(v, 'user') : await shipmentOrderService.update(values.id, v, 'user')
+            let resp = draftOrderId
+              ? await shipmentOrderService.update(draftOrderId, v, 'user')
+              : await shipmentOrderService.create(v, 'user')
 
             let toCreate = []
             let shipperAddress = v.shipper_company_name ? `${v.shipper_country_a2},${v.shipper_postcode},${v.shipper_spcode},${v.shipper_city},${v.shipper_street},${v.shipper_addr},${v.shipper_addr_2},${v.shipper_is_residential},${v.shipper_name},${v.shipper_email},${v.shipper_phone_country_code},${v.shipper_phone_no}` : null

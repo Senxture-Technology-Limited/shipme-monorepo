@@ -47,6 +47,14 @@ function ShipmentOrder() {
                   <div className="card-body">
                     <div className="col-xxl-12">
                       <div className="filter-nav mb-3">
+                        <a className={queryStatus === "draft" ? "active" : "inactive"} onClick={() => {
+                          setQueryStatus("draft")
+                          setQueryReviewResult(null)
+                        }}>DRAFT</a>
+                        <a className={queryStatus === "pending_submit" ? "active" : "inactive"} onClick={() => {
+                          setQueryStatus("pending_submit")
+                          setQueryReviewResult(null)
+                        }}>PENDING SUBMIT</a>
                         <a className={queryStatus === "pending" ? "active" : "inactive"} onClick={() => {
                           setQueryStatus("pending")
                           setQueryReviewResult(null)

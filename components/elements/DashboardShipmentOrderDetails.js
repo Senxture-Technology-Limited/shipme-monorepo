@@ -26,7 +26,7 @@ function DashboardShipmentOrderDetails({ user, userConfig, order }) {
   return (
     <>
       {
-        order.status == 'pending_submit' ?
+        ['draft', 'pending_submit'].includes(order.status) ?
           <>
             <h4 className="card-title mb-3">Order ({order.order_id})</h4>
             <ShipmentOrderError order={order} />

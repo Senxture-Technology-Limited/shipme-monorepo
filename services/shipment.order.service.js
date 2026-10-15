@@ -21,6 +21,7 @@ export const shipmentOrderService = {
   getTrackingStatusDisplayName,
   getTrackNo,
 
+  quoteAndSaveDraft,
   quoteByRateCard,
 };
 
@@ -92,6 +93,7 @@ async function createInBatch({ req }) {
 }
 
 const STATUS_DISPLAY_NAME = {
+  "draft": "Draft",
   "pending_submit": "Pending Submit",
   "submitted": "Submitted",
   "approved": "Approved",
@@ -130,6 +132,13 @@ function getTrackNo(order) {
 }
 
 /* v1 */
+
+async function quoteAndSaveDraft({ draftId, order }) {
+  return restClient.post(`${baseUrl}/v1/user/shipment/draft-quote`, {
+    draft_id: draftId,
+    order: order,
+  }, USER_TYPE.USER);
+}
 
 async function quoteByRateCard(req) {
   return restClient.post(`${baseUrl}/v1/user/shipment/quote`, req, USER_TYPE.USER);

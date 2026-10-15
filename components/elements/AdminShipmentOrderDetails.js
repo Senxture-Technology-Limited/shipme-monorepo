@@ -15,7 +15,17 @@ const BUSINESS_INDICATOR_DISPLAY_MAP = {
 function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubmitReview }) {
   return (
     <>
-      <h4 className="card-title mb-3">Order ({order.order_id})</h4>
+      <div className="d-flex justify-content-between align-items-center mb-3">
+        <h4 className="card-title mb-0">Order ({order.order_id})</h4>
+        <a
+          className="btn btn-success"
+          href={`/dashboard/order/create?id=${order.id}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          RECALL
+        </a>
+      </div>
 
       {order.status == 'reviewed' && order.review_result == 'approved' ? <></> : <ShipmentOrderError order={order} />}
 
@@ -237,7 +247,7 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
         </>
       }
 
-      {order.status !== "reviewed" ? <>
+      {order.status === "pending" ? <>
         <button
           className="btn btn-primary mr-2"
           onClick={() => { onRefreshQuotation(order) }}
@@ -249,11 +259,11 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
       <hr className="dropdown-divider my-4" />
       <h4 className="card-title mb-3">Admin Review</h4>
       {
-        order.status !== "reviewed" ?
+        order.status === "pending" ?
           <AdminShipmentOrderReviewForm
             order={order}
             onSubmitReview={onSubmitReview}
-          /> : <>
+          /> : order.status === "reviewed" ? <>
             <div className="row">
               <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
                 <label className="form-label">Review Result</label>
@@ -264,7 +274,7 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
                 <p> {order.review_reason} </p>
               </div>
             </div>
-          </>
+          </> : <p>N/A</p>
       }
     </>
   );

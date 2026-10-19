@@ -218,8 +218,10 @@ export class FedexV1ShipmentClient {
 
     if (!!order.additional?.upload) {
       const uploadList = order.additional?.upload;
+      let attachedDocument = false
       for (const upload of uploadList) {
         const fileId = upload.upload_file_id;
+        if (!fileId) continue;
         const documentReq = {
           "workflowName": "ETDPreshipment",
           "carrierCode": "FDXE",
@@ -236,8 +238,9 @@ export class FedexV1ShipmentClient {
           "documentType": upload.type,
           "documentId": document.id,
         })
+        attachedDocument = true
       }
-      if (!req.requestedShipment.shipmentSpecialServices.specialServiceTypes.includes("ELECTRONIC_TRADE_DOCUMENTS")) {
+      if (attachedDocument && !req.requestedShipment.shipmentSpecialServices.specialServiceTypes.includes("ELECTRONIC_TRADE_DOCUMENTS")) {
         req.requestedShipment.shipmentSpecialServices.specialServiceTypes.push("ELECTRONIC_TRADE_DOCUMENTS");
       }
     }

@@ -88,9 +88,16 @@ async function quote(params: { req: RatingReq, isNegotiatedRateRequired: boolean
     return []
   }
 
-  const rateList = await Promise.all(credentialList.map((credential) => {
-    return quoteByCredential(credential, req)
-    // TODO: handle invalid credential / expire jwt
+  // one credential throwing must not fail the whole quote.
+  // Auth failures are already blocked inside partner.quote and come back as [].
+  const rateList = await Promise.all(credentialList.map(async (credential) => {
+    try {
+      return await quoteByCredential(credential, req)
+      // TODO: handle invalid credential / expire jwt
+    } catch (e) {
+      console.error("rating credential failed", credential?.id, credential?.partner, e)
+      return []
+    }
   }))
   const result = (rateList || []).flat().filter(rate => {
     return !!rate && (!isNegotiatedRateRequired || rate.rate?.total?.negotiatedAmount > 0)

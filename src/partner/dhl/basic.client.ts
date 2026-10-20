@@ -321,7 +321,7 @@ export default {
       let pickupCountry = countries[pickupCity.toUpperCase().trim()]
       pickupCity = pickupCountry ? pickupCountry.name : pickupCity
 
-      const pickupPostalCode = normalizePostalCode(pickup.shipper_postcode)
+      const pickupPostalCode = normalizePostalCode(pickup.shipper_postcode || "0000")
       const specialInstruction = `${pickup.instructions || ''}`.trim()
       pickupReq = {
         "isRequested": true,

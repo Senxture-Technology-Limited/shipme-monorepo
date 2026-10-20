@@ -377,6 +377,20 @@ function isCredentialAuthFailure(e) {
   return isAuthFailure(e) || e?.message == ERRORS.CREDENTIAL_JUST_BLOCKED.message
 }
 
+// next public, unblocked credential for this vendor.
+async function nextTrackingCredential(vendor, excludeId) {
+  const credentialList = await strapi.entityService.findMany("api::credential.credential", {
+    filters: {
+      blocked: false,
+      is_public: true,
+      partner: vendor,
+      ...(excludeId ? { id: { $ne: excludeId } } : {}),
+    },
+    limit: 1,
+  })
+  return credentialList?.[0]
+}
+
 async function quoteOrderFromVendor(order, isBatchCreate, options?: { excludeCredentialId?: number }) {
   const req = await prepareRatingReqFromOrder(order)
   const specificCredentialId = order.additional?.credential_id
@@ -601,9 +615,29 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
     credential = await credentialDao.getById({ id: credentialId })
   }
   if (credential.blocked) {
-    credential = await credentialDao.get({ filter: { blocked: false, is_public: true } })
+    // replace a blocked credential with another public one of the same vendor.
+    credential = await nextTrackingCredential(order.vendor, credential.id)
+    if (!credential) return [order, detail]
   }
-  const [trackResult, err] = await getVendor(order.vendor).track({ credential, trackNo })
+  let trackResult
+  let err
+  try {
+    [trackResult, err] = await getVendor(order.vendor).track({ credential, trackNo })
+  } catch (e) {
+    // block this credential and retry once. Stop if the second one also fails auth.
+    if (!isAuthFailure(e)) throw e
+    await blockCredential(credential, authFailureReason(e))
+    const nextCredential = await nextTrackingCredential(order.vendor, credential.id)
+    if (!nextCredential) throw e
+    try {
+      [trackResult, err] = await getVendor(order.vendor).track({ credential: nextCredential, trackNo })
+    } catch (e2) {
+      if (isAuthFailure(e2)) {
+        await blockCredential(nextCredential, authFailureReason(e2))
+      }
+      throw e2
+    }
+  }
   if (!!err) {
     await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
       data: {

@@ -163,7 +163,7 @@ export class FedexV1ShipmentClient {
       const productWeight = unitUtils.isMetric ? product.weight : Number(measureUnitSvc.kgToPound(new BigNumber(product.weight)).toFixed(2))
       commodityList.push({
         "unitPrice": { "amount": product.unit_value, "currency": invoice.ccy },
-        "numberOfPieces": product.no_of_unit,
+        "numberOfPieces": 1,
         "quantity": `${product.no_of_unit}`,
         "quantityUnits": `${product.unit_measurement}`,
         "customsValue": { "amount": totalValue, "currency": invoice.ccy },

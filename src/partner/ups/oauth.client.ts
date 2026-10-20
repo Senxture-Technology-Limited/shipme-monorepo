@@ -1,5 +1,6 @@
 import axios from 'axios';
 import moment from 'moment';
+import { AuthError } from '../../helpers/auth-error';
 
 export default {
   async paperlessPushImage(credential, reqBody) {
@@ -80,10 +81,13 @@ async function post(credential, reqBody, url, headers = {}) {
 }
 
 function handleError(e) {
-  switch (e?.response?.headers?.apierrorcode) {
-    case "111580": // Missing or Invalid account number for Payment Details. (= account is blocked)
-      e.response.status = 401
-      throw e
+  // invalid capability. The secret was accepted, but UPS rejected the account for payment.
+  if (e?.response?.headers?.apierrorcode == "111580") { //  111580 Missing or Invalid account number for Payment Details. (= account is blocked)
+    throw new AuthError("invalid_capability", "Credential is blocked", e)
+  }
+  // invalid secret. OAuth or the API rejected the client id / secret.
+  if (e?.response?.status === 401 || e?.response?.status === 403) {
+    throw new AuthError("invalid_secret", "Credential details are invalid", e)
   }
 }
 
@@ -106,18 +110,25 @@ async function getJWT(credential) {
   // TODO: get jwt from ups if not existed, or expired
   let url = strapi.config.get('url.ups.base', '') + "/security/v1/oauth/token";
   const credentialDetails = credential.details
-  const resp = await axios({
-    method: 'post',
-    url: url,
-    data: 'grant_type=client_credentials',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    auth: {
-      username: credentialDetails.client_id,
-      password: credentialDetails.client_secret,
-    },
-  })
+  let resp
+  try {
+    resp = await axios({
+      method: 'post',
+      url: url,
+      data: 'grant_type=client_credentials',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      auth: {
+        username: credentialDetails.client_id,
+        password: credentialDetails.client_secret,
+      },
+    })
+  } catch (e) {
+    // a rejected token is an invalid secret, not a failed shipment.
+    handleError(e)
+    throw e
+  }
 
   // TODO: validate resp
 

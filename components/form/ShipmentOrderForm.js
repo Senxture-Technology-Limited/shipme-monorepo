@@ -1655,11 +1655,6 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                               render: (_, field) => <MinusCircleOutlined onClick={() => remove(field.name)} />,
                             },
                             {
-                              title: 'No.',
-                              key: 'no.',
-                              render: (_, field) => (<>{field.name + 1}</>),
-                            },
-                            {
                               title: 'Unit (數量)',
                               key: 'unit',
                               render: (_, field) => (
@@ -2694,6 +2689,7 @@ function PlaceOrderButton({ user, credentialId, draftOrderId, userAddressList, f
             v.invoice = await safeUploadInvoice()
             const uploadedDocs = await safeUploadAdditionalDocuments()
             if (uploadedDocs === false) return; // Upload failed
+            v.additional.upload = uploadedDocs
             v.additional["credential_id"] = credentialId
             let resp = draftOrderId
               ? await shipmentOrderService.update(draftOrderId, v, 'user')

@@ -692,8 +692,8 @@ function normalizeCloseTime(closeTime: string) {
 }
 
 function normalizePostalCode(postalCode: string) {
-  if (!postalCode) return null
-  if (postalCode == "N/A" || postalCode?.match(/^[0]+$/)) return null
+  if (!postalCode) return "0000"
+  if (postalCode == "N/A" || postalCode?.match(/^[0]+$/)) return "0000"
   return postalCode
 }
 

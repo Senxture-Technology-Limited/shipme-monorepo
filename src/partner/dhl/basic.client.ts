@@ -321,7 +321,7 @@ export default {
       let pickupCountry = countries[pickupCity.toUpperCase().trim()]
       pickupCity = pickupCountry ? pickupCountry.name : pickupCity
 
-      const pickupPostalCode = normalizePostalCode(pickup.shipper_postcode || "0000")
+      const pickupPostalCode = normalizePostalCode(pickup.shipper_postcode)
       const specialInstruction = `${pickup.instructions || ''}`.trim()
       pickupReq = {
         "isRequested": true,
@@ -671,8 +671,8 @@ function normalizeCloseTime(closeTime: string) {
 }
 
 function normalizePostalCode(postalCode: string) {
-  if (!postalCode) return null
-  if (postalCode == "N/A" || postalCode?.match(/^[0]+$/)) return null
+  if (!postalCode) return "0000"
+  if (postalCode == "N/A" || postalCode?.match(/^[0]+$/)) return "0000"
   return postalCode
 }
 

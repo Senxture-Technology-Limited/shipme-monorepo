@@ -3,6 +3,7 @@ import moment from 'moment';
 import qs from 'qs';
 import PartnerRequestResponseDAO from '../../../api/dao/services/PartnerRequestResponseDAO';
 import { PARTNER, PARTNER_VERSION } from '../../../helpers/constants';
+import { AuthError } from '../../../helpers/auth-error';
 
 export const CREDENTIAL_TYPE = {
   GENERAL: "",
@@ -74,11 +75,8 @@ export class FedexV1BaseClient {
       const url = `${this.getBaseUrl(credential.isTest)}${path}`
       return axios.get(url, config)
     } catch (e) {
-      for (const err of (e.response?.data?.errors || [])) {
-        if (err.code == 'ACCOUNT.NUMBER.MISMATCH') {
-          e.response.status = 401
-        }
-      }
+      //  invalid capability vs invalid secret. Anything else still throws as-is.
+      throwIfFedexAuthFailure(e)
       throw e
     }
   }
@@ -120,12 +118,8 @@ export class FedexV1BaseClient {
     try {
       resp = await axios.post(url, reqBody, config)
     } catch (e) {
-      for (const err of (e.response?.data?.errors || [])) {
-        if (err.code == 'ACCOUNT.NUMBER.MISMATCH') {
-          e.response.status = 401
-          throw e
-        }
-      }
+      // do not swallow auth failures into a normal response.
+      throwIfFedexAuthFailure(e)
       resp = e.response
     }
 
@@ -152,6 +146,8 @@ export class FedexV1BaseClient {
     try {
       return await axios.post(url, formData, config);
     } catch (e) {
+      // document upload uses the same auth classification.
+      throwIfFedexAuthFailure(e)
       throw e
     }
   }
@@ -200,7 +196,14 @@ export class FedexV1BaseClient {
       client_secret: clientSecret,
     }
     const config = { headers: { "Content-Type": "application/x-www-form-urlencoded" } }
-    const resp = await axios.post(url, decodeURIComponent(qs.stringify(body)), config)
+    let resp
+    try {
+      resp = await axios.post(url, decodeURIComponent(qs.stringify(body)), config)
+    } catch (e) {
+      //  a rejected OAuth token is an invalid secret.
+      throwIfFedexAuthFailure(e)
+      throw e
+    }
 
     // TODO: validate resp
 
@@ -219,5 +222,17 @@ export class FedexV1BaseClient {
     this.JWT_MAP[`${credentialType};${credential.key}`] = jwtObj
 
     return jwtObj
+  }
+}
+
+// ACCOUNT.NUMBER.MISMATCH means the secret works but this account cannot ship.
+// 401/403 on the token or the API means the secret itself is invalid.
+function throwIfFedexAuthFailure(e) {
+  const errors = e?.response?.data?.errors || []
+  if (errors.some((err) => err.code == 'ACCOUNT.NUMBER.MISMATCH')) {
+    throw new AuthError("invalid_capability", "Credential is blocked", e)
+  }
+  if (e?.response?.status === 401 || e?.response?.status === 403) {
+    throw new AuthError("invalid_secret", "Credential details are invalid", e)
   }
 }

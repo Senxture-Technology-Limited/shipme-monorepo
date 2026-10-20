@@ -11,6 +11,7 @@ import uploader from '../../helpers/uploader';
 import ShipmentOrderDAO from '../../api/dao/services/ShipmentOrderDAO';
 import FileSvc from '../../api/svc/services/FileSvc';
 import measureUnitSvc from '../../api/svc/services/measure-unit-svc';
+import { AuthError, isAuthFailure } from '../../helpers/auth-error';
 
 const WEIGHT_UNITS = new Map<string, string>([
   ["metric", "KG"],
@@ -514,7 +515,20 @@ export default {
       source_type: SOURCE_TYPE.ORDER,
       source_id: order.order_id,
     })
-    const result = await post({ credential: credential, url: url, reqBody: req })
+    // throws AuthError instead of returning it. Save the response, then rethrow so the credential is blocked.
+    let result
+    try {
+      result = await post({ credential: credential, url: url, reqBody: req })
+    } catch (e) {
+      if (isAuthFailure(e)) {
+        await PartnerRequestResponseDAO.updateById({
+          id: partnerRequestResponseDO.id, params: {
+            response: { status: e?.response?.status, headers: e?.response?.headers, data: e?.response?.data },
+          }
+        })
+      }
+      throw e
+    }
     const successStatus = 201
     partnerRequestResponseDO = await PartnerRequestResponseDAO.updateById({
       id: partnerRequestResponseDO.id, params: {
@@ -593,6 +607,10 @@ export default {
       }
       return [trackResult, null]
     } catch (e) {
+      //  auth failure must leave this function so tracking can block and retry once.
+      if (isAuthFailure(e)) {
+        throw e instanceof AuthError ? e : new AuthError("invalid_secret", "Credential details are invalid", e)
+      }
       console.error(e)
       // TODO: OMG, cause don't know why not found in testnet
       return [{ trackNo: trackNo, status: TRACKING_STATUS.ERROR.code, description: '', packageCount: -1, activityList: [], raw: {} }, null]
@@ -612,9 +630,12 @@ async function post({ credential, url, reqBody }) {
   try {
     return await axios.post(url, reqBody, config)
   } catch (e) {
-    e?.response?.data?.reasons?.forEach(reason => {
-      if (reason.msg.includes("Unauthorized")) { e.response.status = 401 }
-    })
+    // Unauthorized used to be returned as a value, so submit never blocked the credential.
+    const unauthorized = e?.response?.status === 401
+      || e?.response?.data?.reasons?.some(reason => reason?.msg?.includes("Unauthorized"))
+    if (unauthorized) {
+      throw new AuthError("invalid_secret", "Credential details are invalid", e)
+    }
     return e
   }
 }

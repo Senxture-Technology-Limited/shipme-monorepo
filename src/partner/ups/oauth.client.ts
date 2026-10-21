@@ -110,25 +110,18 @@ async function getJWT(credential) {
   // TODO: get jwt from ups if not existed, or expired
   let url = strapi.config.get('url.ups.base', '') + "/security/v1/oauth/token";
   const credentialDetails = credential.details
-  let resp
-  try {
-    resp = await axios({
-      method: 'post',
-      url: url,
-      data: 'grant_type=client_credentials',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      auth: {
-        username: credentialDetails.client_id,
-        password: credentialDetails.client_secret,
-      },
-    })
-  } catch (e) {
-    // a rejected token is an invalid secret, not a failed shipment.
-    handleError(e)
-    throw e
-  }
+  const resp = await axios({
+    method: 'post',
+    url: url,
+    data: 'grant_type=client_credentials',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    auth: {
+      username: credentialDetails.client_id,
+      password: credentialDetails.client_secret,
+    },
+  })
 
   // TODO: validate resp
 

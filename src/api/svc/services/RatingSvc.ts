@@ -95,7 +95,6 @@ async function quote(params: { req: RatingReq, isNegotiatedRateRequired: boolean
       return await quoteByCredential(credential, req)
       // TODO: handle invalid credential / expire jwt
     } catch (e) {
-      console.error("rating credential failed", credential?.id, credential?.partner, e)
       return []
     }
   }))

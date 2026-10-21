@@ -60,6 +60,7 @@ export interface VendorFuelSurchargeVO {
 export interface VendorRatingVO {
   service_list: ServiceChargeVO[];
   tint: TintVO;
+  billable_weight?: number;
 }
 
 export interface VendorServiceVO {

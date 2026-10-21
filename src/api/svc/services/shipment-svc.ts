@@ -153,20 +153,27 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
 
   // calculate billable weight
   const weight = calculateWeight(req.package_list)
+  const vendorRatingPromise = !!req.flag?.is_service_required ? quoteVendorRating(req) : null
+  const vendorRating = !!vendorRatingPromise ? await vendorRatingPromise : null
+  let billableWeight = weight.billable
+  if (vendorRating) {
+    const apiBillableWeight = publishedBillableWeightKg(vendorRating.billable_weight)
+    if (apiBillableWeight && apiBillableWeight.isGreaterThan(billableWeight)) {
+      billableWeight = apiBillableWeight
+    }
+  }
   const rateCardDO = await rateCardSvc.matchRateCardByCustomer({
     customerNo: req.customer_no,
     vendor: req.service.vendor,
     service: req.service.service,
     zoneDO: zoneDO,
     isExport: isExport,
-    weight: weight.billable.toNumber(),
+    weight: billableWeight.toNumber(),
     packageType: req.package_type,
   });
 
   let pss = new BigNumber(0)
-  let vendorRating: VendorRatingVO = null
   let serviceChargeList: ServiceChargeVO[] = []
-  const vendorRatingPromise = !!req.flag?.is_service_required ? quoteVendorRating(req) : null
   if (rateCardDO.collection_type !== "total") {
     // get pss and calculate demand surcharge (may contain discount)
     const vendorCountryPssDO = await vendorCountryPssDao.get({
@@ -178,7 +185,7 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
       }
     })
     if (!vendorCountryPssDO) throw ERRORS.ORDER_UNSUPPORTED_MISSING_PSS.message
-    pss = new BigNumber(vendorCountryPssDO.pss).multipliedBy(weight.billable).decimalPlaces(2, BigNumber.ROUND_UP);
+    pss = new BigNumber(vendorCountryPssDO.pss).multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
     if (vendor == VENDOR.FEDEX && pss.isLessThan(new BigNumber(7.8)) && !pss.isLessThanOrEqualTo(0)) {
       pss = new BigNumber(7.8)
     }
@@ -199,7 +206,6 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
   }
 
   // get service rating
-  vendorRating = !!vendorRatingPromise ? await vendorRatingPromise : null
   let isUpsReturnLabelFeeMissing = vendor == VENDOR.UPS && req.from.country_a2 == "US"
   serviceChargeList = (vendorRating?.service_list || []).map(serviceCharge => {
     if (vendor == VENDOR.FEDEX) {
@@ -219,7 +225,7 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
 
   // calculate prices
   const price = calculatePrice({
-    billableWeight: weight.billable,
+    billableWeight: billableWeight,
     rateCardDO: rateCardDO,
     pss: pss,
     serviceChargeList: serviceChargeList,
@@ -229,7 +235,7 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
   return {
     service: req.service,
     weight: {
-      billable: weight.billable.toNumber(),
+      billable: billableWeight.toNumber(),
       actual: weight.actual.toNumber(),
       dimension: weight.dimension.toNumber(),
     },
@@ -367,6 +373,7 @@ async function quoteVendorRating(req: QuotationReq): Promise<VendorRatingVO> {
   return {
     service_list: serviceChargeList,
     tint: rate?.tint,
+    billable_weight: rate?.billing?.weight,
   }
 }
 
@@ -416,6 +423,15 @@ function calculateWeight(packageList: ShipmentPackageReq[]): { billable: BigNumb
     actual: totalActualWeight,
     dimension: totalDimensionWeight,
   }
+}
+
+// Carrier billing weight from the quote response, in KG.
+// Negotiated charge amounts are ignored.
+function publishedBillableWeightKg(weight?: number): BigNumber | null {
+  if (weight === undefined || weight === null) return null
+  const value = new BigNumber(weight)
+  if (!value.isFinite() || value.isLessThanOrEqualTo(0)) return null
+  return value
 }
 
 function roundWeight(weight: BigNumber): BigNumber {

@@ -316,14 +316,10 @@ export default function ShipmentQuotationForm({ user }) {
                           onChange={(countryA2) => {
                             if (countryA2 === "HK") {
                               form.setFieldValue(["from", "postal_code"], HK_POSTAL_CODE)
-                            } else if (fromCountryCode === "HK" && form.getFieldValue(["from", "postal_code"]) === HK_POSTAL_CODE) {
-                              form.setFieldValue(["from", "postal_code"], "")
                             }
-                            setFromCountryCode(countryA2)
-                            refreshIsServiceAllowed()
-                            if (form.getFieldValue(["from", "postal_code"])) {
+                            if (countryA2 != fromCountryCode && form.getFieldValue(["from", "postal_code"])) {
+                              setFromCountryCode(countryA2)
                               refreshFromSpCityOptionList()
-                              form.validateFields([["from", "postal_code"]]).catch(() => {})
                             }
                           }}
                         />
@@ -444,14 +440,10 @@ export default function ShipmentQuotationForm({ user }) {
                           onChange={(countryA2) => {
                             if (countryA2 === "HK") {
                               form.setFieldValue(["to", "postal_code"], HK_POSTAL_CODE)
-                            } else if (toCountryCode === "HK" && form.getFieldValue(["to", "postal_code"]) === HK_POSTAL_CODE) {
-                              form.setFieldValue(["to", "postal_code"], "")
                             }
-                            setToCountryCode(countryA2)
-                            refreshIsServiceAllowed()
-                            if (form.getFieldValue(["to", "postal_code"])) {
+                            if (countryA2 != fromCountryCode && countryA2) {
+                              setToCountryCode(countryA2)
                               refreshToSpCityOptionList()
-                              form.validateFields([["to", "postal_code"]]).catch(() => {})
                             }
                           }}
                         />

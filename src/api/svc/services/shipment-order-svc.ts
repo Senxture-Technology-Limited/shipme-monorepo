@@ -208,8 +208,17 @@ async function isUserAutoApproveOrder(userId) {
   return !!user?.order_auto_approve
 }
 
+function assertCommodityDescriptions(order) {
+  const products = order?.invoice?.products || []
+  for (const product of products) {
+    const value = `${product?.desc || ""}`.trim()
+    if (value.length < 3) throw new Error("Commodity description must be at least 3 characters.")
+  }
+}
+
 async function update(order, updateParams, userType, userId, isBatchCreate = false) {
   const updatedOrderParams = { ...order, ...updateParams }
+  assertCommodityDescriptions(updatedOrderParams)
 
   await strapi.entityService.update("api::dao.shipment-order", order.id, {
     data: { ...updateParams, status: order.status },
@@ -435,6 +444,7 @@ async function quoteOrderFromVendor(order, isBatchCreate) {
 }
 
 async function submitOrder({ credential, channel, order }) {
+  assertCommodityDescriptions(order)
   let o = { ...order }
   if (o.shipper_postcode.toUpperCase().includes('N/A')) o.shipper_postcode = null
   if (o.receiver_postcode.toUpperCase().includes('N/A')) o.receiver_postcode = null

@@ -60,6 +60,13 @@ const ruleVatRequired = (form) => {
 const ruleEoriRequired = (form) => {
   return { validator: (_, value) => !form.getFieldValue(['invoice', 'eori']) || !!value ? Promise.resolve() : Promise.reject(new Error('required')), }
 }
+const ruleCommodityDescriptionMin3 = {
+  validator: (_, value) => {
+    const text = `${value || ""}`.trim()
+    if (!text || text.length >= 3) return Promise.resolve()
+    return Promise.reject(new Error("minimum 3 characters"))
+  },
+}
 const ruleFedexShipperCityMin3 = (vendor) => {
   return { validator: (_, value) => vendor != "fedex" || value?.length >= 3 ? Promise.resolve() : Promise.reject(new Error('minimum 3 characters')), }
 }
@@ -1709,7 +1716,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                                 <Form.Item
                                   {...field}
                                   name={[field.name, 'desc']}
-                                  rules={[ruleRequired]}
+                                  rules={[ruleRequired, ruleCommodityDescriptionMin3]}
                                 >
                                   <Input.TextArea size='small' autoSize />
                                 </Form.Item>

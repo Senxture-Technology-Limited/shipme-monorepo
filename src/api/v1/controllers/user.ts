@@ -25,6 +25,7 @@ export default {
   shipmentBatchGet,
   shipmentBatchList,
   shipmentDraftQuote,
+  shipmentDraftSave,
   shipmentList,
   shipmentQuote,
 
@@ -131,6 +132,25 @@ async function shipmentBatchGet(ctx, next) {
     ctx.body = resp;
   } catch (err) {
     ctx.badRequest(err);
+  }
+}
+
+async function shipmentDraftSave(ctx, next) {
+  const { draft_id: draftId, order } = ctx.request.body || {}
+  if (!order) {
+    ctx.badRequest(ERRORS.INVALID_REQUEST.message)
+    return
+  }
+
+  try {
+    const saved = await shipmentSvc.saveDraftOrder({
+      draftId: draftId,
+      orderReq: order,
+      user: ctx.state.user,
+    })
+    ctx.body = { order: saved }
+  } catch (err) {
+    ctx.badRequest(err)
   }
 }
 

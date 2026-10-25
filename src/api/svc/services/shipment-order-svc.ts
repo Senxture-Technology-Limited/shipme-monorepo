@@ -181,9 +181,14 @@ async function saveDraft(data, userId, existingOrder = null, status = ORDER_STAT
   if (toSave.vendor_service) {
     [toSave.vendor, toSave.service] = toSave.vendor_service.split(";")
   }
-  toSave.total_weight = toSave.packages.reduce((acc, pkg) =>
-    acc.plus(new BigNumber(pkg.weight).multipliedBy(pkg.quantity)), new BigNumber(0)
-  )
+  const packages = Array.isArray(toSave.packages) ? toSave.packages : []
+  toSave.packages = packages
+  toSave.total_weight = packages.reduce((acc, pkg) => {
+    const weight = pkg?.weight == null || pkg?.weight === "" ? null : new BigNumber(pkg.weight)
+    const quantity = pkg?.quantity == null || pkg?.quantity === "" ? null : new BigNumber(pkg.quantity)
+    if (!weight || !quantity || !weight.isFinite() || !quantity.isFinite()) return acc
+    return acc.plus(weight.multipliedBy(quantity))
+  }, new BigNumber(0))
 
   if (existingOrder) {
     toSave.order_id = existingOrder.order_id

@@ -20,6 +20,7 @@ export default {
   create,
   createInBatch,
   quoteAndSaveDraft,
+  saveDraftOrder,
 
   quoteByRateCard,
   quoteByRateCardInBatch,
@@ -36,22 +37,31 @@ async function create(params: { req: any, user: any, isBatchCreate: boolean }): 
   return await shipmentOrderSvc.create(req, userType, userId, isBatchCreate);
 }
 
+async function getEditableDraft(draftId, userId) {
+  if (!draftId) return null
+  const existingOrder = await shipmentOrderDao.get({
+    filter: {
+      id: draftId,
+      user_id: userId,
+    },
+  })
+  if (!existingOrder || ![ORDER_STATUS.DRAFT, ORDER_STATUS.PENDING_SUBMIT].includes(existingOrder.status)) {
+    throw new Error(ERRORS.INVALID_REQUEST.message)
+  }
+  return existingOrder
+}
+
+async function saveDraftOrder(params: { draftId?: number, orderReq: any, user: any }): Promise<any> {
+  const { draftId, orderReq, user } = params
+  const userId = user.id.toString()
+  const existingOrder = await getEditableDraft(draftId, userId)
+  return await shipmentOrderSvc.saveDraft(orderReq, userId, existingOrder)
+}
+
 async function quoteAndSaveDraft(params: { draftId?: number, orderReq: any, user: any }): Promise<any> {
   const { draftId, orderReq, user } = params
   const userId = user.id.toString()
-  let existingOrder = null
-
-  if (draftId) {
-    existingOrder = await shipmentOrderDao.get({
-      filter: {
-        id: draftId,
-        user_id: userId,
-      },
-    })
-    if (!existingOrder || ![ORDER_STATUS.DRAFT, ORDER_STATUS.PENDING_SUBMIT].includes(existingOrder.status)) {
-      throw new Error(ERRORS.INVALID_REQUEST.message)
-    }
-  }
+  const existingOrder = await getEditableDraft(draftId, userId)
 
   const order = await shipmentOrderSvc.saveDraft(orderReq, userId, existingOrder)
   const quotationReq = parseOrderToQuotationReq(orderReq)

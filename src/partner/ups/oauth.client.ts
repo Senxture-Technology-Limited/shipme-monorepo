@@ -1,5 +1,6 @@
 import axios from 'axios';
 import moment from 'moment';
+import { AuthError } from '../../helpers/auth-error';
 
 export default {
   async paperlessPushImage(credential, reqBody) {
@@ -80,10 +81,13 @@ async function post(credential, reqBody, url, headers = {}) {
 }
 
 function handleError(e) {
-  switch (e?.response?.headers?.apierrorcode) {
-    case "111580": // Missing or Invalid account number for Payment Details. (= account is blocked)
-      e.response.status = 401
-      throw e
+  // invalid capability. The secret was accepted, but UPS rejected the account for payment.
+  if (e?.response?.headers?.apierrorcode == "111580") { //  111580 Missing or Invalid account number for Payment Details. (= account is blocked)
+    throw new AuthError("invalid_capability", "Credential is blocked", e)
+  }
+  // invalid secret. OAuth or the API rejected the client id / secret.
+  if (e?.response?.status === 401 || e?.response?.status === 403) {
+    throw new AuthError("invalid_secret", "Credential details are invalid", e)
   }
 }
 

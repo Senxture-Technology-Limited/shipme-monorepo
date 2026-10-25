@@ -137,9 +137,45 @@ async function testDraftQuoteReusesTheSameOrder() {
   }
 }
 
+async function testSaveDraftKeepsPartialOrderWithoutQuote() {
+  orders = []
+  events = []
+  nextOrderId = 1
+
+  const user = { id: 7 }
+  const first = await shipmentSvc.saveDraftOrder({
+    orderReq: { shipper_city: "Hong Kong" },
+    user,
+  })
+  assert.strictEqual(first.status, "draft")
+  assert.strictEqual(first.shipper_city, "Hong Kong")
+  assert.deepStrictEqual(first.packages, [])
+  assert.strictEqual(Number(first.total_weight), 0)
+  assert.ok(!events.includes("quote"))
+
+  const second = await shipmentSvc.saveDraftOrder({
+    draftId: first.id,
+    orderReq: { shipper_city: "Kowloon", packages: [{ weight: 1, quantity: 2 }] },
+    user,
+  })
+  assert.strictEqual(second.id, first.id)
+  assert.strictEqual(second.status, "draft")
+  assert.strictEqual(second.shipper_city, "Kowloon")
+  assert.strictEqual(orders.length, 1)
+  assert.strictEqual(Number(second.total_weight), 2)
+
+  orders = [{ id: 9, user_id: "7", status: "pending", order_id: "SO9" }]
+  await assert.rejects(() => shipmentSvc.saveDraftOrder({
+    draftId: 9,
+    orderReq: { shipper_city: "Hong Kong" },
+    user,
+  }))
+}
+
 async function run() {
   await testPlaceOrderIsSavedBeforeQuotation()
   await testDraftQuoteReusesTheSameOrder()
+  await testSaveDraftKeepsPartialOrderWithoutQuote()
   console.log("shipment order draft checks passed")
 }
 

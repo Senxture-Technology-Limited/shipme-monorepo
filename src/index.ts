@@ -16,6 +16,7 @@ const RATE_CARD_COLLECTION_SIBLING_ACTIONS = [
 ]
 
 const SHIPMENT_DRAFT_QUOTE_ACTION = "api::v1.user.shipmentDraftQuote"
+const SHIPMENT_DRAFT_SAVE_ACTION = "api::v1.user.shipmentDraftSave"
 const SHIPMENT_QUOTE_ACTION = "api::v1.user.shipmentQuote"
 
 async function grantRateCardCollectionPermissions(strapi) {
@@ -60,13 +61,15 @@ async function grantShipmentDraftQuotePermission(strapi) {
   for (const permission of permissions) {
     const roleId = permission.role?.id ?? permission.role
     if (!roleId || roleId === publicRole?.id) continue
-    const existing = await strapi.query("plugin::users-permissions.permission").findOne({
-      where: { action: SHIPMENT_DRAFT_QUOTE_ACTION, role: roleId },
-    })
-    if (existing) continue
-    await strapi.query("plugin::users-permissions.permission").create({
-      data: { action: SHIPMENT_DRAFT_QUOTE_ACTION, role: roleId },
-    })
+    for (const action of [SHIPMENT_DRAFT_QUOTE_ACTION, SHIPMENT_DRAFT_SAVE_ACTION]) {
+      const existing = await strapi.query("plugin::users-permissions.permission").findOne({
+        where: { action, role: roleId },
+      })
+      if (existing) continue
+      await strapi.query("plugin::users-permissions.permission").create({
+        data: { action, role: roleId },
+      })
+    }
   }
 }
 

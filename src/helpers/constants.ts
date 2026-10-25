@@ -306,6 +306,7 @@ export const FEDEX_TRACKING_STATUS = {
 
 export const FEDEX_ERROR_CODE = {
   "SHIPMENT.VAGUECOMMODITYDESC.ERROR": "The description for commodity is vague.",
+  "SHIPMENT.COMMODITYDESC.VAGUE.NOTALLOWED": "The description for commodity is vague.",
   "RECIPIENTCONTACT.PHONENUMBER.NOTSUPPORTED": "Convenient Delivery Options will not be provided with recipient’s landline number. Moving forward, please provide valid mobile phone number.",
   "RECIPIENTCONTACT.PHONENUMBER.INVALID": "Recipient’s phone number format is not matching with recipient's country code",
   "EXPORTDETAIL.B13AFILLINGOPTION.REQUIRED": "The Canada export declaration is required for this shipment. Please update and try again.",

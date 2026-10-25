@@ -1,5 +1,6 @@
 import axios from 'axios';
 import moment from 'moment';
+import { AuthError } from '../../helpers/auth-error';
 
 export default {
   async paperlessPushImage(credential, reqBody) {
@@ -50,7 +51,15 @@ export default {
       }
     }
 
-    return await axios.get(url, config)
+    try {
+      return await axios.get(url, config)
+    } catch (e) {
+      // basic auth 401/403 is an invalid secret.
+      if (e?.response?.status === 401 || e?.response?.status === 403) {
+        throw new AuthError("invalid_secret", "Credential details are invalid", e)
+      }
+      throw e
+    }
   },
   async post(credential, reqBody, url) {
     // set content-type header and data as json in args parameter
@@ -65,6 +74,14 @@ export default {
       }
     }
 
-    return axios.post(url, reqBody, config)
+    try {
+      return await axios.post(url, reqBody, config)
+    } catch (e) {
+      // basic auth 401/403 is an invalid secret.
+      if (e?.response?.status === 401 || e?.response?.status === 403) {
+        throw new AuthError("invalid_secret", "Credential details are invalid", e)
+      }
+      throw e
+    }
   },
 }

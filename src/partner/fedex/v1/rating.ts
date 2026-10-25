@@ -1,5 +1,6 @@
 import measureUnitSvc from "../../../api/svc/services/measure-unit-svc";
 import { FEDEX, SIGNATURE_TYPE } from "../../../helpers/constants";
+import { isAuthFailure } from "../../../helpers/auth-error";
 import { CredentialRating } from "../../../helpers/model";
 import { RatingReq } from "../../../helpers/request";
 import { CREDENTIAL_TYPE, FedexV1BaseClient, getFedexCredential } from "./base";
@@ -199,6 +200,8 @@ export class FedexV1RatingClient {
 
       return [result];
     } catch (e) {
+      // keep AuthError intact so the credential is blocked. Other errors stay as before.
+      if (isAuthFailure(e)) throw e
       // TODO: OMG handle error
       console.error(e?.response?.data, e?.response?.data?.errors || e)
       throw e.data

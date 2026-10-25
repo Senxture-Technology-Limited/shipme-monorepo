@@ -3,7 +3,8 @@
  */
 
 import moment from 'moment';
-import { getPartner, getVendor } from '../../../partner/partner';
+import { blockCredential, getPartner, getVendor } from '../../../partner/partner';
+import { authFailureReason, isAuthFailure } from '../../../helpers/auth-error';
 import { ERRORS, FINALIZED_TRACKING_STATUS_CODE_LIST, ONGOING_TRACKING_STATUS_CODE_LIST, ORDER_STATUS, PARTNER, TND_PAY_BY, TRACKING_STATUS, TRANSPORTATION_PAY_BY, VENDOR } from '../../../helpers/constants';
 import random from '../../../helpers/random';
 import ShipmentOrderDAO from '../../dao/services/ShipmentOrderDAO';
@@ -213,8 +214,17 @@ async function isUserAutoApproveOrder(userId) {
   return !!user?.order_auto_approve
 }
 
+function assertCommodityDescriptions(order) {
+  const products = order?.invoice?.products || []
+  for (const product of products) {
+    const value = `${product?.desc || ""}`.trim()
+    if (value.length < 3) throw new Error("Commodity description must be at least 3 characters.")
+  }
+}
+
 async function update(order, updateParams, userType, userId, isBatchCreate = false) {
   const updatedOrderParams = { ...order, ...updateParams }
+  assertCommodityDescriptions(updatedOrderParams)
 
   await strapi.entityService.update("api::dao.shipment-order", order.id, {
     data: { ...updateParams, status: order.status },
@@ -303,8 +313,39 @@ async function submitReview({ order, reviewResult, reviewReason, priceCcy, userT
       await submitOrder({ credential: credential, channel: channel, order: order })
       updated = await strapi.entityService.findOne("api::dao.shipment-order", order.id)
     } catch (err) {
-      console.error("submit shipment order", err)
-      updated = await saveOrderError(order.id, "order", err)
+      if (!isCredentialAuthFailure(err)) {
+        console.error("submit shipment order", err)
+        updated = await saveOrderError(order.id, "order", err)
+      } else {
+        // first credential was blocked. Quote another one, submit once, then stop.
+        const blockedCredentialId = credential?.id
+        const retryOrder = {
+          ...order,
+          additional: { ...(order.additional || {}), credential_id: null },
+        }
+        try {
+          const quotation = await quoteOrderFromVendor(retryOrder, false, { excludeCredentialId: blockedCredentialId })
+          if (!quotation?.credential?.id || quotation.credential.id == blockedCredentialId) throw err
+
+          await shipmentOrderDao.updateById({ id: order.id, data: { credential_rating: quotation } })
+          const retryCredential = {
+            ...quotation.credential,
+            ...(await strapi.entityService.findOne("api::credential.credential", quotation.credential.id)),
+          }
+          if (retryCredential?.blocked) throw err
+
+          await submitOrder({
+            credential: retryCredential,
+            channel: quotation.channel,
+            order: { ...order, credential_rating: quotation },
+          })
+          updated = await strapi.entityService.findOne("api::dao.shipment-order", order.id)
+        } catch (e2) {
+          console.error("submit shipment order", e2)
+          const failure = isCredentialAuthFailure(e2) ? new Error(ERRORS.CREDENTIAL_JUST_BLOCKED.message) : e2
+          updated = await saveOrderError(order.id, "order", failure)
+        }
+      }
     }
   }
 
@@ -346,7 +387,25 @@ function getErrorMessage(err) {
     || "Please contact the administrator"
 }
 
-async function quoteOrderFromVendor(order, isBatchCreate) {
+function isCredentialAuthFailure(e) {
+  return isAuthFailure(e) || e?.message == ERRORS.CREDENTIAL_JUST_BLOCKED.message
+}
+
+// next public, unblocked credential for this vendor.
+async function nextTrackingCredential(vendor, excludeId) {
+  const credentialList = await strapi.entityService.findMany("api::credential.credential", {
+    filters: {
+      blocked: false,
+      is_public: true,
+      partner: vendor,
+      ...(excludeId ? { id: { $ne: excludeId } } : {}),
+    },
+    limit: 1,
+  })
+  return credentialList?.[0]
+}
+
+async function quoteOrderFromVendor(order, isBatchCreate, options?: { excludeCredentialId?: number }) {
   const req = await prepareRatingReqFromOrder(order)
   const specificCredentialId = order.additional?.credential_id
 
@@ -366,6 +425,9 @@ async function quoteOrderFromVendor(order, isBatchCreate) {
 
   let credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isThirdParty: isThirdParty, isFreightCollect: isFreightCollect, specificCredentialId: specificCredentialId })
   credentialRatingList = credentialRatingList.filter(filterCredential)
+  if (options?.excludeCredentialId) {
+    credentialRatingList = credentialRatingList.filter((credentialRating) => credentialRating?.credential?.id != options.excludeCredentialId)
+  }
   let transportationBillType = isFreightCollect ? TRANSPORTATION_PAY_BY.FREIGHT_COLLECT : TRANSPORTATION_PAY_BY.THIRD_PARTY
 
   const isCredentialRatingMissing = (list) => !list || list.length <= 0
@@ -373,12 +435,18 @@ async function quoteOrderFromVendor(order, isBatchCreate) {
     // try third party if freight collect is missing
     credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isFreightCollect: false, isThirdParty: true, specificCredentialId: specificCredentialId })
     credentialRatingList = credentialRatingList.filter(filterCredential)
+    if (options?.excludeCredentialId) {
+      credentialRatingList = credentialRatingList.filter((credentialRating) => credentialRating?.credential?.id != options.excludeCredentialId)
+    }
     transportationBillType = TRANSPORTATION_PAY_BY.THIRD_PARTY
   }
 
   if (isCredentialRatingMissing(credentialRatingList)) {
     // try prepaid if freight collect, third party is missing
     credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isFreightCollect: false, isThirdParty: false, specificCredentialId: specificCredentialId })
+    if (options?.excludeCredentialId) {
+      credentialRatingList = credentialRatingList.filter((credentialRating) => credentialRating?.credential?.id != options.excludeCredentialId)
+    }
     transportationBillType = TRANSPORTATION_PAY_BY.SHIPPER
   }
 
@@ -440,6 +508,7 @@ async function quoteOrderFromVendor(order, isBatchCreate) {
 }
 
 async function submitOrder({ credential, channel, order }) {
+  assertCommodityDescriptions(order)
   let o = { ...order }
   if (o.shipper_postcode.toUpperCase().includes('N/A')) o.shipper_postcode = null
   if (o.receiver_postcode.toUpperCase().includes('N/A')) o.receiver_postcode = null
@@ -561,9 +630,29 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
     credential = await credentialDao.getById({ id: credentialId })
   }
   if (credential.blocked) {
-    credential = await credentialDao.get({ filter: { blocked: false, is_public: true } })
+    // replace a blocked credential with another public one of the same vendor.
+    credential = await nextTrackingCredential(order.vendor, credential.id)
+    if (!credential) return [order, detail]
   }
-  const [trackResult, err] = await getVendor(order.vendor).track({ credential, trackNo })
+  let trackResult
+  let err
+  try {
+    [trackResult, err] = await getVendor(order.vendor).track({ credential, trackNo })
+  } catch (e) {
+    // block this credential and retry once. Stop if the second one also fails auth.
+    if (!isAuthFailure(e)) throw e
+    await blockCredential(credential, authFailureReason(e))
+    const nextCredential = await nextTrackingCredential(order.vendor, credential.id)
+    if (!nextCredential) throw e
+    try {
+      [trackResult, err] = await getVendor(order.vendor).track({ credential: nextCredential, trackNo })
+    } catch (e2) {
+      if (isAuthFailure(e2)) {
+        await blockCredential(nextCredential, authFailureReason(e2))
+      }
+      throw e2
+    }
+  }
   if (!!err) {
     await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", detail.id, {
       data: {

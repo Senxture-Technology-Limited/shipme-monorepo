@@ -9,6 +9,19 @@ import { VendorFuelSurchargeVO } from "../models/vo";
 import k5 from "./k5/k5";
 import credentialDao from "../api/dao/services/credential-dao";
 import sendgrid from "../api/sendgrid/services/sendgrid";
+import { authFailureReason, isAuthFailure } from "../helpers/auth-error";
+
+// block the credential and send the existing blocked email.
+export async function blockCredential(credential, reason: string) {
+  if (!credential?.id || credential.blocked) return
+  await credentialDao.updateById({ id: credential.id, data: { blocked: true } })
+  credential.blocked = true
+  try {
+    await sendgrid.sendCredentialBlockedEmail({ credential: credential, reason: reason })
+  } catch (e) {
+    console.error("send credential blocked email", credential?.id, e)
+  }
+}
 
 class Partner {
   partner: PartnerInterface
@@ -21,14 +34,9 @@ class Partner {
     try {
       return await this.partner.quote({ credential, req })
     } catch (e) {
-      if (e?.response?.status === 401) {
-        credentialDao.updateById({ id: credential.id, data: { blocked: true } })
-
-        let reason = 'Credential details are invalid'
-        if (e?.response?.headers?.apierrorcode == "111580") {
-          reason = 'Credential is blocked'
-        }
-        sendgrid.sendCredentialBlockedEmail({ credential: credential, reason: reason })
+      // auth failure blocks this credential only. The quote continues with the others.
+      if (isAuthFailure(e)) {
+        await blockCredential(credential, authFailureReason(e))
         return []
       }
       throw e
@@ -38,8 +46,9 @@ class Partner {
     try {
       return await this.partner.submitOrder({ credential, channel, order })
     } catch (e) {
-      if (e.response?.status === 401) {
-        credentialDao.updateById({ id: credential.id, data: { blocked: true } })
+      // approve/submit. Block, email, then let the order retry once.
+      if (isAuthFailure(e)) {
+        await blockCredential(credential, authFailureReason(e))
         throw new Error(ERRORS.CREDENTIAL_JUST_BLOCKED.message)
       }
       throw e
@@ -53,8 +62,9 @@ class Partner {
     try {
       return await this.partner.schedulePickup(credential, pickup, order, orderId, orderDetailId)
     } catch (e) {
-      if (e.response?.status === 401) {
-        credentialDao.updateById({ id: credential.id, data: { blocked: true } })
+      //same block + email as submit. Pickup does not retry.
+      if (isAuthFailure(e)) {
+        await blockCredential(credential, authFailureReason(e))
         throw new Error(ERRORS.CREDENTIAL_JUST_BLOCKED.message)
       }
     }

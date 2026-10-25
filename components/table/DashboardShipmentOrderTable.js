@@ -19,10 +19,13 @@ function DashboardShipmentOrderTable({ orderList, pagination, onPageChange }) {
     { title: 'Status', key: 'status', dataIndex: 'status', className: 'table-column-100' },
     { title: 'Tracking', key: 'tracking', dataIndex: 'tracking' },
     {
-      title: 'Action', key: 'action', render: (text, record) => <>
-        <a className="btn btn-primary" target="_blank" href={`/dashboard/order/details?id=${record.id}`}>DETAILS</a>
-        <a className="btn btn-success" target="_blank" href={`/dashboard/order/create?id=${record.id}`}>RECALL</a>
-      </>
+      title: 'Action', key: 'action', render: (text, record) => {
+        const isDraft = record.order_status === "draft"
+        return <>
+          <a className="btn btn-primary" target="_blank" href={`/dashboard/order/details?id=${record.id}`}>{isDraft ? "CONTINUE" : "DETAILS"}</a>
+          {isDraft ? null : <a className="btn btn-success" target="_blank" href={`/dashboard/order/create?id=${record.id}`}>RECALL</a>}
+        </>
+      }
     },
   ]
   const data = orderList.map(({ id, order }) => {
@@ -38,6 +41,7 @@ function DashboardShipmentOrderTable({ orderList, pagination, onPageChange }) {
       from_to: `${order.shipper_country_a2} > ${order.receiver_country_a2}`,
       spec_good_desc: spec_good_desc,
       status: shipmentOrderService.getStatusDisplayName(order),
+      order_status: order.status,
       tracking: shipmentOrderService.getTrackingStatusDisplayName(order),
     }
   })

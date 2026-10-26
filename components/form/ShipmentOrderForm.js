@@ -60,6 +60,13 @@ const ruleVatRequired = (form) => {
 const ruleEoriRequired = (form) => {
   return { validator: (_, value) => !form.getFieldValue(['invoice', 'eori']) || !!value ? Promise.resolve() : Promise.reject(new Error('required')), }
 }
+const ruleCommodityDescriptionMin3 = {
+  validator: (_, value) => {
+    const text = `${value || ""}`.trim()
+    if (!text || text.length >= 3) return Promise.resolve()
+    return Promise.reject(new Error("minimum 3 characters"))
+  },
+}
 const ruleFedexShipperCityMin3 = (vendor) => {
   return { validator: (_, value) => vendor != "fedex" || value?.length >= 3 ? Promise.resolve() : Promise.reject(new Error('minimum 3 characters')), }
 }
@@ -86,6 +93,16 @@ const ruleEeiRequired = (vendor, form) => {
 }
 
 const autoCompleteOptionFilter = (inputValue, option) => option.label.toUpperCase().indexOf(inputValue.toUpperCase()) !== -1
+
+const toDraftPickup = (pickup) => {
+  const next = { ...(pickup || {}) }
+  for (const key of ["pickup_date_dayjs", "ready_time_dayjs", "close_time_dayjs"]) {
+    if (next[key] == null) continue
+    const value = dayjs(next[key])
+    next[key] = value.isValid() ? value.toISOString() : null
+  }
+  return next
+}
 
 const defaultPickup = {
   is_needed: true,
@@ -265,6 +282,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
   /* Form */
   const [form] = Form.useForm();
   const [isQuoting, setIsQuoting] = useState(false)
+  const [isSavingDraft, setIsSavingDraft] = useState(false)
   const [isCreatingOrder, setIsCreatingOrder] = useState(false)
   const [draftOrderId, setDraftOrderId] = useState(!forceCreate ? values?.id : null)
 
@@ -526,6 +544,57 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     }
 
     return pickup;
+  }
+
+  const saveDraft = async () => {
+    setIsSavingDraft(true)
+    try {
+      const order = { ...form.getFieldsValue() }
+      if (!!order.invoice?.file) delete order.invoice.file
+      delete order.id
+
+      const rawPickup = form.getFieldValue("pickup") || {}
+      const canPreparePickup = dayjs(rawPickup.pickup_date_dayjs).isValid()
+        && dayjs(rawPickup.ready_time_dayjs).isValid()
+        && dayjs(rawPickup.close_time_dayjs).isValid()
+        && Array.isArray(order.packages)
+      order.pickup = toDraftPickup(rawPickup)
+      if (canPreparePickup) {
+        try {
+          order.pickup = toDraftPickup(preparePickup())
+        } catch (err) {
+          order.pickup = toDraftPickup(rawPickup)
+        }
+      }
+
+      if (isServicePointEnabled && selectedServicePoint) {
+        order.service_point = {
+          location_id: selectedServicePoint.locationId,
+          location_type: selectedServicePoint.locationType,
+          company_name: selectedServicePoint.contactAndAddress?.contact?.companyName,
+          display_name: selectedServicePoint.contactAndAddress?.addressAncillaryDetail?.displayName,
+          address: {
+            street_lines: selectedServicePoint.contactAndAddress?.address?.streetLines,
+            city: selectedServicePoint.contactAndAddress?.address?.city,
+            state_or_province_code: selectedServicePoint.contactAndAddress?.address?.stateOrProvinceCode,
+            postal_code: selectedServicePoint.contactAndAddress?.address?.postalCode,
+            country_code: selectedServicePoint.contactAndAddress?.address?.countryCode,
+          },
+        }
+      }
+
+      const resp = await shipmentOrderService.saveDraft({
+        draftId: draftOrderId,
+        order: order,
+      })
+      if (!!resp?.order?.id) {
+        setDraftOrderId(resp.order.id)
+        message.success("Draft saved")
+      }
+    } catch (err) {
+    } finally {
+      setIsSavingDraft(false)
+    }
   }
 
   /* Upload */
@@ -1709,7 +1778,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                                 <Form.Item
                                   {...field}
                                   name={[field.name, 'desc']}
-                                  rules={[ruleRequired]}
+                                  rules={[ruleRequired, ruleCommodityDescriptionMin3]}
                                 >
                                   <Input.TextArea size='small' autoSize />
                                 </Form.Item>
@@ -2352,9 +2421,19 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
             }
 
             <Button
+              block
+              disabled={isSavingDraft || isQuoting}
+              loading={isSavingDraft}
+              onClick={saveDraft}
+              className='mb-3'
+            >
+              Save Draft
+            </Button>
+
+            <Button
               type="primary"
               block
-              disabled={isQuoting}
+              disabled={isQuoting || isSavingDraft}
               onClick={async () => {
                 setQuotation(null);
                 setIsQuoting(true);

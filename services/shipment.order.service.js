@@ -22,6 +22,7 @@ export const shipmentOrderService = {
   getTrackNo,
 
   quoteAndSaveDraft,
+  saveDraft,
   quoteByRateCard,
 };
 
@@ -135,6 +136,13 @@ function getTrackNo(order) {
 
 async function quoteAndSaveDraft({ draftId, order }) {
   return restClient.post(`${baseUrl}/v1/user/shipment/draft-quote`, {
+    draft_id: draftId,
+    order: order,
+  }, USER_TYPE.USER);
+}
+
+async function saveDraft({ draftId, order }) {
+  return restClient.post(`${baseUrl}/v1/user/shipment/draft-save`, {
     draft_id: draftId,
     order: order,
   }, USER_TYPE.USER);

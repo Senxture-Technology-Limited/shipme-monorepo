@@ -153,15 +153,9 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
 
   // calculate billable weight
   const weight = calculateWeight(req.package_list)
-  const vendorRatingPromise = !!req.flag?.is_service_required ? quoteVendorRating(req) : null
-  const vendorRating = !!vendorRatingPromise ? await vendorRatingPromise : null
-  let billableWeight = weight.billable
-  if (vendorRating) {
-    const apiBillableWeight = publishedBillableWeightKg(vendorRating.billable_weight)
-    if (apiBillableWeight && apiBillableWeight.isGreaterThan(billableWeight)) {
-      billableWeight = apiBillableWeight
-    }
-  }
+  const vendorRating = req.flag?.is_service_required ? await quoteVendorRating(req) : null
+  const apiWeight = parseBigNumber(vendorRating?.billable_weight) || new BigNumber(0)
+  const billableWeight = BigNumber.max(weight.billable, apiWeight)
   const rateCardDO = await rateCardSvc.matchRateCardByCustomer({
     customerNo: req.customer_no,
     vendor: req.service.vendor,
@@ -427,7 +421,7 @@ function calculateWeight(packageList: ShipmentPackageReq[]): { billable: BigNumb
 
 // Carrier billing weight from the quote response, in KG.
 // Negotiated charge amounts are ignored.
-function publishedBillableWeightKg(weight?: number): BigNumber | null {
+function parseBigNumber(weight?: number): BigNumber | null {
   if (weight === undefined || weight === null) return null
   const value = new BigNumber(weight)
   if (!value.isFinite() || value.isLessThanOrEqualTo(0)) return null

@@ -15,7 +15,7 @@ import quotationHistoryService from '../../services/quotation.history.service';
 import QuotationHistoryTable from '../elements/QuotationHistoryTable';
 import { rateService } from '../../services/rate.service';
 import moment from 'moment-timezone';
-import { HK_POSTAL_CODE, invalidUsCaPostalMessage, isUsOrCa, isValidUsCaPostal, postalPlaceholder } from '../../utils/postal';
+import { HK_POSTAL_CODE, invalidPostalMessage, isPostalCodeValid, postalPlaceholder } from '../../utils/postal';
 const BigNumber = require('bignumber.js');
 
 /* Initial Values */
@@ -152,9 +152,8 @@ export default function ShipmentQuotationForm({ user }) {
       validator: (_, value) => {
         const countryA2 = form.getFieldValue([side, "country_a2"])
         const postalCode = (value || "").trim()
-        if (!isUsOrCa(countryA2) || !postalCode || postalCode == "N/A") return Promise.resolve()
-        if (!isValidUsCaPostal(countryA2, postalCode)) {
-          return Promise.reject(new Error(invalidUsCaPostalMessage(countryA2)))
+        if (!isPostalCodeValid(countryA2, postalCode)) {
+          return Promise.reject(new Error(invalidPostalMessage(countryA2)))
         }
         return Promise.resolve()
       },
@@ -317,8 +316,8 @@ export default function ShipmentQuotationForm({ user }) {
                             if (countryA2 === "HK") {
                               form.setFieldValue(["from", "postal_code"], HK_POSTAL_CODE)
                             }
+                            setFromCountryCode(countryA2)
                             if (countryA2 != fromCountryCode && form.getFieldValue(["from", "postal_code"])) {
-                              setFromCountryCode(countryA2)
                               refreshFromSpCityOptionList()
                             }
                           }}
@@ -441,8 +440,8 @@ export default function ShipmentQuotationForm({ user }) {
                             if (countryA2 === "HK") {
                               form.setFieldValue(["to", "postal_code"], HK_POSTAL_CODE)
                             }
-                            if (countryA2 != fromCountryCode && countryA2) {
-                              setToCountryCode(countryA2)
+                            setToCountryCode(countryA2)
+                            if (countryA2 != toCountryCode && countryA2) {
                               refreshToSpCityOptionList()
                             }
                           }}

@@ -1,14 +1,37 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { message } from 'antd';
 import moment from 'moment';
 import getConfig from "next/config";
 import { shipmentOrderService } from "../../services/shipment.order.service";
 import BaseTable from './BaseTable';
 import { isTestnetEnv } from '../../utils/runtime';
+import Confirm from '../elements/Confirm';
 
-function DashboardShipmentOrderTable({ orderList, pagination, onPageChange }) {
+function DashboardShipmentOrderTable({ orderList, pagination, onPageChange, onDeleted }) {
+  const [deletingId, setDeletingId] = useState(null)
   const { publicRuntimeConfig } = getConfig();
   const { env } = publicRuntimeConfig;
   const accountNoTitle = isTestnetEnv(env) ? "Acct No." : "Shipme Acct No.";
+
+  const deleteOrder = async (event, record) => {
+    event.preventDefault()
+    event.stopPropagation()
+    const confirmed = await Confirm({
+      title: "Delete shipment order",
+      content: "This order will be removed from your list. A shipment that is still waiting for pickup is cancelled with the carrier.",
+    })
+    if (!confirmed) return
+    setDeletingId(record.id)
+    try {
+      const res = await shipmentOrderService.remove(record.id, "user")
+      if (!res || res.error) return
+      message.success("Order cancelled")
+      if (onDeleted) onDeleted()
+    } catch (err) {
+    } finally {
+      setDeletingId(null)
+    }
+  }
 
   const columns = [
     { title: accountNoTitle, key: 'customer_no', dataIndex: 'customer_no', className: 'table-column-125' },
@@ -23,7 +46,8 @@ function DashboardShipmentOrderTable({ orderList, pagination, onPageChange }) {
         const isDraft = record.order_status === "draft"
         return <>
           <a className="btn btn-primary" target="_blank" href={`/dashboard/order/details?id=${record.id}`}>{isDraft ? "CONTINUE" : "DETAILS"}</a>
-          {isDraft ? null : <a className="btn btn-success" target="_blank" href={`/dashboard/order/create?id=${record.id}`}>RECALL</a>}
+          {isDraft ? null : <a className="btn btn-success ms-1" target="_blank" href={`/dashboard/order/create?id=${record.id}`}>RECALL</a>}
+          {shipmentOrderService.canDelete({ status: record.order_status }) ? <button type="button" className="btn btn-danger ms-1" disabled={deletingId === record.id} onClick={(event) => deleteOrder(event, record)}>DELETE</button> : null}
         </>
       }
     },
@@ -42,6 +66,8 @@ function DashboardShipmentOrderTable({ orderList, pagination, onPageChange }) {
       spec_good_desc: spec_good_desc,
       status: shipmentOrderService.getStatusDisplayName(order),
       order_status: order.status,
+      review_result: order.review_result,
+      tracking_status: order.tracking_status,
       tracking: shipmentOrderService.getTrackingStatusDisplayName(order),
     }
   })

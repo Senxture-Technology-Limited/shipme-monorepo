@@ -3,8 +3,11 @@ import ShipmentVendorDetails from "./ShipmentVendorDetails";
 import { shipmentOrderService } from "../../services/shipment.order.service";
 import ShipmentOrderForm from "../form/ShipmentOrderForm";
 import ShipmentOrderError from "./ShipmentOrderError";
+import Confirm from "./Confirm";
 
 import dayjs from 'dayjs';
+import { useState } from "react";
+import { message } from "antd";
 import ShipmentOrderTracking from "./ShipmentOrderTracking";
 import ShipmentOrderTrackingDeprecated from "./ShipmentOrderTrackingDeprecated";
 
@@ -14,7 +17,26 @@ const BUSINESS_INDICATOR_DISPLAY_MAP = {
 }
 
 function DashboardShipmentOrderDetails({ user, userConfig, order }) {
+  const [deleting, setDeleting] = useState(false)
   userConfig = userConfig || {}
+
+  const deleteOrder = async () => {
+    const confirmed = await Confirm({
+      title: "Delete shipment order",
+      content: "This order will be removed from your list. A shipment that is still waiting for pickup is cancelled with the carrier.",
+    })
+    if (!confirmed) return
+    setDeleting(true)
+    try {
+      const res = await shipmentOrderService.remove(order.id, "user")
+      if (!res || res.error) return
+      message.success("Order cancelled")
+      window.location.assign("/dashboard/order")
+    } catch (err) {
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   let orderInitValues = { ...(order || {}) }
   let pickup = orderInitValues.pickup || {}
@@ -26,9 +48,17 @@ function DashboardShipmentOrderDetails({ user, userConfig, order }) {
   return (
     <>
       {
-        ['draft', 'pending_submit'].includes(order.status) ?
+        order.status === "deleted" || order.status === "cancelled" ?
           <>
             <h4 className="card-title mb-3">Order ({order.order_id})</h4>
+            <p className="mb-0">This order has been cancelled.</p>
+          </> :
+        ['draft', 'pending_submit'].includes(order.status) ?
+          <>
+            <div className="d-flex justify-content-between align-items-center mb-3">
+              <h4 className="card-title mb-0">Order ({order.order_id})</h4>
+              {shipmentOrderService.canDelete(order) ? <button type="button" className="btn btn-danger" disabled={deleting} onClick={deleteOrder}>DELETE</button> : null}
+            </div>
             <ShipmentOrderError order={order} />
             < hr className="dropdown-divider my-4" />
             <ShipmentOrderForm
@@ -40,7 +70,10 @@ function DashboardShipmentOrderDetails({ user, userConfig, order }) {
               }}
             />
           </> : <>
-            <h4 className="card-title mb-3">Order ({order.order_id})</h4>
+            <div className="d-flex justify-content-between align-items-center mb-3">
+              <h4 className="card-title mb-0">Order ({order.order_id})</h4>
+              {shipmentOrderService.canDelete(order) ? <button type="button" className="btn btn-danger" disabled={deleting} onClick={deleteOrder}>DELETE</button> : null}
+            </div>
             <hr className="dropdown-divider my-4" />
 
             <h4 className="card-title mb-3">Order Details</h4>

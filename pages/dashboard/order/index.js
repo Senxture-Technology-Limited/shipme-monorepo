@@ -82,6 +82,7 @@ function Dashboard() {
                   orderList={orderList}
                   pagination={orderListPagination}
                   onPageChange={(page) => { refresh({ fromDate, tillDate, page }) }}
+                  onDeleted={() => { refresh({ fromDate, tillDate, page: orderListPagination.page }) }}
                 />
               </div>
             </div>

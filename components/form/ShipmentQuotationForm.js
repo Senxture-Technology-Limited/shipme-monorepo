@@ -15,6 +15,7 @@ import quotationHistoryService from '../../services/quotation.history.service';
 import QuotationHistoryTable from '../elements/QuotationHistoryTable';
 import { rateService } from '../../services/rate.service';
 import moment from 'moment-timezone';
+import { HK_POSTAL_CODE, invalidPostalMessage, isPostalCodeValid, postalPlaceholder } from '../../utils/postal';
 const BigNumber = require('bignumber.js');
 
 /* Initial Values */
@@ -144,6 +145,21 @@ export default function ShipmentQuotationForm({ user }) {
   initialValues.customer_no = user.acct_no;
 
   // Refresh
+
+  const postalCodeRules = (side) => {
+    const rules = isServiceAllowed ? [RULES.required] : []
+    rules.push({
+      validator: (_, value) => {
+        const countryA2 = form.getFieldValue([side, "country_a2"])
+        const postalCode = (value || "").trim()
+        if (!isPostalCodeValid(countryA2, postalCode)) {
+          return Promise.reject(new Error(invalidPostalMessage(countryA2)))
+        }
+        return Promise.resolve()
+      },
+    })
+    return rules
+  }
 
   const refreshFromSpCityOptionList = async () => {
     setFromSpOptionList([])
@@ -296,10 +312,12 @@ export default function ShipmentQuotationForm({ user }) {
                               return { label: `${alpha2} - ${country.name}`, value: alpha2, key: alpha2 }
                             })
                           ]}
-                          onChange={() => {
-                            const countryA2 = form.getFieldValue("from", "country_a2")
-                            if (countryA2 != fromCountryCode && form.getFieldValue("from", "postal_code")) {
-                              setFromCountryCode(countryA2)
+                          onChange={(countryA2) => {
+                            if (countryA2 === "HK") {
+                              form.setFieldValue(["from", "postal_code"], HK_POSTAL_CODE)
+                            }
+                            setFromCountryCode(countryA2)
+                            if (countryA2 != fromCountryCode && form.getFieldValue(["from", "postal_code"])) {
                               refreshFromSpCityOptionList()
                             }
                           }}
@@ -312,12 +330,14 @@ export default function ShipmentQuotationForm({ user }) {
                         label="Postal Code"
                         name={["from", "postal_code"]}
                         className='mb-2'
-                        rules={isServiceAllowed ? [RULES.required] : []}
+                        rules={postalCodeRules("from")}
                         onChange={refreshIsServiceAllowed}
+                        validateTrigger="onBlur"
                       >
-                        <Input size='small' placeholder="input 'N/A' if not applicable"
+                        <Input size='small' placeholder={postalPlaceholder(fromCountryCode)}
                           onBlur={() => {
-                            const postalCode = form.getFieldValue("from", "postal_code")
+                            const postalCode = form.getFieldValue(["from", "postal_code"])?.trim()
+                            if (postalCode) form.setFieldValue(["from", "postal_code"], postalCode)
                             if (postalCode != fromPostalCode && postalCode) {
                               setFromPostalCode(postalCode)
                               refreshFromSpCityOptionList()
@@ -416,10 +436,12 @@ export default function ShipmentQuotationForm({ user }) {
                               return { label: `${alpha2} - ${country.name}`, value: alpha2, key: `to-country-${alpha2}` }
                             }),
                           ]}
-                          onChange={() => {
-                            const countryCode = form.getFieldValue("to", "country_a2")
-                            if (countryCode != fromCountryCode && countryCode) {
-                              setToCountryCode(countryCode)
+                          onChange={(countryA2) => {
+                            if (countryA2 === "HK") {
+                              form.setFieldValue(["to", "postal_code"], HK_POSTAL_CODE)
+                            }
+                            setToCountryCode(countryA2)
+                            if (countryA2 != toCountryCode && countryA2) {
                               refreshToSpCityOptionList()
                             }
                           }}
@@ -432,12 +454,14 @@ export default function ShipmentQuotationForm({ user }) {
                         label="Postal Code"
                         name={["to", "postal_code"]}
                         className='mb-2'
-                        rules={isServiceAllowed ? [RULES.required] : []}
+                        rules={postalCodeRules("to")}
                         onChange={refreshIsServiceAllowed}
+                        validateTrigger="onBlur"
                       >
-                        <Input size='small' placeholder="input 'N/A' if not applicable"
+                        <Input size='small' placeholder={postalPlaceholder(toCountryCode)}
                           onBlur={() => {
-                            const postalCode = form.getFieldValue("to", "postal_code")
+                            const postalCode = form.getFieldValue(["to", "postal_code"])?.trim()
+                            if (postalCode) form.setFieldValue(["to", "postal_code"], postalCode)
                             if (postalCode != toPostalCode && postalCode) {
                               setToPostalCode(postalCode)
                               refreshToSpCityOptionList()

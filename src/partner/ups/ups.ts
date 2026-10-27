@@ -11,6 +11,7 @@ import upsBasicClient from "./basic.client";
 import upsOAuthClient from "./oauth.client";
 import commercialInvoice from "./commercial.invoice";
 
+import { isAuthFailure } from '../../helpers/auth-error';
 import { ORDER_STATUS, PARTNER, TND_PAY_BY, TRACKING_STATUS, TRANSPORTATION_PAY_BY, UPS_COPY, UPS_TRACKING_STATUS, UPS_UNIT } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
 import { Channel, CredentialRating, LocationResult, LocationReq, ShipmentOrderResult, TrackResult } from '../../helpers/model';
@@ -142,6 +143,7 @@ const WEIGHT_UNITS = new Map<string, string>([
 export default () => ({
   quote,
   submitOrder,
+  voidShipment,
   uploadShipmentDocuments,
   schedulePickup,
   track,
@@ -415,6 +417,22 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
       throw err.response.headers?.apierrormsg
     }
     throw err
+  }
+}
+
+async function voidShipment({ credential, order }) {
+  const shipmentId = order?.track_no
+  if (!shipmentId) throw new Error("Missing shipment id")
+  try {
+    const resp = await upsOAuthClient.voidShipment(credential, shipmentId)
+    if (resp?.status && resp.status >= 300) throw new Error("UPS cancellation failed")
+    return resp?.data
+  } catch (err) {
+    if (isAuthFailure(err)) throw err
+    const message = err?.response?.headers?.apierrormsg
+      || err?.response?.data?.response?.errors?.[0]?.message
+      || err?.message
+    throw new Error(message || "UPS cancellation failed")
   }
 }
 

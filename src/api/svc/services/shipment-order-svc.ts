@@ -5,7 +5,7 @@
 import moment from 'moment';
 import { blockCredential, getPartner, getVendor } from '../../../partner/partner';
 import { authFailureReason, isAuthFailure } from '../../../helpers/auth-error';
-import { ERRORS, FINALIZED_TRACKING_STATUS_CODE_LIST, ONGOING_TRACKING_STATUS_CODE_LIST, ORDER_STATUS, PARTNER, TND_PAY_BY, TRACKING_STATUS, TRANSPORTATION_PAY_BY, VENDOR } from '../../../helpers/constants';
+import { CLOSED_ORDER_STATUSES, ERRORS, FINALIZED_TRACKING_STATUS_CODE_LIST, ONGOING_TRACKING_STATUS_CODE_LIST, ORDER_STATUS, PARTNER, TND_PAY_BY, TRACKING_STATUS, TRANSPORTATION_PAY_BY, VENDOR } from '../../../helpers/constants';
 import random from '../../../helpers/random';
 import ShipmentOrderDAO from '../../dao/services/ShipmentOrderDAO';
 import amount from '../../../helpers/amount';
@@ -30,6 +30,7 @@ export default {
   create,
   update,
   submitReview,
+  softDelete,
 
   trackAndUpdateOrder,
   ensureShipmentDocuments,
@@ -341,6 +342,28 @@ async function submitReview({ order, reviewResult, reviewReason, priceCcy, userT
   }
 
   return updated
+}
+
+async function softDelete(order) {
+  if (CLOSED_ORDER_STATUSES.includes(order?.status)) throw new Error("Order is already cancelled")
+
+  const waitingForPickup = order.tracking_status === TRACKING_STATUS.PENDING_PICKUP.code
+  if (order.track_no && waitingForPickup) {
+    const credentialId = order.credential_rating?.credential?.id
+    if (!credentialId) throw new Error(ERRORS.MISSING_CREDENTIAL_WITHOUT_DISCOUNT.message)
+    const credential = await credentialDao.getById({ id: credentialId })
+    if (!credential || credential.blocked) throw new Error(ERRORS.MISSING_CREDENTIAL_WITHOUT_DISCOUNT.message)
+    const partner = getPartner(credential.partner || order.credential_rating?.credential?.partner)
+    await partner.voidShipment({ credential, order })
+  }
+
+  return await strapi.entityService.update("api::dao.shipment-order", order.id, {
+    data: {
+      status: ORDER_STATUS.CANCELLED,
+      deleted_at: new Date().toISOString(),
+      to_track_at: null,
+    },
+  })
 }
 
 /**

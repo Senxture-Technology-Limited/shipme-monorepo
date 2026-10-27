@@ -27,6 +27,35 @@ export class FedexV1ShipmentClient {
     this.documentClient = new FedexV1DocumentClient({ baseClient: params.baseClient });
   }
 
+  async cancel({ credential, order }) {
+    if (!order?.track_no) throw new Error("Missing shipment id")
+    const fedexCredential = getFedexCredential(credential, false)
+    const reqBody = {
+      accountNumber: { value: fedexCredential.acctNo },
+      emailShipment: false,
+      senderCountryCode: order.shipper_country_a2 || "HK",
+      deletionControl: "DELETE_ALL_PACKAGES",
+      trackingNumber: order.track_no,
+    }
+    console.log('fedex call cancel', order.track_no)
+    const resp = await this.baseClient.put({
+      credential: fedexCredential,
+      reqBody,
+      path: "/ship/v1/shipments/cancel",
+      credentialType: CREDENTIAL_TYPE.GENERAL,
+      shouldSave: { source: SOURCE.ORDER, source_type: SOURCE_TYPE.ORDER, source_id: order.order_id },
+    })
+    if (!resp || resp.status >= 300 || resp.data?.output?.cancelledShipment === false) {
+      const errors = resp?.data?.errors
+      const message = (Array.isArray(errors) && (FEDEX_ERROR_CODE[errors[0]?.code] || errors[0]?.message))
+        || resp?.data?.output?.message
+        || "FedEx cancellation failed"
+      throw new Error(message)
+    }
+    console.log('fedex call cancel')
+    return resp.data
+  }
+
   async ship({ credential, order }: { credential: any, order: any }): Promise<ShipmentOrderResult> {
     let req = this.getDefaultReq()
 

@@ -8,6 +8,7 @@ import scrapper from './scrapper';
 export default () => ({
   quote,
   submitOrder,
+  voidShipment,
   uploadShipmentDocuments,
   schedulePickup,
   track,
@@ -32,6 +33,11 @@ async function quote({ credential, req }: { credential: any, req: RatingReq }): 
 async function submitOrder({ credential, order }: { credential: any, order: any }) {
   const client = await getClientByCredential(credential)
   return client.submitOrder({ credential: credential, order: order })
+}
+
+async function voidShipment({ credential, order }) {
+  const client = await getClientByCredential(credential)
+  return client.voidShipment({ credential, order })
 }
 
 async function uploadShipmentDocuments({ order }: { order: any, detail?: any }): Promise<ShipmentOrderDocument[]> {

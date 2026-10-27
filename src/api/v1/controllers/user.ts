@@ -1,4 +1,4 @@
-import { ERRORS, VENDOR } from "../../../helpers/constants";
+import { CLOSED_ORDER_STATUSES, ERRORS, VENDOR } from "../../../helpers/constants";
 import { parsePageParams } from "../../dao/services/dao";
 import shipmentBatchOrderDao from "../../dao/services/shipment-batch-order-dao";
 import shipmentOrderDao from "../../dao/services/shipment-order-dao";
@@ -125,7 +125,9 @@ async function shipmentBatchGet(ctx, next) {
     let resp = { ...batchOrderDO };
 
     if (!!additional.is_shipment_required) {
-      const shipmentOrderList = await shipmentOrderDao.all({ filter: { batch_id: batchOrderDO.id.toString() } });
+      const shipmentOrderList = await shipmentOrderDao.all({
+        filter: { batch_id: batchOrderDO.id.toString(), status: { $notIn: CLOSED_ORDER_STATUSES } },
+      });
       resp["shipment_order_list"] = shipmentOrderList;
     }
 
@@ -180,11 +182,12 @@ async function shipmentList(ctx, next) {
     let filterParams = {
       user_id: user.id.toString()
     }
-    if (filter.status) filterParams["status"] = filter.status
-    if (filter.review_result) filterParams["review_result"] = filter.review_result
-    if (filter.from_date) filterParams["createdAt"] = { ...(filterParams["createdAt"] || {}), "$gte": filter.from_date }
-    if (filter.till_date) filterParams["createdAt"] = { ...(filterParams["createdAt"] || {}), "$lte": filter.till_date }
-    if (filter.batch_id) filterParams["batch_id"] = filter.batch_id
+    if (filter?.status) filterParams["status"] = filter.status
+    else filterParams["status"] = { $notIn: CLOSED_ORDER_STATUSES }
+    if (filter?.review_result) filterParams["review_result"] = filter.review_result
+    if (filter?.from_date) filterParams["createdAt"] = { ...(filterParams["createdAt"] || {}), "$gte": filter.from_date }
+    if (filter?.till_date) filterParams["createdAt"] = { ...(filterParams["createdAt"] || {}), "$lte": filter.till_date }
+    if (filter?.batch_id) filterParams["batch_id"] = filter.batch_id
     const pageParams = await parsePageParams({ ...pagination, order_by_list: [{ column: "createdAt", order: "desc" }] });
     const result = await shipmentOrderDao.list({ filter: filterParams, page: pageParams });
     let resp = result.toRespResult();

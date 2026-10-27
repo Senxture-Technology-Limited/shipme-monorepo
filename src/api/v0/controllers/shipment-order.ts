@@ -4,7 +4,7 @@
  */
 
 import moment from "moment";
-import { ORDER_STATUS, VENDOR } from "../../../helpers/constants";
+import { CLOSED_ORDER_STATUSES, ORDER_STATUS, VENDOR } from "../../../helpers/constants";
 import fuelChargeSvc from "../../svc/services/fuel-charge-svc";
 import ShipmentOrderSvc from "../../svc/services/shipment-order-svc";
 
@@ -15,6 +15,7 @@ export default {
   create,
   update,
   submitReview,
+  remove,
 };
 
 async function get(ctx, next) {
@@ -33,10 +34,14 @@ async function get(ctx, next) {
         limit: 1,
       }))[0] || {};
 
-      [order, detail] = await ShipmentOrderSvc.trackAndUpdateOrder({ credential: null, order, detail });
+      if (!CLOSED_ORDER_STATUSES.includes(order.status)) {
+        [order, detail] = await ShipmentOrderSvc.trackAndUpdateOrder({ credential: null, order, detail });
+      }
 
       order = { ...detail, ...order }
-      order = await ShipmentOrderSvc.ensureShipmentDocuments({ order, detail })
+      if (!CLOSED_ORDER_STATUSES.includes(order.status)) {
+        order = await ShipmentOrderSvc.ensureShipmentDocuments({ order, detail })
+      }
     }
 
     ctx.body = order;
@@ -56,6 +61,7 @@ async function list(ctx, next) {
 
     const { status, review_result, from_date, till_date, is_detail_required } = ctx.request.query;
     if (status) filters["status"] = status
+    else filters["status"] = { $notIn: CLOSED_ORDER_STATUSES }
     if (review_result) filters["review_result"] = review_result
     if (from_date) filters["createdAt"] = { ...(filters["createdAt"] || {}), "$gte": from_date }
     if (till_date) filters["createdAt"] = { ...(filters["createdAt"] || {}), "$lte": till_date }
@@ -151,6 +157,21 @@ async function update(ctx, next) {
   } catch (err) {
     console.error("update shipment order", err)
     ctx.badRequest(err);
+  }
+}
+
+async function remove(ctx, next) {
+  try {
+    const { orderId } = ctx.request.body;
+    const order = await findOrderById(ctx, orderId, {});
+    if (!order) {
+      ctx.badRequest("Order not found");
+      return;
+    }
+    ctx.body = await ShipmentOrderSvc.softDelete(order);
+  } catch (err) {
+    console.error("delete shipment order", err)
+    ctx.badRequest(err?.message || err);
   }
 }
 

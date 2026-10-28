@@ -350,9 +350,10 @@ async function softDelete(order) {
   const waitingForPickup = order.tracking_status === TRACKING_STATUS.PENDING_PICKUP.code
   if (order.track_no && waitingForPickup) {
     const credentialId = order.credential_rating?.credential?.id
-    if (!credentialId) throw new Error(ERRORS.MISSING_CREDENTIAL_WITHOUT_DISCOUNT.message)
+    if (!credentialId) throw new Error(ERRORS.CREDENTIAL_NOT_FOUND.message)
     const credential = await credentialDao.getById({ id: credentialId })
-    if (!credential || credential.blocked) throw new Error(ERRORS.MISSING_CREDENTIAL_WITHOUT_DISCOUNT.message)
+    if (!credential) throw new Error(ERRORS.CREDENTIAL_NOT_FOUND.message)
+    if (credential.blocked) throw new Error(ERRORS.CREDENTIAL_JUST_BLOCKED.message)
     const partner = getPartner(credential.partner || order.credential_rating?.credential?.partner)
     await partner.voidShipment({ credential, order })
   }

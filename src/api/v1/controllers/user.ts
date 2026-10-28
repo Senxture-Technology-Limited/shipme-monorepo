@@ -180,10 +180,10 @@ async function shipmentList(ctx, next) {
     const user = ctx.state.user;
 
     let filterParams = {
-      user_id: user.id.toString()
+      user_id: user.id.toString(),
+      status: { $notIn: CLOSED_ORDER_STATUSES },
     }
     if (filter?.status) filterParams["status"] = filter.status
-    else filterParams["status"] = { $notIn: CLOSED_ORDER_STATUSES }
     if (filter?.review_result) filterParams["review_result"] = filter.review_result
     if (filter?.from_date) filterParams["createdAt"] = { ...(filterParams["createdAt"] || {}), "$gte": filter.from_date }
     if (filter?.till_date) filterParams["createdAt"] = { ...(filterParams["createdAt"] || {}), "$lte": filter.till_date }

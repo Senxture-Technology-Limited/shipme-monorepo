@@ -60,8 +60,8 @@ async function list(ctx, next) {
     }
 
     const { status, review_result, from_date, till_date, is_detail_required } = ctx.request.query;
+    filters["status"] = { $notIn: CLOSED_ORDER_STATUSES }
     if (status) filters["status"] = status
-    else filters["status"] = { $notIn: CLOSED_ORDER_STATUSES }
     if (review_result) filters["review_result"] = review_result
     if (from_date) filters["createdAt"] = { ...(filters["createdAt"] || {}), "$gte": from_date }
     if (till_date) filters["createdAt"] = { ...(filters["createdAt"] || {}), "$lte": till_date }

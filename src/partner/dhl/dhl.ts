@@ -35,9 +35,12 @@ async function submitOrder({ credential, order }: { credential: any, order: any 
   return client.submitOrder({ credential: credential, order: order })
 }
 
+// DHL does not support deleting a shipment, so the order is only soft deleted.
+// Left api call code in comment
 async function voidShipment({ credential, order }) {
-  const client = await getClientByCredential(credential)
-  return client.voidShipment({ credential, order })
+  // const client = await getClientByCredential(credential)
+  // return client.voidShipment({ credential, order })
+  return true
 }
 
 async function uploadShipmentDocuments({ order }: { order: any, detail?: any }): Promise<ShipmentOrderDocument[]> {

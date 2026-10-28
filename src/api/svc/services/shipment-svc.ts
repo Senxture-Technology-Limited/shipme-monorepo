@@ -155,7 +155,7 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
   const weight = calculateWeight(req.package_list)
   const vendorRating = req.flag?.is_service_required ? await quoteVendorRating(req) : null
   const apiWeight = parseBigNumber(vendorRating?.billable_weight)
-  const billableWeight = apiWeight || weight.billable
+  const billableWeight = apiWeight && apiWeight.isGreaterThan(weight.billable) ? apiWeight : weight.billable
   const rateCardDO = await rateCardSvc.matchRateCardByCustomer({
     customerNo: req.customer_no,
     vendor: req.service.vendor,

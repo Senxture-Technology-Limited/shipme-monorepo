@@ -10,8 +10,9 @@ interface ListParams {
 export default {
   listGroups,
   async list({ query, pagination }: ListParams) {
+    const { name, ...collectionQuery } = query || {}
     const queriedCollectionList = await strapi.db.query("api::dao.rate-card-collection").findMany({
-      where: query,
+      where: collectionQuery,
       orderBy: { createdAt: 'desc' }, // TODO: handle by pagination
     })
     const groupList = await strapi.db.query("api::dao.rate-card-group").findMany({
@@ -54,6 +55,11 @@ export default {
     aggregateList = aggregateList.sort((a, b) => {
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     })
+
+    const searchName = typeof name === "string" ? name.trim().toLowerCase() : ""
+    if (searchName) {
+      aggregateList = aggregateList.filter((item) => String(item.name || "").toLowerCase().includes(searchName))
+    }
 
     const total = aggregateList.length
     const offset = new BigNumber(pagination.page).minus(1).times(pagination.size).toNumber()

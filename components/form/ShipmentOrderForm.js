@@ -325,6 +325,23 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     return total.toNumber();
   }
 
+  const isCommodityWeightGreaterThanPackageWeight = () => {
+    const products = form.getFieldValue(["invoice", "products"]) || []
+    const commodityWeight = products.reduce((sum, product) => {
+      return product?.weight ? BigNumber.sum(sum, new BigNumber(product.weight)) : sum
+    }, new BigNumber(0))
+    const packageWeight = new BigNumber(getTotalWeightFromPkg(form.getFieldValue("packages") || []))
+    if (commodityWeight.isNaN() || packageWeight.isNaN()) return false
+    return commodityWeight.isGreaterThan(packageWeight)
+  }
+
+  const ruleFedexCommodityWeight = {
+    validator: () => {
+      if (vendor != "fedex" || !isCommodityWeightGreaterThanPackageWeight()) return Promise.resolve()
+      return Promise.reject(new Error('this weight cannot be greater than package weight'))
+    },
+  }
+
   const prefixInvoiceProductDescriptions = (prefix) => {
     const products = form.getFieldValue(["invoice", "products"]) || []
     if (products.length <= 0) return
@@ -1765,7 +1782,8 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                                 <Form.Item
                                   {...field}
                                   name={[field.name, 'weight']}
-                                  rules={[rulePositiveNum]}
+                                  rules={[ruleFedexCommodityWeight]}
+                                  dependencies={['packages', ['invoice', 'products']]}
                                 >
                                   <InputNumber size='small' />
                                 </Form.Item>

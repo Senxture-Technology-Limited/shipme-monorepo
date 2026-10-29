@@ -104,7 +104,7 @@ function parseUPSRecordListToInvoiceMap(recordList, invoiceMap) {
     }
 
     // get shipment number
-    let shipmentNumber = record.shipmentNo?.trim()
+    let shipmentNumber = record.shipmentNo?.trim() || record.trackingNo?.trim()
     let shipment = invoice.shipmentMap[shipmentNumber] || {
       shipmentNumber: shipmentNumber,
       shipperAcctNo: record.shipperAcctNo?.trim(),

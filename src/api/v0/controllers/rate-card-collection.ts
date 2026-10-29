@@ -14,6 +14,7 @@ import {
   linkCollectionsIntoGroup,
   parseCollectionIdList,
   parseCollectionType,
+  replaceCollectionLinks,
   sourceIdsAssignedToGroups,
   sourcePairsAssignedToGroup,
   transferGroupAssignmentsToGroup,
@@ -47,6 +48,7 @@ export default {
   addCollection,
   link,
   unlink,
+  replaceLinks,
   deleteGroups,
   deleteCollections,
 }
@@ -978,6 +980,38 @@ async function unlink(ctx) {
         unassigned_customer_count: result.unassigned_customer_count,
       },
     }
+  } catch (err) {
+    console.log(err)
+    ctx.badRequest(err.message || err)
+  }
+}
+
+async function replaceLinks(ctx) {
+  try {
+    const req = ctx.request.body || {}
+    const fromCollectionId = typeof req.from_collection_id === "string" ? req.from_collection_id.trim() : ""
+    const toCollectionId = typeof req.to_collection_id === "string" ? req.to_collection_id.trim() : ""
+    if (!fromCollectionId) {
+      ctx.badRequest("from_collection_id is required")
+      return
+    }
+    if (!toCollectionId) {
+      ctx.badRequest("to_collection_id is required")
+      return
+    }
+    if (req.dry_run != null && typeof req.dry_run !== "boolean") {
+      ctx.badRequest("dry_run must be a boolean")
+      return
+    }
+
+    const result = await (strapi.db as any).connection.transaction(async (trx) => {
+      return await replaceCollectionLinks(trx, {
+        fromCollectionId,
+        toCollectionId,
+        dryRun: req.dry_run === true,
+      })
+    })
+    ctx.body = { data: result }
   } catch (err) {
     console.log(err)
     ctx.badRequest(err.message || err)

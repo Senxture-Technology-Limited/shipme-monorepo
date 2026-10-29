@@ -233,6 +233,196 @@ export async function unlinkCollectionFromGroup(
   }
 }
 
+export type LinkReplacementGroup = {
+  group_id: string
+  name: string
+  // "drop" only removes the old link because the group already contains the new table.
+  action: "replace" | "drop"
+  customer_count: number
+}
+
+export type LinkReplacementResult = {
+  from_collection_id: string
+  to_collection_id: string
+  dry_run: boolean
+  groups: LinkReplacementGroup[]
+  replaced_group_count: number
+  linked_customer_count: number
+}
+
+export async function replaceCollectionLinks(
+  trx: any,
+  params: { fromCollectionId: string, toCollectionId: string, dryRun?: boolean },
+): Promise<LinkReplacementResult> {
+  const fromCollectionId = `${params.fromCollectionId || ""}`.trim()
+  const toCollectionId = `${params.toCollectionId || ""}`.trim()
+  if (!fromCollectionId || !toCollectionId) {
+    throw new Error("from_collection_id and to_collection_id are required")
+  }
+  if (fromCollectionId === toCollectionId) {
+    throw new Error("cannot replace a rate card with itself")
+  }
+
+  const collections = await trx("rate_card_collections")
+    .select("collection_id", "vendor", "vendor_service", "delivery_type", "package_type", "collection_type")
+    .whereIn("collection_id", [fromCollectionId, toCollectionId])
+    .forUpdate()
+  const toCollection = collections.find((collection) => collection.collection_id === toCollectionId)
+  if (!collections.some((collection) => collection.collection_id === fromCollectionId)) {
+    throw new Error("rate card to replace does not exist")
+  }
+  if (!toCollection) throw new Error("replacement rate card does not exist")
+
+  const members = await trx("rate_card_group_members")
+    .select("group_id", "collection_id", "membership")
+    .whereIn("collection_id", [fromCollectionId, toCollectionId])
+    .forUpdate()
+  const fromOwner = members.find((member) => (
+    member.collection_id === fromCollectionId && isOwnedMembership(member.membership)
+  ))
+  const toOwner = members.find((member) => (
+    member.collection_id === toCollectionId && isOwnedMembership(member.membership)
+  ))
+  if (!fromOwner) throw new Error("only owned rate cards can be replaced")
+  if (!toOwner) throw new Error("replacement rate card has no owner")
+
+  const ownerGroups = await trx("rate_card_groups")
+    .select("group_id", "is_draft")
+    .whereIn("group_id", uniqueStrings([fromOwner.group_id, toOwner.group_id]))
+  if (ownerGroups.some((group) => isDraft(group))) {
+    throw new Error("draft rate cards cannot be replaced")
+  }
+
+  const linkerGroupIds = uniqueStrings(
+    members
+      .filter((member) => member.collection_id === fromCollectionId && isLinkedMembership(member.membership))
+      .map((member) => member.group_id),
+  )
+  if (linkerGroupIds.length === 0) {
+    throw new Error("no other rate card group links this rate card")
+  }
+  const groupsHavingTarget = new Set(
+    members
+      .filter((member) => member.collection_id === toCollectionId)
+      .map((member) => member.group_id),
+  )
+
+  const linkerGroups = await trx("rate_card_groups")
+    .select("group_id", "name", "is_draft")
+    .whereIn("group_id", linkerGroupIds)
+    .forUpdate()
+  const linkerGroupById = new Map<string, any>(linkerGroups.map((group) => [group.group_id, group]))
+  const linkerMembers = await trx("rate_card_group_members")
+    .select("group_id", "collection_id")
+    .whereIn("group_id", linkerGroupIds)
+    .forUpdate()
+  const siblingIds = uniqueStrings(
+    linkerMembers
+      .map((member) => member.collection_id)
+      .filter((id) => id !== fromCollectionId && id !== toCollectionId),
+  )
+  const siblingCollections = siblingIds.length > 0
+    ? await trx("rate_card_collections")
+      .select("collection_id", "vendor", "vendor_service", "delivery_type", "package_type", "collection_type")
+      .whereIn("collection_id", siblingIds)
+    : []
+  const siblingById = new Map<string, any>(siblingCollections.map((collection) => [collection.collection_id, collection]))
+
+  const groups: LinkReplacementGroup[] = []
+  const pairsByGroup = new Map<string, Array<{ source_type: string, source_id: string }>>()
+  const conflictNames: string[] = []
+  for (const groupId of linkerGroupIds) {
+    const group = linkerGroupById.get(groupId)
+    if (!group || isDraft(group)) throw new Error("one or more linking rate card groups are not live")
+    const action = groupsHavingTarget.has(groupId) ? "drop" : "replace"
+    if (action === "replace") {
+      const remaining = linkerMembers
+        .filter((member) => member.group_id === groupId)
+        .map((member) => siblingById.get(member.collection_id))
+        .filter(Boolean)
+      try {
+        assertIncomingServiceTablesAreUnique(remaining, [{
+          vendor: toCollection.vendor,
+          service: toCollection.vendor_service,
+          delivery_type: toCollection.delivery_type,
+          package_type: toCollection.package_type,
+          collection_type: toCollection.collection_type,
+        }])
+      } catch (err) {
+        conflictNames.push(group.name || groupId)
+        continue
+      }
+    }
+    const pairs = await sourcePairsAssignedToGroup(trx, groupId)
+    pairsByGroup.set(groupId, pairs)
+    groups.push({
+      group_id: groupId,
+      name: group.name || "",
+      action,
+      customer_count: pairs.filter((pair) => pair.source_type === "customer").length,
+    })
+  }
+  if (conflictNames.length > 0) {
+    throw new Error(
+      `replacement rate card duplicates an existing vendor, service, delivery type, and package type in: ${conflictNames.join(", ")}`,
+    )
+  }
+
+  const allPairs = [...pairsByGroup.values()].flat()
+  const linkedCustomerCount = uniqueStrings(
+    allPairs.filter((pair) => pair.source_type === "customer").map((pair) => pair.source_id),
+  ).length
+  const result: LinkReplacementResult = {
+    from_collection_id: fromCollectionId,
+    to_collection_id: toCollectionId,
+    dry_run: params.dryRun === true,
+    groups,
+    replaced_group_count: groups.length,
+    linked_customer_count: linkedCustomerCount,
+  }
+  if (params.dryRun) return result
+
+  const now = new Date()
+  await trx("rate_card_group_members")
+    .where("collection_id", fromCollectionId)
+    .whereIn("group_id", linkerGroupIds)
+    .del()
+  const replaceGroupIds = groups.filter((group) => group.action === "replace").map((group) => group.group_id)
+  if (replaceGroupIds.length > 0) {
+    await trx("rate_card_group_members").insert(replaceGroupIds.map((groupId) => ({
+      group_id: groupId,
+      collection_id: toCollectionId,
+      membership: MEMBERSHIP_LINKED,
+      created_at: now,
+      updated_at: now,
+      published_at: now,
+    })))
+  }
+
+  const sourceIdsByType = new Map<string, string[]>()
+  for (const pair of allPairs) {
+    await ensureCollectionAssignments(trx, {
+      sourceType: pair.source_type,
+      sourceId: pair.source_id,
+      collectionIds: [toCollectionId],
+    })
+    sourceIdsByType.set(pair.source_type, [...(sourceIdsByType.get(pair.source_type) || []), pair.source_id])
+  }
+  for (const [sourceType, sourceIds] of sourceIdsByType.entries()) {
+    await dropAssignmentsUnlessStillGranted(trx, {
+      sourceType,
+      sourceIds,
+      collectionIds: [fromCollectionId],
+      exceptGroupIds: [],
+    })
+  }
+  await trx("rate_card_groups")
+    .whereIn("group_id", linkerGroupIds)
+    .update({ updated_at: now })
+
+  return result
+}
+
 export async function upsertGroupAssignment(
   trx: any,
   params: { sourceType: string, sourceId: string, groupId: string },

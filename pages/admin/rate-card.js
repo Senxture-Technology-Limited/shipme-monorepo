@@ -30,9 +30,11 @@ function RateCard() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
   const [selectedRateCards, setSelectedRateCards] = useState([]);
+  const [name, setName] = useState("");
 
-  const refresh = async (pagination) => {
-    const resp = await rateCardClient.listRateCardCollection({}, pagination.page, pagination.size, 'admin')
+  const refresh = async (pagination, searchName = name) => {
+    const query = searchName ? { name: searchName } : {}
+    const resp = await rateCardClient.listRateCardCollection(query, pagination.page, pagination.size, 'admin')
     const list = resp?.data?.list || []
     setRateCardCollectionList(list)
     setCollectionPagination(resp?.data?.pagination || collectionPagination)
@@ -223,6 +225,21 @@ function RateCard() {
                     </Button>
                   </Space>
                 </Space>
+
+                <Input.Search
+                  allowClear
+                  placeholder="Search rate card name"
+                  style={{ width: 280, marginBottom: 16 }}
+                  onSearch={(value) => {
+                    const nextName = value.trim()
+                    setName(nextName)
+                    const nextPagination = { ...collectionPagination, page: 1 }
+                    setCollectionPagination(nextPagination)
+                    setSelectedRowKeys([])
+                    setSelectedRateCards([])
+                    refresh(nextPagination, nextName)
+                  }}
+                />
 
                 <RateCardCollectionTable
                   collectionList={rateCardCollectionList}

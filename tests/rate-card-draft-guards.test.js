@@ -11,6 +11,7 @@ async function run() {
   testRateCardTablesUseInnoDB()
   testGroupBackfillIsReplaySafe()
   await testAdminListReturnsGroupsIncludingDrafts()
+  await testAdminListSearchMatchesGroupOrIncludedCollection()
   await testUnfilteredListsExcludeDraftRows()
   await testPricingIgnoresDraftAssignmentAndBlocksFallback()
   await testAssignRejectsDraftCollection()
@@ -163,6 +164,71 @@ async function testAdminListReturnsGroupsIncludingDrafts() {
   const emptyDraft = result.list.find((row) => row.rate_card_group_id === "empty-draft-group")
   assert.strictEqual(emptyDraft.rate_card_group_member_count, 0)
   assert.strictEqual(emptyDraft.rate_card_import_job_id, "job-empty")
+}
+
+async function testAdminListSearchMatchesGroupOrIncludedCollection() {
+  const tables = {
+    collections: [
+      { collection_id: "alpha-collection", name: "Alpha Express", createdAt: "2026-01-01", publishedAt: "2026-01-01" },
+      { collection_id: "beta-collection", name: "Beta Ground", createdAt: "2026-01-01", publishedAt: "2026-01-01" },
+      { collection_id: "gamma-collection", name: "Gamma Saver", createdAt: "2026-01-02", publishedAt: "2026-01-02" },
+    ],
+    groups: [
+      { group_id: "queue-group", name: "Queue West", is_draft: false, createdAt: "2026-01-03" },
+      { group_id: "alpha-group", name: "Unrelated", is_draft: false, createdAt: "2026-01-02" },
+      { group_id: "miss-group", name: "Other", is_draft: false, createdAt: "2026-01-01" },
+    ],
+    members: [
+      { group_id: "queue-group", collection_id: "beta-collection" },
+      { group_id: "alpha-group", collection_id: "alpha-collection" },
+      { group_id: "alpha-group", collection_id: "beta-collection" },
+      { group_id: "miss-group", collection_id: "gamma-collection" },
+    ],
+    jobs: [],
+  }
+  global.strapi = {
+    db: {
+      query(uid) {
+        return {
+          async findMany() {
+            if (uid === "api::dao.rate-card-collection") return clone(tables.collections)
+            if (uid === "api::dao.rate-card-group-member") return clone(tables.members)
+            if (uid === "api::dao.rate-card-group") return clone(tables.groups)
+            if (uid === "api::rate-card-import-job.rate-card-import-job") return clone(tables.jobs)
+            throw new Error(`unsupported uid ${uid}`)
+          },
+        }
+      },
+    },
+  }
+
+  const byGroup = await RateCardCollectionDAO.list({
+    query: { name: "QUEUE" },
+    pagination: { page: 1, size: 20 },
+  })
+  assert.deepStrictEqual(byGroup.list.map((row) => row.rate_card_group_id), ["queue-group"])
+  assert.strictEqual(byGroup.pagination.total, 1)
+  assert.deepStrictEqual(
+    byGroup.list[0].rate_card_collection_list.map((collection) => collection.collection_id),
+    ["beta-collection"],
+  )
+
+  const byInclude = await RateCardCollectionDAO.list({
+    query: { name: "alpha" },
+    pagination: { page: 1, size: 20 },
+  })
+  assert.deepStrictEqual(byInclude.list.map((row) => row.rate_card_group_id), ["alpha-group"])
+  assert.deepStrictEqual(
+    byInclude.list[0].rate_card_collection_list.map((collection) => collection.collection_id).sort(),
+    ["alpha-collection", "beta-collection"],
+  )
+
+  const miss = await RateCardCollectionDAO.list({
+    query: { name: "nope" },
+    pagination: { page: 1, size: 20 },
+  })
+  assert.strictEqual(miss.list.length, 0)
+  assert.strictEqual(miss.pagination.total, 0)
 }
 
 async function testUnfilteredListsExcludeDraftRows() {

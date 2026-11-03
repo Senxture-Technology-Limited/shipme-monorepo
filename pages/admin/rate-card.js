@@ -1,7 +1,7 @@
 
 import LayoutAdmin from "../../components/layout/LayoutAdmin";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import RateCardCreateOrUpdateForm from "../../components/form/RateCardCreateOrUpdateForm";
 import RateCardCollectionTable from "../../components/table/RateCardCollectionTable";
@@ -31,6 +31,19 @@ function RateCard() {
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
   const [selectedRateCards, setSelectedRateCards] = useState([]);
   const [name, setName] = useState("");
+  const searchedNameRef = useRef("");
+
+  const applySearch = (rawValue) => {
+    const nextName = String(rawValue || "").trim()
+    if (nextName === searchedNameRef.current) return
+    searchedNameRef.current = nextName
+    setName(nextName)
+    const nextPagination = { ...collectionPagination, page: 1 }
+    setCollectionPagination(nextPagination)
+    setSelectedRowKeys([])
+    setSelectedRateCards([])
+    refresh(nextPagination, nextName)
+  }
 
   const refresh = async (pagination, searchName = name) => {
     const query = searchName ? { name: searchName } : {}
@@ -228,17 +241,10 @@ function RateCard() {
 
                 <Input.Search
                   allowClear
-                  placeholder="Search rate card name"
+                  placeholder="Search rate card or included collection"
                   style={{ width: 280, marginBottom: 16 }}
-                  onSearch={(value) => {
-                    const nextName = value.trim()
-                    setName(nextName)
-                    const nextPagination = { ...collectionPagination, page: 1 }
-                    setCollectionPagination(nextPagination)
-                    setSelectedRowKeys([])
-                    setSelectedRateCards([])
-                    refresh(nextPagination, nextName)
-                  }}
+                  onBlur={(event) => applySearch(event.target.value)}
+                  onSearch={applySearch}
                 />
 
                 <RateCardCollectionTable

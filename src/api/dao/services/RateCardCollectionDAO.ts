@@ -10,8 +10,12 @@ interface ListParams {
 export default {
   listGroups,
   async list({ query, pagination }: ListParams) {
+    const sourceQuery = { ...(query || {}) }
+    const searchName = typeof sourceQuery.name === "string" ? sourceQuery.name.trim() : ""
+    if (typeof sourceQuery.name === "string") delete sourceQuery.name
+
     const queriedCollectionList = await strapi.db.query("api::dao.rate-card-collection").findMany({
-      where: query,
+      where: sourceQuery,
       orderBy: { createdAt: 'desc' }, // TODO: handle by pagination
     })
     const groupList = await strapi.db.query("api::dao.rate-card-group").findMany({
@@ -54,6 +58,11 @@ export default {
     aggregateList = aggregateList.sort((a, b) => {
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     })
+
+    if (searchName) {
+      const needle = searchName.toLowerCase()
+      aggregateList = aggregateList.filter((row) => matchesRateCardSearch(row, needle))
+    }
 
     const total = aggregateList.length
     const offset = new BigNumber(pagination.page).minus(1).times(pagination.size).toNumber()
@@ -193,6 +202,15 @@ function formatAggregateRateCard({ group, childMembers, importJob, membershipMet
     rate_card_import_job_progress: importJob?.progress ?? null,
     rate_card_import_job_message: importJob?.message || null,
   }
+}
+
+function matchesRateCardSearch(row, needle: string) {
+  const groupName = typeof row.name === "string" ? row.name.toLowerCase() : ""
+  if (groupName.includes(needle)) return true
+  return (row.rate_card_collection_list || []).some((collection) => {
+    const collectionName = typeof collection?.name === "string" ? collection.name.toLowerCase() : ""
+    return collectionName.includes(needle)
+  })
 }
 
 function isTrue(value: unknown): boolean {

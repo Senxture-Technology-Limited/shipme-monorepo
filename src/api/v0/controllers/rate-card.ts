@@ -5,6 +5,7 @@
 import rateCardCollectionSvc from "../../svc/services/rate-card-collection-svc";
 import { filterLiveRateCards } from "../../svc/services/rate-card-live-visibility";
 import { assertIncomingServiceTablesAreUnique } from "../../svc/services/rate-card-import-draft-store";
+import { RATE_CARD_PRICE_TYPE_PERCENTAGE } from "../../svc/services/quotation-percentage-svc";
 
 
 const { v4: uuid } = require('uuid')
@@ -238,6 +239,10 @@ async function updatePrices(ctx, next) {
         ctx.badRequest("Invalid price update")
         return
       }
+      if (update.price_type != null && update.price_type !== RATE_CARD_PRICE_TYPE_PERCENTAGE) {
+        ctx.badRequest("Invalid price type")
+        return
+      }
     }
     const rateRows = await strapi.db.query("api::dao.rate-card").findMany({
       where: { id: { $in: updates.map((update) => Number(update.id)) } },
@@ -263,6 +268,7 @@ async function updatePrices(ctx, next) {
       await strapi.entityService.update("api::dao.rate-card", update.id, {
         data: {
           price_amt: Number(update.price_amt),
+          ...(update.price_type !== undefined ? { price_type: update.price_type } : {}),
         },
       })
     }

@@ -31,6 +31,7 @@ export type ExtractedRate = {
   weight_from: number
   weight_till: number | null
   price_amt: number
+  price_type?: "percentage"
   weight_unit: string
   price_ccy: string
   to_code: string
@@ -71,7 +72,7 @@ const EXTRACTED_TABLE_KEYS = [
   "vendor", "service", "delivery_type", "package_type", "currency", "weight_unit", "rates", "name",
 ]
 const EXTRACTED_RATE_KEYS = [
-  "weight_from", "weight_till", "price_amt", "weight_unit", "price_ccy",
+  "weight_from", "weight_till", "price_amt", "price_type", "weight_unit", "price_ccy",
   "to_code", "to_code_type", "source_sheet", "source_cell",
 ]
 
@@ -392,7 +393,7 @@ function validateExtractedRate(
     issues.push(`${path} must be an object`)
     return null
   }
-  checkExactKeys(value, EXTRACTED_RATE_KEYS, path, issues, ["source_sheet", "source_cell"])
+  checkExactKeys(value, EXTRACTED_RATE_KEYS, path, issues, ["price_type", "source_sheet", "source_cell"])
 
   const weightFrom = value.weight_from
   const weightTill = value.weight_till
@@ -413,6 +414,9 @@ function validateExtractedRate(
     issues.push(`${path}.price_amt must be a positive finite number`)
   } else if (Math.abs(price - Math.round(price * 100) / 100) > 1e-9) {
     issues.push(`${path}.price_amt must have at most two decimal places`)
+  }
+  if (value.price_type !== undefined && value.price_type !== null && value.price_type !== "percentage") {
+    issues.push(`${path}.price_type must be percentage when provided`)
   }
   if (value.weight_unit !== tableWeightUnit) {
     issues.push(`${path}.weight_unit must match table.weight_unit`)
@@ -447,6 +451,7 @@ function validateExtractedRate(
     weight_from: weightFrom as number,
     weight_till: weightTill as number | null,
     price_amt: price as number,
+    ...(value.price_type === "percentage" ? { price_type: "percentage" as const } : {}),
     weight_unit: tableWeightUnit,
     price_ccy: tableCurrency,
     to_code: toCode,

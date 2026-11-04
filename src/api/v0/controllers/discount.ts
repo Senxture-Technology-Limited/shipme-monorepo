@@ -50,20 +50,27 @@ async function assign(ctx, next) {
       case 'pss':
         // TODO : validate target_id
         break;
+      case 'quotation':
+        if (!(Number(discount) > 0)) {
+          ctx.badRequest("quotation percentage must be greater than 0");
+          return
+        }
+        break;
       default:
         ctx.badRequest("invalid source_type");
         return
     }
 
     // check if assignment already existed
+    const existedFilters = {
+      source_type: source_type,
+      source_id: source_id,
+      target_type: target_type,
+      target_id: target_id,
+    }
+    if (target_type !== 'quotation') existedFilters["vendor"] = vendor
     const existed = await strapi.entityService.findMany("api::dao.discount-assignment", {
-      filters: {
-        source_type: source_type,
-        source_id: source_id,
-        target_type: target_type,
-        target_id: target_id,
-        vendor: vendor,
-      },
+      filters: existedFilters,
       limit: 1,
     })
     if (!!existed && existed.length > 0) {

@@ -139,6 +139,7 @@ export interface ShipmentOrderDO extends DO {
   billing_weight: number;
   quotation_amt: number;
   quotation_ccy: string;
+  quotation_percentage: number;
   invoice: any;
   pickup: any;
   tnd_pay_by_acct: string;

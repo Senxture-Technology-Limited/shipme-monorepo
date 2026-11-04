@@ -21,6 +21,7 @@ import credentialDao from '../../dao/services/credential-dao';
 import sendgrid from '../../sendgrid/services/sendgrid';
 import customerDao from '../../dao/services/customer-dao';
 import shipmentOrderDetailDao from '../../dao/services/shipment-order-detail-dao';
+import quotationPercentageSvc from './quotation-percentage-svc';
 
 /* To Deprecate */
 
@@ -37,7 +38,7 @@ export default {
   isExportOrder,
 }
 
-async function quoteFromRateCard(data, fuelChargeMeta) {
+async function quoteFromRateCard(data, fuelChargeMeta, credentialRating = null) {
   let req = { ...data }
   // TODO validate req
 
@@ -64,15 +65,27 @@ async function quoteFromRateCard(data, fuelChargeMeta) {
   if (!zone) throw new Error("Unsupported Country Code: " + countryAlpha2)
 
   const packageType = req.additional?.package_type
-  const rateCard = await rateCardSvc.matchRateCardByCustomer({
-    customerNo: req.shipme_acct_no,
-    vendor: vendor,
-    service: service,
-    zoneDO: zone,
-    isExport: isExport,
-    weight: billableWeight.toNumber(),
-    packageType: packageType,
-  });
+  let rateCard
+  try {
+    rateCard = await rateCardSvc.matchRateCardByCustomer({
+      customerNo: req.shipme_acct_no,
+      vendor: vendor,
+      service: service,
+      zoneDO: zone,
+      isExport: isExport,
+      weight: billableWeight.toNumber(),
+      packageType: packageType,
+    });
+  } catch (err) {
+    if (!quotationPercentageSvc.isRateCardMiss(err)) throw err
+    const customerPercentage = await quotationPercentageSvc.getCustomerQuotationPercentage(req.shipme_acct_no)
+    if (customerPercentage == null) throw err
+    return await quoteByPercentage({ order: { ...req, vendor, service }, billableWeight, percentage: customerPercentage, credentialRating })
+  }
+
+  if (quotationPercentageSvc.isPercentageRateCard(rateCard)) {
+    return await quoteByPercentage({ order: { ...req, vendor, service }, billableWeight, percentage: rateCard.price_amt, credentialRating })
+  }
 
   // check if weight < than rate card minimum
   let base = new BigNumber(rateCard.price_amt)
@@ -171,6 +184,27 @@ async function quoteFromRateCard(data, fuelChargeMeta) {
   }
 }
 
+async function quoteByPercentage({ order, billableWeight, percentage, credentialRating }) {
+  const rating = credentialRating || await quoteOrderFromVendor(order, false)
+  const ratingTotal = quotationPercentageSvc.getRatingTotal(rating)
+  if (!ratingTotal) throw ERRORS.ORDER_UNSUPPORTED_NO_RATING.message
+  const priceAmt = quotationPercentageSvc.applyPercentage(ratingTotal.amount, percentage)
+
+  return {
+    billableWeight: billableWeight,
+    billableWeightUnit: "KG",
+    priceAmt: priceAmt,
+    priceCcy: ratingTotal.currency,
+    quotationPercentage: percentage,
+    breakdown: {
+      base: priceAmt.toNumber(),
+      demandSurcharge: 0,
+      serviceList: [],
+      fuelCharge: 0,
+    },
+  }
+}
+
 async function saveDraft(data, userId, existingOrder = null, status = ORDER_STATUS.DRAFT) {
   const toSave = { ...data }
   delete toSave.id
@@ -229,7 +263,7 @@ async function update(order, updateParams, userType, userId, isBatchCreate = fal
       ...updatedOrderParams,
       vendor_service: updatedOrderParams.vendor + ";" + updatedOrderParams.service,
     }
-    quotation = await quoteFromRateCard(params, credentialRating.fuel_charge)
+    quotation = await quoteFromRateCard(params, credentialRating.fuel_charge, credentialRating)
   } catch (err) {
     console.error("quote shipment order", err)
     return await saveOrderError(order.id, "quotation", err)
@@ -247,6 +281,7 @@ async function update(order, updateParams, userType, userId, isBatchCreate = fal
     price_ccy: priceCcy,
     quotation_amt: quotationAmt,
     quotation_ccy: quotationCcy,
+    quotation_percentage: quotation.quotationPercentage ?? null,
     revenue_in_price_ccy: quotationCcy == priceCcy ? quotation.priceAmt - quotationAmt : null,
     total_weight: updatedOrderParams.packages.reduce((acc, pkg) =>
       acc.plus(new BigNumber(pkg.weight).multipliedBy(pkg.quantity)), new BigNumber(0)

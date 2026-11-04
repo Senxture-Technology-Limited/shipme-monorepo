@@ -11,6 +11,7 @@ import CustomerCredentialAssignForm from "../form/CustomerCredentialAssignForm";
 import CustomerCredentialAssignmentTable from "../table/CustomerCredentialAssignmentTable";
 import credentialClient from "../../helpers/credential-client";
 import CustomerCredentialBatchCreateAssignForm from "../form/CustomerCredentialBatchCreateAssignForm";
+import CustomerQuotationPercentageForm from "../form/CustomerQuotationPercentageForm";
 let rateCardClient = require('../../helpers/rate-card-client')
 
 export default function CustomerDrawer({ customer, open, onClose, onUpdate }) {
@@ -19,6 +20,7 @@ export default function CustomerDrawer({ customer, open, onClose, onUpdate }) {
   const [allRateCardGroupList, setAllRateCardGroupList] = useState([]);
   const [rateCardGroupList, setRateCardGroupList] = useState([]);
   const [discountAssignmentList, setDiscountAssignmentList] = useState([]);
+  const [quotationPercentageAssignment, setQuotationPercentageAssignment] = useState(null);
   const [credentialAssignmentList, setCredentialAssignmentList] = useState([]);
   const [batchCreateCredentialAssignmentList, setBatchCreateCredentialAssignmentList] = useState([]);
 
@@ -37,6 +39,10 @@ export default function CustomerDrawer({ customer, open, onClose, onUpdate }) {
 
     discountClient.listCustomerAssignedPssDiscount(customer.acct_no, 'admin').then(resp => {
       setDiscountAssignmentList(resp?.data || [])
+    })
+
+    discountClient.listCustomerAssignedQuotationPercentage(customer.acct_no, 'admin').then(resp => {
+      setQuotationPercentageAssignment(resp?.data?.[0] || null)
     })
 
     credentialClient.listCustomerAssignedCredential(customer.acct_no, 'admin').then(resp => {
@@ -147,6 +153,13 @@ export default function CustomerDrawer({ customer, open, onClose, onUpdate }) {
                   }
                 }
               ]}
+            />
+          </Collapse.Panel>
+          <Collapse.Panel header="Quotation Percentage" key="quotation_percentage">
+            <CustomerQuotationPercentageForm
+              customer={customer}
+              assignment={quotationPercentageAssignment}
+              onChanged={() => { refresh(customer) }}
             />
           </Collapse.Panel>
           <Collapse.Panel header="Assigned PSS Discount" key="assigned_pss_discount">

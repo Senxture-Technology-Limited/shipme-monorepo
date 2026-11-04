@@ -1,5 +1,6 @@
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import { Alert, Button, Form, Input, InputNumber, Popconfirm, Select, Space, Table, Tag } from "antd";
+import PriceTypeSelect from "../elements/RateCardPriceTypeSelect";
 const { Option } = Select;
 const COUNTRY_DESTINATION_TYPE = "country_alpha_2";
 
@@ -125,12 +126,24 @@ export default function RateCardDraftEditor({
       ),
       dataIndex: destination.key,
       key: destination.key,
-      width: 160,
+      width: 200,
       render: (_, row) => (
         <InputNumber
           min={0}
           value={row.prices[destination.key]}
           placeholder={editor.currency}
+          addonAfter={(
+            <PriceTypeSelect
+              value={row.rateMeta[destination.key]?.price_type}
+              currency={editor.currency}
+              onChange={(priceType) => updateRow(row.key, {
+                rateMeta: {
+                  ...row.rateMeta,
+                  [destination.key]: { ...(row.rateMeta[destination.key] || {}), price_type: priceType },
+                },
+              })}
+            />
+          )}
           style={{ width: "100%" }}
           onChange={(nextValue) => updateRow(row.key, {
             prices: { ...row.prices, [destination.key]: nextValue },
@@ -325,6 +338,7 @@ export function normalizeDraft(draft) {
     row.rateMeta[destinationKey] = {
       source_sheet: rate.source_sheet,
       source_cell: rate.source_cell,
+      price_type: rate.price_type,
     };
   });
 
@@ -360,6 +374,7 @@ export function serializeDraft(draft) {
         weight_from: Number(row.weight_from),
         weight_till: row.weight_till == null || row.weight_till === "" ? null : Number(row.weight_till),
         price_amt: Number(price),
+        ...(meta.price_type === "percentage" ? { price_type: "percentage" } : {}),
         weight_unit: editor.weight_unit,
         price_ccy: editor.currency,
         to_code: destinationType === COUNTRY_DESTINATION_TYPE

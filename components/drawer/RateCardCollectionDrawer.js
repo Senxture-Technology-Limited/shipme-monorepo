@@ -835,11 +835,11 @@ function parseRateListToRateCard(rateList) {
     switch (record.to_code_type.toLowerCase()) {
       case "zone":
         if (!rateCard.zone[record.to_code]) rateCard.zone[record.to_code] = {}
-        rateCard.zone[record.to_code][weightRange] = { id: record.id, price: record.price_amt }
+        rateCard.zone[record.to_code][weightRange] = { id: record.id, price: record.price_amt, priceType: record.price_type }
         break;
       case "country_alpha_2":
         if (!rateCard.country[record.to_code]) rateCard.country[record.to_code] = {}
-        rateCard.country[record.to_code][weightRange] = { id: record.id, price: record.price_amt }
+        rateCard.country[record.to_code][weightRange] = { id: record.id, price: record.price_amt, priceType: record.price_type }
         break;
     }
   }
@@ -865,6 +865,10 @@ function parseRateListToRateCard(rateList) {
       rowMap._rateCardIdMap = {
         ...(rowMap._rateCardIdMap || {}),
         [code]: rateCell.id,
+      }
+      rowMap._priceTypeMap = {
+        ...(rowMap._priceTypeMap || {}),
+        [code]: rateCell.priceType,
       }
 
       weightRangeRowMap[weightRange] = rowMap

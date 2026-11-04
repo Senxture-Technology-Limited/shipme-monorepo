@@ -207,7 +207,8 @@ async function parseManualCsv(file, values) {
       else if (zoneMap[key]) toCodeType = "zone";
       else throw new Error(`Invalid column: ${rawKey}`);
 
-      const parsedPrice = new BigNumber(value);
+      const isPercentage = value.endsWith("%");
+      const parsedPrice = new BigNumber(isPercentage ? value.slice(0, -1).trim() : value);
       if (!parsedPrice.isFinite() || parsedPrice.isLessThanOrEqualTo(0)) {
         throw new Error(`Row ${rowIndex + 2}: invalid price for ${rawKey}`);
       }
@@ -215,17 +216,18 @@ async function parseManualCsv(file, values) {
       if (price <= 0) {
         throw new Error(`Row ${rowIndex + 2}: invalid price for ${rawKey}`);
       }
-      destinations.push({ toCode: key, toCodeType, price });
+      destinations.push({ toCode: key, toCodeType, price, isPercentage });
     });
 
     if (weightFrom == null) throw new Error(`Row ${rowIndex + 2}: missing WEIGHT`);
     if (!destinations.length) throw new Error("The CSV needs at least one country or vendor zone column");
     destinationCount = Math.max(destinationCount, destinations.length);
-    destinations.forEach(({ toCode, toCodeType, price }) => {
+    destinations.forEach(({ toCode, toCodeType, price, isPercentage }) => {
       rates.push({
         weight_from: weightFrom,
         weight_till: weightTill,
         price_amt: price,
+        ...(isPercentage ? { price_type: "percentage" } : {}),
         weight_unit: values.weight_unit,
         price_ccy: values.currency,
         to_code: toCode,

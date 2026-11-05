@@ -660,8 +660,16 @@ func addShipmentDetailsToExcelInvoice(
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentTotalHiddenHeaderColumn, startRowNo+ExcelShipmentTotalHiddenRow), "Total")
 	excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalHiddenRow), fmt.Sprintf("=INDIRECT(\"%s\" & %s%d)", ExcelShipmentAmountValueColumn, ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalCellHiddenRow))
 
+	shipmentOrder, err := getShipmentOrderByTrackNo(db, shipment.ShipmentNumber)
+	if err != nil {
+		return 0, fmt.Errorf("shipment (%s, %s): %w", shipment.ShipmentNumber, shipment.GetShipDate(), err)
+	}
+	orderRatingAmt, hasOrderRating := shipmentOrderRatingAmt(shipmentOrder)
+	hasCustomerPercentage := hasOrderRating && shipmentOrder.QuotationPercentage != nil && *shipmentOrder.QuotationPercentage > 0
+
 	hasRateService := strings.TrimSpace(rateServiceCode) != ""
 	isRateCardFound := false
+	isPercentagePriced := false
 	if hasRateService {
 		rateSvc := ratesvc.New(db, logger.New())
 		candidates := invoiceRateCandidates(rateLookup, vendorForRate, rateServiceCode, deliveryType, shipment.PackageType)
@@ -679,6 +687,16 @@ func addShipmentDetailsToExcelInvoice(
 			}
 
 			isRateCardFound = true
+			if rateSvc.IsPercentageRateCard(rateCard) {
+				isPercentagePriced = true
+				if !hasOrderRating {
+					setPercentageFreightToExcel(excel, page, startRowNo, isUPSShipment, nil)
+				} else {
+					cost := rateSvc.CalculatePercentageCost(orderRatingAmt, rateCard.PriceAmt)
+					setPercentageFreightToExcel(excel, page, startRowNo, isUPSShipment, &cost)
+				}
+				break
+			}
 			if candidate.isTotal {
 				totalCost := rateSvc.CalculateCost(rateCard, billableWeight)
 				excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), totalRateCardFreightFormula(totalCost, startRowNo))
@@ -720,7 +738,7 @@ func addShipmentDetailsToExcelInvoice(
 			}
 			break
 		}
-		if !isRateCardFound && unmatchedFreightCollection && isUPSShipment {
+		if !isRateCardFound && unmatchedFreightCollection && isUPSShipment && !hasCustomerPercentage {
 			excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), "=1/0")
 			excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFuelHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), "燃油附加費")
 			fuelPercentage := GetFuelPercentage(shipment.GetShipDate(), fuelSurchargeList)
@@ -736,7 +754,13 @@ func addShipmentDetailsToExcelInvoice(
 		}
 	}
 
-	if (isUPSShipment && !isUPSServiceDetected) || (!isUPSShipment && !isRateCardFound) {
+	if !isRateCardFound && hasCustomerPercentage {
+		cost := ratesvc.New(db, logger.New()).CalculatePercentageCost(orderRatingAmt, *shipmentOrder.QuotationPercentage)
+		setPercentageFreightToExcel(excel, page, startRowNo, isUPSShipment, &cost)
+		isPercentagePriced = true
+	}
+
+	if !isPercentagePriced && ((isUPSShipment && !isUPSServiceDetected) || (!isUPSShipment && !isRateCardFound)) {
 		excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), carrierFreightCharge, 2, 64)
 		excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFuelHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), "Fuel Surcharge")
 		excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow), 0, 4, 64)
@@ -751,6 +775,48 @@ func addShipmentDetailsToExcelInvoice(
 	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalCellHiddenRow), fmt.Sprintf("%d", startRowNo+ExcelShipmentAdditional3Row+additional+1))
 
 	return additional, nil
+}
+
+func getShipmentOrderByTrackNo(db dao.Connection, trackNo string) (*dao.ShipmentOrderDO, error) {
+	trackNo = strings.TrimSpace(trackNo)
+	if trackNo == "" {
+		return nil, nil
+	}
+	order, err := dao.NewShipmentOrderDAO(db).Get(context.Background(), []dao.QueryForm{
+		{Column: enum.ColShipmentOrder_trackNo, Operator: enum.QueryOperatorTypeEqual, Value: trackNo},
+	}, []dao.OrderByForm{
+		{Column: string(enum.ColShipmentOrder_id), IsDesc: true},
+	})
+	if err != nil {
+		return nil, fmt.Errorf("get shipment order by track no: %w", err)
+	}
+	return order, nil
+}
+
+func shipmentOrderRatingAmt(order *dao.ShipmentOrderDO) (float64, bool) {
+	if order == nil || order.QuotationAmt == nil || *order.QuotationAmt <= 0 {
+		return 0, false
+	}
+	return *order.QuotationAmt, true
+}
+
+// cost is nil when the order has no stored rating; the freight cell is flagged for manual review.
+// Carrier rating already includes fuel and PSS, so both are written as 0.
+func setPercentageFreightToExcel(excel *excelize.File, page string, startRowNo int, isUPSShipment bool, cost *float64) {
+	freightCell := fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow)
+	if cost == nil {
+		excel.SetCellFormula(page, freightCell, "=1/0")
+	} else {
+		excel.SetCellFloat(page, freightCell, *cost, 2, 64)
+	}
+	fuelLabel := "Fuel Surcharge"
+	if isUPSShipment {
+		fuelLabel = "燃油附加費"
+	}
+	excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFuelHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), fuelLabel)
+	excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow), 0, 4, 64)
+	excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFuelCostRow), 0, 2, 64)
+	excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), 0, 2, 64)
 }
 
 func GetFuelPercentage(t time.Time, fuelSurchargeList []dao.UPSFuelSurchargeDO) (surcharge float64) {

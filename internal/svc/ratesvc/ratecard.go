@@ -49,6 +49,17 @@ func (svc *RateSvc) MatchRateCard(ctx context.Context, collectionId, countryAlph
 	return rate, nil
 }
 
+func (svc *RateSvc) IsPercentageRateCard(rateCard *dao.RateCardDO) bool {
+	return rateCard != nil && rateCard.PriceType != nil && enum.RateCardPriceType(*rateCard.PriceType) == enum.RateCardPriceTypePercentage
+}
+
+// percentage is a whole number (10 = 10%)
+func (svc *RateSvc) CalculatePercentageCost(ratingAmt, percentage float64) (cost float64) {
+	multiplier := decimal.NewFromInt(1).Add(decimal.NewFromFloat(percentage).Div(decimal.NewFromInt(100)))
+	cost, _ = decimal.NewFromFloat(ratingAmt).Mul(multiplier).RoundUp(2).Float64()
+	return cost
+}
+
 func (svc *RateSvc) CalculateCost(rateCard *dao.RateCardDO, weight float64) (cost float64) {
 	freightCost := decimal.NewFromFloat(rateCard.PriceAmt)
 	if rateCard.WeightTill == nil || rateCard.WeightFrom < *rateCard.WeightTill {

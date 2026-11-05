@@ -173,8 +173,8 @@ export class FedexV1RatingClient {
           items: items,
         },
         billing: {
-          weight: billingWeight,
-          weightUnit: WEIGHT_UNITS.has(billingWeightUnit) ? WEIGHT_UNITS.get(billingWeightUnit) : billingWeightUnit,
+          weight: isMetric ? billingWeight : measureUnitSvc.poundToKg(new BigNumber(billingWeight)).decimalPlaces(1, BigNumber.ROUND_UP).toNumber(),
+          weightUnit: isMetric ? (WEIGHT_UNITS.has(billingWeightUnit) ? WEIGHT_UNITS.get(billingWeightUnit) : billingWeightUnit) : "KG",
         },
         rateAmount: accountRate.totalNetCharge,
         rateCurrency: accountRate.currency,

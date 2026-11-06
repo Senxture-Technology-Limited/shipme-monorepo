@@ -150,6 +150,7 @@ export default function ShipmentQuotationForm({ user }) {
     const rules = isServiceAllowed ? [RULES.required] : []
     rules.push({
       validator: (_, value) => {
+        if (!value) return Promise.resolve()
         const countryA2 = form.getFieldValue([side, "country_a2"])
         const postalCode = (value || "").trim()
         if (!isPostalCodeValid(countryA2, postalCode)) {
@@ -806,23 +807,23 @@ export default function ShipmentQuotationForm({ user }) {
                       return (
                         <tr key={vendor}>
                           <td><strong>{FUEL_VENDOR_LABELS[vendor]}</strong></td>
-                          <td style={{color: '#999'}}>
+                          <td style={{ color: '#999' }}>
                             {lastWeek ? (<>
-                              <span style={{fontSize: '0.8em'}}>{lastWeek.date}</span><br />
+                              <span style={{ fontSize: '0.8em' }}>{lastWeek.date}</span><br />
                               <span>{lastWeek.pct}</span>
                             </>) : '-'}
                           </td>
-                          <td style={{fontWeight: 'bold', color: '#000'}}>
+                          <td style={{ fontWeight: 'bold', color: '#000' }}>
                             {thisWeek ? (<>
-                              <span style={{fontSize: '0.8em'}}>{thisWeek.date}</span><br />
+                              <span style={{ fontSize: '0.8em' }}>{thisWeek.date}</span><br />
                               <span>{thisWeek.pct}</span>
                             </>) : '-'}
                           </td>
-                          <td style={{color: '#d4a017'}}>
+                          <td style={{ color: '#d4a017' }}>
                             {nextWeek ? (<>
-                              <span style={{fontSize: '0.8em'}}>{nextWeek.date}</span><br />
+                              <span style={{ fontSize: '0.8em' }}>{nextWeek.date}</span><br />
                               <span>{nextWeek.pct}</span>
-                            </>) : <span className="text-muted" style={{fontStyle: 'italic'}}>Not Yet Announced</span>}
+                            </>) : <span className="text-muted" style={{ fontStyle: 'italic' }}>Not Yet Announced</span>}
                           </td>
                         </tr>
                       );

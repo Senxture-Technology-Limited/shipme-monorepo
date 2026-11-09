@@ -18,6 +18,18 @@ class UnitUtils {
   dimensionUnit: string;
 }
 
+const FEDEX_CURRENCY_CODE_MAP: Record<string, string> = {
+  GBP: "UKL",
+  JPY: "JPE",
+  SGD: "SID",
+}
+
+export function toFedexCurrencyCode(ccy?: string): string | undefined {
+  if (!ccy) return ccy
+  const code = ccy.trim().toUpperCase()
+  return FEDEX_CURRENCY_CODE_MAP[code] || code
+}
+
 export class FedexV1ShipmentClient {
   protected baseClient: FedexV1BaseClient;
   protected documentClient: FedexV1DocumentClient;
@@ -153,6 +165,7 @@ export class FedexV1ShipmentClient {
   protected async addCommercialInvoiceToReq(params: { credential: any, order: any, req: ShipmentReq, unitUtils: UnitUtils }) {
     const { credential, order, req, unitUtils } = params;
     const invoice = order.invoice || {}
+    const currency = toFedexCurrencyCode(invoice.ccy)
 
     // set customs clearance even not required commercial invoice
     let totalCustomsValue = new BigNumber(0)
@@ -162,11 +175,11 @@ export class FedexV1ShipmentClient {
       totalCustomsValue = totalCustomsValue.plus(totalValue);
       const productWeight = unitUtils.isMetric ? product.weight : Number(measureUnitSvc.kgToPound(new BigNumber(product.weight)).toFixed(2))
       commodityList.push({
-        "unitPrice": { "amount": product.unit_value, "currency": invoice.ccy },
+        "unitPrice": { "amount": product.unit_value, "currency": currency },
         "numberOfPieces": 1,
         "quantity": `${product.no_of_unit}`,
         "quantityUnits": `${product.unit_measurement}`,
-        "customsValue": { "amount": totalValue, "currency": invoice.ccy },
+        "customsValue": { "amount": totalValue, "currency": currency },
         "countryOfManufacture": product.origin_country_a2,
         "harmonizedCode": product.hs_code,
         "description": product.desc,
@@ -181,7 +194,7 @@ export class FedexV1ShipmentClient {
       },
       "totalCustomsValue": {
         "amount": totalCustomsValue.toNumber(),
-        "currency": invoice.ccy,
+        "currency": currency,
       },
       commodities: commodityList,
     }

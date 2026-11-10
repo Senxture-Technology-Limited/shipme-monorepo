@@ -128,6 +128,15 @@ export default {
     },
     {
       method: 'POST',
+      path: '/rate-card-collection/replace-links',
+      handler: 'rate-card-collection.replaceLinks',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
       path: '/rate-card-collection/delete-groups',
       handler: 'rate-card-collection.deleteGroups',
       config: {

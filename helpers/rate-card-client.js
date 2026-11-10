@@ -84,6 +84,13 @@ module.exports = {
       collection_id: collectionId,
     }, userType, { inlineError: true });
   },
+  async replaceRateCardCollectionLinks({ fromCollectionId, toCollectionId, dryRun }, userType) {
+    return strapiClient.post(`/rate-card-collection/replace-links`, {
+      from_collection_id: fromCollectionId,
+      to_collection_id: toCollectionId,
+      dry_run: dryRun === true,
+    }, userType, { inlineError: true });
+  },
   async startRateCardImport({ groupId, uploadFileId, name, isPublic, collectionType }, userType) {
     return strapiClient.post(`/rate-card-import/start`, {
       group_id: groupId,

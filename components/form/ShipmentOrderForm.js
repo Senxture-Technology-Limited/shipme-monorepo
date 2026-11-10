@@ -32,6 +32,7 @@ const ruleMax35 = { max: 35, message: "max: 35 characters, including space" }
 const ruleOnlyAlphabetSpace = { pattern: /^[a-zA-Z\s]+$/, message: "only allow English and space" }
 const ruleOnlyAlphanumericSpace = { pattern: /^[a-zA-Z\d\s]+$/, message: "only allow alphabets, number, and space" }
 const rulePhoneNo = { pattern: /^[0-9]{1,}?$/, message: "invalid" }
+const digitsOnly = (value) => (value ?? "").toString().replace(/\D/g, "")
 const ruleEmail = { type: 'email', message: "invalid" }
 const ruleShipmeAcctNo = { pattern: /^00[A-Z]\d{3}$/, message: 'invalid' }
 const rulePositiveNum = {
@@ -715,7 +716,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
     const address = customer.address
     const contact = customer.contact_list?.length >= 1 ? customer.contact_list[0] : {}
-    const phone_no = contact?.phone_no?.replaceAll(" ", "")
+    const phone_no = digitsOnly(contact?.phone_no)
 
     if (isExport) {
       form.setFieldValue('shipper_addr', address?.line_1)
@@ -1019,7 +1020,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     form.setFieldValue('shipper_postcode', address.postcode)
     setLastShipperPostcode(address.postcode)
     form.setFieldValue('shipper_is_residential', address.is_residential)
-    form.setFieldValue('shipper_phone_no', address.phone)
+    form.setFieldValue('shipper_phone_no', digitsOnly(address.phone))
     form.setFieldValue('shipper_phone_country_code', address.phone_country)
     form.setFieldValue('shipper_email', address.email)
     refreshIsExport()
@@ -1042,7 +1043,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     form.setFieldValue('receiver_postcode', address.postcode)
     setLastReceiverPostcode(address.postcode)
     form.setFieldValue('receiver_is_residential', address.is_residential)
-    form.setFieldValue('receiver_phone_no', address.phone)
+    form.setFieldValue('receiver_phone_no', digitsOnly(address.phone))
     form.setFieldValue('receiver_phone_country_code', address.phone_country)
     form.setFieldValue('receiver_email', address.email)
     refreshIsExport()
@@ -1199,6 +1200,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     <Form.Item
                       name="shipper_phone_no"
                       rules={[ruleRequired, rulePhoneNo]}
+                      normalize={digitsOnly}
                       style={{ display: 'inline-block', width: '30%' }}
                     >
                       <Input size='small' />
@@ -1365,6 +1367,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     <Form.Item
                       name="receiver_phone_no"
                       rules={[ruleRequired, rulePhoneNo]}
+                      normalize={digitsOnly}
                       style={{ display: 'inline-block', width: '30%' }}
                     >
                       <Input size='small' />

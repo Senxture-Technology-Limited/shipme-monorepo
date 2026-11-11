@@ -5,6 +5,7 @@
 import RateCardCollectionDAO from "../../dao/services/RateCardCollectionDAO"
 import { filterLiveRateCardCollections } from "../../svc/services/rate-card-live-visibility"
 import {
+  copyRateCardGroup,
   deleteGroupAssignment,
   deleteGroupAssignmentsForGroups,
   dropAssignmentsUnlessStillGranted,
@@ -14,7 +15,7 @@ import {
   linkCollectionsIntoGroup,
   parseCollectionIdList,
   parseCollectionType,
-  replaceCollectionLinks,
+  replaceRateCardGroup,
   sourceIdsAssignedToGroups,
   sourcePairsAssignedToGroup,
   transferGroupAssignmentsToGroup,
@@ -48,7 +49,8 @@ export default {
   addCollection,
   link,
   unlink,
-  replaceLinks,
+  copyGroup,
+  replaceGroup,
   deleteGroups,
   deleteCollections,
 }
@@ -986,17 +988,43 @@ async function unlink(ctx) {
   }
 }
 
-async function replaceLinks(ctx) {
+async function copyGroup(ctx) {
   try {
     const req = ctx.request.body || {}
-    const fromCollectionId = typeof req.from_collection_id === "string" ? req.from_collection_id.trim() : ""
-    const toCollectionId = typeof req.to_collection_id === "string" ? req.to_collection_id.trim() : ""
-    if (!fromCollectionId) {
-      ctx.badRequest("from_collection_id is required")
+    const groupId = typeof req.group_id === "string" ? req.group_id.trim() : ""
+    if (!groupId) {
+      ctx.badRequest("group_id is required")
       return
     }
-    if (!toCollectionId) {
-      ctx.badRequest("to_collection_id is required")
+    if (req.name != null && typeof req.name !== "string") {
+      ctx.badRequest("name must be a string")
+      return
+    }
+
+    const result = await (strapi.db as any).connection.transaction(async (trx) => {
+      return await copyRateCardGroup(trx, {
+        groupId,
+        name: typeof req.name === "string" ? req.name : undefined,
+      })
+    })
+    ctx.body = { data: result }
+  } catch (err) {
+    console.log(err)
+    ctx.badRequest(err.message || err)
+  }
+}
+
+async function replaceGroup(ctx) {
+  try {
+    const req = ctx.request.body || {}
+    const fromGroupId = typeof req.from_group_id === "string" ? req.from_group_id.trim() : ""
+    const toGroupId = typeof req.to_group_id === "string" ? req.to_group_id.trim() : ""
+    if (!fromGroupId) {
+      ctx.badRequest("from_group_id is required")
+      return
+    }
+    if (!toGroupId) {
+      ctx.badRequest("to_group_id is required")
       return
     }
     if (req.dry_run != null && typeof req.dry_run !== "boolean") {
@@ -1005,9 +1033,9 @@ async function replaceLinks(ctx) {
     }
 
     const result = await (strapi.db as any).connection.transaction(async (trx) => {
-      return await replaceCollectionLinks(trx, {
-        fromCollectionId,
-        toCollectionId,
+      return await replaceRateCardGroup(trx, {
+        fromGroupId,
+        toGroupId,
         dryRun: req.dry_run === true,
       })
     })

@@ -1782,7 +1782,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                                 <Form.Item
                                   {...field}
                                   name={[field.name, 'weight']}
-                                  rules={[ruleFedexCommodityWeight]}
+                                  rules={[rulePositiveNum, ruleFedexCommodityWeight]}
                                   dependencies={['packages', ['invoice', 'products']]}
                                 >
                                   <InputNumber size='small' />

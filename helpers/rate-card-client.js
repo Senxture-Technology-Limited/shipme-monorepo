@@ -84,10 +84,16 @@ module.exports = {
       collection_id: collectionId,
     }, userType, { inlineError: true });
   },
-  async replaceRateCardCollectionLinks({ fromCollectionId, toCollectionId, dryRun }, userType) {
-    return strapiClient.post(`/rate-card-collection/replace-links`, {
-      from_collection_id: fromCollectionId,
-      to_collection_id: toCollectionId,
+  async copyRateCardGroup({ groupId, name }, userType) {
+    return strapiClient.post(`/rate-card-collection/copy-group`, {
+      group_id: groupId,
+      ...(name != null ? { name } : {}),
+    }, userType, { inlineError: true });
+  },
+  async replaceRateCardGroup({ fromGroupId, toGroupId, dryRun }, userType) {
+    return strapiClient.post(`/rate-card-collection/replace-group`, {
+      from_group_id: fromGroupId,
+      to_group_id: toGroupId,
       dry_run: dryRun === true,
     }, userType, { inlineError: true });
   },

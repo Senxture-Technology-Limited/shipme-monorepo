@@ -4,7 +4,7 @@ import rateCardClient from "../../helpers/rate-card-client";
 import RateCardTable from "../elements/RateCardTable";
 import RateCardExcelImportForm from "../form/RateCardExcelImportForm";
 import RateCardLinkPicker from "../form/RateCardLinkPicker";
-import RateCardReplaceLinksModal from "../form/RateCardReplaceLinksModal";
+import RateCardReplaceGroupModal from "../form/RateCardReplaceGroupModal";
 import { vendorService } from "../../services/vendor.service";
 import { rateCardService } from "../../services/rate.card.service";
 
@@ -33,7 +33,8 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
   const [showLinkForm, setShowLinkForm] = useState(false)
   const [linkCollectionIds, setLinkCollectionIds] = useState([])
   const [isLinking, setIsLinking] = useState(false)
-  const [replaceLinksCollection, setReplaceLinksCollection] = useState(null)
+  const [showReplaceGroup, setShowReplaceGroup] = useState(false)
+  const [isCopyingGroup, setIsCopyingGroup] = useState(false)
   const serviceTableList = collection?.rate_card_collection_list || (collection ? [collection] : [])
   const selectedCollection = serviceTableList.find((item) => String(item.collection_id) === String(selectedCollectionId)) || serviceTableList[0] || collection
   const groupId = collection?.rate_card_group_id || collection?.collection_id
@@ -253,6 +254,23 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
     })
   }
 
+  async function copyGroup() {
+    try {
+      setIsCopyingGroup(true)
+      const resp = await rateCardClient.copyRateCardGroup({ groupId }, "admin")
+      if (!resp?.data?.group_id) {
+        throw new Error("Rate card group was not copied")
+      }
+      message.success(`Created ${resp.data.name}`)
+      onUpdate?.({})
+    } catch (err) {
+      console.error(err)
+      message.error(err?.message || "Unable to copy rate card group")
+    } finally {
+      setIsCopyingGroup(false)
+    }
+  }
+
   async function deleteGroup() {
     const brokenLinkCount = serviceTableList.reduce((sum, item) => {
       if (isLinkedMembership(item)) return sum
@@ -296,7 +314,7 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
     setLinkCollectionIds([])
     setEditingCollectionId(null)
     setEditingName("")
-    setReplaceLinksCollection(null)
+    setShowReplaceGroup(false)
   }, [groupId])
 
   useEffect(() => {
@@ -383,6 +401,9 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
               onSave: saveOverview,
               onDelete: deleteGroup,
               isDeleting: isDeletingGroup,
+              onCopy: copyGroup,
+              isCopying: isCopyingGroup,
+              onReplace: () => setShowReplaceGroup(true),
               onToggleUpload: () => setShowUploadForm((current) => !current),
               onToggleLink: () => setShowLinkForm((current) => !current),
               showLinkForm,
@@ -456,17 +477,16 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
               onChangeType: saveCollectionType,
               isRemovingCollection,
               onRemove: removeCollection,
-              onReplaceLinks: setReplaceLinksCollection,
             })}
           </>
         )}
       </Drawer >
-      <RateCardReplaceLinksModal
-        open={!!replaceLinksCollection}
-        collection={replaceLinksCollection}
-        onClose={() => setReplaceLinksCollection(null)}
+      <RateCardReplaceGroupModal
+        open={showReplaceGroup}
+        group={collection}
+        onClose={() => setShowReplaceGroup(false)}
         onReplaced={() => {
-          setReplaceLinksCollection(null)
+          setShowReplaceGroup(false)
           onUpdate?.({})
         }}
       />
@@ -474,7 +494,29 @@ export default function RateCardCollectionDrawer({ collection, open, onClose, on
   )
 }
 
-function renderOverview({ name, displayName, isPublic, currency, isEditing, isSaving, isDeleting, showUploadForm, showLinkForm, setName, setIsPublic, setCurrency, onEdit, onCancel, onSave, onDelete, onToggleUpload, onToggleLink }) {
+function renderOverview({
+  name,
+  displayName,
+  isPublic,
+  currency,
+  isEditing,
+  isSaving,
+  isDeleting,
+  isCopying,
+  showUploadForm,
+  showLinkForm,
+  setName,
+  setIsPublic,
+  setCurrency,
+  onEdit,
+  onCancel,
+  onSave,
+  onDelete,
+  onCopy,
+  onReplace,
+  onToggleUpload,
+  onToggleLink,
+}) {
   return (
     <div style={{ marginBottom: 24 }}>
       <Space
@@ -482,7 +524,7 @@ function renderOverview({ name, displayName, isPublic, currency, isEditing, isSa
         style={{ width: "100%", justifyContent: "space-between", marginBottom: 12 }}
       >
         <Text strong>Overview</Text>
-        <Space>
+        <Space wrap>
           <Button onClick={onToggleUpload}>
             {showUploadForm ? "Close Review" : "Add Rate Card"}
           </Button>
@@ -497,6 +539,8 @@ function renderOverview({ name, displayName, isPublic, currency, isEditing, isSa
           ) : (
             <>
               <Button onClick={onEdit}>Edit</Button>
+              <Button onClick={onCopy} loading={isCopying}>Copy</Button>
+              <Button onClick={onReplace}>Replace</Button>
               <Button danger onClick={onDelete} loading={isDeleting}>Delete</Button>
             </>
           )}
@@ -559,7 +603,6 @@ function renderServiceTableList({
   onChangeType,
   isRemovingCollection,
   onRemove,
-  onReplaceLinks,
 }) {
   const ownedTables = serviceTableList.filter((collection) => !isLinkedMembership(collection))
   const linkedTables = serviceTableList.filter((collection) => isLinkedMembership(collection))
@@ -581,7 +624,6 @@ function renderServiceTableList({
     onChangeType,
     isRemovingCollection,
     onRemove,
-    onReplaceLinks,
   }
 
   return (
@@ -623,7 +665,6 @@ function renderServiceTableSection({
   onChangeType,
   isRemovingCollection,
   onRemove,
-  onReplaceLinks,
 }) {
   const changedPriceList = Object.values(priceChangeMap)
   const selectedInSection = collections.some((collection) => String(collection.collection_id) === String(selectedCollectionId))
@@ -729,17 +770,6 @@ function renderServiceTableSection({
                           >
                             Rename
                           </Button>
-                          {linkedGroupCount > 0 && (
-                            <Button
-                              size="small"
-                              onClick={(event) => {
-                                event.stopPropagation()
-                                onReplaceLinks(collection)
-                              }}
-                            >
-                              Replace Links
-                            </Button>
-                          )}
                         </>
                       )}
                       <Button

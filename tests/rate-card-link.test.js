@@ -15,6 +15,8 @@ async function run() {
   await testDeleteGroupUnlinksWithoutDestroyingLinkedTables()
   await testCreateGroupFromCsvWithLinksOnly()
   await testListAssignedReturnsAssignedGroupsOnly()
+  await testCopyGroupCopiesOwnedRatesAndLinks()
+  await testReplaceGroupRequiresFullCoverageAndTransfersOwnerCustomers()
   console.log("rate-card link checks passed")
 }
 
@@ -289,6 +291,132 @@ async function testCreateGroupFromCsvWithLinksOnly() {
   assert.ok(linked.every((row) => row.membership === "linked"))
 }
 
+async function testCopyGroupCopiesOwnedRatesAndLinks() {
+  const state = linkedFixture()
+  state.rate_card_group_members.push(
+    { group_id: "group-c", collection_id: "collection-3", membership: "linked" },
+  )
+  state.rate_cards.push({
+    id: 1,
+    collection_id: "collection-7",
+    vendor: "ups",
+    vendor_service: "65",
+    delivery_type: "export",
+    weight_from: 0,
+    weight_till: 1,
+    price_amt: 10,
+    weight_unit: "KG",
+    price_ccy: "HKD",
+    to_code: "US",
+    to_code_type: "country",
+  })
+  global.strapi = transactionStrapi(state)
+  const ctx = context({ group_id: "group-c" })
+  await collectionController.copyGroup(ctx)
+  assert.ifError(ctx.error)
+  assert.ok(ctx.body.data.group_id)
+  assert.strictEqual(ctx.body.data.name, "Copy of Group C")
+  assert.strictEqual(ctx.body.data.owned_count, 2)
+  assert.strictEqual(ctx.body.data.linked_count, 1)
+
+  const copiedGroupId = ctx.body.data.group_id
+  const copiedMembers = state.rate_card_group_members.filter((row) => row.group_id === copiedGroupId)
+  assert.strictEqual(copiedMembers.length, 3)
+  assert.strictEqual(copiedMembers.filter((row) => row.membership === "linked").length, 1)
+  assert.ok(copiedMembers.some((row) => row.collection_id === "collection-3" && row.membership === "linked"))
+  const copiedOwnedIds = copiedMembers
+    .filter((row) => row.membership === "owned")
+    .map((row) => row.collection_id)
+  assert.strictEqual(copiedOwnedIds.length, 2)
+  assert.ok(copiedOwnedIds.every((id) => id !== "collection-7" && id !== "collection-8"))
+  assert.ok(state.rate_cards.some((row) => copiedOwnedIds.includes(row.collection_id) && row.price_amt === 10))
+  assert.strictEqual(
+    state.rate_card_group_assignments.filter((row) => row.group_id === copiedGroupId).length,
+    0,
+  )
+}
+
+async function testReplaceGroupRequiresFullCoverageAndTransfersOwnerCustomers() {
+  const state = linkedFixture()
+  state.rate_card_groups.push(liveGroup("group-d", "Group D"))
+  state.rate_card_collections.push(
+    collection("collection-d3", "dhl", "P"),
+    collection("collection-d4", "fedex", "IP"),
+  )
+  state.rate_card_group_members.push(
+    owned("group-d", "collection-d3"),
+    owned("group-d", "collection-d4"),
+    { group_id: "group-c", collection_id: "collection-3", membership: "linked" },
+  )
+  state.rate_card_group_assignments.push(
+    { source_type: "customer", source_id: "CUST-OWN", group_id: "group-a" },
+  )
+  state.rate_card_assignments.push(
+    { source_type: "customer", source_id: "CUST-OWN", rate_card_collection_id: "collection-3" },
+    { source_type: "customer", source_id: "CUST-C", rate_card_collection_id: "collection-3" },
+  )
+  global.strapi = transactionStrapi(state)
+
+  const rejectCtx = context({
+    from_group_id: "group-b",
+    to_group_id: "group-d",
+  })
+  await withoutConsoleLog(() => collectionController.replaceGroup(rejectCtx))
+  assert.match(rejectCtx.error, /missing rate cards|at least as many owned rate cards/)
+
+  const previewCtx = context({
+    from_group_id: "group-a",
+    to_group_id: "group-d",
+    dry_run: true,
+  })
+  await collectionController.replaceGroup(previewCtx)
+  assert.ifError(previewCtx.error)
+  assert.strictEqual(previewCtx.body.data.owner_group.customer_count, 1)
+  assert.strictEqual(previewCtx.body.data.replaced_group_count, 1)
+  assert.strictEqual(previewCtx.body.data.linked_customer_count, 2)
+  assert.strictEqual(previewCtx.body.data.mapping.length, 1)
+  assert.strictEqual(previewCtx.body.data.mapping[0].to_collection_id, "collection-d3")
+  assert.ok(state.rate_card_assignments.some((row) => (
+    row.source_id === "CUST-OWN" && row.rate_card_collection_id === "collection-3"
+  )))
+
+  const ctx = context({
+    from_group_id: "group-a",
+    to_group_id: "group-d",
+  })
+  await collectionController.replaceGroup(ctx)
+  assert.ifError(ctx.error)
+  assert.ok(state.rate_card_group_members.some((row) => (
+    row.group_id === "group-a" && row.collection_id === "collection-3" && row.membership === "owned"
+  )))
+  assert.ok(!state.rate_card_group_members.some((row) => (
+    row.group_id === "group-c" && row.collection_id === "collection-3"
+  )))
+  assert.ok(state.rate_card_group_members.some((row) => (
+    row.group_id === "group-c" && row.collection_id === "collection-d3" && row.membership === "linked"
+  )))
+  assert.deepStrictEqual(
+    state.rate_card_group_assignments
+      .filter((row) => row.source_id === "CUST-OWN")
+      .map((row) => row.group_id),
+    ["group-d"],
+  )
+  assert.deepStrictEqual(
+    state.rate_card_assignments
+      .filter((row) => row.source_id === "CUST-OWN")
+      .map((row) => row.rate_card_collection_id)
+      .sort(),
+    ["collection-d3", "collection-d4"],
+  )
+  assert.deepStrictEqual(
+    state.rate_card_assignments
+      .filter((row) => row.source_id === "CUST-C")
+      .map((row) => row.rate_card_collection_id)
+      .sort(),
+    ["collection-7", "collection-8", "collection-d3"],
+  )
+}
+
 function testListAssignedReturnsAssignedGroupsOnly() {
   const state = linkedFixture()
   state.rate_card_group_members.push(
@@ -436,6 +564,9 @@ function query(rows) {
       return api
     },
     forUpdate() {
+      return api
+    },
+    orderBy() {
       return api
     },
     async insert(values) {

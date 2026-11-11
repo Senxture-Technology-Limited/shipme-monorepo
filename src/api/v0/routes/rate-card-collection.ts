@@ -128,6 +128,24 @@ export default {
     },
     {
       method: 'POST',
+      path: '/rate-card-collection/copy-group',
+      handler: 'rate-card-collection.copyGroup',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
+      path: '/rate-card-collection/replace-group',
+      handler: 'rate-card-collection.replaceGroup',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
       path: '/rate-card-collection/delete-groups',
       handler: 'rate-card-collection.deleteGroups',
       config: {

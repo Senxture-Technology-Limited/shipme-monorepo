@@ -10,17 +10,11 @@ import (
 	"github.com/xuri/excelize/v2"
 )
 
-func TestTotalRateCardFormulasSplitIncludedAndServiceFuel(t *testing.T) {
+func TestTotalRateCardFreightFormulaIncludesAdditionalFuel(t *testing.T) {
 	freightFormula := totalRateCardFreightFormula(400, 20)
-	wantFreightFormula := "=ROUNDUP(400.000000 / (1 + O22), 2)"
+	wantFreightFormula := "=ROUNDUP(400.000000 + SUM(INDIRECT(\"K24:K\"&(Y22 - 1))) * O22, 2)"
 	if freightFormula != wantFreightFormula {
 		t.Fatalf("totalRateCardFreightFormula() = %q, want %q", freightFormula, wantFreightFormula)
-	}
-
-	fuelFormula := totalRateCardFuelFormula(400, 20)
-	wantFuelFormula := "=ROUNDUP((400.000000 - K21) + SUM(INDIRECT(\"K24:K\"&(Y22 - 1))) * O22, 2)"
-	if fuelFormula != wantFuelFormula {
-		t.Fatalf("totalRateCardFuelFormula() = %q, want %q", fuelFormula, wantFuelFormula)
 	}
 }
 
@@ -33,11 +27,17 @@ func TestTotalRateCardFormulasCalculateExpectedBreakdown(t *testing.T) {
 	excel.SetCellFloat(sheet, "K24", 20, 2, 64)
 	excel.SetCellInt(sheet, "Y22", 25)
 	excel.SetCellFormula(sheet, "K21", totalRateCardFreightFormula(400, 20))
-	excel.SetCellFormula(sheet, "K22", totalRateCardFuelFormula(400, 20))
+	excel.SetCellFloat(sheet, "K22", 0, 2, 64)
 	excel.SetCellFormula(sheet, "K25", "=SUM(K21:K24)")
 
-	assertCalculatedAmount(t, excel, sheet, "K21", 307.7)
-	assertCalculatedAmount(t, excel, sheet, "K22", 98.3)
+	assertCalculatedAmount(t, excel, sheet, "K21", 406)
+	fuel, err := excel.GetCellValue(sheet, "K22")
+	if err != nil {
+		t.Fatalf("read K22: %v", err)
+	}
+	if fuel != "0" && fuel != "0.00" {
+		t.Fatalf("K22 = %q, want 0", fuel)
+	}
 	assertCalculatedAmount(t, excel, sheet, "K25", 426)
 }
 

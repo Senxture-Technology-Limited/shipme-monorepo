@@ -463,19 +463,8 @@ func findRateCollection(
 
 func totalRateCardFreightFormula(totalCost float64, startRowNo int) string {
 	return fmt.Sprintf(
-		"=ROUNDUP(%f / (1 + %s%d), 2)",
+		"=ROUNDUP(%f + SUM(INDIRECT(\"%s%d:%s\"&(%s%d - 1))) * %s%d, 2)",
 		totalCost,
-		ExcelShipmentFuelValueColumn,
-		startRowNo+ExcelShipmentFuelCostRow,
-	)
-}
-
-func totalRateCardFuelFormula(totalCost float64, startRowNo int) string {
-	return fmt.Sprintf(
-		"=ROUNDUP((%f - %s%d) + SUM(INDIRECT(\"%s%d:%s\"&(%s%d - 1))) * %s%d, 2)",
-		totalCost,
-		ExcelShipmentAmountValueColumn,
-		startRowNo+ExcelShipmentFreightCostRow,
 		ExcelShipmentAmountValueColumn,
 		startRowNo+ExcelShipmentAdditional1Row,
 		ExcelShipmentAmountValueColumn,
@@ -682,7 +671,7 @@ func addShipmentDetailsToExcelInvoice(
 			if candidate.isTotal {
 				totalCost := rateSvc.CalculateCost(rateCard, billableWeight)
 				excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), totalRateCardFreightFormula(totalCost, startRowNo))
-				excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFuelCostRow), totalRateCardFuelFormula(totalCost, startRowNo))
+				excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFuelCostRow), 0, 10, 64)
 				excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), 0, 10, 64)
 
 				fuelLabel := "Fuel Surcharge"

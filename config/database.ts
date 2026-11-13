@@ -30,5 +30,12 @@ export default ({ env }) => {
       client,
       connection,
     },
+    // Production safety: skip destructive schema-sync drops/rewrites on boot.
+    // Content-type changes that remove columns/tables will leave orphans until a
+    // deliberate migration — preferable to Strapi auto-ALTER locking Supabase.
+    settings: {
+      forceMigration: false,
+      runMigrations: true,
+    },
   };
 };

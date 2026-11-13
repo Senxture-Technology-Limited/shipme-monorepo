@@ -136,33 +136,6 @@ export async function linkCollectionsIntoGroup(
     published_at: now,
   })))
 
-  const existingAssignments = assignmentPairs.length > 0
-    ? await trx("rate_card_assignments")
-      .select("source_type", "source_id", "rate_card_collection_id")
-      .whereIn("rate_card_collection_id", collectionIds)
-    : []
-  const existingKeySet = new Set(existingAssignments.map((assignment) => (
-    `${assignment.source_type}\u0000${assignment.source_id}\u0000${assignment.rate_card_collection_id}`
-  )))
-  const newAssignments = []
-  assignmentPairs.forEach((pair) => {
-    collectionIds.forEach((collectionId) => {
-      const key = `${pair.source_type}\u0000${pair.source_id}\u0000${collectionId}`
-      if (existingKeySet.has(key)) return
-      newAssignments.push({
-        source_type: pair.source_type,
-        source_id: pair.source_id,
-        rate_card_collection_id: collectionId,
-        created_at: now,
-        updated_at: now,
-        published_at: now,
-      })
-    })
-  })
-  if (newAssignments.length > 0) {
-    await trx("rate_card_assignments").insert(newAssignments)
-  }
-
   return {
     linked_count: collectionIds.length,
     linked_customer_count: [...new Set(
@@ -197,13 +170,6 @@ export async function unlinkCollectionFromGroup(
     throw new Error("cannot unlink an owned service table")
   }
 
-  const assignmentPairs = await sourcePairsAssignedToGroup(trx, params.groupId)
-  const customerIds = [...new Set(
-    assignmentPairs
-      .filter((pair) => pair.source_type === "customer")
-      .map((pair) => pair.source_id),
-  )]
-
   await trx("rate_card_group_members")
     .where({
       group_id: params.groupId,
@@ -222,16 +188,9 @@ export async function unlinkCollectionFromGroup(
     groupDeleted = true
   }
 
-  const unassignedCustomerCount = (await dropAssignmentsUnlessStillGranted(trx, {
-    sourceType: "customer",
-    sourceIds: customerIds,
-    collectionIds: [params.collectionId],
-    exceptGroupIds: groupDeleted ? [params.groupId] : [],
-  })) > 0 ? customerIds.length : 0
-
   return {
     group_deleted: groupDeleted,
-    unassigned_customer_count: unassignedCustomerCount,
+    unassigned_customer_count: 0,
   }
 }
 
@@ -451,11 +410,6 @@ export async function replaceRateCardGroup(
       .filter((member) => member.group_id === toGroupId && isOwnedMembership(member.membership))
       .map((member) => member.collection_id),
   )
-  const toMemberIds = uniqueStrings(
-    members
-      .filter((member) => member.group_id === toGroupId)
-      .map((member) => member.collection_id),
-  )
   if (fromOwnedIds.length === 0) throw new Error("rate card group to replace has no owned rate cards")
   if (toOwnedIds.length === 0) throw new Error("replacement rate card group has no owned rate cards")
   if (toOwnedIds.length < fromOwnedIds.length) {
@@ -651,60 +605,16 @@ export async function replaceRateCardGroup(
     }
   }
 
-  for (const [groupId, pairs] of pairsByGroup.entries()) {
-    const linkedFromIds = uniqueStrings(
-      inbound
-        .filter((member) => member.group_id === groupId && fromOwnedIds.includes(member.collection_id))
-        .map((member) => member.collection_id),
-    )
-    const targetIds = uniqueStrings(linkedFromIds.map((id) => collectionMap.get(id)).filter(Boolean))
-    const sourceIdsByType = new Map<string, string[]>()
-    for (const pair of pairs) {
-      await ensureCollectionAssignments(trx, {
-        sourceType: pair.source_type,
-        sourceId: pair.source_id,
-        collectionIds: targetIds,
-      })
-      sourceIdsByType.set(pair.source_type, [...(sourceIdsByType.get(pair.source_type) || []), pair.source_id])
-    }
-    for (const [sourceType, sourceIds] of sourceIdsByType.entries()) {
-      await dropAssignmentsUnlessStillGranted(trx, {
-        sourceType,
-        sourceIds,
-        collectionIds: linkedFromIds,
-        exceptGroupIds: [],
-      })
-    }
-  }
-
-  const ownerSourceIdsByType = new Map<string, string[]>()
   for (const pair of ownerPairs) {
     await upsertGroupAssignment(trx, {
       sourceType: pair.source_type,
       sourceId: pair.source_id,
       groupId: toGroupId,
     })
-    await ensureCollectionAssignments(trx, {
-      sourceType: pair.source_type,
-      sourceId: pair.source_id,
-      collectionIds: toMemberIds,
-    })
     await deleteGroupAssignment(trx, {
       sourceType: pair.source_type,
       sourceId: pair.source_id,
       groupId: fromGroupId,
-    })
-    ownerSourceIdsByType.set(
-      pair.source_type,
-      [...(ownerSourceIdsByType.get(pair.source_type) || []), pair.source_id],
-    )
-  }
-  for (const [sourceType, sourceIds] of ownerSourceIdsByType.entries()) {
-    await dropAssignmentsUnlessStillGranted(trx, {
-      sourceType,
-      sourceIds,
-      collectionIds: fromOwnedIds,
-      exceptGroupIds: [fromGroupId],
     })
   }
 
@@ -806,37 +716,6 @@ export async function sourceIdsAssignedToGroups(
   return uniqueStrings(rows.map((row) => row.source_id))
 }
 
-export async function ensureCollectionAssignments(
-  trx: any,
-  params: { sourceType: string, sourceId: string, collectionIds: string[] },
-): Promise<number> {
-  const collectionIds = uniqueStrings(params.collectionIds)
-  if (collectionIds.length === 0) return 0
-  const existingAssignments = await trx("rate_card_assignments")
-    .select("rate_card_collection_id")
-    .where({
-      source_type: params.sourceType,
-      source_id: params.sourceId,
-    })
-    .whereIn("rate_card_collection_id", collectionIds)
-    .forUpdate()
-  const assignedIds = new Set(
-    existingAssignments.map((assignment) => assignment.rate_card_collection_id),
-  )
-  const missingIds = collectionIds.filter((id) => !assignedIds.has(id))
-  if (missingIds.length === 0) return 0
-  const now = new Date()
-  await trx("rate_card_assignments").insert(missingIds.map((id) => ({
-    source_type: params.sourceType,
-    source_id: params.sourceId,
-    rate_card_collection_id: id,
-    created_at: now,
-    updated_at: now,
-    published_at: now,
-  })))
-  return missingIds.length
-}
-
 export async function transferGroupAssignmentsToGroup(
   trx: any,
   previousGroupIds: string[],
@@ -872,65 +751,6 @@ export async function transferGroupAssignmentsToGroup(
   if (inserts.length > 0) {
     await trx(GROUP_ASSIGNMENT_TABLE).insert(inserts)
   }
-}
-
-export async function dropAssignmentsUnlessStillGranted(
-  trx: any,
-  params: {
-    sourceType: string
-    sourceIds: string[]
-    collectionIds: string[]
-    exceptGroupIds: string[]
-  },
-): Promise<number> {
-  const sourceIds = uniqueStrings(params.sourceIds)
-  const collectionIds = uniqueStrings(params.collectionIds)
-  if (sourceIds.length === 0 || collectionIds.length === 0) return 0
-
-  let removed = 0
-  for (const sourceId of sourceIds) {
-    const granted = await collectionIdsGrantedByAssignedGroups(
-      trx,
-      params.sourceType,
-      sourceId,
-      params.exceptGroupIds,
-    )
-    const toDrop = collectionIds.filter((id) => !granted.has(id))
-    if (toDrop.length === 0) continue
-    removed += await trx("rate_card_assignments")
-      .where({
-        source_type: params.sourceType,
-        source_id: sourceId,
-      })
-      .whereIn("rate_card_collection_id", toDrop)
-      .del()
-  }
-  return removed
-}
-
-async function collectionIdsGrantedByAssignedGroups(
-  trx: any,
-  sourceType: string,
-  sourceId: string,
-  exceptGroupIds: string[],
-): Promise<Set<string>> {
-  const except = new Set(exceptGroupIds)
-  const assignedGroups = await trx(GROUP_ASSIGNMENT_TABLE)
-    .select("group_id")
-    .where({
-      source_type: sourceType,
-      source_id: sourceId,
-    })
-  const groupIds = uniqueStrings(
-    assignedGroups
-      .map((row) => row.group_id)
-      .filter((groupId) => groupId && !except.has(groupId)),
-  )
-  if (groupIds.length === 0) return new Set()
-  const members = await trx("rate_card_group_members")
-    .select("collection_id")
-    .whereIn("group_id", groupIds)
-  return new Set(uniqueStrings(members.map((member) => member.collection_id)))
 }
 
 function isDraft(row: { is_draft?: unknown }): boolean {

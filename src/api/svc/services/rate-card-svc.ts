@@ -1,5 +1,4 @@
 import { ERRORS } from "../../../helpers/constants"
-import rateCardAssignmentDao from "../../dao/services/rate-card-assignment-dao"
 import { filterLiveRateCardCollections } from "./rate-card-live-visibility"
 
 export default {
@@ -53,12 +52,26 @@ async function matchRateCardCollectionsByCustomer(params: {
   customerNo: string, vendor: string, service: string, isExport: boolean, packageType?: string,
 }) {
   const { customerNo, vendor, service, isExport, packageType } = params
-  let collectionIdList = []
-  const rateCardAssignmentList = await rateCardAssignmentDao.all({
-    filter: { source_type: 'customer', source_id: customerNo?.trim() },
-  })
+  const groupAssignmentList = await strapi.db.query("api::rate-card-group-assignment.rate-card-group-assignment").findMany({
+    where: { source_type: "customer", source_id: customerNo?.trim() },
+  }) || []
+  const groupIdList = [...new Set(
+    groupAssignmentList
+      .map((assignment) => `${assignment.group_id || ""}`.trim())
+      .filter((groupId) => groupId.length > 0),
+  )]
+  const memberList = groupIdList.length > 0
+    ? await strapi.db.query("api::dao.rate-card-group-member").findMany({
+      where: { group_id: { $in: groupIdList } },
+    }) || []
+    : []
+  const collectionIdList = [...new Set(
+    memberList
+      .map((member) => `${member.collection_id || ""}`.trim())
+      .filter((collectionId) => collectionId.length > 0),
+  )]
 
-  if (!rateCardAssignmentList || rateCardAssignmentList.length <= 0) {
+  if (collectionIdList.length <= 0) {
     // find public rate card collection if not assigned
     return await findPublicRateCardCollectionList({
       vendor: vendor,
@@ -68,16 +81,14 @@ async function matchRateCardCollectionsByCustomer(params: {
     })
   }
 
-  // get the matched rate card if collection is assigned
-  collectionIdList = rateCardAssignmentList.map((collection) => collection.rate_card_collection_id)
-  const assignedCollections = await findRateCardCollectionList({
+  // get the matched rate card if collection is assigned via group
+  return await findRateCardCollectionList({
     vendor: vendor,
     service: service,
     isExport: isExport,
     collectionIdList: collectionIdList,
     packageType: packageType,
   })
-  return assignedCollections
 }
 
 async function get(meta) {

@@ -230,7 +230,6 @@ function mergeState() {
       { group_id: "group-1", is_draft: false },
       { group_id: "group-2", is_draft: false },
     ],
-    rate_card_assignments: [],
   }
 }
 

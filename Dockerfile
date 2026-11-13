@@ -15,10 +15,6 @@ COPY ./ .
 # Install sharp with the correct platform and architecture
 RUN yarn add --platform=linuxmusl --arch=x64 sharp@0.33.5
 
-# yarn install runs before COPY ./, and yarn add sharp may refresh deps —
-# re-apply after both so production images skip non-additive schema rewrites.
-RUN node scripts/patch-strapi-schema-sync.js
-
 RUN yarn build
 
 EXPOSE 1337

@@ -10,10 +10,16 @@ const fs = require("fs")
 const path = require("path")
 
 const MARKER = "SHIPME_SKIP_NON_ADDITIVE_TABLE_UPDATES"
+const scriptPath = __filename
 const target = path.join(
   __dirname,
   "../node_modules/@strapi/database/lib/schema/builder.js",
 )
+
+// Docker builds copy package.json before ./scripts — postinstall must no-op then.
+if (!fs.existsSync(scriptPath)) {
+  process.exit(0)
+}
 
 if (!fs.existsSync(target)) {
   console.warn(`[patch-strapi-schema-sync] skip: missing ${target}`)

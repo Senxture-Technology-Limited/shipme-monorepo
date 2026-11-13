@@ -266,16 +266,10 @@ async function testUnfilteredListsExcludeDraftRows() {
 
 async function testPricingIgnoresDraftAssignmentAndBlocksFallback() {
   const rows = visibilityRows()
-  const mocked = visibilityStrapi(rows)
-  mocked.query = () => ({
-    async findMany() {
-      return [
-        { source_type: "customer", source_id: "C1", rate_card_collection_id: "missing-collection" },
-        { source_type: "customer", source_id: "C1", rate_card_collection_id: "draft-collection" },
-      ]
-    },
-  })
-  global.strapi = mocked
+  rows.groupAssignments = [
+    { source_type: "customer", source_id: "C1", group_id: "draft-group" },
+  ]
+  global.strapi = visibilityStrapi(rows)
   const collection = await rateCardSvc.matchRateCardCollectionByCustomer({
     customerNo: "C1",
     vendor: "ups",
@@ -301,7 +295,7 @@ async function testAssignRejectsDraftCollection() {
       collection_id: "draft-collection",
       published_at: null,
     }],
-    rate_card_assignments: [],
+    rate_card_group_assignments: [],
   }
   global.strapi = transactionStrapi(state)
   const ctx = context({
@@ -311,7 +305,7 @@ async function testAssignRejectsDraftCollection() {
   })
   await withoutConsoleLog(() => collectionController.assign(ctx))
   assert.match(ctx.error, /draft rate card collections cannot be assigned/)
-  assert.strictEqual(state.rate_card_assignments.length, 0)
+  assert.strictEqual(state.rate_card_group_assignments.length, 0)
 }
 
 async function testAssignmentLocksLiveMembership() {
@@ -331,7 +325,7 @@ async function testAssignmentLocksLiveMembership() {
       collection_id: "live-collection",
       published_at: null,
     }],
-    rate_card_assignments: [],
+    rate_card_group_assignments: [],
   }
   global.strapi = transactionStrapi(state, lockLog)
   const ctx = context({
@@ -345,9 +339,10 @@ async function testAssignmentLocksLiveMembership() {
     "rate_card_groups",
     "rate_card_group_members",
     "rate_card_collections",
-    "rate_card_assignments",
+    "rate_card_group_assignments",
   ])
-  assert.strictEqual(state.rate_card_assignments.length, 1)
+  assert.strictEqual(state.rate_card_group_assignments.length, 1)
+  assert.strictEqual(state.rate_card_group_assignments[0].group_id, "live-group")
 }
 
 async function testGroupAssignmentCoversEveryMember() {
@@ -361,11 +356,7 @@ async function testGroupAssignmentCoversEveryMember() {
       { collection_id: "collection-1" },
       { collection_id: "collection-2" },
     ],
-    rate_card_assignments: [{
-      source_type: "customer",
-      source_id: "C1",
-      rate_card_collection_id: "collection-1",
-    }],
+    rate_card_group_assignments: [],
   }
   global.strapi = transactionStrapi(state)
   const ctx = context({
@@ -375,10 +366,6 @@ async function testGroupAssignmentCoversEveryMember() {
   })
   await collectionController.assign(ctx)
   assert.ifError(ctx.error)
-  assert.deepStrictEqual(
-    state.rate_card_assignments.map((assignment) => assignment.rate_card_collection_id).sort(),
-    ["collection-1", "collection-2"],
-  )
   assert.deepStrictEqual(
     state.rate_card_group_assignments.map((assignment) => assignment.group_id),
     ["live-group"],
@@ -392,13 +379,9 @@ async function testGroupUnassignmentRemovesEveryMember() {
       { group_id: "live-group", collection_id: "collection-1" },
       { group_id: "live-group", collection_id: "collection-2" },
     ],
-    rate_card_assignments: [
-      { source_type: "customer", source_id: "C1", rate_card_collection_id: "collection-1" },
-      { source_type: "customer", source_id: "C1", rate_card_collection_id: "collection-2" },
-      { source_type: "customer", source_id: "C2", rate_card_collection_id: "collection-1" },
-    ],
     rate_card_group_assignments: [
       { source_type: "customer", source_id: "C1", group_id: "live-group" },
+      { source_type: "customer", source_id: "C2", group_id: "live-group" },
     ],
   }
   global.strapi = transactionStrapi(state)
@@ -409,10 +392,10 @@ async function testGroupUnassignmentRemovesEveryMember() {
   })
   await collectionController.unassign(ctx)
   assert.ifError(ctx.error)
-  assert.deepStrictEqual(state.rate_card_assignments, [{
+  assert.deepStrictEqual(state.rate_card_group_assignments, [{
     source_type: "customer",
     source_id: "C2",
-    rate_card_collection_id: "collection-1",
+    group_id: "live-group",
   }])
 }
 
@@ -484,10 +467,6 @@ async function testCreateOrUpdateRejectsGroupMismatch() {
 
 function visibilityRows() {
   return {
-    assignments: [
-      { source_type: "customer", source_id: "C1", rate_card_collection_id: "draft-collection" },
-      { source_type: "customer", source_id: "C1", rate_card_collection_id: "live-collection" },
-    ],
     groupAssignments: [
       { source_type: "customer", source_id: "C1", group_id: "draft-group" },
       { source_type: "customer", source_id: "C1", group_id: "live-group" },
@@ -540,7 +519,6 @@ function visibilityStrapi(rows) {
   return {
     entityService: {
       async findMany(uid) {
-        if (uid === "api::rate-card-assignment.rate-card-assignment") return clone(rows.assignments)
         if (uid === "api::dao.rate-card-collection") return clone(rows.collections)
         if (uid === "api::dao.rate-card") return clone(rows.rates)
         throw new Error(`unsupported entity uid ${uid}`)

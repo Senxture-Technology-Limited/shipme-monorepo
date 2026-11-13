@@ -11,7 +11,7 @@ async function run() {
   await testDeleteCollectionsRejectsDraft()
   await testDeleteCollectionsRejectsMissing()
   await testAddCollectionInsertsLiveTable()
-  await testAddCollectionCopiesAssignments()
+  await testAddCollectionReportsAssignedCustomers()
   await testAddCollectionRejectsDuplicateIdentity()
   await testAddCollectionAllowsFreightTotalSameTable()
   await testAddCollectionRejectsMissingCollectionType()
@@ -40,10 +40,10 @@ async function testDeleteGroupsRemovesLiveData() {
       { collection_id: "collection-1", price_amt: 1 },
       { collection_id: "collection-2", price_amt: 2 },
     ],
-    rate_card_assignments: [
-      { source_type: "customer", source_id: "C1", rate_card_collection_id: "collection-1" },
-      { source_type: "customer", source_id: "C2", rate_card_collection_id: "collection-1" },
-      { source_type: "customer", source_id: "C3", rate_card_collection_id: "collection-2" },
+    rate_card_group_assignments: [
+      { source_type: "customer", source_id: "C1", group_id: "group-1" },
+      { source_type: "customer", source_id: "C2", group_id: "group-1" },
+      { source_type: "customer", source_id: "C3", group_id: "group-2" },
     ],
     rate_card_import_jobs: [],
     rate_card_import_worksheets: [],
@@ -59,8 +59,8 @@ async function testDeleteGroupsRemovesLiveData() {
   assert.deepStrictEqual(state.rate_card_collections.map((row) => row.collection_id), ["collection-2"])
   assert.deepStrictEqual(state.rate_cards.map((row) => row.collection_id), ["collection-2"])
   assert.deepStrictEqual(
-    state.rate_card_assignments.map((row) => row.rate_card_collection_id),
-    ["collection-2"],
+    state.rate_card_group_assignments.map((row) => row.group_id),
+    ["group-2"],
   )
 }
 
@@ -82,7 +82,7 @@ async function testDeleteGroupsCleansAddImportDraft() {
       { collection_id: "collection-1" },
       { collection_id: "draft-1" },
     ],
-    rate_card_assignments: [],
+    rate_card_group_assignments: [],
     rate_card_import_jobs: [{
       job_id: "job-1",
       group_id: "group-1",
@@ -114,7 +114,7 @@ async function testDeleteGroupsRejectsDraft() {
     rate_card_group_members: [],
     rate_card_collections: [],
     rate_cards: [],
-    rate_card_assignments: [],
+    rate_card_group_assignments: [],
     rate_card_import_jobs: [],
     rate_card_import_worksheets: [],
     rate_card_import_drafts: [],
@@ -132,7 +132,7 @@ async function testDeleteGroupsRejectsMissing() {
     rate_card_group_members: [],
     rate_card_collections: [],
     rate_cards: [],
-    rate_card_assignments: [],
+    rate_card_group_assignments: [],
     rate_card_import_jobs: [],
     rate_card_import_worksheets: [],
     rate_card_import_drafts: [],
@@ -165,10 +165,9 @@ async function testDeleteCollectionsRemovesOneTable() {
       { collection_id: "collection-2", price_amt: 2 },
       { collection_id: "collection-3", price_amt: 3 },
     ],
-    rate_card_assignments: [
-      { source_type: "customer", source_id: "C1", rate_card_collection_id: "collection-1" },
-      { source_type: "customer", source_id: "C1", rate_card_collection_id: "collection-2" },
-      { source_type: "customer", source_id: "C2", rate_card_collection_id: "collection-3" },
+    rate_card_group_assignments: [
+      { source_type: "customer", source_id: "C1", group_id: "group-1" },
+      { source_type: "customer", source_id: "C2", group_id: "group-2" },
     ],
     rate_card_import_jobs: [],
     rate_card_import_worksheets: [],
@@ -186,8 +185,8 @@ async function testDeleteCollectionsRemovesOneTable() {
   assert.deepStrictEqual(state.rate_card_collections.map((row) => row.collection_id), ["collection-2", "collection-3"])
   assert.deepStrictEqual(state.rate_cards.map((row) => row.collection_id), ["collection-2", "collection-3"])
   assert.deepStrictEqual(
-    state.rate_card_assignments.map((row) => row.rate_card_collection_id),
-    ["collection-2", "collection-3"],
+    state.rate_card_group_assignments.map((row) => `${row.source_id}:${row.group_id}`).sort(),
+    ["C1:group-1", "C2:group-2"],
   )
 }
 
@@ -209,8 +208,8 @@ async function testDeleteCollectionsDeletesLastTableAndGroup() {
       { collection_id: "collection-1" },
       { collection_id: "draft-1" },
     ],
-    rate_card_assignments: [
-      { source_type: "customer", source_id: "C1", rate_card_collection_id: "collection-1" },
+    rate_card_group_assignments: [
+      { source_type: "customer", source_id: "C1", group_id: "group-1" },
     ],
     rate_card_import_jobs: [{
       job_id: "job-1",
@@ -235,7 +234,7 @@ async function testDeleteCollectionsDeletesLastTableAndGroup() {
   assert.strictEqual(ctx.body.data.linked_customer_count, 1)
   assert.strictEqual(state.rate_card_groups.length, 0)
   assert.strictEqual(state.rate_card_collections.length, 0)
-  assert.strictEqual(state.rate_card_assignments.length, 0)
+  assert.strictEqual(state.rate_card_group_assignments.length, 0)
   assert.strictEqual(state.rate_card_import_jobs.length, 0)
   assert.strictEqual(state.rate_card_import_worksheets.length, 0)
   assert.strictEqual(state.rate_card_import_drafts.length, 0)
@@ -249,7 +248,7 @@ async function testDeleteCollectionsRejectsDraft() {
     ],
     rate_card_collections: [{ collection_id: "draft-1" }],
     rate_cards: [],
-    rate_card_assignments: [],
+    rate_card_group_assignments: [],
     rate_card_import_jobs: [],
     rate_card_import_worksheets: [],
     rate_card_import_drafts: [],
@@ -270,7 +269,7 @@ async function testDeleteCollectionsRejectsMissing() {
     ],
     rate_card_collections: [{ collection_id: "collection-1" }],
     rate_cards: [],
-    rate_card_assignments: [],
+    rate_card_group_assignments: [],
     rate_card_import_jobs: [],
     rate_card_import_worksheets: [],
     rate_card_import_drafts: [],
@@ -307,15 +306,11 @@ async function testAddCollectionInsertsLiveTable() {
   assert.ok(added.published_at)
 }
 
-async function testAddCollectionCopiesAssignments() {
+async function testAddCollectionReportsAssignedCustomers() {
   const state = liveGroupState({
     rate_card_group_assignments: [
       { source_type: "customer", source_id: "C1", group_id: "group-1" },
       { source_type: "customer", source_id: "C2", group_id: "group-1" },
-    ],
-    rate_card_assignments: [
-      { source_type: "customer", source_id: "C1", rate_card_collection_id: "collection-1" },
-      { source_type: "customer", source_id: "C2", rate_card_collection_id: "collection-1" },
     ],
   })
   global.strapi = transactionStrapi(state)
@@ -326,11 +321,11 @@ async function testAddCollectionCopiesAssignments() {
   })
   await collectionController.addCollection(ctx)
   assert.ifError(ctx.error)
-  const addedId = ctx.body.data.collection_id
+  assert.ok(ctx.body.data.collection_id)
   assert.strictEqual(ctx.body.data.linked_customer_count, 2)
   assert.deepStrictEqual(
-    state.rate_card_assignments
-      .filter((row) => row.rate_card_collection_id === addedId)
+    state.rate_card_group_assignments
+      .filter((row) => row.group_id === "group-1")
       .map((row) => row.source_id)
       .sort(),
     ["C1", "C2"],
@@ -498,7 +493,6 @@ function liveGroupState(overrides = {}) {
       package_type: null,
     }],
     rate_cards: [],
-    rate_card_assignments: [],
     rate_card_group_assignments: [],
     rate_card_import_jobs: [],
     rate_card_import_worksheets: [],

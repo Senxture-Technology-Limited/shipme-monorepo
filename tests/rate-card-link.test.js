@@ -30,10 +30,11 @@ async function testLinkInsertsLinkedMemberAndCopiesAssignments() {
   assert.strictEqual(ctx.body.data.linked_customer_count, 1)
   const linkedMembers = state.rate_card_group_members.filter((row) => row.group_id === "group-c" && row.membership === "linked")
   assert.deepStrictEqual(linkedMembers.map((row) => row.collection_id).sort(), ["collection-3", "collection-4"])
-  const customerC = state.rate_card_assignments.filter((row) => row.source_id === "CUST-C")
   assert.deepStrictEqual(
-    customerC.map((row) => row.rate_card_collection_id).sort(),
-    ["collection-3", "collection-4", "collection-7", "collection-8"],
+    state.rate_card_group_assignments
+      .filter((row) => row.source_id === "CUST-C")
+      .map((row) => row.group_id),
+    ["group-c"],
   )
 }
 
@@ -93,13 +94,6 @@ async function testAssignGroupIncludesLinkedCollections() {
   await collectionController.assign(ctx)
   assert.ifError(ctx.error)
   assert.deepStrictEqual(
-    state.rate_card_assignments
-      .filter((row) => row.source_id === "CUST-NEW")
-      .map((row) => row.rate_card_collection_id)
-      .sort(),
-    ["collection-3", "collection-4", "collection-7", "collection-8"],
-  )
-  assert.deepStrictEqual(
     state.rate_card_group_assignments
       .filter((row) => row.source_id === "CUST-NEW")
       .map((row) => row.group_id)
@@ -131,23 +125,12 @@ async function testUnassignLinkedGroupDoesNotLeaveOwnerGroups() {
     state.rate_card_group_assignments.filter((row) => row.source_id === "CUST-NEW"),
     [],
   )
-  assert.deepStrictEqual(
-    state.rate_card_assignments.filter((row) => row.source_id === "CUST-NEW"),
-    [],
-  )
 }
 
 async function testUnassignGroupKeepsCollectionGrantedByOtherGroup() {
   const state = linkedFixture()
   state.rate_card_group_members.push(
     { group_id: "group-c", collection_id: "collection-4", membership: "linked" },
-  )
-  state.rate_card_assignments.push(
-    { source_type: "customer", source_id: "CUST-BOTH", rate_card_collection_id: "collection-4" },
-    { source_type: "customer", source_id: "CUST-BOTH", rate_card_collection_id: "collection-5" },
-    { source_type: "customer", source_id: "CUST-BOTH", rate_card_collection_id: "collection-6" },
-    { source_type: "customer", source_id: "CUST-BOTH", rate_card_collection_id: "collection-7" },
-    { source_type: "customer", source_id: "CUST-BOTH", rate_card_collection_id: "collection-8" },
   )
   state.rate_card_group_assignments.push(
     { source_type: "customer", source_id: "CUST-BOTH", group_id: "group-b" },
@@ -161,11 +144,6 @@ async function testUnassignGroupKeepsCollectionGrantedByOtherGroup() {
   })
   await collectionController.unassign(ctx)
   assert.ifError(ctx.error)
-  const remaining = state.rate_card_assignments
-    .filter((row) => row.source_id === "CUST-BOTH")
-    .map((row) => row.rate_card_collection_id)
-    .sort()
-  assert.deepStrictEqual(remaining, ["collection-4", "collection-5", "collection-6"])
   assert.deepStrictEqual(
     state.rate_card_group_assignments
       .filter((row) => row.source_id === "CUST-BOTH")
@@ -180,14 +158,6 @@ async function testUnlinkRemovesMemberAndAssignmentUnlessStillGranted() {
   state.rate_card_group_members.push(
     { group_id: "group-c", collection_id: "collection-4", membership: "linked" },
   )
-  state.rate_card_assignments.push(
-    { source_type: "customer", source_id: "CUST-C", rate_card_collection_id: "collection-4" },
-    { source_type: "customer", source_id: "CUST-BOTH", rate_card_collection_id: "collection-4" },
-    { source_type: "customer", source_id: "CUST-BOTH", rate_card_collection_id: "collection-5" },
-    { source_type: "customer", source_id: "CUST-BOTH", rate_card_collection_id: "collection-6" },
-    { source_type: "customer", source_id: "CUST-BOTH", rate_card_collection_id: "collection-7" },
-    { source_type: "customer", source_id: "CUST-BOTH", rate_card_collection_id: "collection-8" },
-  )
   state.rate_card_group_assignments.push(
     { source_type: "customer", source_id: "CUST-BOTH", group_id: "group-b" },
     { source_type: "customer", source_id: "CUST-BOTH", group_id: "group-c" },
@@ -200,13 +170,18 @@ async function testUnlinkRemovesMemberAndAssignmentUnlessStillGranted() {
     state.rate_card_group_members.some((row) => row.group_id === "group-c" && row.collection_id === "collection-4"),
     false,
   )
-  assert.strictEqual(
-    state.rate_card_assignments.some((row) => row.source_id === "CUST-C" && row.rate_card_collection_id === "collection-4"),
-    false,
+  assert.deepStrictEqual(
+    state.rate_card_group_assignments
+      .filter((row) => row.source_id === "CUST-C")
+      .map((row) => row.group_id),
+    ["group-c"],
   )
-  assert.strictEqual(
-    state.rate_card_assignments.some((row) => row.source_id === "CUST-BOTH" && row.rate_card_collection_id === "collection-4"),
-    true,
+  assert.deepStrictEqual(
+    state.rate_card_group_assignments
+      .filter((row) => row.source_id === "CUST-BOTH")
+      .map((row) => row.group_id)
+      .sort(),
+    ["group-b", "group-c"],
   )
   assert.strictEqual(state.rate_card_collections.some((row) => row.collection_id === "collection-4"), true)
 }
@@ -351,10 +326,6 @@ async function testReplaceGroupRequiresFullCoverageAndTransfersOwnerCustomers() 
   state.rate_card_group_assignments.push(
     { source_type: "customer", source_id: "CUST-OWN", group_id: "group-a" },
   )
-  state.rate_card_assignments.push(
-    { source_type: "customer", source_id: "CUST-OWN", rate_card_collection_id: "collection-3" },
-    { source_type: "customer", source_id: "CUST-C", rate_card_collection_id: "collection-3" },
-  )
   global.strapi = transactionStrapi(state)
 
   const rejectCtx = context({
@@ -376,9 +347,12 @@ async function testReplaceGroupRequiresFullCoverageAndTransfersOwnerCustomers() 
   assert.strictEqual(previewCtx.body.data.linked_customer_count, 2)
   assert.strictEqual(previewCtx.body.data.mapping.length, 1)
   assert.strictEqual(previewCtx.body.data.mapping[0].to_collection_id, "collection-d3")
-  assert.ok(state.rate_card_assignments.some((row) => (
-    row.source_id === "CUST-OWN" && row.rate_card_collection_id === "collection-3"
-  )))
+  assert.deepStrictEqual(
+    state.rate_card_group_assignments
+      .filter((row) => row.source_id === "CUST-OWN")
+      .map((row) => row.group_id),
+    ["group-a"],
+  )
 
   const ctx = context({
     from_group_id: "group-a",
@@ -402,18 +376,10 @@ async function testReplaceGroupRequiresFullCoverageAndTransfersOwnerCustomers() 
     ["group-d"],
   )
   assert.deepStrictEqual(
-    state.rate_card_assignments
-      .filter((row) => row.source_id === "CUST-OWN")
-      .map((row) => row.rate_card_collection_id)
-      .sort(),
-    ["collection-d3", "collection-d4"],
-  )
-  assert.deepStrictEqual(
-    state.rate_card_assignments
+    state.rate_card_group_assignments
       .filter((row) => row.source_id === "CUST-C")
-      .map((row) => row.rate_card_collection_id)
-      .sort(),
-    ["collection-7", "collection-8", "collection-d3"],
+      .map((row) => row.group_id),
+    ["group-c"],
   )
 }
 
@@ -422,10 +388,6 @@ function testListAssignedReturnsAssignedGroupsOnly() {
   state.rate_card_group_members.push(
     { group_id: "group-c", collection_id: "collection-3", membership: "linked" },
     { group_id: "group-c", collection_id: "collection-4", membership: "linked" },
-  )
-  state.rate_card_assignments.push(
-    { source_type: "customer", source_id: "CUST-C", rate_card_collection_id: "collection-3" },
-    { source_type: "customer", source_id: "CUST-C", rate_card_collection_id: "collection-4" },
   )
   global.strapi = listAssignedStrapi(state)
   const ctx = context({ query: { source_type: "customer", source_id: "CUST-C" } })
@@ -462,10 +424,6 @@ function linkedFixture() {
       collection("collection-8", "ups", "08"),
     ],
     rate_cards: [],
-    rate_card_assignments: [
-      { source_type: "customer", source_id: "CUST-C", rate_card_collection_id: "collection-7" },
-      { source_type: "customer", source_id: "CUST-C", rate_card_collection_id: "collection-8" },
-    ],
     rate_card_group_assignments: [
       { source_type: "customer", source_id: "CUST-C", group_id: "group-c" },
     ],

@@ -38,15 +38,24 @@ var (
 	ColDiscountAssignment_publishedAt Col = "published_at"
 	ColDiscountAssignment_createdById Col = "created_by_id"
 	ColDiscountAssignment_updatedById Col = "updated_by_id"
-	ColRateCardAssignment_id Col = "id"
-	ColRateCardAssignment_sourceType Col = "source_type"
-	ColRateCardAssignment_sourceId Col = "source_id"
-	ColRateCardAssignment_rateCardCollectionId Col = "rate_card_collection_id"
-	ColRateCardAssignment_createdAt Col = "created_at"
-	ColRateCardAssignment_updatedAt Col = "updated_at"
-	ColRateCardAssignment_publishedAt Col = "published_at"
-	ColRateCardAssignment_createdById Col = "created_by_id"
-	ColRateCardAssignment_updatedById Col = "updated_by_id"
+	ColRateCardGroupAssignment_id Col = "id"
+	ColRateCardGroupAssignment_sourceType Col = "source_type"
+	ColRateCardGroupAssignment_sourceId Col = "source_id"
+	ColRateCardGroupAssignment_groupId Col = "group_id"
+	ColRateCardGroupAssignment_createdAt Col = "created_at"
+	ColRateCardGroupAssignment_updatedAt Col = "updated_at"
+	ColRateCardGroupAssignment_publishedAt Col = "published_at"
+	ColRateCardGroupAssignment_createdById Col = "created_by_id"
+	ColRateCardGroupAssignment_updatedById Col = "updated_by_id"
+	ColRateCardGroupMember_id Col = "id"
+	ColRateCardGroupMember_groupId Col = "group_id"
+	ColRateCardGroupMember_collectionId Col = "collection_id"
+	ColRateCardGroupMember_membership Col = "membership"
+	ColRateCardGroupMember_createdAt Col = "created_at"
+	ColRateCardGroupMember_updatedAt Col = "updated_at"
+	ColRateCardGroupMember_publishedAt Col = "published_at"
+	ColRateCardGroupMember_createdById Col = "created_by_id"
+	ColRateCardGroupMember_updatedById Col = "updated_by_id"
 	ColRateCard_id Col = "id"
 	ColRateCard_userTier Col = "user_tier"
 	ColRateCard_vendorService Col = "vendor_service"
@@ -116,15 +125,24 @@ var (
 		ColDiscountAssignment_publishedAt: true,
 		ColDiscountAssignment_createdById: true,
 		ColDiscountAssignment_updatedById: true,
-		ColRateCardAssignment_id: true,
-		ColRateCardAssignment_sourceType: true,
-		ColRateCardAssignment_sourceId: true,
-		ColRateCardAssignment_rateCardCollectionId: true,
-		ColRateCardAssignment_createdAt: true,
-		ColRateCardAssignment_updatedAt: true,
-		ColRateCardAssignment_publishedAt: true,
-		ColRateCardAssignment_createdById: true,
-		ColRateCardAssignment_updatedById: true,
+		ColRateCardGroupAssignment_id: true,
+		ColRateCardGroupAssignment_sourceType: true,
+		ColRateCardGroupAssignment_sourceId: true,
+		ColRateCardGroupAssignment_groupId: true,
+		ColRateCardGroupAssignment_createdAt: true,
+		ColRateCardGroupAssignment_updatedAt: true,
+		ColRateCardGroupAssignment_publishedAt: true,
+		ColRateCardGroupAssignment_createdById: true,
+		ColRateCardGroupAssignment_updatedById: true,
+		ColRateCardGroupMember_id: true,
+		ColRateCardGroupMember_groupId: true,
+		ColRateCardGroupMember_collectionId: true,
+		ColRateCardGroupMember_membership: true,
+		ColRateCardGroupMember_createdAt: true,
+		ColRateCardGroupMember_updatedAt: true,
+		ColRateCardGroupMember_publishedAt: true,
+		ColRateCardGroupMember_createdById: true,
+		ColRateCardGroupMember_updatedById: true,
 		ColRateCard_id: true,
 		ColRateCard_userTier: true,
 		ColRateCard_vendorService: true,

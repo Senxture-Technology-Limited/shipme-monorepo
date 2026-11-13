@@ -95,17 +95,45 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 			}
 		}
 
-		// Get assigned rates, and parse to map
-		assignmentList, _, err := dao.NewRateCardAssignmentDAO(db).List(ctx, []dao.QueryForm{
-			{Column: enum.ColDiscountAssignment_sourceType, Operator: enum.QueryOperatorTypeEqual, Value: enum.DiscountSourceTypeCustomer},
-			{Column: enum.ColDiscountAssignment_sourceId, Operator: enum.QueryOperatorTypeEqual, Value: rateAssignmentAcctNo},
+		// Resolve assigned collections via group assignment → group members.
+		groupAssignmentList, _, err := dao.NewRateCardGroupAssignmentDAO(db).List(ctx, []dao.QueryForm{
+			{Column: enum.ColRateCardGroupAssignment_sourceType, Operator: enum.QueryOperatorTypeEqual, Value: enum.DiscountSourceTypeCustomer},
+			{Column: enum.ColRateCardGroupAssignment_sourceId, Operator: enum.QueryOperatorTypeEqual, Value: rateAssignmentAcctNo},
 		}, []dao.OrderByForm{}, nil)
 		if err != nil {
-			return "", fmt.Errorf("list rate card assignment: %w", err)
+			return "", fmt.Errorf("list rate card group assignment: %w", err)
+		}
+		assignedGroupIDList := []string{}
+		groupIDSeen := map[string]bool{}
+		for _, assignment := range groupAssignmentList {
+			groupID := strings.TrimSpace(assignment.GroupID)
+			if groupID == "" || groupIDSeen[groupID] {
+				continue
+			}
+			groupIDSeen[groupID] = true
+			assignedGroupIDList = append(assignedGroupIDList, groupID)
 		}
 		assignedCollectionIDList := []string{}
-		for _, assignment := range assignmentList {
-			assignedCollectionIDList = append(assignedCollectionIDList, assignment.RateCardCollectionID)
+		if len(assignedGroupIDList) > 0 {
+			memberList, _, err := dao.NewRateCardGroupMemberDAO(db).List(ctx, []dao.QueryForm{
+				{
+					Column:   enum.ColRateCardGroupMember_groupId,
+					Operator: enum.QueryOperatorTypeIn,
+					Value:    assignedGroupIDList,
+				},
+			}, []dao.OrderByForm{}, nil)
+			if err != nil {
+				return "", fmt.Errorf("list rate card group member: %w", err)
+			}
+			collectionIDSeen := map[string]bool{}
+			for _, member := range memberList {
+				collectionID := strings.TrimSpace(member.CollectionID)
+				if collectionID == "" || collectionIDSeen[collectionID] {
+					continue
+				}
+				collectionIDSeen[collectionID] = true
+				assignedCollectionIDList = append(assignedCollectionIDList, collectionID)
+			}
 		}
 		publicCollectionList, _, err := dao.NewRateCardCollectionDAO(db).List(ctx, []dao.QueryForm{{
 			Column: enum.ColRateCardCollection_public, Operator: enum.QueryOperatorTypeEqual, Value: true,

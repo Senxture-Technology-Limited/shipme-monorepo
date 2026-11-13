@@ -18,6 +18,10 @@ assert.strictEqual(mysql.connection.client, "mysql")
 assert.strictEqual(mysql.connection.connection.port, 3306)
 assert.strictEqual(mysql.connection.connection.password, "")
 assert.strictEqual(mysql.connection.connection.charset, "utf8mb4")
+assert.deepStrictEqual(mysql.settings, {
+  forceMigration: false,
+  runMigrations: true,
+})
 
 const postgres = databaseConfig({
   env: createEnv({
@@ -45,6 +49,10 @@ assert.deepStrictEqual(postgres, {
         rejectUnauthorized: false,
       },
     },
+  },
+  settings: {
+    forceMigration: false,
+    runMigrations: true,
   },
 })
 

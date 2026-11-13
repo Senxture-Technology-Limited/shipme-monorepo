@@ -66,12 +66,6 @@ export interface QuotationHistoryDO extends DO {
   credential_rating: any;
 }
 
-export interface RateCardAssignmentDO extends DO {
-  source_type: string;
-  source_id: string;
-  rate_card_collection_id: string;
-}
-
 export interface ShipmentBatchOrderDO extends DO {
   user_id: string;
   meta: {

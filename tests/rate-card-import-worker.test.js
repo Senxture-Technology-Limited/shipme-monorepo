@@ -92,7 +92,6 @@ async function testPerWorksheetPersistence() {
   assert.ok(state.rate_card_collections.every((row) => row.published_at === null))
   assert.ok(state.rate_card_group_members.every((row) => row.published_at === null))
   assert.ok(state.rate_cards.every((row) => row.published_at === null))
-  assert.strictEqual(state.rate_card_assignments.length, 0)
   assert.strictEqual(state.rate_cards.length, 5)
 }
 
@@ -311,7 +310,7 @@ function createHarness(source) {
     rate_card_groups: [],
     rate_card_group_members: [],
     rate_card_collections: [],
-    rate_card_assignments: [],
+    rate_card_group_assignments: [],
     rate_cards: [],
     ...source,
   })

@@ -88,7 +88,6 @@ async function testStartCreatesPrivateDraftGroup() {
     state.rate_card_groups[0].group_id,
   )
   assert.strictEqual(state.rate_card_collections.length, 0)
-  assert.strictEqual(state.rate_card_assignments.length, 0)
 }
 
 async function testStartRejectsMissingWorkbook() {
@@ -493,7 +492,7 @@ function createHarness(source) {
     rate_card_groups: [],
     rate_card_group_members: [],
     rate_card_collections: [],
-    rate_card_assignments: [],
+    rate_card_group_assignments: [],
     rate_cards: [],
     ...source,
   })

@@ -2,6 +2,12 @@
 
 ## Deployment Todo
 
+## 20261113
+1. Deploy the backend once so Strapi adds the `credentials.priority` column.
+2. Run `migration/credential-priority.20261113.sql`. It backfills a priority (by id) for every credential that has none. 1 is the highest priority.
+3. Grant the admin role `v1/admin/credential/priority` (`credentialPriorityUpdate`). Restarting Strapi also grants this to any non-public role that already has `credentialUpdate`.
+4. Deploy the frontend. Admins set the order with drag and drop under Credentials > Edit Priority.
+
 ## 20260906
 1. Stop rate-card import workers.
 2. Run `migration/rate-card-group-member-link.20260906.sql`. It adds `membership` (`owned` | `linked`), backfills existing members as `owned`, and drops the global unique index on `rate_card_group_members.collection_id` so one service table can belong to multiple groups.

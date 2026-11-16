@@ -37,7 +37,7 @@ export default {
   isExportOrder,
 }
 
-async function quoteFromRateCard(data, fuelChargeMeta) {
+async function quoteFromRateCard(data, fuelChargeMeta, carrierBilling = null) {
   let req = { ...data }
   // TODO validate req
 
@@ -45,8 +45,8 @@ async function quoteFromRateCard(data, fuelChargeMeta) {
   const receiver_country_a2 = req.receiver_country_a2.toUpperCase()
   const [vendor, service] = req.vendor_service.split(";")
 
-  // calculate billable weight
-  const billableWeight = calculateBillableWeight(req.packages)
+  // Match quoteByRateCard: use the greater of local and carrier billing weight.
+  const billableWeight = resolveBillableWeight(calculateBillableWeight(req.packages), carrierBilling)
 
   const isExport = shipper_country_a2 === "HK"
   const deliveryType = isExport ? 'export' : 'import';
@@ -229,7 +229,7 @@ async function update(order, updateParams, userType, userId, isBatchCreate = fal
       ...updatedOrderParams,
       vendor_service: updatedOrderParams.vendor + ";" + updatedOrderParams.service,
     }
-    quotation = await quoteFromRateCard(params, credentialRating.fuel_charge)
+    quotation = await quoteFromRateCard(params, credentialRating.fuel_charge, credentialRating.billing)
   } catch (err) {
     console.error("quote shipment order", err)
     return await saveOrderError(order.id, "quotation", err)
@@ -757,20 +757,39 @@ function calculateBillableWeight(packages) {
     let pkgWeight = new BigNumber(pkg.weight)
 
     let pkgBillableWeight = dimensionWeight.isGreaterThan(pkgWeight) ? dimensionWeight : pkgWeight
-    pkgBillableWeight = pkgBillableWeight.isLessThanOrEqualTo(20)
-      ? new BigNumber((Math.ceil(pkgBillableWeight.multipliedBy(2).toNumber()) / 2).toFixed(1))
-      : pkgBillableWeight.integerValue(BigNumber.ROUND_UP)
+    pkgBillableWeight = roundBillableWeight(pkgBillableWeight)
     pkgBillableWeight = pkgBillableWeight.multipliedBy(pkg.quantity)
 
     billableWeight = billableWeight.plus(pkgBillableWeight)
   })
 
+  return roundBillableWeight(billableWeight)
+}
 
-  billableWeight = billableWeight.isLessThanOrEqualTo(20)
-    ? new BigNumber((Math.ceil(billableWeight.multipliedBy(2).toNumber()) / 2).toFixed(1))
-    : billableWeight.integerValue(BigNumber.ROUND_UP)
+function roundBillableWeight(weight: BigNumber) {
+  if (weight.isLessThanOrEqualTo(20)) {
+    return new BigNumber((Math.ceil(weight.multipliedBy(2).toNumber()) / 2).toFixed(1))
+  }
+  return weight.integerValue(BigNumber.ROUND_UP)
+}
 
-  return billableWeight
+function parseCarrierBillingWeightKg(carrierBilling): BigNumber | null {
+  if (!carrierBilling) return null
+  const raw = new BigNumber(carrierBilling.weight)
+  if (!raw.isFinite() || raw.isLessThanOrEqualTo(0)) return null
+
+  const unit = `${carrierBilling.weightUnit || ""}`.trim().toUpperCase()
+  if (unit === "LBS" || unit === "LB" || unit === "P") {
+    return measureUnitSvc.poundToKg(raw)
+  }
+  return raw
+}
+
+function resolveBillableWeight(localWeight: BigNumber, carrierBilling): BigNumber {
+  const carrierWeightKg = parseCarrierBillingWeightKg(carrierBilling)
+  if (!carrierWeightKg) return localWeight
+  const carrierWeight = roundBillableWeight(carrierWeightKg)
+  return carrierWeight.isGreaterThan(localWeight) ? carrierWeight : localWeight
 }
 
 function isExportOrder(order) {

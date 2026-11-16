@@ -14,6 +14,8 @@ export const shipmentOrderService = {
   create,
   update,
   submitReview,
+  remove,
+  canDelete,
 
   createInBatch,
 
@@ -76,12 +78,12 @@ function update(id, updateParams, userType) {
   }, userType);
 }
 
-/**
- * 
- * @param {string} id 
- * @returns {{
- * }}
- */
+function remove(id, userType) {
+  return restClient.post(`${baseUrl}/shipment-orders/delete`, {
+    orderId: id,
+  }, userType);
+}
+
 function submitReview(id, { reviewResult, reviewReason, priceAmt, priceCcy }, userType) {
   return restClient.post(`${baseUrl}/shipment-orders/review`, {
     orderId: id,
@@ -99,6 +101,8 @@ const STATUS_DISPLAY_NAME = {
   "submitted": "Submitted",
   "approved": "Approved",
   "rejected": "Rejected",
+  "deleted": "Deleted",
+  "cancelled": "Cancelled",
 }
 
 function getStatusDisplayName(order) {
@@ -108,6 +112,11 @@ function getStatusDisplayName(order) {
   }
 
   return STATUS_DISPLAY_NAME[status] || status;
+}
+
+function canDelete(order) {
+  if (!order) return false
+  return order.status !== "deleted" && order.status !== "cancelled"
 }
 
 function getTrackingStatusDisplayName(order) {

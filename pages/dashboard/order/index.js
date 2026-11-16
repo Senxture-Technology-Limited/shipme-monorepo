@@ -4,12 +4,17 @@ import { useEffect, useState } from "react";
 import { shipmentOrderService } from "../../../services/shipment.order.service";
 
 import dayjs from 'dayjs';
-import { DatePicker } from 'antd';
+import { DatePicker, Select } from 'antd';
 import DashboardShipmentOrderTable from "../../../components/table/DashboardShipmentOrderTable";
 import { userClient } from "../../../helpers/user-client";
 const { RangePicker } = DatePicker;
 
 const dateFormat = 'YYYY-MM-DD';
+
+const STATUS_FILTER_OPTIONS = [
+  { value: "active", label: "Active" },
+  { value: "cancelled", label: "Cancelled" },
+]
 
 function Dashboard() {
   const [orderList, setOrderList] = useState([])
@@ -17,14 +22,15 @@ function Dashboard() {
 
   const [tillDate, setTillDate] = useState(moment())
   const [fromDate, setFromDate] = useState(moment().subtract(7, 'days'))
+  const [status, setStatus] = useState("active")
 
   useEffect(() => {
-    refresh({ fromDate, tillDate })
-  }, [fromDate, tillDate])
+    refresh({ fromDate, tillDate, status })
+  }, [fromDate, tillDate, status])
 
-  const refresh = async ({ fromDate, tillDate, page }) => {
+  const refresh = async ({ fromDate, tillDate, status, page }) => {
     const resp = await userClient.shipmentList({
-      filter: { fromDate: fromDate, tillDate: tillDate },
+      filter: { fromDate: fromDate, tillDate: tillDate, status: status === "active" ? undefined : status },
       pagination: { page: page },
       additional: { is_user_required: true }
     })
@@ -62,6 +68,14 @@ function Dashboard() {
               </a>
             </div>
             <div className="row">
+              <div className="col-3 mb-3">
+                <Select
+                  value={status}
+                  options={STATUS_FILTER_OPTIONS}
+                  onChange={(value) => setStatus(value)}
+                  style={{ width: "100%" }}
+                />
+              </div>
               <div className="col-4 mb-3">
                 <RangePicker
                   defaultValue={[dayjs(fromDate.format(dateFormat), dateFormat), dayjs(tillDate.format(dateFormat), dateFormat)]}
@@ -81,7 +95,8 @@ function Dashboard() {
                 <DashboardShipmentOrderTable
                   orderList={orderList}
                   pagination={orderListPagination}
-                  onPageChange={(page) => { refresh({ fromDate, tillDate, page }) }}
+                  onPageChange={(page) => { refresh({ fromDate, tillDate, status, page }) }}
+                  onDeleted={() => { refresh({ fromDate, tillDate, status, page: orderListPagination.page }) }}
                 />
               </div>
             </div>

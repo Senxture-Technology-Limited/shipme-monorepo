@@ -335,9 +335,9 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     return commodityWeight.isGreaterThan(packageWeight)
   }
 
-  const ruleFedexCommodityWeight = {
+  const ruleCommodityWeight = {
     validator: () => {
-      if (vendor != "fedex" || !isCommodityWeightGreaterThanPackageWeight()) return Promise.resolve()
+      if (!isCommodityWeightGreaterThanPackageWeight()) return Promise.resolve()
       return Promise.reject(new Error('this weight cannot be greater than package weight'))
     },
   }
@@ -1782,7 +1782,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                                 <Form.Item
                                   {...field}
                                   name={[field.name, 'weight']}
-                                  rules={[rulePositiveNum, ruleFedexCommodityWeight]}
+                                  rules={[rulePositiveNum, ruleCommodityWeight]}
                                   dependencies={['packages', ['invoice', 'products']]}
                                 >
                                   <InputNumber size='small' />

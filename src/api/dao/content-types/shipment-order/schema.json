@@ -219,6 +219,9 @@
     },
     "external_id": {
       "type": "string"
+    },
+    "deleted_at": {
+      "type": "datetime"
     }
   }
 }

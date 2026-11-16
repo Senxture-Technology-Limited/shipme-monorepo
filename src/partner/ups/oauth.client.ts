@@ -25,6 +25,13 @@ export default {
     let url = strapi.config.get('url.ups.rating.v2_oauth', '')
     return post(credential, reqBody, url)
   },
+  async voidShipment(credential, shipmentId) {
+    const shippingUrl = strapi.config.get('url.ups.shipping.v2_oauth', '')
+    const origin = new URL(shippingUrl).origin
+    let url = `${origin}/api/shipments/v1/void/cancel/${encodeURIComponent(shipmentId)}`
+    console.log('ups call cancel', shipmentId, url)
+    return del(credential, url);
+  },
   async track(credential, upsOrderID) {
     let url = strapi.config.get('url.ups.tracking.v2_oauth', '') + `/${upsOrderID}`;
     return get(credential, url);
@@ -51,6 +58,24 @@ async function get(credential, url) {
     }
 
     return await axios.get(url, config)
+  } catch (e) {
+    handleError(e)
+    throw e
+  }
+}
+
+async function del(credential, url) {
+  try {
+    const token = await getJWTToken(credential)
+    let config = {
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+        "transId": `${Date.now()}`,
+        "transactionSrc": `${Date.now()}`,
+      }
+    }
+    return await axios.delete(url, config)
   } catch (e) {
     handleError(e)
     throw e

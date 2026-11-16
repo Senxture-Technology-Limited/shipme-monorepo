@@ -55,6 +55,7 @@ function hasUploadedFile(documentList, type) {
 
 export default {
   uploadShipmentDocuments,
+  voidShipment,
   async rating({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
     const url = strapi.config.get('url.dhl.rating.v1_basic', '')
     let valueAddedServiceList = []
@@ -618,11 +619,36 @@ export default {
   },
 }
 
+async function voidShipment({ credential, order }) {
+  const shipmentId = order?.track_no
+  if (!shipmentId) throw new Error("Missing shipment id")
+  const requestorName = (order.shipper_name || credential?.display_name || "Shipme").toString().slice(0, 45)
+  const url = await getUrl(`/shipments/${encodeURIComponent(shipmentId)}?requestorName=${encodeURIComponent(requestorName)}`)
+  console.log('dhl call cancel', shipmentId)
+  const resp = await del({ credential, url })
+  return resp?.data
+}
+
 /* Methods */
 
 async function get({ credential, url }) {
   const config = { headers: await getHeaders(credential) }
   return axios.get(url, config)
+}
+
+async function del({ credential, url }) {
+  const config = { headers: await getHeaders(credential) }
+  try {
+    return await axios.delete(url, config)
+  } catch (e) {
+    const unauthorized = e?.response?.status === 401 || e?.response?.status === 403
+    if (unauthorized) {
+      throw new AuthError("invalid_secret", "Credential details are invalid", e)
+    }
+    const detail = e?.response?.data?.detail || e?.response?.data?.message
+    if (detail) throw new Error(detail)
+    throw e
+  }
 }
 
 async function post({ credential, url, reqBody }) {

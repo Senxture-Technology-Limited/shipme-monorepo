@@ -46,6 +46,10 @@ class FedexV1Client {
     return this.shipmentClient.ship({ credential: credential, order: order })
   }
 
+  async cancelShipment({ credential, order }) {
+    return this.shipmentClient.cancel({ credential, order })
+  }
+
   async uploadShipmentDocuments({ order }: { order: any }) {
     return this.shipmentClient.uploadShipmentDocuments({ order })
   }

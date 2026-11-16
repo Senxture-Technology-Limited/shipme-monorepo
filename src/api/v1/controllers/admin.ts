@@ -1,4 +1,4 @@
-import { ERRORS, VENDOR } from "../../../helpers/constants";
+import { CLOSED_ORDER_STATUSES, ERRORS, VENDOR } from "../../../helpers/constants";
 import { getPartner } from "../../../partner/partner";
 import credentialDao from "../../dao/services/credential-dao";
 import CredentialDAO from "../../dao/services/CredentialDAO";
@@ -81,12 +81,14 @@ async function shipmentList(ctx, next) {
   try {
     const { filter, pagination, additional } = ctx.request.body;
 
-    let filterParams = {}
-    if (filter.status) filterParams["status"] = filter.status
-    if (filter.review_result) filterParams["review_result"] = filter.review_result
-    if (filter.from_date) filterParams["createdAt"] = { ...(filterParams["createdAt"] || {}), "$gte": filter.from_date }
-    if (filter.till_date) filterParams["createdAt"] = { ...(filterParams["createdAt"] || {}), "$lte": filter.till_date }
-    if (filter.batch_id) filterParams["batch_id"] = filter.batch_id
+    let filterParams = {
+      status: { $notIn: CLOSED_ORDER_STATUSES },
+    }
+    if (filter?.status) filterParams["status"] = filter.status
+    if (filter?.review_result) filterParams["review_result"] = filter.review_result
+    if (filter?.from_date) filterParams["createdAt"] = { ...(filterParams["createdAt"] || {}), "$gte": filter.from_date }
+    if (filter?.till_date) filterParams["createdAt"] = { ...(filterParams["createdAt"] || {}), "$lte": filter.till_date }
+    if (filter?.batch_id) filterParams["batch_id"] = filter.batch_id
     const pageParams = await parsePageParams({ ...pagination, order_by_list: [{ column: "createdAt", order: "desc" }] });
     const result = await shipmentOrderDao.list({ filter: filterParams, page: pageParams });
     let resp = result.toRespResult();

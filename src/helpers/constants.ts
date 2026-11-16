@@ -150,7 +150,10 @@ export const ORDER_STATUS = {
   PENDING_SUBMIT: 'pending_submit',
   PENDING: 'pending',
   REVIEWED: 'reviewed',
+  CANCELLED: 'cancelled',
 }
+
+export const CLOSED_ORDER_STATUSES = [ORDER_STATUS.CANCELLED]
 
 export const TRACKING_STATUS = {
   PENDING_PICKUP: { // waiting for pickup

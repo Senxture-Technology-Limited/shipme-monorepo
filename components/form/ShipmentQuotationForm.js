@@ -321,6 +321,7 @@ export default function ShipmentQuotationForm({ user }) {
                             if (countryA2 != fromCountryCode && form.getFieldValue(["from", "postal_code"])) {
                               refreshFromSpCityOptionList()
                             }
+                            refreshIsServiceAllowed()
                           }}
                         />
                       </Form.Item>
@@ -445,6 +446,7 @@ export default function ShipmentQuotationForm({ user }) {
                             if (countryA2 != toCountryCode && countryA2) {
                               refreshToSpCityOptionList()
                             }
+                            refreshIsServiceAllowed()
                           }}
                         />
                       </Form.Item>

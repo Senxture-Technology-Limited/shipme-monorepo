@@ -1,16 +1,20 @@
 import { countries } from "countries-list";
-import { cutString, splitStringByLength } from "../../../helpers/utils";
+import { cutString, getTimezoneByCountry, splitStringByLength } from "../../../helpers/utils";
 import { CREDENTIAL_TYPE, FedexV1BaseClient, getFedexCredential } from "./base";
-import moment from "moment";
-import { PARTNER, PARTNER_VERSION, SOURCE, SOURCE_TYPE } from "../../../helpers/constants";
-import PartnerRequestResponseDAO from "../../../api/dao/services/PartnerRequestResponseDAO";
+import moment from "moment-timezone";
+import { PARTNER, PARTNER_VERSION } from "../../../helpers/constants";
 import { PickupResult } from "../../../helpers/model";
 import BigNumber from "bignumber.js";
+import { isSuccessStatus, PickupHttpResponse, sendPickupRequest } from "../../pickup-request";
 
 const WEIGHT_UNITS = new Map<string, string>([
   ["KGS", "KG"],
   ["LBS", "LBS"],
 ])
+
+const PICKUP_PATH = "/pickup/v1/pickups"
+const CANCEL_PICKUP_PATH = "/pickup/v1/pickups/cancel"
+const CARRIER_CODE = "FDXE"
 
 export class FedexV1PickupClient {
   protected baseClient: FedexV1BaseClient;
@@ -36,6 +40,10 @@ export class FedexV1PickupClient {
     // check pickup.shipper_postcode is all 0
     if (pickup.shipper_postcode == "N/A" || pickup.shipper_postcode?.match(/^[0]+$/)) pickup.shipper_postcode = null
 
+    const timezone = getTimezoneByCountry(pickup.shipper_country_a2, pickup.shipper_spcode)
+    const readyAt = moment.tz(`${pickup.pickup_date}${pickup.ready_time}`, "YYYYMMDDHHmm", timezone)
+    const isSameDay = readyAt.isSame(moment.tz(timezone), "day")
+
     const req: PickupReq = {
       associatedAccountNumber: { value: credential.acctNo },
       originDetail: {
@@ -56,32 +64,73 @@ export class FedexV1PickupClient {
             addressClassification: "UNKNOWN",
           },
         },
-        readyDateTimestamp: moment(`${pickup.pickup_date}${pickup.ready_time}`, "YYYYMMDDHHmm").format("YYYY-MM-DDTHH:mm:SS+0800"),
-        customerCloseTime: moment(pickup.close_time, "HHmm").format("HH:mm:SS"),
-        pickupDateType: "SAME_DAY",
+        readyDateTimestamp: readyAt.format("YYYY-MM-DDTHH:mm:ssZ"),
+        customerCloseTime: moment(pickup.close_time, "HHmm").format("HH:mm:ss"),
+        pickupDateType: isSameDay ? "SAME_DAY" : "FUTURE_DAY",
       },
       totalWeight: {
         units: WEIGHT_UNITS.get(pickup.weight_unit) || pickup.weight_unit,
         value: pickup.total_weight,
       },
       packageCount: pickup.pieces.reduce((sum: BigNumber, piece: any) => sum.plus(new BigNumber(piece.quantity)), new BigNumber(0)).toNumber(),
-      carrierCode: "FDXE",
+      carrierCode: CARRIER_CODE,
       remarks: pickup.instructions,
     }
 
-    // send request
-    const resp = await this.baseClient.post({
-      credential: credential,
-      reqBody: req,
-      path: "/pickup/v1/pickups",
-      shouldSave: { source: SOURCE.ORDER, source_type: SOURCE_TYPE.PICKUP, source_id: order.order_id },
-      credentialType: CREDENTIAL_TYPE.GENERAL,
+    const resp = await sendPickupRequest({
+      partner: PARTNER.FEDEX,
+      partnerVersion: PARTNER_VERSION.FEDEX.V1_OAUTH,
+      method: "POST",
+      url: this.baseClient.getUrl(credential, PICKUP_PATH),
+      body: req,
+      orderId: order.order_id,
+      send: () => this.baseClient.request({ credential, method: "POST", path: PICKUP_PATH, reqBody: req, credentialType: CREDENTIAL_TYPE.GENERAL }),
     })
 
+    const output = resp.data?.output
+    if (!isSuccessStatus(resp.status) || !output?.pickupConfirmationCode) throw new Error(getErrorMessage(resp))
+
     return {
-      prn: `${resp?.data?.output?.location}${resp?.data?.output?.pickupConfirmationCode}`
+      prn: `${output.location || ""}${output.pickupConfirmationCode}`,
+      ref: {
+        location: output.location,
+        confirmation_code: output.pickupConfirmationCode,
+        scheduled_date: readyAt.format("YYYY-MM-DD"),
+      },
     }
   }
+
+  async cancel(params: { credential: any, order: any, ref: any }): Promise<void> {
+    const isTest = strapi.config.get("vendor.fedex.is_test") == true;
+    const credential = getFedexCredential(params.credential, isTest);
+    const { order, ref } = params
+    if (!ref?.confirmation_code || !ref?.scheduled_date) throw new Error("FedEx pickup confirmation code and date are missing, cannot cancel")
+
+    const req = {
+      associatedAccountNumber: { value: credential.acctNo },
+      pickupConfirmationCode: ref.confirmation_code,
+      scheduledDate: ref.scheduled_date,
+      location: ref.location,
+      carrierCode: CARRIER_CODE,
+    }
+
+    const resp = await sendPickupRequest({
+      partner: PARTNER.FEDEX,
+      partnerVersion: PARTNER_VERSION.FEDEX.V1_OAUTH,
+      method: "PUT",
+      url: this.baseClient.getUrl(credential, CANCEL_PICKUP_PATH),
+      body: req,
+      orderId: order.order_id,
+      send: () => this.baseClient.request({ credential, method: "PUT", path: CANCEL_PICKUP_PATH, reqBody: req, credentialType: CREDENTIAL_TYPE.GENERAL }),
+    })
+
+    if (!isSuccessStatus(resp.status)) throw new Error(getErrorMessage(resp))
+  }
+}
+
+function getErrorMessage(resp: PickupHttpResponse) {
+  const message = (resp?.data?.errors || []).map((e: any) => e?.message || e?.code).filter(Boolean).join(", ")
+  return message || `FedEx pickup request failed (HTTP ${resp?.status})`
 }
 
 // interface for pickup request

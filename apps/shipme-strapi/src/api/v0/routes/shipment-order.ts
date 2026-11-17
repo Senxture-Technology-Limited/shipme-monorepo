@@ -63,5 +63,23 @@ export default {
         middlewares: [],
       },
     },
+    {
+      method: 'POST',
+      path: '/shipment-orders/pickup/cancel',
+      handler: 'shipment-order.cancelPickup',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
+      path: '/shipment-orders/pickup/reschedule',
+      handler: 'shipment-order.reschedulePickup',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
   ],
 };

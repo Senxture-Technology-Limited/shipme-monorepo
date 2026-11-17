@@ -12,9 +12,10 @@ import upsOAuthClient from "./oauth.client";
 import commercialInvoice from "./commercial.invoice";
 
 import { isAuthFailure } from '../../helpers/auth-error';
-import { ORDER_STATUS, PARTNER, TND_PAY_BY, TRACKING_STATUS, TRANSPORTATION_PAY_BY, UPS_COPY, UPS_TRACKING_STATUS, UPS_UNIT } from '../../helpers/constants';
+import { ORDER_STATUS, PARTNER, PARTNER_VERSION, TND_PAY_BY, TRACKING_STATUS, TRANSPORTATION_PAY_BY, UPS_COPY, UPS_TRACKING_STATUS, UPS_UNIT } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
-import { Channel, CredentialRating, LocationResult, LocationReq, ShipmentOrderResult, TrackResult } from '../../helpers/model';
+import { Channel, CredentialRating, LocationResult, LocationReq, PickupResult, ShipmentOrderResult, TrackResult } from '../../helpers/model';
+import { isSuccessStatus, PickupHttpResponse, sendPickupRequest } from '../pickup-request';
 import { VENDOR, ERRORS, ResultError } from '../../helpers/constants';
 import FileSvc from '../../api/svc/services/FileSvc';
 import { VendorFuelSurchargeVO, TintVO } from '../../models/vo';
@@ -153,6 +154,8 @@ export default () => ({
   voidShipment,
   uploadShipmentDocuments,
   schedulePickup,
+  bookPickup,
+  cancelPickup,
   track,
   fetchFuelSurchargeList,
   getServiceTint,
@@ -805,7 +808,16 @@ async function submitOrder({ credential, order }): Promise<ShipmentOrderResult> 
         to_track_at: moment().add(TRACKING_STATUS.PENDING_PICKUP.track_after_mins, "minutes").valueOf(),
       }
     })
-    await schedulePickup(credential, order.pickup, order, order.id, detail.id)
+    // the shipment already exists here, so a failed pickup is recorded on the order instead of failing it
+    let pickup: PickupResult = null
+    let pickupError: string = null
+    try {
+      pickup = await schedulePickup(credential, order.pickup, order, order.id, detail.id)
+    } catch (e) {
+      if (isAuthFailure(e)) throw e
+      console.error("Failed to schedule pickup", e)
+      pickupError = e?.message || `${e}`
+    }
 
     const orderDO = await shipmentOrderDao.get({ filter: { id: order.id } })
     const documentList = await uploadShipmentDocuments({ order: orderDO, detail })
@@ -815,6 +827,9 @@ async function submitOrder({ credential, order }): Promise<ShipmentOrderResult> 
     return {
       orderId: order.order_id,
       trackNo: trackNo,
+      prn: pickup?.prn,
+      pickup: pickup,
+      pickupError: pickupError,
 
       documentList: documentList,
     }
@@ -1008,13 +1023,44 @@ const getServiceTint = async (credential, req: RatingReq): Promise<TintVO> => {
   return tint
 }
 
-async function schedulePickup(credential, pickup, order, orderId, orderDetailId) {
+async function schedulePickup(credential, pickup, order, orderId, orderDetailId): Promise<PickupResult> {
   if (!credential || !pickup || !pickup?.is_needed) return
   const pickupCredentialId = credential.details?.pickup?.credential_id
   let pickupCredential = !!pickupCredentialId ? await credentialDao.getById({ id: pickupCredentialId }) : null
   if (!pickupCredential || !!pickupCredential.blocked) pickupCredential = credential  
   credential = pickupCredential
 
+  return createPickup(credential, pickup, order, orderDetailId)
+}
+
+async function bookPickup({ credential, order }): Promise<PickupResult> {
+  const detail = await shipmentOrderDetailDao.get({ filter: { order_id: order.order_id } })
+  return createPickup(credential, order.pickup, order, detail?.id)
+}
+
+async function cancelPickup({ credential, order, booking }): Promise<void> {
+  if (credential?.partner_version != PARTNER_VERSION.UPS.V2_OAUTH) throw new Error("Cancelling a UPS pickup needs a UPS OAuth credential")
+  if (!booking?.prn) throw new Error("UPS pickup request number (PRN) is missing, cannot cancel")
+
+  const resp = await sendPickupRequest({
+    partner: PARTNER.UPS,
+    partnerVersion: credential.partner_version,
+    method: "DELETE",
+    url: upsOAuthClient.cancelPickupUrl(),
+    body: { Prn: booking.prn },
+    orderId: order.order_id,
+    send: () => upsOAuthClient.cancelPickup(credential, booking.prn),
+  })
+  if (!isSuccessStatus(resp.status)) throw new Error(getUpsPickupErrorMessage(resp))
+}
+
+function getUpsPickupErrorMessage(resp: PickupHttpResponse) {
+  const message = resp?.headers?.apierrormsg
+    || (resp?.data?.response?.errors || []).map((e: any) => e?.message || e?.code).filter(Boolean).join(", ")
+  return message || `UPS pickup request failed (HTTP ${resp?.status})`
+}
+
+async function createPickup(credential, pickup, order, orderDetailId): Promise<PickupResult> {
   const client = getClientByCredential(credential)
 
   let pickupCity = pickup.shipper_city || pickup.shipper_country_a2
@@ -1079,24 +1125,28 @@ async function schedulePickup(credential, pickup, order, orderId, orderDetailId)
     data: { pickup_req: req },
   })
 
-  await client.pickup(credential, req).then(async (resp) => {
-    await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
-      data: { pickup_resp: resp.data },
-    })
-  }).catch(async (err) => {
-    if (err.response?.status === 400) {
-      await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
-        data: {
-          pickup_err: {
-            headers: err.response.headers,
-            data: err.response.data,
-          }
-        },
-      })
-      throw err.response.headers?.apierrormsg
-    }
-    throw err
+  const resp = await sendPickupRequest({
+    partner: PARTNER.UPS,
+    partnerVersion: credential.partner_version,
+    method: "POST",
+    url: client.pickupUrl(),
+    body: req,
+    orderId: order.order_id,
+    send: () => client.pickup(credential, req),
   })
+
+  const prn = resp.data?.PickupCreationResponse?.PRN
+  if (!isSuccessStatus(resp.status) || !prn) {
+    await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
+      data: { pickup_err: { headers: resp.headers, data: resp.data } },
+    })
+    throw new Error(getUpsPickupErrorMessage(resp))
+  }
+
+  await strapi.entityService.update("api::shipment-order-detail.shipment-order-detail", orderDetailId, {
+    data: { pickup_resp: resp.data, pickup_err: null },
+  })
+  return { prn: prn }
 }
 
 function cutString(str, length) {

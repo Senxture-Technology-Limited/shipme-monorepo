@@ -17,6 +17,12 @@ const RATE_CARD_COLLECTION_SIBLING_ACTIONS = [
   "api::v0.rate-card-collection.list",
 ]
 
+const SHIPMENT_REVIEW_ACTION = "api::v0.shipment-order.submitReview"
+const SHIPMENT_PICKUP_ACTIONS = [
+  "api::v0.shipment-order.cancelPickup",
+  "api::v0.shipment-order.reschedulePickup",
+]
+
 const SHIPMENT_DRAFT_QUOTE_ACTION = "api::v1.user.shipmentDraftQuote"
 const SHIPMENT_DRAFT_SAVE_ACTION = "api::v1.user.shipmentDraftSave"
 const SHIPMENT_QUOTE_ACTION = "api::v1.user.shipmentQuote"
@@ -100,6 +106,31 @@ async function grantCredentialPriorityPermission(strapi) {
   }
 }
 
+// admin permission
+async function grantShipmentPickupPermissions(strapi) {
+  const publicRole = await strapi.query("plugin::users-permissions.role").findOne({
+    where: { type: "public" },
+  })
+  const permissions = await strapi.query("plugin::users-permissions.permission").findMany({
+    where: { action: SHIPMENT_REVIEW_ACTION },
+    populate: ["role"],
+  })
+
+  for (const permission of permissions) {
+    const roleId = permission.role?.id ?? permission.role
+    if (!roleId || roleId === publicRole?.id) continue
+    for (const action of SHIPMENT_PICKUP_ACTIONS) {
+      const existing = await strapi.query("plugin::users-permissions.permission").findOne({
+        where: { action, role: roleId },
+      })
+      if (existing) continue
+      await strapi.query("plugin::users-permissions.permission").create({
+        data: { action, role: roleId },
+      })
+    }
+  }
+}
+
 export default {
   /**
    * An asynchronous register function that runs before
@@ -131,6 +162,11 @@ export default {
       await grantCredentialPriorityPermission(strapi)
     } catch (err) {
       strapi.log.warn(`Unable to grant credential priority permission: ${err?.message || err}`)
+    }
+    try {
+      await grantShipmentPickupPermissions(strapi)
+    } catch (err) {
+      strapi.log.warn(`Unable to grant shipment pickup permissions: ${err?.message || err}`)
     }
   },
 };

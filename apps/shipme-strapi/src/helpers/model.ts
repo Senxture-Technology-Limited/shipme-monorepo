@@ -59,6 +59,7 @@ export interface RatingBilling {
 
 export interface PickupResult {
   prn: string
+  ref?: any // carrier fields needed to cancel the pickup later
 }
 
 /* Location */
@@ -197,6 +198,8 @@ export interface ShipmentOrderResult {
   orderId: string,
   trackNo: string,
   prn?: string, // pickup request number
+  pickup?: PickupResult,
+  pickupError?: string,
 
   billingWeight?: Weight,
   negotiatedCharge?: Amount,

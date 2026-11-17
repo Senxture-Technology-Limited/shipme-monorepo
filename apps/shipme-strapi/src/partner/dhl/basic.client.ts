@@ -5,13 +5,15 @@ import BigNumber from 'bignumber.js';
 
 import { RatingReq } from "../../helpers/request";
 import { DHL_SERVICE_CODE, PARTNER, PARTNER_VERSION, ResultError, SIGNATURE_TYPE, SOURCE_TYPE, VENDOR, ERRORS, ORDER_STATUS, TND_PAY_BY, TRACKING_STATUS, DHL_TRACKING_STATUS, SOURCE, ADDITIONAL_SERVICE } from '../../helpers/constants';
-import { CredentialRating, ShipmentOrderDocument, ShipmentOrderResult, TrackResult } from '../../helpers/model';
+import { CredentialRating, PickupResult, ShipmentOrderDocument, ShipmentOrderResult, TrackResult } from '../../helpers/model';
+import { isSuccessStatus, PickupHttpResponse, sendPickupRequest } from '../pickup-request';
 import PartnerRequestResponseDAO from '../../api/dao/services/PartnerRequestResponseDAO';
 import uploader from '../../helpers/uploader';
 import ShipmentOrderDAO from '../../api/dao/services/ShipmentOrderDAO';
 import FileSvc from '../../api/svc/services/FileSvc';
 import measureUnitSvc from '../../api/svc/services/measure-unit-svc';
 import { AuthError, isAuthFailure } from '../../helpers/auth-error';
+import { getTimezoneByCountry } from '../../helpers/utils';
 
 const WEIGHT_UNITS = new Map<string, string>([
   ["metric", "KG"],
@@ -80,7 +82,7 @@ export default {
       valueAddedServiceList.push({ "serviceCode": "WO", "localServiceCode": "WO" })
     }
 
-    const plannedShippingDateAndTime = buildPlannedShippingDateAndTime(req?.from?.country_a2)
+    const plannedShippingDateAndTime = buildPlannedShippingDateAndTime(req?.from?.country_a2, req?.from?.sp_code)
     let reqBody = {
       "customerDetails": {
         "shipperDetails": {
@@ -240,12 +242,7 @@ export default {
     }
 
     // Handle packages
-    let packageList = []
-    for (let pkg of order.packages) {
-      for (let i = 0; i < pkg.quantity; i++) {
-        packageList.push({ "weight": pkg.weight, "dimensions": { "length": pkg.length, "width": pkg.width, "height": pkg.height } })
-      }
-    }
+    const packageList = buildPackageList(order)
 
     // Handle value added services
     let accountList = [{ "typeCode": "shipper", "number": credential.account_no }]
@@ -314,44 +311,14 @@ export default {
     let pickupReq: any = { "isRequested": false }
     if (!!order.pickup?.is_needed) {
       const pickup = order.pickup
-
-      let pickupCity = pickup.shipper_city || pickup.shipper_country_a2
-      if (pickup.shipper_country_a2 == "HK") {
-        pickupCity = pickup.shipper_country_a2
-        pickup.shipper_spcode = null
-      }
-      let pickupCountry = countries[pickupCity.toUpperCase().trim()]
-      pickupCity = pickupCountry ? pickupCountry.name : pickupCity
-
-      const pickupPostalCode = normalizePostalCode(pickup.shipper_postcode)
-      const specialInstruction = `${pickup.instructions || ''}`.trim()
       pickupReq = {
         "isRequested": true,
         "closeTime": normalizeCloseTime(pickup.close_time),
         "location": pickup.pickup_point,
-        "pickupDetails": {
-          "postalAddress": {
-            "cityName": pickupCity,
-            "countryCode": pickup.shipper_country_a2,
-          },
-          "contactInformation": {
-            "phone": pickup.phone_country_code + pickup.phone_no,
-            "companyName": cutString(pickup.company_name?.length > 0 ? pickup.company_name : credential.display_name, 100),
-            "fullName": cutString(order.shipper_name, 22),
-          },
-        },
+        "pickupDetails": buildPickupDetails(credential, order),
       }
-      if (specialInstruction) {
-        pickupReq.specialInstructions = [{ "value": specialInstruction }]
-      }
-      if (pickupPostalCode) {
-        pickupReq.pickupDetails.postalAddress.postalCode = pickupPostalCode
-      }
-
-      const addressLineList = splitStringByLength(pickup.address_line, 45)
-      if (addressLineList.length >= 1) pickupReq.pickupDetails.postalAddress.addressLine1 = addressLineList[0]
-      if (addressLineList.length >= 2) pickupReq.pickupDetails.postalAddress.addressLine2 = addressLineList[1]
-      if (addressLineList.length >= 3) pickupReq.pickupDetails.postalAddress.addressLine3 = addressLineList[2]
+      const specialInstructions = buildSpecialInstructions(pickup)
+      if (specialInstructions) pickupReq.specialInstructions = specialInstructions
     }
 
     // TODO: handle direct delivery
@@ -382,8 +349,9 @@ export default {
     }
 
     const shipmentCountryCode = order.pickup?.shipper_country_a2 || order.shipper_country_a2
+    const shipmentStateCode = order.pickup?.shipper_spcode || order.shipper_spcode
     const req = {
-      "plannedShippingDateAndTime": buildPlannedShippingDateAndTime(shipmentCountryCode, order.pickup?.is_needed ? order.pickup : null),
+      "plannedShippingDateAndTime": buildPlannedShippingDateAndTime(shipmentCountryCode, shipmentStateCode, order.pickup?.is_needed ? order.pickup : null),
       "pickup": pickupReq,
       "productCode": order.service,
       "localProductCode": order.service,
@@ -565,6 +533,65 @@ export default {
       documentList: documentList,
     }
   },
+  // standalone pickup for an existing shipment; the first pickup is booked inside submitOrder
+  async bookPickup({ credential, order }: { credential: any, order: any }): Promise<PickupResult> {
+    const pickup = order.pickup
+    const timezone = getTimezoneByCountry(pickup?.shipper_country_a2, pickup?.shipper_spcode)
+    const readyAt = buildPickupReadyDateTime(pickup, timezone)
+    if (!readyAt) throw new Error("Pickup date or ready time is missing")
+
+    const req: any = {
+      "plannedPickupDateAndTime": readyAt.format("YYYY-MM-DDTHH:mm:ss [GMT]Z"),
+      "closeTime": normalizeCloseTime(pickup.close_time),
+      "location": pickup.pickup_point || undefined,
+      "locationType": pickup.is_residential ? "residence" : "business",
+      "accounts": [{ "typeCode": "shipper", "number": credential.account_no }],
+      "customerDetails": {
+        "shipperDetails": buildPickupDetails(credential, order),
+      },
+      "shipmentDetails": [{
+        "productCode": order.service,
+        "localProductCode": order.service,
+        "isCustomsDeclarable": true,
+        "unitOfMeasurement": "metric",
+        "shipmentTrackingNumber": order.track_no || undefined,
+        "packages": buildPackageList(order),
+      }],
+    }
+    const specialInstructions = buildSpecialInstructions(pickup)
+    if (specialInstructions) req.specialInstructions = specialInstructions
+
+    const url = await getUrl('/pickups')
+    const resp = await sendPickupRequest({
+      partner: PARTNER.DHL,
+      partnerVersion: PARTNER_VERSION.DHL.V1_BASIC,
+      method: "POST",
+      url: url,
+      body: req,
+      orderId: order.order_id,
+      send: () => post({ credential, url, reqBody: req }).then(throwIfRequestError),
+    })
+
+    const prn = resp.data?.dispatchConfirmationNumbers?.[0]
+    if (!isSuccessStatus(resp.status) || !prn) throw new Error(getDhlErrorMessage(resp))
+    return { prn: prn }
+  },
+  async cancelPickup({ credential, order, prn, reason }: { credential: any, order: any, prn: string, reason: string }): Promise<void> {
+    if (!prn) throw new Error("DHL dispatch confirmation number is missing, cannot cancel")
+
+    const query = new URLSearchParams({ requestorName: cutString(credential.display_name || "Shipme", 35), reason: reason || "Cancelled by Shipme" })
+    const url = `${await getUrl(`/pickups/${encodeURIComponent(prn)}`)}?${query.toString()}`
+    const resp = await sendPickupRequest({
+      partner: PARTNER.DHL,
+      partnerVersion: PARTNER_VERSION.DHL.V1_BASIC,
+      method: "DELETE",
+      url: url,
+      orderId: order.order_id,
+      send: () => _delete({ credential, url }),
+    })
+
+    if (!isSuccessStatus(resp.status)) throw new Error(getDhlErrorMessage(resp))
+  },
   async track({ credential, trackNo }): Promise<[TrackResult, ResultError]> {
     try {
       const url = strapi.config.get('url.dhl.base', '') + '/tracking?shipmentTrackingNumber=' + encodeURI(trackNo) // TODO: consider batch tracking
@@ -666,7 +693,77 @@ async function post({ credential, url, reqBody }) {
   }
 }
 
+async function _delete({ credential, url }) {
+  const config = { headers: await getHeaders(credential) }
+  try {
+    return await axios.delete(url, config)
+  } catch (e) {
+    if (e?.response?.status === 401) throw new AuthError("invalid_secret", "Credential details are invalid", e)
+    throw e
+  }
+}
+
+// post() returns non-auth errors instead of throwing them
+function throwIfRequestError(result: any) {
+  if (result instanceof Error || result?.isAxiosError) throw result
+  return result
+}
+
 /* Internal */
+
+function getDhlErrorMessage(resp: PickupHttpResponse) {
+  const data = resp?.data
+  const message = data?.detail || data?.message || (data?.reasons || []).map((reason: any) => reason?.msg).filter(Boolean).join(", ")
+  return message || `DHL pickup request failed (HTTP ${resp?.status})`
+}
+
+function buildPackageList(order: any) {
+  let packageList = []
+  for (let pkg of order.packages || []) {
+    for (let i = 0; i < pkg.quantity; i++) {
+      packageList.push({ "weight": pkg.weight, "dimensions": { "length": pkg.length, "width": pkg.width, "height": pkg.height } })
+    }
+  }
+  return packageList
+}
+
+function buildPickupDetails(credential: any, order: any) {
+  const pickup = order.pickup
+
+  let pickupCity = pickup.shipper_city || pickup.shipper_country_a2
+  if (pickup.shipper_country_a2 == "HK") {
+    pickupCity = pickup.shipper_country_a2
+    pickup.shipper_spcode = null
+  }
+  let pickupCountry = countries[pickupCity.toUpperCase().trim()]
+  pickupCity = pickupCountry ? pickupCountry.name : pickupCity
+
+  const postalAddress: any = {
+    "cityName": pickupCity,
+    "countryCode": pickup.shipper_country_a2,
+  }
+  const pickupPostalCode = normalizePostalCode(pickup.shipper_postcode)
+  if (pickupPostalCode) postalAddress.postalCode = pickupPostalCode
+
+  const addressLineList = splitStringByLength(pickup.address_line, 45)
+  if (addressLineList.length >= 1) postalAddress.addressLine1 = addressLineList[0]
+  if (addressLineList.length >= 2) postalAddress.addressLine2 = addressLineList[1]
+  if (addressLineList.length >= 3) postalAddress.addressLine3 = addressLineList[2]
+
+  return {
+    "postalAddress": postalAddress,
+    "contactInformation": {
+      "phone": pickup.phone_country_code + pickup.phone_no,
+      "companyName": cutString(pickup.company_name?.length > 0 ? pickup.company_name : credential.display_name, 100),
+      "fullName": cutString(order.shipper_name, 22),
+    },
+  }
+}
+
+function buildSpecialInstructions(pickup: any) {
+  const specialInstruction = `${pickup?.instructions || ''}`.trim()
+  return specialInstruction ? [{ "value": specialInstruction }] : null
+}
 
 async function getUrl(path: string): Promise<string> {
   return strapi.config.get('url.dhl.base', '') + path;
@@ -723,8 +820,8 @@ function normalizePostalCode(postalCode: string) {
   return postalCode
 }
 
-function buildPlannedShippingDateAndTime(countryCode: string, pickup?: any) {
-  const timezone = getTimezoneByCountry(countryCode)
+function buildPlannedShippingDateAndTime(countryCode: string, stateCode: string, pickup?: any) {
+  const timezone = getTimezoneByCountry(countryCode, stateCode)
   const pickupReadyDateTime = buildPickupReadyDateTime(pickup, timezone)
   return (pickupReadyDateTime || moment().tz(timezone)).format("YYYY-MM-DDTHH:mm:ss [GMT]Z")
 }
@@ -734,11 +831,4 @@ function buildPickupReadyDateTime(pickup: any, timezone: string) {
 
   const dateTime = moment.tz(`${pickup.pickup_date}${pickup.ready_time}`, "YYYYMMDDHHmm", timezone)
   return dateTime.isValid() ? dateTime : null
-}
-
-function getTimezoneByCountry(countryCode: string) {
-  if (!countryCode) return "UTC"
-  const timezones = moment.tz.zonesForCountry(countryCode.toUpperCase()) || []
-  if (timezones.length > 0) return timezones[0]
-  return "UTC"
 }

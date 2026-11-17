@@ -155,6 +155,12 @@ export const ORDER_STATUS = {
 
 export const CLOSED_ORDER_STATUSES = [ORDER_STATUS.CANCELLED]
 
+export const PICKUP_STATUS = {
+  SCHEDULED: 'scheduled',
+  FAILED: 'failed',
+  CANCELLED: 'cancelled',
+}
+
 export const TRACKING_STATUS = {
   PENDING_PICKUP: { // waiting for pickup
     code: "pending_pickup",

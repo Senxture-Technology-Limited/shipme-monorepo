@@ -60,6 +60,10 @@ class FedexV1Client {
     return this.pickupClient.pickup({ credential: params.credential, order: params.order })
   }
 
+  async cancelPickup(params: { credential: any, order: any, ref: any }): Promise<void> {
+    return this.pickupClient.cancel(params)
+  }
+
   async track(params: { credential: any, trackNo: string }): Promise<[TrackResult, ResultError]> {
     return this.trackClient.track({ credential: params.credential, trackNo: params.trackNo })
   }

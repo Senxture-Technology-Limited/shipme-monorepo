@@ -7,13 +7,12 @@ import (
 /* Data Object Model */
 
 type ShipmentOrderDO struct {
-	ID                  int      `gorm:"column:id"`
-	OrderID             string   `gorm:"column:order_id"`
-	TrackNo             string   `gorm:"column:track_no"`
-	ShipmeAcctNo        string   `gorm:"column:shipme_acct_no"`
-	QuotationAmt        *float64 `gorm:"column:quotation_amt"`
-	QuotationCcy        *string  `gorm:"column:quotation_ccy"`
-	QuotationPercentage *float64 `gorm:"column:quotation_percentage"`
+	ID           int      `gorm:"column:id"`
+	OrderID      string   `gorm:"column:order_id"`
+	TrackNo      string   `gorm:"column:track_no"`
+	ShipmeAcctNo string   `gorm:"column:shipme_acct_no"`
+	QuotationAmt *float64 `gorm:"column:quotation_amt"`
+	QuotationCcy *string  `gorm:"column:quotation_ccy"`
 }
 
 func (do ShipmentOrderDO) TableName() string {

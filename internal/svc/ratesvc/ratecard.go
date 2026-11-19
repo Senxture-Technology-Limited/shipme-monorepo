@@ -46,6 +46,20 @@ func (svc *RateSvc) MatchRateCard(ctx context.Context, collectionId, countryAlph
 		}
 	}
 
+	if rate == nil {
+		rate, err = dao.NewRateCardDAO(svc.db).Get(ctx, []dao.QueryForm{
+			{Column: enum.ColRateCard_collectionId, Operator: enum.QueryOperatorTypeEqual, Value: collectionId},
+			{Column: enum.ColRateCard_toCodeType, Operator: enum.QueryOperatorTypeEqual, Value: enum.RateToCodeTypeCountryAlpha2},
+			{Column: enum.ColRateCard_toCode, Operator: enum.QueryOperatorTypeEqual, Value: enum.RateCardWildcard},
+			{Column: enum.ColRateCard_weightFrom, Operator: enum.QueryOperatorTypeLte, Value: weight},
+		}, []dao.OrderByForm{
+			{Column: string(enum.RateCardColWeightFrom), IsDesc: true},
+		})
+		if err != nil {
+			return nil, fmt.Errorf("get rate by wildcard: %w", err)
+		}
+	}
+
 	return rate, nil
 }
 

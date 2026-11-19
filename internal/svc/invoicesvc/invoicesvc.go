@@ -427,7 +427,8 @@ func indexInvoiceRateCollections(collections []dao.RateCardCollectionDO) (totalM
 	return totalMap, freightMap
 }
 
-// Assigned cards are tried before public cards. Within each source, total is tried before freight.
+// Assigned cards are tried before public cards. Within each source, total is tried before freight,
+// and an exact delivery type is tried before the wildcard one.
 func invoiceRateCandidates(lookup invoiceRateLookup, vendor, service, deliveryType, packageType string) []invoiceRateCandidate {
 	var candidates []invoiceRateCandidate
 	for _, source := range []struct {
@@ -437,11 +438,15 @@ func invoiceRateCandidates(lookup invoiceRateLookup, vendor, service, deliveryTy
 		{lookup.assignedTotal, lookup.assignedFreight},
 		{lookup.publicTotal, lookup.publicFreight},
 	} {
-		if collection := findRateCollection(source.total, vendor, service, deliveryType, packageType); (collection != dao.RateCardCollectionDO{}) {
-			candidates = append(candidates, invoiceRateCandidate{collection: collection, isTotal: true})
+		for _, collectionDeliveryType := range []string{deliveryType, enum.RateCardWildcard} {
+			if collection := findRateCollection(source.total, vendor, service, collectionDeliveryType, packageType); (collection != dao.RateCardCollectionDO{}) {
+				candidates = append(candidates, invoiceRateCandidate{collection: collection, isTotal: true})
+			}
 		}
-		if collection := findRateCollection(source.freight, vendor, service, deliveryType, packageType); (collection != dao.RateCardCollectionDO{}) {
-			candidates = append(candidates, invoiceRateCandidate{collection: collection, isTotal: false})
+		for _, collectionDeliveryType := range []string{deliveryType, enum.RateCardWildcard} {
+			if collection := findRateCollection(source.freight, vendor, service, collectionDeliveryType, packageType); (collection != dao.RateCardCollectionDO{}) {
+				candidates = append(candidates, invoiceRateCandidate{collection: collection, isTotal: false})
+			}
 		}
 	}
 	return candidates
@@ -665,7 +670,6 @@ func addShipmentDetailsToExcelInvoice(
 		return 0, fmt.Errorf("shipment (%s, %s): %w", shipment.ShipmentNumber, shipment.GetShipDate(), err)
 	}
 	orderRatingAmt, hasOrderRating := shipmentOrderRatingAmt(shipmentOrder)
-	hasCustomerPercentage := hasOrderRating && shipmentOrder.QuotationPercentage != nil && *shipmentOrder.QuotationPercentage > 0
 
 	hasRateService := strings.TrimSpace(rateServiceCode) != ""
 	isRateCardFound := false
@@ -738,7 +742,7 @@ func addShipmentDetailsToExcelInvoice(
 			}
 			break
 		}
-		if !isRateCardFound && unmatchedFreightCollection && isUPSShipment && !hasCustomerPercentage {
+		if !isRateCardFound && unmatchedFreightCollection && isUPSShipment {
 			excel.SetCellFormula(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow), "=1/0")
 			excel.SetCellValue(page, fmt.Sprintf("%s%d", ExcelShipmentFuelHeaderColumn, startRowNo+ExcelShipmentFuelCostRow), "燃油附加費")
 			fuelPercentage := GetFuelPercentage(shipment.GetShipDate(), fuelSurchargeList)
@@ -752,12 +756,6 @@ func addShipmentDetailsToExcelInvoice(
 				fmt.Sprintf("=SUM(%s%d, INDIRECT(\"%s%d:%s\"&(%s%d - 1))) * %s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentFreightCostRow, ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow, ExcelShipmentAmountValueColumn, ExcelShipmentTotalHiddenValueColumn, startRowNo+ExcelShipmentTotalCellHiddenRow, ExcelShipmentFuelValueColumn, startRowNo+ExcelShipmentFuelCostRow),
 			)
 		}
-	}
-
-	if !isRateCardFound && hasCustomerPercentage {
-		cost := ratesvc.New(db, logger.New()).CalculatePercentageCost(orderRatingAmt, *shipmentOrder.QuotationPercentage)
-		setPercentageFreightToExcel(excel, page, startRowNo, isUPSShipment, &cost)
-		isPercentagePriced = true
 	}
 
 	if !isPercentagePriced && ((isUPSShipment && !isUPSServiceDetected) || (!isUPSShipment && !isRateCardFound)) {

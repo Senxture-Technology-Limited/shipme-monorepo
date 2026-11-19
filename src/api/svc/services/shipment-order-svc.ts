@@ -27,6 +27,7 @@ import quotationPercentageSvc from './quotation-percentage-svc';
 
 export default {
   quoteFromRateCard,
+  quoteOrderFromVendor,
   saveDraft,
   create,
   update,
@@ -65,23 +66,15 @@ async function quoteFromRateCard(data, fuelChargeMeta, credentialRating = null) 
   if (!zone) throw new Error("Unsupported Country Code: " + countryAlpha2)
 
   const packageType = req.additional?.package_type
-  let rateCard
-  try {
-    rateCard = await rateCardSvc.matchRateCardByCustomer({
-      customerNo: req.shipme_acct_no,
-      vendor: vendor,
-      service: service,
-      zoneDO: zone,
-      isExport: isExport,
-      weight: billableWeight.toNumber(),
-      packageType: packageType,
-    });
-  } catch (err) {
-    if (!quotationPercentageSvc.isRateCardMiss(err)) throw err
-    const customerPercentage = await quotationPercentageSvc.getCustomerQuotationPercentage(req.shipme_acct_no)
-    if (customerPercentage == null) throw err
-    return await quoteByPercentage({ order: { ...req, vendor, service }, billableWeight, percentage: customerPercentage, credentialRating })
-  }
+  const rateCard = await rateCardSvc.matchRateCardByCustomer({
+    customerNo: req.shipme_acct_no,
+    vendor: vendor,
+    service: service,
+    zoneDO: zone,
+    isExport: isExport,
+    weight: billableWeight.toNumber(),
+    packageType: packageType,
+  });
 
   if (quotationPercentageSvc.isPercentageRateCard(rateCard)) {
     return await quoteByPercentage({ order: { ...req, vendor, service }, billableWeight, percentage: rateCard.price_amt, credentialRating })

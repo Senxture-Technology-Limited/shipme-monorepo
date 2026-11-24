@@ -9,6 +9,7 @@ import (
 
 type VendorCountryPSSDAO interface {
 	GetList(ctx context.Context, query VendorCountryPSSQueryForm) ([]VendorCountryPSSDO, error)
+	GetListByVersionIDs(ctx context.Context, versionIDList []int) ([]VendorCountryPSSDO, error)
 }
 
 type VendorCountryPSSDAOImpl struct {
@@ -29,6 +30,18 @@ type VendorCountryPSSQueryForm struct {
 func (dao *VendorCountryPSSDAOImpl) GetList(ctx context.Context, query VendorCountryPSSQueryForm) ([]VendorCountryPSSDO, error) {
 	pssList := []VendorCountryPSSDO{}
 	result := dao.conn.getDb(ctx, &VendorCountryPSSDO{}).Where(util.StructToJsonMap(query)).Find(&pssList)
+	if result.Error != nil {
+		return nil, fmt.Errorf("db: %w", result.Error)
+	}
+	return pssList, nil
+}
+
+func (dao *VendorCountryPSSDAOImpl) GetListByVersionIDs(ctx context.Context, versionIDList []int) ([]VendorCountryPSSDO, error) {
+	pssList := []VendorCountryPSSDO{}
+	if len(versionIDList) == 0 {
+		return pssList, nil
+	}
+	result := dao.conn.getDb(ctx, &VendorCountryPSSDO{}).Where("version_id IN ?", versionIDList).Find(&pssList)
 	if result.Error != nil {
 		return nil, fmt.Errorf("db: %w", result.Error)
 	}

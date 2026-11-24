@@ -56,11 +56,19 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 		return "", fmt.Errorf("create output folder: %w", err)
 	}
 
-	pssList, err := dao.NewVendorCountryPSSDAO(db).GetList(ctx, dao.VendorCountryPSSQueryForm{})
+	pssVersionList, err := dao.NewVendorCountryPSSVersionDAO(db).ListNotCancelled(ctx)
+	if err != nil {
+		return "", fmt.Errorf("db.ListVendorCountryPSSVersion: %w", err)
+	}
+	pssVersionIDList := make([]int, 0, len(pssVersionList))
+	for _, version := range pssVersionList {
+		pssVersionIDList = append(pssVersionIDList, version.ID)
+	}
+	pssList, err := dao.NewVendorCountryPSSDAO(db).GetListByVersionIDs(ctx, pssVersionIDList)
 	if err != nil {
 		return "", fmt.Errorf("db.GetVendorCountryPSSList: %w", err)
 	}
-	pssMap := parsePssListToMap(pssList)
+	pssRates := newPSSLookup(pssVersionList, pssList)
 	vendorCountryZoneList, err := dao.NewVendorCountryZoneDAO(db).GetList(ctx, dao.VendorCountryZoneQueryForm{})
 	if err != nil {
 		return "", fmt.Errorf("db.GetVendorCountryZoneList: %w", err)
@@ -243,7 +251,7 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 
 		totalAdditional := 0
 		for _, shipment := range shipmentList {
-			additional, err := addShipmentDetailsToExcelInvoice(db, excel, customer, shipment, i, req, fuelSurchargeMap, rateLookup, discountMap, pssMap, vendorCountryZoneMap, totalAdditional)
+			additional, err := addShipmentDetailsToExcelInvoice(db, excel, customer, shipment, i, req, fuelSurchargeMap, rateLookup, discountMap, pssRates, vendorCountryZoneMap, totalAdditional)
 			if err != nil {
 				return "", fmt.Errorf("add shipment details to excel invoice: %w", err)
 			}
@@ -290,31 +298,6 @@ func GenerateExcelInvoiceZipFromModelInvoiceMap(
 	return zipFilePath, nil
 }
 
-// return: map[vendor]map[country]map[service]map[deliveryType]pss
-func parsePssListToMap(pssList []dao.VendorCountryPSSDO) (pssMap map[string]map[string]map[string]map[string]float64) {
-	pssMap = map[string]map[string]map[string]map[string]float64{}
-	for _, pss := range pssList {
-		vendor := strings.ToLower(strings.TrimSpace(pss.Vendor))
-		country := strings.ToUpper(strings.TrimSpace(pss.CountryAlpha2))
-		service := strings.TrimSpace(pss.Service)
-		deliveryType := strings.ToLower(strings.TrimSpace(pss.DeliveryType))
-		if vendor == "" || country == "" || service == "" || deliveryType == "" {
-			continue
-		}
-		if _, ok := pssMap[vendor]; !ok {
-			pssMap[vendor] = map[string]map[string]map[string]float64{}
-		}
-		if _, ok := pssMap[vendor][country]; !ok {
-			pssMap[vendor][country] = map[string]map[string]float64{}
-		}
-		if _, ok := pssMap[vendor][country][service]; !ok {
-			pssMap[vendor][country][service] = map[string]float64{}
-		}
-		pssMap[vendor][country][service][deliveryType] = pss.PSS
-	}
-	return pssMap
-}
-
 // return: map[vendor]map[country]map[deliveryType]zoneCode
 func parseVendorCountryZoneListToMap(zoneList []dao.VendorCountryZoneDO) (zoneMap map[string]map[string]map[string]string) {
 	zoneMap = map[string]map[string]map[string]string{}
@@ -354,7 +337,7 @@ func getVendorCountryZone(
 }
 
 func calculatePSSAmount(
-	pssMap map[string]map[string]map[string]map[string]float64,
+	pssRates pssLookup,
 	discountMap map[string]dao.DiscountAssignmentDO,
 	vendor string,
 	service string,
@@ -363,6 +346,7 @@ func calculatePSSAmount(
 	destinationCountryAlpha2 string,
 	zone string,
 	billableWeight float64,
+	shipDate time.Time,
 ) (amount float64, ok bool) {
 	vendor = strings.ToLower(strings.TrimSpace(vendor))
 	service = strings.TrimSpace(service)
@@ -375,7 +359,7 @@ func calculatePSSAmount(
 		return 0, false
 	}
 
-	pssRate, ok := pssMap[vendor][countryAlpha2][service][deliveryType]
+	pssRate, ok := pssRates.get(vendor, service, deliveryType, countryAlpha2, shipDate)
 	if !ok {
 		return 0, false
 	}
@@ -518,7 +502,7 @@ func addShipmentDetailsToExcelInvoice(
 	fuelSurchargeMap map[string][]dao.UPSFuelSurchargeDO,
 	rateLookup invoiceRateLookup,
 	discountMap map[string]dao.DiscountAssignmentDO,
-	pssMap map[string]map[string]map[string]map[string]float64, // map[vendor]map[country]map[service]map[deliveryType]pss
+	pssRates pssLookup,
 	vendorCountryZoneMap map[string]map[string]map[string]string, // map[vendor]map[country]map[deliveryType]zone
 	prevAdditional int,
 ) (additional int, err error) {
@@ -595,7 +579,7 @@ func addShipmentDetailsToExcelInvoice(
 
 	fuelSurchargeList := fuelSurchargeMap[vendorForRate]
 	if !isUPSShipment && rateServiceCode != "" {
-		if pssAmount, ok := calculatePSSAmount(pssMap, discountMap, vendorForRate, rateServiceCode, deliveryType, shipment.FromCountryAlpha2, shipment.DestinationCountryAlpha2, zoneForRate, billableWeight); ok {
+		if pssAmount, ok := calculatePSSAmount(pssRates, discountMap, vendorForRate, rateServiceCode, deliveryType, shipment.FromCountryAlpha2, shipment.DestinationCountryAlpha2, zoneForRate, billableWeight, shipment.GetShipDate()); ok {
 			isPSSCalculated = true
 			excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), pssAmount, 2, 64)
 		}
@@ -625,7 +609,7 @@ func addShipmentDetailsToExcelInvoice(
 				continue
 			}
 
-			if pssAmount, ok := calculatePSSAmount(pssMap, discountMap, vendorForRate, service.Code, deliveryType, shipment.FromCountryAlpha2, shipment.DestinationCountryAlpha2, strconv.Itoa(zone), billableWeight); ok {
+			if pssAmount, ok := calculatePSSAmount(pssRates, discountMap, vendorForRate, service.Code, deliveryType, shipment.FromCountryAlpha2, shipment.DestinationCountryAlpha2, strconv.Itoa(zone), billableWeight, shipment.GetShipDate()); ok {
 				isPSSCalculated = true
 				excel.SetCellFloat(page, fmt.Sprintf("%s%d", ExcelShipmentAmountValueColumn, startRowNo+ExcelShipmentPeakSeasonSurchargeRow), pssAmount, 2, 64)
 			}

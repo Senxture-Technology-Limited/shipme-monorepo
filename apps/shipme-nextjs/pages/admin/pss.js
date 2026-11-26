@@ -14,7 +14,7 @@ const { Text, Title } = Typography;
 // Must match PSS_TIMEZONE in shipme-strapi: versions take effect at 00:00 in this zone.
 const PSS_TIMEZONE = "Asia/Singapore";
 const LEGACY_EFFECTIVE_AT = "1970-01-01";
-const STATUS_COLOR = { active: "green", scheduled: "blue", superseded: "default", cancelled: "red" };
+const STATUS_COLOR = { active: "green", scheduled: "blue", inactive: "default", cancelled: "red" };
 const MAX_SHOWN_ISSUES = 50;
 
 function pssToday() {
@@ -58,7 +58,7 @@ function Pss() {
     const { rows, base_version } = resp.data;
     const suffix = base_version ? `from_v${base_version.version}` : "blank";
     downloadCsv(buildPssCsv(rows), pssCsvFileName(tuple, suffix));
-    if (!base_version) message.info("No version is in effect yet; fill in the PSS of every country.");
+    if (!base_version) message.info("No version is in effect yet; fill in the PSS of each country. Blank countries are saved as 0.");
   };
 
   const viewVersion = async (record) => {
@@ -332,7 +332,7 @@ function PssUploadModal({ open, initialValues, vendorServiceMap, onClose, onCrea
           valuePropName="fileList"
           getValueFromEvent={(event) => Array.isArray(event) ? event : event?.fileList}
           rules={[{ required: true, message: "Select a CSV file" }]}
-          extra="Download the template for the vendor service and direction, edit the pss column, and upload it. Every country needs a value; use 0 for no surcharge."
+          extra="Download the template for the vendor service and direction, edit the pss column, and upload it. Missing or blank countries are saved as 0 (no surcharge)."
         >
           <Upload accept=".csv,text/csv" maxCount={1} beforeUpload={() => false}>
             <Button icon={<UploadOutlined />}>Select CSV</Button>
@@ -367,6 +367,19 @@ function PssUploadModal({ open, initialValues, vendorServiceMap, onClose, onCrea
               ? "Takes effect immediately for new orders."
               : `Takes effect on ${result.effective_at} at 00:00 (UTC+8).`}
           />
+          {result.defaulted_list?.length > 0 && (
+            <Alert
+              type="warning"
+              showIcon
+              style={{ marginBottom: 12 }}
+              message={`${result.defaulted_list.length} ${result.defaulted_list.length === 1 ? "country has" : "countries have"} no PSS in the file and will be saved as 0`}
+              description={(
+                <div style={{ maxHeight: 120, overflowY: "auto" }}>
+                  {result.defaulted_list.map((row) => `${row.country_alpha_2} ${row.country_name}`).join(", ")}
+                </div>
+              )}
+            />
+          )}
           {result.base_version && result.change_list.length > 0 && (
             <Table
               rowKey="country_alpha_2"

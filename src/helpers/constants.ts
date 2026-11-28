@@ -185,6 +185,11 @@ export const FINALIZED_TRACKING_STATUS_CODE_LIST = [
   TRACKING_STATUS.RETURNED.code,
 ]
 
+export const EU_COUNTRY_A2_LIST = [
+  "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU",
+  "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK",
+]
+
 export const SIGNATURE_TYPE = {
   NOT_REQUIRED: "",
   REQUIRED: "1",

@@ -13,6 +13,7 @@ type RateCardDO struct {
 	VendorService string   `gorm:"column:vendor_service"`
 	WeightFrom    float64  `gorm:"column:weight_from"`
 	PriceAmt      float64  `gorm:"column:price_amt"`
+	PriceType     *string  `gorm:"column:price_type"`
 	WeightUnit    string   `gorm:"column:weight_unit"`
 	PriceCcy      string   `gorm:"column:price_ccy"`
 	ToCode        string   `gorm:"column:to_code"`

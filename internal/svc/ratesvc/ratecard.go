@@ -46,7 +46,32 @@ func (svc *RateSvc) MatchRateCard(ctx context.Context, collectionId, countryAlph
 		}
 	}
 
+	if rate == nil {
+		rate, err = dao.NewRateCardDAO(svc.db).Get(ctx, []dao.QueryForm{
+			{Column: enum.ColRateCard_collectionId, Operator: enum.QueryOperatorTypeEqual, Value: collectionId},
+			{Column: enum.ColRateCard_toCodeType, Operator: enum.QueryOperatorTypeEqual, Value: enum.RateToCodeTypeCountryAlpha2},
+			{Column: enum.ColRateCard_toCode, Operator: enum.QueryOperatorTypeEqual, Value: enum.RateCardWildcard},
+			{Column: enum.ColRateCard_weightFrom, Operator: enum.QueryOperatorTypeLte, Value: weight},
+		}, []dao.OrderByForm{
+			{Column: string(enum.RateCardColWeightFrom), IsDesc: true},
+		})
+		if err != nil {
+			return nil, fmt.Errorf("get rate by wildcard: %w", err)
+		}
+	}
+
 	return rate, nil
+}
+
+func (svc *RateSvc) IsPercentageRateCard(rateCard *dao.RateCardDO) bool {
+	return rateCard != nil && rateCard.PriceType != nil && enum.RateCardPriceType(*rateCard.PriceType) == enum.RateCardPriceTypePercentage
+}
+
+// percentage is a whole number (10 = 10%)
+func (svc *RateSvc) CalculatePercentageCost(ratingAmt, percentage float64) (cost float64) {
+	multiplier := decimal.NewFromInt(1).Add(decimal.NewFromFloat(percentage).Div(decimal.NewFromInt(100)))
+	cost, _ = decimal.NewFromFloat(ratingAmt).Mul(multiplier).RoundUp(2).Float64()
+	return cost
 }
 
 func (svc *RateSvc) CalculateCost(rateCard *dao.RateCardDO, weight float64) (cost float64) {

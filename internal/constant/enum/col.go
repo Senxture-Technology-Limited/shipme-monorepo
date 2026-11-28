@@ -86,6 +86,8 @@ var (
 	ColRateCardCollection_publishedAt Col = "published_at"
 	ColRateCardCollection_createdById Col = "created_by_id"
 	ColRateCardCollection_updatedById Col = "updated_by_id"
+	ColShipmentOrder_id Col = "id"
+	ColShipmentOrder_trackNo Col = "track_no"
 )
 
 var (
@@ -173,6 +175,8 @@ var (
 		ColRateCardCollection_publishedAt: true,
 		ColRateCardCollection_createdById: true,
 		ColRateCardCollection_updatedById: true,
+		ColShipmentOrder_id: true,
+		ColShipmentOrder_trackNo: true,
 	}
 )
 

@@ -21,6 +21,9 @@ const SHIPMENT_DRAFT_QUOTE_ACTION = "api::v1.user.shipmentDraftQuote"
 const SHIPMENT_DRAFT_SAVE_ACTION = "api::v1.user.shipmentDraftSave"
 const SHIPMENT_QUOTE_ACTION = "api::v1.user.shipmentQuote"
 
+const CREDENTIAL_UPDATE_ACTION = "api::v1.admin.credentialUpdate"
+const CREDENTIAL_PRIORITY_UPDATE_ACTION = "api::v1.admin.credentialPriorityUpdate"
+
 async function grantRateCardCollectionPermissions(strapi) {
   const publicRole = await strapi.query("plugin::users-permissions.role").findOne({
     where: { type: "public" },
@@ -75,6 +78,28 @@ async function grantShipmentDraftQuotePermission(strapi) {
   }
 }
 
+async function grantCredentialPriorityPermission(strapi) {
+  const publicRole = await strapi.query("plugin::users-permissions.role").findOne({
+    where: { type: "public" },
+  })
+  const permissions = await strapi.query("plugin::users-permissions.permission").findMany({
+    where: { action: CREDENTIAL_UPDATE_ACTION },
+    populate: ["role"],
+  })
+
+  for (const permission of permissions) {
+    const roleId = permission.role?.id ?? permission.role
+    if (!roleId || roleId === publicRole?.id) continue
+    const existing = await strapi.query("plugin::users-permissions.permission").findOne({
+      where: { action: CREDENTIAL_PRIORITY_UPDATE_ACTION, role: roleId },
+    })
+    if (existing) continue
+    await strapi.query("plugin::users-permissions.permission").create({
+      data: { action: CREDENTIAL_PRIORITY_UPDATE_ACTION, role: roleId },
+    })
+  }
+}
+
 export default {
   /**
    * An asynchronous register function that runs before
@@ -101,6 +126,11 @@ export default {
       await grantShipmentDraftQuotePermission(strapi)
     } catch (err) {
       strapi.log.warn(`Unable to grant shipment draft quote permission: ${err?.message || err}`)
+    }
+    try {
+      await grantCredentialPriorityPermission(strapi)
+    } catch (err) {
+      strapi.log.warn(`Unable to grant credential priority permission: ${err?.message || err}`)
     }
   },
 };

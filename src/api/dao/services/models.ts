@@ -15,6 +15,7 @@ export interface CredentialDO extends DO {
   partner: string;
   vendor_version: string;
   is_without_discount: boolean;
+  priority?: number;
 }
 
 export interface CredentialAssignmentDO extends DO {

@@ -506,7 +506,11 @@ async function quoteOrderFromVendor(order, isBatchCreate, options?: { excludeCre
     const result = amount.compare({
       a: { amount: prev?.rate?.total?.negotiatedAmount, currency: prev?.rate?.total?.negotiatedCurrency },
       b: { amount: curr?.rate?.total?.negotiatedAmount, currency: curr?.rate?.total?.negotiatedCurrency },
+      decimalPlaces: 2,
     })
+    if (result == amount.RESULT.EQUAL) {
+      return credentialPriority(curr.credential) < credentialPriority(prev.credential) ? curr : prev;
+    }
     return result == amount.RESULT.GREATER ? curr : prev;
   })
 
@@ -520,6 +524,12 @@ async function quoteOrderFromVendor(order, isBatchCreate, options?: { excludeCre
     fuel_charge: await fuelChargeSvc.getLatestFuelCharge({ vendor: order.vendor, justBefore: moment() }),
     transportation: { bill_type: transportationBillType },
   }
+}
+
+// 1 is the highest priority; credentials without a priority rank last.
+function credentialPriority(credential) {
+  const priority = credential?.priority
+  return Number.isInteger(priority) && priority > 0 ? priority : Number.MAX_SAFE_INTEGER
 }
 
 async function submitOrder({ credential, channel, order }) {

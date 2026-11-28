@@ -1,5 +1,6 @@
 import React from 'react';
 import { Empty, InputNumber, Table, Typography } from 'antd';
+import RateCardPriceTypeSelect, { RATE_CARD_PRICE_TYPE_PERCENTAGE } from './RateCardPriceTypeSelect';
 
 const { Text } = Typography;
 
@@ -14,31 +15,42 @@ const RateCardTable = ({ rateCard, editable, priceChangeMap = {}, onPriceChangeM
       key: column,
       align: 'right',
       render: (value, record) => {
-        if (!editable) return formatPrice(value, rateCard.currency)
+        const priceType = record._priceTypeMap?.[column] === RATE_CARD_PRICE_TYPE_PERCENTAGE ? RATE_CARD_PRICE_TYPE_PERCENTAGE : null
+        if (!editable) return formatPrice(value, rateCard.currency, !!priceType)
         const id = record._rateCardIdMap?.[column]
-        if (!id) return formatPrice(value, rateCard.currency)
-        const changedPrice = priceChangeMap[id]?.price_amt
-        const displayValue = changedPrice == null ? value : changedPrice
+        if (!id) return formatPrice(value, rateCard.currency, !!priceType)
+        const change = priceChangeMap[id]
+        const displayValue = change?.price_amt == null ? value : change.price_amt
+        const displayPriceType = change ? change.price_type : priceType
+
+        const updateChange = (nextPrice, nextPriceType) => {
+          onPriceChangeMapChange((current) => {
+            const next = { ...current }
+            if (nextPrice == null || (Number(nextPrice) === Number(value) && nextPriceType === priceType)) {
+              delete next[id]
+            } else {
+              next[id] = { id: id, price_amt: nextPrice, price_type: nextPriceType }
+            }
+            return next
+          })
+        }
 
         return (
           <InputNumber
             min={0.01}
             precision={2}
             value={displayValue}
-            onChange={(nextValue) => {
-              onPriceChangeMapChange((current) => {
-                const next = { ...current }
-                if (nextValue == null || Number(nextValue) === Number(value)) {
-                  delete next[id]
-                } else {
-                  next[id] = { id: id, price_amt: nextValue }
-                }
-                return next
-              })
-            }}
+            addonAfter={(
+              <RateCardPriceTypeSelect
+                value={displayPriceType}
+                currency={rateCard.currency}
+                onChange={(nextPriceType) => updateChange(displayValue, nextPriceType)}
+              />
+            )}
+            onChange={(nextValue) => updateChange(nextValue, displayPriceType)}
             style={{
-              width: 110,
-              background: priceChangeMap[id] ? '#fff7e6' : undefined,
+              width: 170,
+              background: change ? '#fff7e6' : undefined,
             }}
           />
         )
@@ -114,13 +126,14 @@ function formatWeightRange(weightRange, weightUnit) {
   return `${weightRange} ${unit}`
 }
 
-function formatPrice(value, currency) {
+function formatPrice(value, currency, isPercentage = false) {
   if (value == null || value === '') return <Text type="secondary">-</Text>
 
   const number = Number(value)
   const formattedValue = Number.isNaN(number)
     ? value
     : number.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  if (isPercentage) return <Text>{formattedValue}%</Text>
   const symbol = getCurrencySymbol(currency)
 
   return <Text>{symbol}{formattedValue}</Text>

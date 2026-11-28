@@ -1,5 +1,7 @@
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import { Alert, Button, Form, Input, InputNumber, Popconfirm, Select, Space, Table, Tag } from "antd";
+import PriceTypeSelect from "../elements/RateCardPriceTypeSelect";
+import { RATE_CARD_WILDCARD } from "../../services/constants";
 const { Option } = Select;
 const COUNTRY_DESTINATION_TYPE = "country_alpha_2";
 
@@ -53,7 +55,7 @@ export default function RateCardDraftEditor({
       fixed: "left",
       render: (value, row) => (
         <InputNumber
-          min={0.01}
+          min={0}
           value={value}
           placeholder="0.5"
           style={{ width: "100%" }}
@@ -114,7 +116,7 @@ export default function RateCardDraftEditor({
             size="small"
             value={destination.code}
             maxLength={isCountryDestination(destination.type) ? 2 : 30}
-            placeholder={isCountryDestination(destination.type) ? "HK" : "1"}
+            placeholder={isCountryDestination(destination.type) ? `HK or ${RATE_CARD_WILDCARD}` : "1"}
             onChange={(event) => updateDestination(destination.key, {
               code: isCountryDestination(destination.type)
                 ? event.target.value.toUpperCase()
@@ -125,12 +127,24 @@ export default function RateCardDraftEditor({
       ),
       dataIndex: destination.key,
       key: destination.key,
-      width: 160,
+      width: 200,
       render: (_, row) => (
         <InputNumber
           min={0}
           value={row.prices[destination.key]}
           placeholder={editor.currency}
+          addonAfter={(
+            <PriceTypeSelect
+              value={row.rateMeta[destination.key]?.price_type}
+              currency={editor.currency}
+              onChange={(priceType) => updateRow(row.key, {
+                rateMeta: {
+                  ...row.rateMeta,
+                  [destination.key]: { ...(row.rateMeta[destination.key] || {}), price_type: priceType },
+                },
+              })}
+            />
+          )}
           style={{ width: "100%" }}
           onChange={(nextValue) => updateRow(row.key, {
             prices: { ...row.prices, [destination.key]: nextValue },
@@ -194,6 +208,7 @@ export default function RateCardDraftEditor({
             <Select value={editor.delivery_type} onChange={(delivery_type) => updateEditor({ delivery_type })}>
               <Option value="import">IMPORT</Option>
               <Option value="export">EXPORT</Option>
+              <Option value={RATE_CARD_WILDCARD}>ANY (*)</Option>
             </Select>
           </Form.Item>
           <Form.Item label="Package Type">
@@ -325,6 +340,7 @@ export function normalizeDraft(draft) {
     row.rateMeta[destinationKey] = {
       source_sheet: rate.source_sheet,
       source_cell: rate.source_cell,
+      price_type: rate.price_type,
     };
   });
 
@@ -360,6 +376,7 @@ export function serializeDraft(draft) {
         weight_from: Number(row.weight_from),
         weight_till: row.weight_till == null || row.weight_till === "" ? null : Number(row.weight_till),
         price_amt: Number(price),
+        ...(meta.price_type === "percentage" ? { price_type: "percentage" } : {}),
         weight_unit: editor.weight_unit,
         price_ccy: editor.currency,
         to_code: destinationType === COUNTRY_DESTINATION_TYPE
@@ -388,7 +405,7 @@ export function serializeDraft(draft) {
 export function validateDraft(draft) {
   const editor = draft._editor;
   if (!editor.vendor || !editor.service) return "Select a vendor service";
-  if (!["import", "export"].includes(editor.delivery_type)) return "Select import or export direction";
+  if (!["import", "export", RATE_CARD_WILDCARD].includes(editor.delivery_type)) return "Select a direction";
   if (!/^[A-Z]{3}$/.test(editor.currency || "")) return "Currency must be a three-letter code";
   if (!editor.weight_unit) return "Select a weight unit";
   if (!editor.destinations.length) return "The rate card needs at least one destination column";
@@ -403,8 +420,8 @@ export function validateDraft(draft) {
       return `Destination ${index + 1}: select Zone or Country`;
     }
     if (!code) return `Destination ${index + 1}: enter a code`;
-    if (destinationType === COUNTRY_DESTINATION_TYPE && !/^[A-Z]{2}$/.test(code.toUpperCase())) {
-      return `Destination ${index + 1}: country code must contain two letters`;
+    if (destinationType === COUNTRY_DESTINATION_TYPE && code !== RATE_CARD_WILDCARD && !/^[A-Z]{2}$/.test(code.toUpperCase())) {
+      return `Destination ${index + 1}: country code must contain two letters or ${RATE_CARD_WILDCARD}`;
     }
     const destinationKey = `${destinationType}:${destinationType === COUNTRY_DESTINATION_TYPE ? code.toUpperCase() : code}`;
     if (destinationKeys.has(destinationKey)) {
@@ -421,7 +438,9 @@ export function validateDraft(draft) {
     const row = editor.rows[index];
     const weightFrom = Number(row.weight_from);
     const weightTill = row.weight_till == null || row.weight_till === "" ? null : Number(row.weight_till);
-    if (!Number.isFinite(weightFrom) || weightFrom <= 0) return `Row ${index + 1}: enter a valid starting weight`;
+    if (row.weight_from == null || row.weight_from === "" || !Number.isFinite(weightFrom) || weightFrom < 0) {
+      return `Row ${index + 1}: enter a valid starting weight`;
+    }
     if (weightTill != null && (!Number.isFinite(weightTill) || weightTill < weightFrom)) {
       return `Row ${index + 1}: ending weight must not be below starting weight`;
     }

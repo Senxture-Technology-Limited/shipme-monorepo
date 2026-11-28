@@ -730,6 +730,9 @@ module.exports = {
     FREIGHT: 'freight',
   },
 
+  // matches any country or any direction
+  RATE_CARD_WILDCARD: '*',
+
   COMMERCIAL_INVOICE_UNIT_OPTION_MAP: {
     ups: [
       { label: "BA (Barrel)", value: "BA" },

@@ -14,7 +14,7 @@ import quotationStore from "../../components/store/quotation-store";
 
 import { useState, useEffect } from 'react';
 import getConfig from "next/config";
-import { COMMERCIAL_INVOICE_UNIT_OPTION_MAP, GO_RESP_CODE, VENDOR } from '../../services/constants';
+import { COMMERCIAL_INVOICE_UNIT_OPTION_MAP, GO_RESP_CODE, SP_CODE_REQUIRED_COUNTRY_LIST, VENDOR } from '../../services/constants';
 import { VENDOR_MAP, VENDOR_SERVICE_MAP } from '../constants/vendor';
 import Confirm from '../elements/Confirm';
 import BaseTable from '../table/BaseTable';
@@ -25,6 +25,8 @@ const countryCodeList = require('country-codes-list').all()
 const phoneCountryMap = countryCodeList.reduce((m, code) => { m[code.countryCode] = code.countryCallingCode; return m }, {})
 const phoneCountryCodeList = [...new Set(countryCodeList.map(a => a.countryCallingCode))].sort((a, b) => a.localeCompare(b));
 const phoneCountryCodeOptionList = phoneCountryCodeList.map(code => { return { value: code, label: "+" + code } })
+
+const isSpCodeNotRequired = (countryA2) => !!countryA2 && !SP_CODE_REQUIRED_COUNTRY_LIST.includes(countryA2)
 
 const ruleRequired = { required: true, message: "required" }
 const ruleMax30 = { max: 30, message: "max: 30 characters, including space" }
@@ -282,6 +284,14 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
 
   /* Form */
   const [form] = Form.useForm();
+  const isShipperSpCodeDisabled = isSpCodeNotRequired(Form.useWatch("shipper_country_a2", form))
+  const isReceiverSpCodeDisabled = isSpCodeNotRequired(Form.useWatch("receiver_country_a2", form))
+  useEffect(() => {
+    if (isShipperSpCodeDisabled) form.setFieldValue("shipper_spcode", "")
+  }, [isShipperSpCodeDisabled])
+  useEffect(() => {
+    if (isReceiverSpCodeDisabled) form.setFieldValue("receiver_spcode", "")
+  }, [isReceiverSpCodeDisabled])
   const [isQuoting, setIsQuoting] = useState(false)
   const [isSavingDraft, setIsSavingDraft] = useState(false)
   const [isCreatingOrder, setIsCreatingOrder] = useState(false)
@@ -1033,7 +1043,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     form.setFieldValue('shipper_street', address.street)
     form.setFieldValue('shipper_city', address.city)
     form.setFieldValue('shipper_country_a2', address.country_a2)
-    form.setFieldValue('shipper_spcode', address.spcode)
+    form.setFieldValue('shipper_spcode', isSpCodeNotRequired(address.country_a2) ? "" : address.spcode)
     form.setFieldValue('shipper_postcode', address.postcode)
     setLastShipperPostcode(address.postcode)
     form.setFieldValue('shipper_is_residential', address.is_residential)
@@ -1056,7 +1066,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
     form.setFieldValue('receiver_street', address.street)
     form.setFieldValue('receiver_city', address.city)
     form.setFieldValue('receiver_country_a2', address.country_a2)
-    form.setFieldValue('receiver_spcode', address.spcode)
+    form.setFieldValue('receiver_spcode', isSpCodeNotRequired(address.country_a2) ? "" : address.spcode)
     form.setFieldValue('receiver_postcode', address.postcode)
     setLastReceiverPostcode(address.postcode)
     form.setFieldValue('receiver_is_residential', address.is_residential)
@@ -1268,7 +1278,8 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     className='mb-2'
                   >
                     <AutoComplete
-                      placeholder="e.g. AL, CA, NY, etc."
+                      disabled={isShipperSpCodeDisabled}
+                      placeholder={isShipperSpCodeDisabled ? "Not required" : "e.g. AL, CA, NY, etc."}
                       options={shipperSpCodeOptionList}
                       filterOption={autoCompleteOptionFilter}
                       onChange={() => {
@@ -1434,7 +1445,8 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                     className='mb-2'
                   >
                     <AutoComplete
-                      placeholder="e.g. AL, CA, NY, etc."
+                      disabled={isReceiverSpCodeDisabled}
+                      placeholder={isReceiverSpCodeDisabled ? "Not required" : "e.g. AL, CA, NY, etc."}
                       options={receiverSpCodeOptionList}
                       filterOption={autoCompleteOptionFilter}
                       onChange={() => {

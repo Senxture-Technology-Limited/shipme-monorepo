@@ -660,6 +660,7 @@ module.exports = {
       'PH': 'Ulsan',
     },
   },
+  SP_CODE_REQUIRED_COUNTRY_LIST: ['US', 'CA', 'AU', 'BR', 'IT', 'MX', 'IN', 'AR', 'MY', 'ID'],
   USER_TYPE: {
     ADMIN: 'admin',
     USER: 'user',

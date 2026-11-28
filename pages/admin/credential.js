@@ -6,6 +6,7 @@ import { credentialService } from "../../services/credential.service";
 import { Button, Pagination, Select } from 'antd';
 import CredentialCreateDrawer from "../../components/drawer/CredentialCreateDrawer";
 import CredentialUpdateDrawer from "../../components/drawer/CredentialUpdateDrawer";
+import CredentialPriorityDrawer from "../../components/drawer/CredentialPriorityDrawer";
 import { VENDOR_MAP } from "../../components/constants/vendor";
 import { CloseOutlined } from "@ant-design/icons";
 
@@ -21,6 +22,7 @@ function Credential() {
 
   const [openCreateDrawer, setOpenCreateDrawer] = useState(false);
   const [openUpdateDrawer, setOpenUpdateDrawer] = useState(false);
+  const [openPriorityDrawer, setOpenPriorityDrawer] = useState(false);
 
   const refresh = (page, newParams = {}) => {
     setFormType("")
@@ -59,7 +61,10 @@ function Credential() {
                 <div className="col-xxl-12">
                   <div className="card-header px-0">
                     <h4 className="card-title">Credentials</h4>
-                    <Button type="primary" onClick={() => { setOpenCreateDrawer(true) }}>Create</Button>
+                    <div>
+                      <Button onClick={() => { setOpenPriorityDrawer(true) }} style={{ marginRight: 8 }}>Edit Priority</Button>
+                      <Button type="primary" onClick={() => { setOpenCreateDrawer(true) }}>Create</Button>
+                    </div>
                   </div>
 
                   {
@@ -101,6 +106,11 @@ function Credential() {
           credential={credential}
           open={openUpdateDrawer}
           onClose={() => { setOpenUpdateDrawer(false) }}
+          onSuccess={() => { refresh(1) }}
+        />
+        <CredentialPriorityDrawer
+          open={openPriorityDrawer}
+          onClose={() => { setOpenPriorityDrawer(false) }}
           onSuccess={() => { refresh(1) }}
         />
       </LayoutAdmin>

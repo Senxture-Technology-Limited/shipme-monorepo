@@ -11,6 +11,7 @@ export const credentialService = {
   get,
   create,
   update,
+  updatePriority,
   remove,
 };
 
@@ -36,7 +37,7 @@ function list(page, { partner }) {
 
   // convert query to search params
   const searchParams = new URLSearchParams(query);
-  return restClient.get(`${baseUrl}/credentials?publicationState=preview&pagination[page]=${page}&${searchParams.toString()}`, 'admin');
+  return restClient.get(`${baseUrl}/credentials?publicationState=preview&sort[0]=priority:asc&sort[1]=id:asc&pagination[page]=${page}&${searchParams.toString()}`, 'admin');
 }
 
 function all({ partner }) {
@@ -45,7 +46,7 @@ function all({ partner }) {
 
   // convert query to search params
   const searchParams = new URLSearchParams(query);
-  return restClient.get(`${baseUrl}/credentials?publicationState=preview&${searchParams.toString()}&pagination[page]=1&pagination[pageSize]=999999`, 'admin');
+  return restClient.get(`${baseUrl}/credentials?publicationState=preview&sort[0]=priority:asc&sort[1]=id:asc&${searchParams.toString()}&pagination[page]=1&pagination[pageSize]=999999`, 'admin');
 }
 
 /**
@@ -116,6 +117,13 @@ function create(req) {
  */
 function update(id, req) {
   return restClient.post(`${baseUrl}/v1/admin/credential/update`, { id: id, params: req?.data }, 'admin').then((resp) => { return resp?.data });
+}
+
+/**
+ * @param {number[]} idList credential ids, highest priority first
+ */
+function updatePriority(idList) {
+  return restClient.post(`${baseUrl}/v1/admin/credential/priority`, { id_list: idList }, 'admin');
 }
 
 /**

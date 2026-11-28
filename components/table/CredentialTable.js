@@ -5,6 +5,7 @@ import { VENDOR_MAP } from '../constants/vendor';
 
 const CredentialTable = ({ credentialList, pagination, onModify, onPageChange }) => {
   const columns = [
+    { title: 'Priority', key: 'priority', dataIndex: 'priority' },
     { title: 'Partner', key: 'partner', render: (text, record) => { return VENDOR_MAP[record.partner]?.name } },
     { title: 'Version', key: 'partner_version', render: (text, record) => { return VENDOR_MAP[record.partner]?.api_version_map[record.partner_version] } },
     { title: 'Display Name', key: 'display_name', dataIndex: 'display_name' },

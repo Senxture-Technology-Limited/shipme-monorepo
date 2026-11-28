@@ -405,10 +405,19 @@ async function getBestRate({ form, quotation }) {
     let bAmt = b?.rate?.total?.negotiatedAmount
     if (bAmt < 0) bAmt = b?.rate?.total?.amount
 
-    if (parseFloat(aAmt) < parseFloat(bAmt)) return -1
-    if (parseFloat(aAmt) > parseFloat(bAmt)) return 1
-    return 0
+    aAmt = Math.round(parseFloat(aAmt) * 100)
+    bAmt = Math.round(parseFloat(bAmt) * 100)
+
+    if (aAmt < bAmt) return -1
+    if (aAmt > bAmt) return 1
+    return credentialPriority(a?.credential) - credentialPriority(b?.credential)
   })[0]
+}
+
+// 1 is the highest priority; credentials without a priority rank last.
+function credentialPriority(credential) {
+  const priority = credential?.priority
+  return Number.isInteger(priority) && priority > 0 ? priority : Number.MAX_SAFE_INTEGER
 }
 
 /* <- Internal */

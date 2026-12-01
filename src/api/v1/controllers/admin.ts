@@ -57,14 +57,24 @@ async function credentialUpdate(ctx, next) {
 
 async function credentialPriorityUpdate(ctx, next) {
   const { id_list: idList } = ctx.request.body;
-  if (!Array.isArray(idList) || idList.length <= 0 || idList.some(id => !Number.isInteger(id))) {
+  if (!Array.isArray(idList) || idList.length <= 0 || idList.some(id => !Number.isInteger(id)) || new Set(idList).size !== idList.length) {
     ctx.badRequest(ERRORS.INVALID_REQUEST.message)
     return
   }
 
-  for (const [index, id] of idList.entries()) {
-    await credentialDao.updateById({ id: id, data: { priority: index + 1 } })
-  }
+  await (strapi.db as any).connection.transaction(async (trx) => {
+    const credentialList = await trx("credentials")
+      .whereIn("id", idList)
+      .select("id", "priority")
+      .forUpdate()
+    const currentPriorityMap = new Map(credentialList.map(credential => [credential.id, credential.priority]))
+
+    for (const [index, id] of idList.entries()) {
+      const priority = index + 1
+      if (!currentPriorityMap.has(id) || currentPriorityMap.get(id) === priority) continue
+      await trx("credentials").where("id", id).update({ priority })
+    }
+  })
   ctx.body = { success: true }
 }
 

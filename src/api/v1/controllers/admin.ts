@@ -1,4 +1,4 @@
-import { ERRORS, VENDOR } from "../../../helpers/constants";
+import { CLOSED_ORDER_STATUSES, ERRORS, VENDOR } from "../../../helpers/constants";
 import { getPartner } from "../../../partner/partner";
 import credentialDao from "../../dao/services/credential-dao";
 import CredentialDAO from "../../dao/services/CredentialDAO";
@@ -12,6 +12,7 @@ export default {
   addressSpCityList,
   credentialCreate,
   credentialUpdate,
+  credentialPriorityUpdate,
   fetchFuelSurchargeList,
   fuelSurchargeList,
   fileBatchDownload,
@@ -26,9 +27,14 @@ async function addressSpCityList(ctx, next) {
 
 async function credentialCreate(ctx, next) {
   const { partner, partner_version, display_name, account_no, remarks, blocked, is_public, is_without_discount, is_freight_collect, is_third_party, is_kld_default, is_k5_default, details, username, password, access_key } = ctx.request.body;
+  const lowestPriorityCredential = await credentialDao.get({
+    filter: { priority: { $notNull: true } },
+    orderByList: [{ column: 'priority', order: 'desc' }],
+  })
   const credential = await credentialDao.create({
     data: {
-      partner, partner_version, display_name, account_no, remarks, blocked, is_public, is_without_discount, is_freight_collect, is_third_party, is_kld_default, is_k5_default, details, username, password, access_key
+      partner, partner_version, display_name, account_no, remarks, blocked, is_public, is_without_discount, is_freight_collect, is_third_party, is_kld_default, is_k5_default, details, username, password, access_key,
+      priority: (lowestPriorityCredential?.priority || 0) + 1,
     }
   });
 
@@ -47,6 +53,19 @@ async function credentialUpdate(ctx, next) {
 
   await getPartner(partner).handleCredential({ credential });
   ctx.body = credential;
+}
+
+async function credentialPriorityUpdate(ctx, next) {
+  const { id_list: idList } = ctx.request.body;
+  if (!Array.isArray(idList) || idList.length <= 0 || idList.some(id => !Number.isInteger(id))) {
+    ctx.badRequest(ERRORS.INVALID_REQUEST.message)
+    return
+  }
+
+  for (const [index, id] of idList.entries()) {
+    await credentialDao.updateById({ id: id, data: { priority: index + 1 } })
+  }
+  ctx.body = { success: true }
 }
 
 async function fetchFuelSurchargeList(ctx, next) {
@@ -81,12 +100,14 @@ async function shipmentList(ctx, next) {
   try {
     const { filter, pagination, additional } = ctx.request.body;
 
-    let filterParams = {}
-    if (filter.status) filterParams["status"] = filter.status
-    if (filter.review_result) filterParams["review_result"] = filter.review_result
-    if (filter.from_date) filterParams["createdAt"] = { ...(filterParams["createdAt"] || {}), "$gte": filter.from_date }
-    if (filter.till_date) filterParams["createdAt"] = { ...(filterParams["createdAt"] || {}), "$lte": filter.till_date }
-    if (filter.batch_id) filterParams["batch_id"] = filter.batch_id
+    let filterParams = {
+      status: { $notIn: CLOSED_ORDER_STATUSES },
+    }
+    if (filter?.status) filterParams["status"] = filter.status
+    if (filter?.review_result) filterParams["review_result"] = filter.review_result
+    if (filter?.from_date) filterParams["createdAt"] = { ...(filterParams["createdAt"] || {}), "$gte": filter.from_date }
+    if (filter?.till_date) filterParams["createdAt"] = { ...(filterParams["createdAt"] || {}), "$lte": filter.till_date }
+    if (filter?.batch_id) filterParams["batch_id"] = filter.batch_id
     const pageParams = await parsePageParams({ ...pagination, order_by_list: [{ column: "createdAt", order: "desc" }] });
     const result = await shipmentOrderDao.list({ filter: filterParams, page: pageParams });
     let resp = result.toRespResult();

@@ -49,11 +49,10 @@ const initialState = {
       published_at: null,
     },
   ],
-  rate_card_assignments: [
-    { source_type: "customer", source_id: "C1", rate_card_collection_id: "old-1" },
-    { source_type: "customer", source_id: "C1", rate_card_collection_id: "old-2" },
-    { source_type: "customer", source_id: "C2", rate_card_collection_id: "old-2" },
-    { source_type: "other", source_id: "ignored", rate_card_collection_id: "old-1" },
+  rate_card_group_assignments: [
+    { source_type: "customer", source_id: "C1", group_id: "group-1" },
+    { source_type: "customer", source_id: "C2", group_id: "group-1" },
+    { source_type: "other", source_id: "ignored", group_id: "group-1" },
   ],
   rate_cards: [
     { collection_id: "old-1", price_amt: 1 },
@@ -140,19 +139,10 @@ async function run() {
   assert.ok(addedCollections.every((row) => row.public === true))
   assert.ok(addedCollections.every((row) => row.collection_type === "freight"))
   assert.deepStrictEqual(
-    [...new Set(state.rate_card_assignments.map((row) => row.source_id))].sort(),
+    [...new Set(state.rate_card_group_assignments.map((row) => row.source_id))].sort(),
     ["C1", "C2", "ignored"],
   )
-  assert.strictEqual(state.rate_card_assignments.length, 10)
-  assert.strictEqual(
-    state.rate_card_assignments.filter((row) => row.source_type === "other").length,
-    3,
-  )
-  assert.ok(state.rate_card_assignments.some((row) => row.rate_card_collection_id === "old-1"))
-  assert.ok(state.rate_card_assignments.some((row) => row.rate_card_collection_id === "old-2"))
-  assert.ok(addedCollectionIds.every((collectionId) => (
-    state.rate_card_assignments.some((row) => row.rate_card_collection_id === collectionId)
-  )))
+  assert.strictEqual(state.rate_card_group_assignments.length, 3)
   assert.ok(addedCollections.every((row) => row.published_at))
   assert.deepStrictEqual(
     Object.fromEntries(addedCollections.map((row) => [row.vendor, row.name])),
@@ -195,7 +185,7 @@ async function run() {
       public: false,
       published_at: null,
     }],
-    rate_card_assignments: [],
+    rate_card_group_assignments: [],
     rate_cards: [{ collection_id: "draft-2", price_amt: 100, published_at: null }],
     rate_card_import_drafts: [{
       draft_id: "draft-map-2",
@@ -230,15 +220,15 @@ async function run() {
   )
   assert.ok(createdState.rate_card_group_members.every((row) => row.published_at))
   assert.ok(createdState.rate_cards.every((row) => row.published_at))
-  assert.strictEqual(createdState.rate_card_assignments.length, 0)
+  assert.strictEqual(createdState.rate_card_group_assignments.length, 0)
   assert.strictEqual(createdState.rate_card_import_drafts.length, 0)
   assert.strictEqual(createdState.rate_card_import_worksheets.length, 0)
 
   const assignedDraftState = clone(initialState)
-  assignedDraftState.rate_card_assignments.push({
+  assignedDraftState.rate_card_group_assignments.push({
     source_type: "customer",
     source_id: "C3",
-    rate_card_collection_id: "draft-1",
+    group_id: "draft-group-1",
   })
   const assignedDraftHarness = createHarness(assignedDraftState)
   await assert.rejects(

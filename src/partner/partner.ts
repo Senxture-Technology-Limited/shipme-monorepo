@@ -42,6 +42,20 @@ class Partner {
       throw e
     }
   }
+  async voidShipment({ credential, order }) {
+    if (!this.partner.voidShipment) {
+      throw new Error("This carrier does not support shipment cancellation")
+    }
+    try {
+      return await this.partner.voidShipment({ credential, order })
+    } catch (e) {
+      if (isAuthFailure(e)) {
+        await blockCredential(credential, authFailureReason(e))
+        throw new Error(ERRORS.CREDENTIAL_JUST_BLOCKED.message)
+      }
+      throw e
+    }
+  }
   async submitOrder({ credential, channel, order }): Promise<ShipmentOrderResult> {
     try {
       return await this.partner.submitOrder({ credential, channel, order })
@@ -89,6 +103,7 @@ class Partner {
 
 interface PartnerInterface {
   quote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]>
+  voidShipment?({ credential, order }): Promise<any>
   submitOrder({ credential, channel, order }): Promise<ShipmentOrderResult>
   uploadShipmentDocuments(params: { order: any, detail?: any }): Promise<ShipmentOrderDocument[] | null>
   schedulePickup(credential, pickup, order, orderId, orderDetailId)

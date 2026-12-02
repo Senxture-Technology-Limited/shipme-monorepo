@@ -15,6 +15,7 @@ export interface CredentialDO extends DO {
   partner: string;
   vendor_version: string;
   is_without_discount: boolean;
+  priority?: number;
 }
 
 export interface CredentialAssignmentDO extends DO {
@@ -64,12 +65,6 @@ export interface QuotationHistoryDO extends DO {
   request: any;
   result: any;
   credential_rating: any;
-}
-
-export interface RateCardAssignmentDO extends DO {
-  source_type: string;
-  source_id: string;
-  rate_card_collection_id: string;
 }
 
 export interface ShipmentBatchOrderDO extends DO {

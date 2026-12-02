@@ -5,6 +5,12 @@ global.strapi = {
     query(uid) {
       return {
         async findMany({ where }) {
+          if (uid === "api::rate-card-group-assignment.rate-card-group-assignment") {
+            const rows = [
+              { source_type: "customer", source_id: "C1", group_id: "assigned-group" },
+            ]
+            return rows.filter((row) => matchesWhere(row, where))
+          }
           if (uid === "api::dao.rate-card-group-member") {
             const rows = [
               { group_id: "assigned-group", collection_id: "assigned-ups" },
@@ -49,48 +55,34 @@ global.strapi = {
   },
 }
 
-const assignmentDao = require("../dist/src/api/dao/services/rate-card-assignment-dao").default
 const rateCardSvc = require("../dist/src/api/svc/services/rate-card-svc").default
 
 async function run() {
-  const originalAll = assignmentDao.all
+  const assignedMatch = await rateCardSvc.matchRateCardCollectionByCustomer({
+    customerNo: "C1",
+    vendor: "ups",
+    service: "65",
+    isExport: true,
+  })
+  assert.strictEqual(assignedMatch.collection_id, "assigned-ups")
 
-  try {
-    assignmentDao.all = async () => [{
-      source_type: "customer",
-      source_id: "C1",
-      rate_card_collection_id: "assigned-ups",
-    }]
+  const missingAssignedService = await rateCardSvc.matchRateCardCollectionByCustomer({
+    customerNo: "C1",
+    vendor: "fedex",
+    service: "FEDEX_INTERNATIONAL_PRIORITY",
+    isExport: true,
+  })
+  assert.strictEqual(missingAssignedService, null)
 
-    const assignedMatch = await rateCardSvc.matchRateCardCollectionByCustomer({
-      customerNo: "C1",
-      vendor: "ups",
-      service: "65",
-      isExport: true,
-    })
-    assert.strictEqual(assignedMatch.collection_id, "assigned-ups")
+  const publicMatch = await rateCardSvc.matchRateCardCollectionByCustomer({
+    customerNo: "C2",
+    vendor: "fedex",
+    service: "FEDEX_INTERNATIONAL_PRIORITY",
+    isExport: true,
+  })
+  assert.strictEqual(publicMatch.collection_id, "public-fedex")
 
-    const missingAssignedService = await rateCardSvc.matchRateCardCollectionByCustomer({
-      customerNo: "C1",
-      vendor: "fedex",
-      service: "FEDEX_INTERNATIONAL_PRIORITY",
-      isExport: true,
-    })
-    assert.strictEqual(missingAssignedService, null)
-
-    assignmentDao.all = async () => []
-    const publicMatch = await rateCardSvc.matchRateCardCollectionByCustomer({
-      customerNo: "C2",
-      vendor: "fedex",
-      service: "FEDEX_INTERNATIONAL_PRIORITY",
-      isExport: true,
-    })
-    assert.strictEqual(publicMatch.collection_id, "public-fedex")
-
-    console.log("rate-card assigned no-public-fallback checks passed")
-  } finally {
-    assignmentDao.all = originalAll
-  }
+  console.log("rate-card assigned no-public-fallback checks passed")
 }
 
 function matchesWhere(row, where) {

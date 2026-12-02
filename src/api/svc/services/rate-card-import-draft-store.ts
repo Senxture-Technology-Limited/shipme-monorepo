@@ -239,9 +239,6 @@ export async function replaceStoredDraft(
       updated_at: now,
     })
   if (updated !== 1) throw new Error("rate card import draft collection does not exist")
-  await trx("rate_card_assignments")
-    .where("rate_card_collection_id", stored.collection_id)
-    .del()
   await trx("rate_cards").where("collection_id", stored.collection_id).del()
   const rows = table.rates.map((rate) => ({
     collection_id: stored.collection_id,
@@ -310,7 +307,6 @@ export async function deleteTemporaryDraftGroup(
 export async function deleteCollectionRows(trx: any, collectionIds: string[]): Promise<void> {
   const uniqueIds = [...new Set(collectionIds.filter(Boolean))]
   if (uniqueIds.length === 0) return
-  await trx("rate_card_assignments").whereIn("rate_card_collection_id", uniqueIds).del()
   await trx("rate_cards").whereIn("collection_id", uniqueIds).del()
   await trx("rate_card_group_members").whereIn("collection_id", uniqueIds).del()
   await trx("rate_card_collections").whereIn("collection_id", uniqueIds).del()

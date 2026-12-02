@@ -29,6 +29,15 @@ export default {
     },
     {
       method: 'POST',
+      path: '/v1/admin/credential/priority',
+      handler: 'admin.credentialPriorityUpdate',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
       path: '/v1/admin/fuel/fetch',
       handler: 'admin.fetchFuelSurchargeList',
       config: {

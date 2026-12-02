@@ -47,6 +47,15 @@ export default {
     },
     {
       method: 'POST',
+      path: '/shipment-orders/delete',
+      handler: 'shipment-order.remove',
+      config: {
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
+      method: 'POST',
       path: '/shipment-orders/review',
       handler: 'shipment-order.submitReview',
       config: {

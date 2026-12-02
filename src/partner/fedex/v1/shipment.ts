@@ -1,5 +1,5 @@
 
-import { ADDITIONAL_SERVICE, COMMERCIAL_INVOICE_TYPE, FEDEX_ERROR_CODE, ORDER_STATUS, PARTNER, PARTNER_VERSION, SIGNATURE_TYPE, SOURCE, SOURCE_TYPE, TND_PAY_BY } from "../../../helpers/constants";
+import { ADDITIONAL_SERVICE, COMMERCIAL_INVOICE_TYPE, EU_COUNTRY_A2_LIST, FEDEX_ERROR_CODE, ORDER_STATUS, PARTNER, PARTNER_VERSION, SIGNATURE_TYPE, SOURCE, SOURCE_TYPE, TND_PAY_BY } from "../../../helpers/constants";
 import { ShipmentOrderDocument, ShipmentOrderResult } from "../../../helpers/model";
 import { CREDENTIAL_TYPE, FedexV1BaseClient, getFedexCredential } from "./base";
 import moment from "moment";
@@ -18,6 +18,18 @@ class UnitUtils {
   dimensionUnit: string;
 }
 
+const FEDEX_CURRENCY_CODE_MAP: Record<string, string> = {
+  GBP: "UKL",
+  JPY: "JPE",
+  SGD: "SID",
+}
+
+export function toFedexCurrencyCode(ccy?: string): string | undefined {
+  if (!ccy) return ccy
+  const code = ccy.trim().toUpperCase()
+  return FEDEX_CURRENCY_CODE_MAP[code] || code
+}
+
 export class FedexV1ShipmentClient {
   protected baseClient: FedexV1BaseClient;
   protected documentClient: FedexV1DocumentClient;
@@ -25,6 +37,35 @@ export class FedexV1ShipmentClient {
   constructor(params: { baseClient: FedexV1BaseClient }) {
     this.baseClient = params.baseClient;
     this.documentClient = new FedexV1DocumentClient({ baseClient: params.baseClient });
+  }
+
+  async cancel({ credential, order }) {
+    if (!order?.track_no) throw new Error("Missing shipment id")
+    const fedexCredential = getFedexCredential(credential, false)
+    const reqBody = {
+      accountNumber: { value: fedexCredential.acctNo },
+      emailShipment: false,
+      senderCountryCode: order.shipper_country_a2 || "HK",
+      deletionControl: "DELETE_ALL_PACKAGES",
+      trackingNumber: order.track_no,
+    }
+    console.log('fedex call cancel', order.track_no)
+    const resp = await this.baseClient.put({
+      credential: fedexCredential,
+      reqBody,
+      path: "/ship/v1/shipments/cancel",
+      credentialType: CREDENTIAL_TYPE.GENERAL,
+      shouldSave: { source: SOURCE.ORDER, source_type: SOURCE_TYPE.ORDER, source_id: order.order_id },
+    })
+    if (!resp || resp.status >= 300 || resp.data?.output?.cancelledShipment === false) {
+      const errors = resp?.data?.errors
+      const message = (Array.isArray(errors) && (FEDEX_ERROR_CODE[errors[0]?.code] || errors[0]?.message))
+        || resp?.data?.output?.message
+        || "FedEx cancellation failed"
+      throw new Error(message)
+    }
+    console.log('fedex call cancel')
+    return resp.data
   }
 
   async ship({ credential, order }: { credential: any, order: any }): Promise<ShipmentOrderResult> {
@@ -46,8 +87,9 @@ export class FedexV1ShipmentClient {
     await this.addTaxAndDutyToReq({ credential, order, req })
     await this.addUsEeiToReq({ credential, order, req })
     await this.addLocationToReq({ order , req })
-    // await this.addVatToReq({ order, req })
-    // await this.addEoriToReq({ order, req })
+    await this.addVatToReq({ order, req })
+    await this.addEoriToReq({ order, req })
+    await this.addIossToReq({ order, req })
     // TODO: direct delivery
     // TODO: label format
     // TODO: confirm where is the fedex copy, seems only have copy with pdf but nope for zpl
@@ -153,6 +195,7 @@ export class FedexV1ShipmentClient {
   protected async addCommercialInvoiceToReq(params: { credential: any, order: any, req: ShipmentReq, unitUtils: UnitUtils }) {
     const { credential, order, req, unitUtils } = params;
     const invoice = order.invoice || {}
+    const currency = toFedexCurrencyCode(invoice.ccy)
 
     // set customs clearance even not required commercial invoice
     let totalCustomsValue = new BigNumber(0)
@@ -162,11 +205,11 @@ export class FedexV1ShipmentClient {
       totalCustomsValue = totalCustomsValue.plus(totalValue);
       const productWeight = unitUtils.isMetric ? product.weight : Number(measureUnitSvc.kgToPound(new BigNumber(product.weight)).toFixed(2))
       commodityList.push({
-        "unitPrice": { "amount": product.unit_value, "currency": invoice.ccy },
+        "unitPrice": { "amount": product.unit_value, "currency": currency },
         "numberOfPieces": 1,
         "quantity": `${product.no_of_unit}`,
         "quantityUnits": `${product.unit_measurement}`,
-        "customsValue": { "amount": totalValue, "currency": invoice.ccy },
+        "customsValue": { "amount": totalValue, "currency": currency },
         "countryOfManufacture": product.origin_country_a2,
         "harmonizedCode": product.hs_code,
         "description": product.desc,
@@ -181,7 +224,7 @@ export class FedexV1ShipmentClient {
       },
       "totalCustomsValue": {
         "amount": totalCustomsValue.toNumber(),
-        "currency": invoice.ccy,
+        "currency": currency,
       },
       commodities: commodityList,
     }
@@ -347,7 +390,10 @@ export class FedexV1ShipmentClient {
   protected async addUsEeiToReq(params: { credential: any, order: any, req: ShipmentReq }) {
     const { order, req } = params;
 
-    req.requestedShipment.shipper.tins = [{ tinType: "PERSONAL_NATIONAL", number: "123567" }]
+    // FedEx requires a shipper TIN for US exports; no real one is collected yet
+    if (order.shipper_country_a2 == "US") {
+      req.requestedShipment.shipper.tins = [{ tinType: "PERSONAL_NATIONAL", number: "123567" }]
+    }
     if (!!order.additional?.eei_no) {
       req.requestedShipment.customsClearanceDetail.exportDetail = {
         destinationControlDetail: {
@@ -367,18 +413,18 @@ export class FedexV1ShipmentClient {
     const { order, req } = params;
     if (!order.invoice?.eori) { return; }
 
-    let tins = req.requestedShipment.shipper.tins || []
-    tins.push({ tinType: "EORI", number: order.invoice?.eori })
-    req.requestedShipment.shipper.tins = tins
+    let tins = req.requestedShipment.recipients[0].tins || []
+    tins.push({ tinType: "BUSINESS_NATIONAL", number: order.invoice?.eori })
+    req.requestedShipment.recipients[0].tins = tins
   }
 
   protected async addVatToReq(params: { order: any, req: ShipmentReq }) {
     const { order, req } = params;
     if (!order.invoice?.vat) { return; }
 
-    let tins = req.requestedShipment.shipper.tins || []
-    tins.push({ tinType: "VAT", number: order.invoice?.vat })
-    req.requestedShipment.shipper.tins = tins
+    let tins = req.requestedShipment.recipients[0].tins || []
+    tins.push({ tinType: "BUSINESS_NATIONAL", number: order.invoice?.vat })
+    req.requestedShipment.recipients[0].tins = tins
   }
 
   protected async addLocationToReq(params: { order: any, req: ShipmentReq }) {
@@ -390,6 +436,18 @@ export class FedexV1ShipmentClient {
     req.requestedShipment.shipmentSpecialServices.holdAtLocationDetail = {
       locationId: locationId,
     }
+  }
+
+  protected async addIossToReq(params: { order: any, req: ShipmentReq }) {
+    const { order, req } = params;
+    const iossNo = `${order.ioss_no || ""}`.replace(/\s/g, "").replace(/^IOSS/i, "").toUpperCase()
+    if (!iossNo) { return; }
+    if (!EU_COUNTRY_A2_LIST.includes(order.receiver_country_a2)) { return; }
+
+    // FedEx prints only the first shipper TIN on the commercial invoice
+    let tins = req.requestedShipment.shipper.tins || []
+    tins.unshift({ tinType: "BUSINESS_UNION", number: iossNo })
+    req.requestedShipment.shipper.tins = tins
   }
 
   protected async sendReq(params: { credential: any, order: any, req: ShipmentReq }): Promise<ShipmentOrderResult> {
@@ -539,12 +597,18 @@ interface RequestedShipment {
 interface Shipper {
   address: Address;
   contact: Contact;
-  tins?: { tinType: string; number: string }[];
+  tins?: Tin[];
 }
 
 interface Recipient {
   address: Address;
   contact: Contact;
+  tins?: Tin[];
+}
+
+interface Tin {
+  tinType: string;
+  number: string;
 }
 
 interface Address {

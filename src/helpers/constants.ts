@@ -150,7 +150,10 @@ export const ORDER_STATUS = {
   PENDING_SUBMIT: 'pending_submit',
   PENDING: 'pending',
   REVIEWED: 'reviewed',
+  CANCELLED: 'cancelled',
 }
+
+export const CLOSED_ORDER_STATUSES = [ORDER_STATUS.CANCELLED]
 
 export const TRACKING_STATUS = {
   PENDING_PICKUP: { // waiting for pickup
@@ -180,6 +183,11 @@ export const ONGOING_TRACKING_STATUS_CODE_LIST = [
 export const FINALIZED_TRACKING_STATUS_CODE_LIST = [
   TRACKING_STATUS.DELIVERED.code,
   TRACKING_STATUS.RETURNED.code,
+]
+
+export const EU_COUNTRY_A2_LIST = [
+  "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU",
+  "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK",
 ]
 
 export const SIGNATURE_TYPE = {

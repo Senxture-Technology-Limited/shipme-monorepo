@@ -6,6 +6,7 @@ import {
   deleteTemporaryDraftGroup,
   insertGroupCollections,
 } from "./rate-card-import-draft-store"
+import { sourceIdsAssignedToGroups, sourcePairsAssignedToGroup } from "./rate-card-group-membership"
 
 export type ReplacementSummary = {
   group_id: string
@@ -48,22 +49,13 @@ export async function replaceRateCardGroup(params: {
       throw new Error("rate card import draft group does not exist")
     }
     const now = new Date()
-    const draftMembers = await trx("rate_card_group_members")
-      .select("collection_id")
-      .where("group_id", job.draft_group_id)
-    const draftCollectionIds = draftMembers.map((member) => member.collection_id)
-    const draftAssignments = draftCollectionIds.length > 0
-      ? await trx("rate_card_assignments")
-        .select("id")
-        .whereIn("rate_card_collection_id", draftCollectionIds)
-      : []
+    const draftAssignments = await sourcePairsAssignedToGroup(trx, job.draft_group_id)
     if (draftAssignments.length > 0) {
       throw new Error("rate card import draft collections must not have assignments")
     }
 
     let group
     let customerIds: string[] = []
-    let assignmentPairs: Array<{ source_type: string, source_id: string }> = []
     let inserted: { collectionIds: string[], rateCount: number }
     if (createNew) {
       if (job.group_id !== job.draft_group_id) {
@@ -74,6 +66,10 @@ export async function replaceRateCardGroup(params: {
       }
       const mappings = await trx("rate_card_import_drafts").where("job_id", job.job_id)
       await deleteStoredDrafts(trx, mappings)
+      const draftMembers = await trx("rate_card_group_members")
+        .select("collection_id")
+        .where("group_id", job.draft_group_id)
+      const draftCollectionIds = draftMembers.map((member) => member.collection_id)
       await deleteCollectionRows(trx, draftCollectionIds)
       const targetPublic = isTrue(job.target_public)
       inserted = await insertGroupCollections(trx, {
@@ -116,24 +112,7 @@ export async function replaceRateCardGroup(params: {
         oldCollections,
         params.tables.map((table) => ({ ...table, collection_type: job.collection_type })),
       )
-      const oldAssignments = await trx("rate_card_assignments")
-        .select("source_type", "source_id")
-        .whereIn("rate_card_collection_id", oldCollectionIds)
-      const assignmentPairMap = new Map<string, { source_type: string, source_id: string }>()
-      oldAssignments.forEach((assignment) => {
-        if (!assignment.source_type || assignment.source_id == null) return
-        const pair = {
-          source_type: String(assignment.source_type),
-          source_id: String(assignment.source_id),
-        }
-        assignmentPairMap.set(`${pair.source_type}\u0000${pair.source_id}`, pair)
-      })
-      assignmentPairs = [...assignmentPairMap.values()]
-      customerIds = [...new Set<string>(
-        assignmentPairs
-          .filter((assignment) => assignment.source_type === "customer")
-          .map((assignment) => assignment.source_id),
-      )]
+      customerIds = await sourceIdsAssignedToGroups(trx, "customer", [job.group_id])
       const targetPublic = isTrue(group.public)
       inserted = await insertGroupCollections(trx, {
         groupId: group.group_id,
@@ -143,19 +122,6 @@ export async function replaceRateCardGroup(params: {
         published: true,
         tables: params.tables,
       })
-      const newAssignments = assignmentPairs.flatMap((assignment) => (
-        inserted.collectionIds.map((collectionId) => ({
-          source_type: assignment.source_type,
-          source_id: assignment.source_id,
-          rate_card_collection_id: collectionId,
-          created_at: now,
-          updated_at: now,
-          published_at: now,
-        }))
-      ))
-      for (let offset = 0; offset < newAssignments.length; offset += 500) {
-        await trx("rate_card_assignments").insert(newAssignments.slice(offset, offset + 500))
-      }
       await deleteTemporaryDraftGroup(trx, job.draft_group_id, job.job_id)
       await trx("rate_card_groups")
         .where("group_id", group.group_id)

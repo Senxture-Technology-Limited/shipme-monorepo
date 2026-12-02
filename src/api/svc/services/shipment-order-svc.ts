@@ -5,7 +5,7 @@
 import moment from 'moment';
 import { blockCredential, getPartner, getVendor } from '../../../partner/partner';
 import { authFailureReason, isAuthFailure } from '../../../helpers/auth-error';
-import { ERRORS, FINALIZED_TRACKING_STATUS_CODE_LIST, ONGOING_TRACKING_STATUS_CODE_LIST, ORDER_STATUS, PARTNER, TND_PAY_BY, TRACKING_STATUS, TRANSPORTATION_PAY_BY, VENDOR } from '../../../helpers/constants';
+import { CLOSED_ORDER_STATUSES, ERRORS, FINALIZED_TRACKING_STATUS_CODE_LIST, ONGOING_TRACKING_STATUS_CODE_LIST, ORDER_STATUS, PARTNER, TND_PAY_BY, TRACKING_STATUS, TRANSPORTATION_PAY_BY, VENDOR } from '../../../helpers/constants';
 import random from '../../../helpers/random';
 import ShipmentOrderDAO from '../../dao/services/ShipmentOrderDAO';
 import amount from '../../../helpers/amount';
@@ -32,6 +32,7 @@ export default {
   create,
   update,
   submitReview,
+  softDelete,
 
   trackAndUpdateOrder,
   ensureShipmentDocuments,
@@ -47,8 +48,8 @@ async function quoteFromRateCard(data, fuelChargeMeta, credentialRating = null) 
   const receiver_country_a2 = req.receiver_country_a2.toUpperCase()
   const [vendor, service] = req.vendor_service.split(";")
 
-  // calculate billable weight
-  const billableWeight = calculateBillableWeight(req.packages)
+  // Match quoteByRateCard: use the greater of local and carrier billing weight.
+  const billableWeight = resolveBillableWeight(calculateBillableWeight(req.packages), credentialRating?.billing)
 
   const isExport = shipper_country_a2 === "HK"
   const deliveryType = isExport ? 'export' : 'import';
@@ -371,6 +372,29 @@ async function submitReview({ order, reviewResult, reviewReason, priceCcy, userT
   return updated
 }
 
+async function softDelete(order) {
+  if (CLOSED_ORDER_STATUSES.includes(order?.status)) throw new Error("Order is already cancelled")
+
+  const waitingForPickup = order.tracking_status === TRACKING_STATUS.PENDING_PICKUP.code
+  if (order.track_no && waitingForPickup) {
+    const credentialId = order.credential_rating?.credential?.id
+    if (!credentialId) throw new Error(ERRORS.CREDENTIAL_NOT_FOUND.message)
+    const credential = await credentialDao.getById({ id: credentialId })
+    if (!credential) throw new Error(ERRORS.CREDENTIAL_NOT_FOUND.message)
+    if (credential.blocked) throw new Error(ERRORS.CREDENTIAL_JUST_BLOCKED.message)
+    const partner = getPartner(credential.partner || order.credential_rating?.credential?.partner)
+    await partner.voidShipment({ credential, order })
+  }
+
+  return await strapi.entityService.update("api::dao.shipment-order", order.id, {
+    data: {
+      status: ORDER_STATUS.CANCELLED,
+      deleted_at: new Date().toISOString(),
+      to_track_at: null,
+    },
+  })
+}
+
 /**
  * Internal Functions
  */
@@ -510,7 +534,11 @@ async function quoteOrderFromVendor(order, isBatchCreate, options?: { excludeCre
     const result = amount.compare({
       a: { amount: prev?.rate?.total?.negotiatedAmount, currency: prev?.rate?.total?.negotiatedCurrency },
       b: { amount: curr?.rate?.total?.negotiatedAmount, currency: curr?.rate?.total?.negotiatedCurrency },
+      decimalPlaces: 2,
     })
+    if (result == amount.RESULT.EQUAL) {
+      return credentialPriority(curr.credential) < credentialPriority(prev.credential) ? curr : prev;
+    }
     return result == amount.RESULT.GREATER ? curr : prev;
   })
 
@@ -524,6 +552,12 @@ async function quoteOrderFromVendor(order, isBatchCreate, options?: { excludeCre
     fuel_charge: await fuelChargeSvc.getLatestFuelCharge({ vendor: order.vendor, justBefore: moment() }),
     transportation: { bill_type: transportationBillType },
   }
+}
+
+// 1 is the highest priority; credentials without a priority rank last.
+function credentialPriority(credential) {
+  const priority = credential?.priority
+  return Number.isInteger(priority) && priority > 0 ? priority : Number.MAX_SAFE_INTEGER
 }
 
 async function submitOrder({ credential, channel, order }) {
@@ -785,20 +819,39 @@ function calculateBillableWeight(packages) {
     let pkgWeight = new BigNumber(pkg.weight)
 
     let pkgBillableWeight = dimensionWeight.isGreaterThan(pkgWeight) ? dimensionWeight : pkgWeight
-    pkgBillableWeight = pkgBillableWeight.isLessThanOrEqualTo(20)
-      ? new BigNumber((Math.ceil(pkgBillableWeight.multipliedBy(2).toNumber()) / 2).toFixed(1))
-      : pkgBillableWeight.integerValue(BigNumber.ROUND_UP)
+    pkgBillableWeight = roundBillableWeight(pkgBillableWeight)
     pkgBillableWeight = pkgBillableWeight.multipliedBy(pkg.quantity)
 
     billableWeight = billableWeight.plus(pkgBillableWeight)
   })
 
+  return roundBillableWeight(billableWeight)
+}
 
-  billableWeight = billableWeight.isLessThanOrEqualTo(20)
-    ? new BigNumber((Math.ceil(billableWeight.multipliedBy(2).toNumber()) / 2).toFixed(1))
-    : billableWeight.integerValue(BigNumber.ROUND_UP)
+function roundBillableWeight(weight: BigNumber) {
+  if (weight.isLessThanOrEqualTo(20)) {
+    return new BigNumber((Math.ceil(weight.multipliedBy(2).toNumber()) / 2).toFixed(1))
+  }
+  return weight.integerValue(BigNumber.ROUND_UP)
+}
 
-  return billableWeight
+function parseCarrierBillingWeightKg(carrierBilling): BigNumber | null {
+  if (!carrierBilling) return null
+  const raw = new BigNumber(carrierBilling.weight)
+  if (!raw.isFinite() || raw.isLessThanOrEqualTo(0)) return null
+
+  const unit = `${carrierBilling.weightUnit || ""}`.trim().toUpperCase()
+  if (unit === "LBS" || unit === "LB" || unit === "P") {
+    return measureUnitSvc.poundToKg(raw)
+  }
+  return raw
+}
+
+function resolveBillableWeight(localWeight: BigNumber, carrierBilling): BigNumber {
+  const carrierWeightKg = parseCarrierBillingWeightKg(carrierBilling)
+  if (!carrierWeightKg) return localWeight
+  const carrierWeight = roundBillableWeight(carrierWeightKg)
+  return carrierWeight.isGreaterThan(localWeight) ? carrierWeight : localWeight
 }
 
 function isExportOrder(order) {

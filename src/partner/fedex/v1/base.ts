@@ -134,6 +134,52 @@ export class FedexV1BaseClient {
     return resp
   }
 
+  async put(params: { credential: FedexCredential, reqBody: any, path: string, credentialType: string, shouldSave?: any }) {
+    let { credential, reqBody, path, shouldSave, credentialType } = params;
+    const token = await this.getJWTToken(credential, credentialType)
+    const config = {
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+        "transId": `${Date.now()}`,
+        "transactionSrc": `${Date.now()}`,
+      }
+    }
+    const url = `${this.getBaseUrl(credential.isTest)}${path}`
+
+    let partnerRequestResponseDO: any = null
+    if (!!shouldSave) {
+      partnerRequestResponseDO = await PartnerRequestResponseDAO.create({
+        partner: PARTNER.FEDEX,
+        partner_version: PARTNER_VERSION.FEDEX.V1_OAUTH,
+        url: url,
+        request: reqBody,
+        response: null,
+        source: shouldSave.source,
+        source_type: shouldSave.source_type,
+        source_id: shouldSave.source_id,
+      })
+      reqBody = partnerRequestResponseDO.request
+    }
+
+    let resp: any = null
+    try {
+      resp = await axios.put(url, reqBody, config)
+    } catch (e) {
+      throwIfFedexAuthFailure(e)
+      resp = e.response
+    }
+
+    if (!!shouldSave) {
+      await PartnerRequestResponseDAO.updateById({
+        id: partnerRequestResponseDO.id,
+        params: { response: { status: resp?.status, headers: resp?.headers, data: resp?.data } }
+      })
+    }
+
+    return resp
+  }
+
   async postMultipartForm(params: { credential: FedexCredential, formData: any, path: string, credentialType: string, baseUrl?: string }) {
     const { credential, formData, path, baseUrl, credentialType } = params;
     const token = await this.getJWTToken(credential, credentialType)
@@ -225,11 +271,13 @@ export class FedexV1BaseClient {
   }
 }
 
-// ACCOUNT.NUMBER.MISMATCH means the secret works but this account cannot ship.
+// ACCOUNT.NUMBER.MISMATCH / ACCOUNT.NUMBER.INVALID means the secret works but this account cannot ship.
 // 401/403 on the token or the API means the secret itself is invalid.
+const BLOCKED_ACCOUNT_ERROR_CODES = ['ACCOUNT.NUMBER.MISMATCH', 'ACCOUNT.NUMBER.INVALID']
+
 function throwIfFedexAuthFailure(e) {
   const errors = e?.response?.data?.errors || []
-  if (errors.some((err) => err.code == 'ACCOUNT.NUMBER.MISMATCH')) {
+  if (errors.some((err) => BLOCKED_ACCOUNT_ERROR_CODES.includes(err.code))) {
     throw new AuthError("invalid_capability", "Credential is blocked", e)
   }
   if (e?.response?.status === 401 || e?.response?.status === 403) {

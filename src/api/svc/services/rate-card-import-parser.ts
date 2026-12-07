@@ -31,6 +31,7 @@ export type ExtractedRate = {
   weight_from: number
   weight_till: number | null
   price_amt: number
+  price_type?: "percentage"
   weight_unit: string
   price_ccy: string
   to_code: string
@@ -39,10 +40,13 @@ export type ExtractedRate = {
   source_cell?: string
 }
 
+// Matches any country (to_code) or any direction (delivery_type)
+export const RATE_CARD_WILDCARD = "*"
+
 export type ExtractedRateTable = {
   vendor: string
   service: string
-  delivery_type: "import" | "export"
+  delivery_type: "import" | "export" | typeof RATE_CARD_WILDCARD
   package_type: string | null
   currency: string
   weight_unit: string
@@ -71,7 +75,7 @@ const EXTRACTED_TABLE_KEYS = [
   "vendor", "service", "delivery_type", "package_type", "currency", "weight_unit", "rates", "name",
 ]
 const EXTRACTED_RATE_KEYS = [
-  "weight_from", "weight_till", "price_amt", "weight_unit", "price_ccy",
+  "weight_from", "weight_till", "price_amt", "price_type", "weight_unit", "price_ccy",
   "to_code", "to_code_type", "source_sheet", "source_cell",
 ]
 
@@ -300,8 +304,8 @@ export function validateExtractedRateTable(value: unknown, path = "table"): Extr
   if (!service || !Object.prototype.hasOwnProperty.call(serviceMap, service)) {
     issues.push(`${path}.service is not supported for ${vendor || "vendor"}`)
   }
-  if (!["import", "export"].includes(deliveryType)) {
-    issues.push(`${path}.delivery_type must be import or export`)
+  if (!["import", "export", RATE_CARD_WILDCARD].includes(deliveryType)) {
+    issues.push(`${path}.delivery_type must be import, export or ${RATE_CARD_WILDCARD}`)
   }
   if (!/^[A-Z]{3}$/.test(currency)) {
     issues.push(`${path}.currency must be a three-letter uppercase currency code`)
@@ -351,7 +355,7 @@ export function validateExtractedRateTable(value: unknown, path = "table"): Extr
   const table: ExtractedRateTable = {
     vendor,
     service,
-    delivery_type: deliveryType as "import" | "export",
+    delivery_type: deliveryType as ExtractedRateTable["delivery_type"],
     package_type: packageType,
     currency,
     weight_unit: weightUnit,
@@ -392,13 +396,13 @@ function validateExtractedRate(
     issues.push(`${path} must be an object`)
     return null
   }
-  checkExactKeys(value, EXTRACTED_RATE_KEYS, path, issues, ["source_sheet", "source_cell"])
+  checkExactKeys(value, EXTRACTED_RATE_KEYS, path, issues, ["price_type", "source_sheet", "source_cell"])
 
   const weightFrom = value.weight_from
   const weightTill = value.weight_till
   const price = value.price_amt
-  if (typeof weightFrom !== "number" || !Number.isFinite(weightFrom) || weightFrom <= 0) {
-    issues.push(`${path}.weight_from must be a positive finite number`)
+  if (typeof weightFrom !== "number" || !Number.isFinite(weightFrom) || weightFrom < 0) {
+    issues.push(`${path}.weight_from must be a finite number of 0 or more`)
   }
   if (
     weightTill !== null
@@ -413,6 +417,9 @@ function validateExtractedRate(
     issues.push(`${path}.price_amt must be a positive finite number`)
   } else if (Math.abs(price - Math.round(price * 100) / 100) > 1e-9) {
     issues.push(`${path}.price_amt must have at most two decimal places`)
+  }
+  if (value.price_type !== undefined && value.price_type !== null && value.price_type !== "percentage") {
+    issues.push(`${path}.price_type must be percentage when provided`)
   }
   if (value.weight_unit !== tableWeightUnit) {
     issues.push(`${path}.weight_unit must match table.weight_unit`)
@@ -430,8 +437,8 @@ function validateExtractedRate(
   if (toCode && toCode !== toCode.toUpperCase()) {
     issues.push(`${path}.to_code must be canonical uppercase`)
   }
-  if (value.to_code_type === "country_alpha_2" && !/^[A-Z]{2}$/.test(toCode)) {
-    issues.push(`${path}.to_code must be an uppercase two-letter country code`)
+  if (value.to_code_type === "country_alpha_2" && toCode !== RATE_CARD_WILDCARD && !/^[A-Z]{2}$/.test(toCode)) {
+    issues.push(`${path}.to_code must be an uppercase two-letter country code or ${RATE_CARD_WILDCARD}`)
   }
   for (const sourceField of ["source_sheet", "source_cell"]) {
     const sourceValue = value[sourceField]
@@ -447,6 +454,7 @@ function validateExtractedRate(
     weight_from: weightFrom as number,
     weight_till: weightTill as number | null,
     price_amt: price as number,
+    ...(value.price_type === "percentage" ? { price_type: "percentage" as const } : {}),
     weight_unit: tableWeightUnit,
     price_ccy: tableCurrency,
     to_code: toCode,

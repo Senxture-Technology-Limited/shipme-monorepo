@@ -1,5 +1,6 @@
 import { ERRORS } from "../../../helpers/constants"
 import { filterLiveRateCardCollections } from "./rate-card-live-visibility"
+import { RATE_CARD_WILDCARD } from "./rate-card-import-parser"
 
 export default {
   matchRateCardByCustomer,
@@ -139,7 +140,7 @@ async function findRateCardCollectionsByType({ vendor, service, deliveryType, pa
         where: {
           vendor: vendor,
           vendor_service: service,
-          delivery_type: deliveryType,
+          delivery_type: { $in: [deliveryType, RATE_CARD_WILDCARD] },
           collection_type: collectionType,
           ...extraWhere,
           ...packageTypeFilter,
@@ -182,6 +183,10 @@ async function findRateCard({
   rateCard = rateCard || await get({
     ...commonMeta,
     filters: { ...commonFilters, to_code_type: "zone", to_code: zone.zone_code },
+  })
+  rateCard = rateCard || await get({
+    ...commonMeta,
+    filters: { ...commonFilters, to_code_type: "country_alpha_2", to_code: RATE_CARD_WILDCARD },
   })
   if (!rateCard) return null
 

@@ -15,6 +15,7 @@ import shipmentOrderSvc from "./shipment-order-svc"
 import shipmentBatchOrderDao from "../../dao/services/shipment-batch-order-dao"
 import { ShipmentBatchOrderDO } from "../../dao/services/models"
 import shipmentOrderDao from "../../dao/services/shipment-order-dao"
+import quotationPercentageSvc from "./quotation-percentage-svc"
 
 export default {
   create,
@@ -177,6 +178,10 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
     packageType: req.package_type,
   });
 
+  if (quotationPercentageSvc.isPercentageRateCard(rateCardDO)) {
+    return await quoteByPercentage({ req, percentage: rateCardDO.price_amt, weight, billableWeight, zoneDO, deliveryType, vendorRating, collectionType: rateCardDO.collection_type })
+  }
+
   let pss = new BigNumber(0)
   let serviceChargeList: ServiceChargeVO[] = []
   if (rateCardDO.collection_type !== "total") {
@@ -262,6 +267,60 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
       zone: zoneDO.zone_code,
       delivery_type: deliveryType,
       collection_type: rateCardDO.collection_type,
+    },
+    tint: vendorRating?.tint,
+  }
+}
+
+async function quoteByPercentage(params: {
+  req: QuotationReq,
+  percentage: number,
+  weight: { billable: BigNumber, actual: BigNumber, dimension: BigNumber },
+  billableWeight: BigNumber,
+  zoneDO: any,
+  deliveryType: string,
+  vendorRating: VendorRatingVO,
+  collectionType?: "total" | "freight",
+}): Promise<ServiceQuotationVO> {
+  const { req, percentage, weight, billableWeight, zoneDO, deliveryType, vendorRating, collectionType } = params
+
+  const credentialRating = await shipmentOrderSvc.quoteOrderFromVendor(parseQuotationReqToOrder(req), false)
+  console.log('percentage rating', {
+    account_no: credentialRating?.credential?.account_no,
+    negotiatedAmount: credentialRating?.rate?.total?.negotiatedAmount,
+    listAmount: credentialRating?.rate?.total?.amount,
+    percentage,
+  })
+  const ratingTotal = quotationPercentageSvc.getRatingTotal(credentialRating)
+  if (!ratingTotal) throw ERRORS.ORDER_UNSUPPORTED_NO_RATING.message
+  const price = quotationPercentageSvc.applyPercentage(ratingTotal.amount, percentage).toNumber()
+
+  return {
+    service: req.service,
+    weight: {
+      billable: billableWeight.toNumber(),
+      actual: weight.actual.toNumber(),
+      dimension: weight.dimension.toNumber(),
+    },
+    price: price,
+    // We put 0 in pss and fuel because the carrier's price (negotiatedAmount) already includes fuel and surcharges. 
+    breakdown: {
+      base: price,
+      pss: 0,
+      fuel: 0,
+      service_list: [],
+    },
+    unit: {
+      weight: "KG",
+      currency: ratingTotal.currency,
+    },
+    additional: {
+      tax_and_duty: req.tax_and_duty,
+      from_country_a2: req.from.country_a2.toUpperCase(),
+      to_country_a2: req.to.country_a2.toUpperCase(),
+      zone: zoneDO.zone_code,
+      delivery_type: deliveryType,
+      collection_type: collectionType,
     },
     tint: vendorRating?.tint,
   }
@@ -390,20 +449,50 @@ async function parseQuotationReqToRatingReq(req: QuotationReq): Promise<RatingRe
     package_list: req.package_list,
     vendor: req.service.vendor,
     service: req.service.service,
-    signature_type: req.additional.signature_type,
-    declared_val: req.additional.declared_val,
-    tax_and_duty: { pay_by: req.tax_and_duty.type },
-    is_direct_delivery_only: req.additional.is_direct_delivery_only,
+    signature_type: req.additional?.signature_type,
+    declared_val: req.additional?.declared_val,
+    tax_and_duty: { pay_by: req.tax_and_duty?.type },
+    is_direct_delivery_only: req.additional?.is_direct_delivery_only,
     package_type: req.package_type,
     invoice: { type: "" },
     additional: {
-      lithium_cells: req.additional.lithium_cells,
-      pi966: req.additional.pi966,
-      pi967: req.additional.pi967,
+      lithium_cells: req.additional?.lithium_cells,
+      pi966: req.additional?.pi966,
+      pi967: req.additional?.pi967,
     },
     flag: {
       is_tint_required: req.flag?.is_tint_required,
       is_service_required: req.flag?.is_service_required,
+    },
+  }
+}
+
+function parseQuotationReqToOrder(req: QuotationReq) {
+  return {
+    shipme_acct_no: req.customer_no,
+    vendor: req.service.vendor,
+    service: req.service.service,
+    shipper_country_a2: req.from.country_a2,
+    shipper_postcode: req.from.postal_code,
+    shipper_spcode: req.from.sp_code,
+    shipper_city: req.from.city,
+    shipper_is_residential: req.from.is_residential,
+    receiver_country_a2: req.to.country_a2,
+    receiver_postcode: req.to.postal_code,
+    receiver_spcode: req.to.sp_code,
+    receiver_city: req.to.city,
+    receiver_is_residential: req.to.is_residential,
+    packages: req.package_list,
+    signature_type: req.additional?.signature_type,
+    declared_val_amt: req.additional?.declared_val,
+    tax_and_duty: { pay_by: req.tax_and_duty?.type },
+    is_direct_delivery_only: req.additional?.is_direct_delivery_only,
+    invoice: { type: "" },
+    additional: {
+      package_type: req.package_type,
+      lithium_cells: req.additional?.lithium_cells,
+      pi966: req.additional?.pi966,
+      pi967: req.additional?.pi967,
     },
   }
 }

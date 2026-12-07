@@ -144,6 +144,9 @@
     "quotation_ccy": {
       "type": "string"
     },
+    "quotation_percentage": {
+      "type": "decimal"
+    },
     "shipper_addr_2": {
       "type": "string"
     },

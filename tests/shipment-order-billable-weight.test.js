@@ -74,7 +74,7 @@ async function run() {
     const withCarrier = await shipmentOrderSvc.quoteFromRateCard(
       quoteReq,
       { percentage: 0.4975 },
-      { weight: 40, weightUnit: "KG" },
+      { billing: { weight: 40, weightUnit: "KG" } },
     )
     assert.strictEqual(matchedWeight, 40)
     assert.strictEqual(withCarrier.billableWeight.toNumber(), 40)
@@ -83,7 +83,7 @@ async function run() {
     const withLbs = await shipmentOrderSvc.quoteFromRateCard(
       quoteReq,
       { percentage: 0.4975 },
-      { weight: 88.1849, weightUnit: "LBS" },
+      { billing: { weight: 88.1849, weightUnit: "LBS" } },
     )
     assert.strictEqual(matchedWeight, 40)
     assert.strictEqual(withLbs.billableWeight.toNumber(), 40)

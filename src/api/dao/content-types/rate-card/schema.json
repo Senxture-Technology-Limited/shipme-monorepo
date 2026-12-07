@@ -21,6 +21,9 @@
     "price_amt": {
       "type": "float"
     },
+    "price_type": {
+      "type": "string"
+    },
     "weight_unit": {
       "type": "string"
     },

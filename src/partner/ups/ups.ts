@@ -32,6 +32,13 @@ export const PACKAGE_TYPE = {
   LETTER: "01",
 }
 
+// Pickup API ContainerCode values differ from Shipping API Packaging codes
+export const PICKUP_CONTAINER_CODE = {
+  PACKAGE: "01",
+  LETTER: "02",
+  PALLET: "03",
+}
+
 export const SERVICE_CODE = {
   UPS_SAVER: "65",
   UPS_EXPEDITED: "08",
@@ -912,6 +919,11 @@ export function getPackageType(order) {
   return PACKAGE_TYPE.PACKAGE
 }
 
+export function getPickupContainerCode(order) {
+  if (order?.service == SERVICE_CODE.UPS_WORLDWIDE_EXPRESS_FREIGHT) return PICKUP_CONTAINER_CODE.PALLET
+  return PICKUP_CONTAINER_CODE.PACKAGE
+}
+
 function getGlobalTaxInformation(businessIndicator) {
   if (businessIndicator == "b2b") {
     return {
@@ -1050,7 +1062,7 @@ async function schedulePickup(credential, pickup, order, orderId, orderDetailId)
           "ServiceCode": piece.vendor_service.padStart(3, '0'),
           "Quantity": `${piece.quantity}`,
           "DestinationCountryCode": piece.receiver_country_a2,
-          "ContainerCode": getPackageType(order)
+          "ContainerCode": getPickupContainerCode(order)
         }
       }),
       "TotalWeight": {

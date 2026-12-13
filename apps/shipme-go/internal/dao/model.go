@@ -56,6 +56,7 @@ type VendorCountryPSSDO struct {
 	Service       string  `gorm:"column:service"`
 	DeliveryType  string  `gorm:"column:delivery_type"`
 	PSS           float64 `gorm:"column:pss"`
+	VersionID     *int    `gorm:"column:version_id"`
 
 	CreatedAt   *time.Time `gorm:"column:created_at"`
 	UpdatedAt   *time.Time `gorm:"column:updated_at"`

@@ -26,6 +26,9 @@
     },
     "delivery_type": {
       "type": "string"
+    },
+    "version_id": {
+      "type": "integer"
     }
   }
 }

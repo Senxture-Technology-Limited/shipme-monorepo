@@ -25,8 +25,7 @@ global.strapi = {
     },
   },
   entityService: {
-    async findMany(uid) {
-      if (uid === "api::dao.vendor-country-pss") return [{ pss: 0 }]
+    async findMany() {
       return []
     },
   },
@@ -35,6 +34,7 @@ global.strapi = {
 const shipmentOrderSvc = require("../dist/src/api/svc/services/shipment-order-svc").default
 const rateCardSvc = require("../dist/src/api/svc/services/rate-card-svc").default
 const RatingSvc = require("../dist/src/api/svc/services/RatingSvc").default
+const pssSvc = require("../dist/src/api/svc/services/pss-svc").default
 
 const quoteReq = {
   shipme_acct_no: "00A388",
@@ -48,8 +48,10 @@ const quoteReq = {
 async function run() {
   const originalMatchRateCardByCustomer = rateCardSvc.matchRateCardByCustomer
   const originalQuoteServiceRating = RatingSvc.quoteServiceRating
+  const originalGetCountryPss = pssSvc.getCountryPss
 
   try {
+    pssSvc.getCountryPss = async () => ({ pss: 0 })
     let matchedWeight = null
     rateCardSvc.matchRateCardByCustomer = async ({ weight }) => {
       matchedWeight = weight
@@ -92,6 +94,7 @@ async function run() {
   } finally {
     rateCardSvc.matchRateCardByCustomer = originalMatchRateCardByCustomer
     RatingSvc.quoteServiceRating = originalQuoteServiceRating
+    pssSvc.getCountryPss = originalGetCountryPss
   }
 }
 

@@ -882,6 +882,11 @@ module.exports = {
       path: "/zone",
     },
     {
+      icon: "ri-fire-line",
+      name: "PSS",
+      path: "/pss",
+    },
+    {
       icon: "ri-slideshow-line",
       name: "Rate Card",
       path: "/rate-card",

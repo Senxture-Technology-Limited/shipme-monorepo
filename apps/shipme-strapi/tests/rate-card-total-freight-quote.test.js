@@ -25,8 +25,7 @@ global.strapi = {
     },
   },
   entityService: {
-    async findMany(uid) {
-      if (uid === "api::dao.vendor-country-pss") return [{ pss: 2 }]
+    async findMany() {
       return []
     },
   },
@@ -38,6 +37,7 @@ const RatingSvc = require("../dist/src/api/svc/services/RatingSvc").default
 const partnerModule = require("../dist/src/partner/partner")
 const vendorCountryZoneDao = require("../dist/src/api/dao/services/vendor-country-zone-dao").default
 const shipmentSvc = require("../dist/src/api/svc/services/shipment-svc").default
+const pssSvc = require("../dist/src/api/svc/services/pss-svc").default
 
 const quoteReq = {
   shipme_acct_no: "C1",
@@ -66,8 +66,10 @@ async function run() {
   const originalGetPartner = partnerModule.getPartner
   const originalGetVendorCountryZone = vendorCountryZoneDao.get
   const originalEntityServiceFindMany = global.strapi.entityService.findMany
+  const originalGetCountryPss = pssSvc.getCountryPss
 
   try {
+    pssSvc.getCountryPss = async () => ({ pss: 2 })
     rateCardSvc.matchRateCardByCustomer = async () => ({
       price_amt: 200,
       price_ccy: "HKD",
@@ -134,6 +136,7 @@ async function run() {
     partnerModule.getPartner = originalGetPartner
     vendorCountryZoneDao.get = originalGetVendorCountryZone
     global.strapi.entityService.findMany = originalEntityServiceFindMany
+    pssSvc.getCountryPss = originalGetCountryPss
   }
 }
 

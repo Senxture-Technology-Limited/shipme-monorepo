@@ -1,0 +1,46 @@
+{
+  "kind": "collectionType",
+  "collectionName": "vendor_country_pss_versions",
+  "info": {
+    "singularName": "vendor-country-pss-version",
+    "pluralName": "vendor-country-pss-versions",
+    "displayName": "Vendor Country PSS Version",
+    "description": ""
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "vendor": {
+      "type": "string"
+    },
+    "service": {
+      "type": "string"
+    },
+    "delivery_type": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer"
+    },
+    "effective_at": {
+      "type": "date"
+    },
+    "remarks": {
+      "type": "text"
+    },
+    "country_count": {
+      "type": "integer"
+    },
+    "uploaded_by": {
+      "type": "string"
+    },
+    "cancelled_at": {
+      "type": "datetime"
+    },
+    "cancelled_by": {
+      "type": "string"
+    }
+  }
+}

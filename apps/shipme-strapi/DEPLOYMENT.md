@@ -2,6 +2,12 @@
 
 ## Deployment Todo
 
+## 20261124 (PSS versions)
+1. Run `migration/pss-version.20261124.sql` before deploying. It creates `vendor_country_pss_versions`, adds `vendor_country_psses.version_id`, and turns the existing rows into version 1 of each (vendor, service, delivery type), effective since 1970-01-01. Confirm both validation queries at the end of the file return `0`.
+2. (Shipme-strapi and shipme-go). Both now read only the PSS version in effect, so an older backend would mix versions once a second version is uploaded.
+3. Grant the admin role `v0/vendor-country-pss`: `listVersions`, `getVersion`, `template`, `previewVersion`, `createVersion`, `cancelVersion`. Restarting Strapi also grants these to any non-public role that already has `vendor-country-pss.list`.
+4. (Frontend). PSS is now managed from Admin → PSS; stop writing `migration/pss.*.sql` files, because their `DELETE ... WHERE vendor = ...` would wipe every version of that vendor.
+
 ## 20261113
 1. Deploy the backend once so Strapi adds the `credentials.priority` column.
 2. Run `migration/credential-priority.20261113.sql`. It backfills a priority (by id) for every credential that has none. 1 is the highest priority.

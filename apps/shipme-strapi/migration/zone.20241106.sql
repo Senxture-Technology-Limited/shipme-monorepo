@@ -1,0 +1,1 @@
+UPDATE vendor_country_psses SET zone_code = 'W' WHERE vendor = 'fedex' AND country_alpha_2 = 'CN';

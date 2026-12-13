@@ -1,0 +1,55 @@
+{
+  "name": "shipme-strapi",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A Strapi application",
+  "scripts": {
+    "develop": "strapi develop",
+    "start": "strapi start",
+    "build": "strapi build",
+    "test:shipment-order-draft": "tsc --pretty false && node tests/shipment-order-draft.test.js && node tests/shipment-order-billable-weight.test.js",
+    "test:rate-card-import": "tsc --pretty false && node tests/rate-card-import.test.js && node tests/rate-card-import-replacement.test.js && node tests/rate-card-import-worker.test.js && node tests/rate-card-import-controller.test.js && node tests/rate-card-draft-guards.test.js && node tests/rate-card-total-freight-quote.test.js && node tests/rate-card-assigned-no-public-fallback.test.js && node tests/rate-card-service-table-name.test.js && node tests/rate-card-delete-groups.test.js && node tests/rate-card-link.test.js",
+    "strapi": "strapi"
+  },
+  "dependencies": {
+    "@sendgrid/mail": "^8.1.5",
+    "@strapi/plugin-i18n": "4.4.6",
+    "@strapi/plugin-users-permissions": "4.4.6",
+    "@strapi/provider-upload-aws-s3": "^4.12.0",
+    "@strapi/strapi": "4.4.6",
+    "async-mutex": "^0.4.0",
+    "aws-sdk": "^2.1426.0",
+    "axios": "^0.27.2",
+    "base-64": "^1.0.0",
+    "bwip-js": "^4.4.0",
+    "canvas": "^3.1.0",
+    "cheerio": "^1.0.0-rc.12",
+    "countries-list": "^2.6.1",
+    "jsbarcode": "^3.11.6",
+    "jspdf": "^2.5.1",
+    "md5": "^2.3.0",
+    "moment": "^2.29.4",
+    "moment-timezone": "^0.5.45",
+    "mysql": "2.18.1",
+    "node-rest-client": "^3.1.1",
+    "pdf-lib": "^1.17.1",
+    "pg": "^8.11.3",
+    "sharp": "^0.33.5",
+    "upng-js": "^2.1.0",
+    "xlsx": "^0.18.5"
+  },
+  "author": {
+    "name": "A Strapi developer"
+  },
+  "strapi": {
+    "uuid": "733bc5d6-1060-4833-9685-eea017f804c7"
+  },
+  "engines": {
+    "node": ">=14.19.1 <=18.x.x",
+    "npm": ">=6.0.0"
+  },
+  "license": "MIT",
+  "resolutions": {
+    "undici": "5.26.5"
+  }
+}

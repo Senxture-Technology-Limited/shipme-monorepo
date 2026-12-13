@@ -1,0 +1,57 @@
+{
+  "kind": "collectionType",
+  "collectionName": "rate_card_import_worksheets",
+  "info": {
+    "singularName": "rate-card-import-worksheet",
+    "pluralName": "rate-card-import-worksheets",
+    "displayName": "Rate Card Import Worksheet",
+    "description": "Durable per-worksheet progress for rate card imports"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "worksheet_id": {
+      "type": "uid",
+      "unique": true,
+      "required": true
+    },
+    "job_id": {
+      "type": "string",
+      "required": true
+    },
+    "sheet_name": {
+      "type": "string",
+      "required": true
+    },
+    "vendor": {
+      "type": "string"
+    },
+    "service": {
+      "type": "string"
+    },
+    "direction": {
+      "type": "enumeration",
+      "enum": ["import", "export"]
+    },
+    "position": {
+      "type": "integer"
+    },
+    "status": {
+      "type": "enumeration",
+      "enum": ["queued", "analyzing", "completed", "error"],
+      "required": true,
+      "default": "queued"
+    },
+    "error": {
+      "type": "text"
+    },
+    "rate_card_count": {
+      "type": "integer",
+      "required": true,
+      "default": 0,
+      "min": 0
+    }
+  }
+}

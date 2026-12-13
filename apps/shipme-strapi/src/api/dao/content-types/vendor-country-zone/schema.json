@@ -1,0 +1,28 @@
+{
+  "kind": "collectionType",
+  "collectionName": "vendor_country_zones",
+  "info": {
+    "singularName": "vendor-country-zone",
+    "pluralName": "vendor-country-zones",
+    "displayName": "Vendor Country Zone",
+    "description": ""
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "vendor": {
+      "type": "string"
+    },
+    "zone_code": {
+      "type": "string"
+    },
+    "delivery_type": {
+      "type": "string"
+    },
+    "country_alpha_2": {
+      "type": "string"
+    }
+  }
+}

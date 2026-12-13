@@ -1,0 +1,64 @@
+{
+  "kind": "collectionType",
+  "collectionName": "shipment_order_details",
+  "info": {
+    "singularName": "shipment-order-detail",
+    "pluralName": "shipment-order-details",
+    "displayName": "Shipment Order Detail",
+    "description": ""
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "order_id": {
+      "type": "string"
+    },
+    "vendor_req": {
+      "type": "json"
+    },
+    "vendor_resp": {
+      "type": "json"
+    },
+    "vendor_err": {
+      "type": "json"
+    },
+    "pickup_req": {
+      "type": "json"
+    },
+    "pickup_resp": {
+      "type": "json"
+    },
+    "pickup_err": {
+      "type": "json"
+    },
+    "invoice_req": {
+      "type": "json"
+    },
+    "invoice_resp": {
+      "type": "json"
+    },
+    "invoice_err": {
+      "type": "json"
+    },
+    "invoice_linkage_req": {
+      "type": "json"
+    },
+    "invoice_linkage_resp": {
+      "type": "json"
+    },
+    "invoice_linkage_err": {
+      "type": "json"
+    },
+    "tracking": {
+      "type": "json"
+    },
+    "tracking_warning": {
+      "type": "json"
+    },
+    "tax_and_duty": {
+      "type": "json"
+    }
+  }
+}

@@ -22,6 +22,7 @@ import sendgrid from '../../sendgrid/services/sendgrid';
 import customerDao from '../../dao/services/customer-dao';
 import shipmentOrderDetailDao from '../../dao/services/shipment-order-detail-dao';
 import quotationPercentageSvc from './quotation-percentage-svc';
+import pickupSvc from './pickup-svc';
 
 /* To Deprecate */
 
@@ -372,7 +373,7 @@ async function submitReview({ order, reviewResult, reviewReason, priceCcy, userT
   return updated
 }
 
-async function softDelete(order) {
+async function softDelete(order, userId?: string) {
   if (CLOSED_ORDER_STATUSES.includes(order?.status)) throw new Error("Order is already cancelled")
 
   const waitingForPickup = order.tracking_status === TRACKING_STATUS.PENDING_PICKUP.code
@@ -382,6 +383,7 @@ async function softDelete(order) {
     const credential = await credentialDao.getById({ id: credentialId })
     if (!credential) throw new Error(ERRORS.CREDENTIAL_NOT_FOUND.message)
     if (credential.blocked) throw new Error(ERRORS.CREDENTIAL_JUST_BLOCKED.message)
+    await pickupSvc.cancelPickupForDeletedOrder({ order, userId })
     const partner = getPartner(credential.partner || order.credential_rating?.credential?.partner)
     await partner.voidShipment({ credential, order })
   }
@@ -566,11 +568,18 @@ async function submitOrder({ credential, channel, order }) {
   if (o.receiver_postcode.toUpperCase().includes('N/A')) o.receiver_postcode = null
 
   const shipmentOrderResult = await getPartner(credential.partner).submitOrder({ credential: credential, channel: channel, order: o })
+  let pickupBooking = null
+  try {
+    pickupBooking = await pickupSvc.buildInitialBooking({ credential, order: o, result: shipmentOrderResult })
+  } catch (e) {
+    console.error("build pickup booking", order.id, e)
+  }
   ShipmentOrderDAO.updateById({
     id: order.id, params: {
       track_no: shipmentOrderResult?.trackNo,
       prn: shipmentOrderResult?.prn,
       document_list: shipmentOrderResult?.documentList,
+      ...(pickupBooking ? { pickup_booking: pickupBooking } : {}),
     }
   })
 

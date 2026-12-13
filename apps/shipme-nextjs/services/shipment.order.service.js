@@ -16,6 +16,8 @@ export const shipmentOrderService = {
   submitReview,
   remove,
   canDelete,
+  cancelPickup,
+  reschedulePickup,
 
   createInBatch,
 
@@ -89,6 +91,17 @@ function submitReview(id, { reviewResult, reviewReason, priceAmt, priceCcy }, us
     orderId: id,
     reviewResult, reviewReason, priceAmt, priceCcy
   }, userType).then((resp) => { return resp?.data });
+}
+
+function cancelPickup(id, { reason } = {}) {
+  return restClient.post(`${baseUrl}/shipment-orders/pickup/cancel`, { orderId: id, reason }, USER_TYPE.ADMIN);
+}
+
+/**
+ * @param {{ pickupDate: string, readyTime: string, closeTime: string }} pickupDate YYYYMMDD, times HHmm in the shipper's local time
+ */
+function reschedulePickup(id, { pickupDate, readyTime, closeTime }) {
+  return restClient.post(`${baseUrl}/shipment-orders/pickup/reschedule`, { orderId: id, pickupDate, readyTime, closeTime }, USER_TYPE.ADMIN);
 }
 
 async function createInBatch({ req }) {

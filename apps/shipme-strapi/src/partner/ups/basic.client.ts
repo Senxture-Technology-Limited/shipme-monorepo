@@ -11,9 +11,11 @@ export default {
     let url = strapi.config.get('url.ups.upload.v1_basic', '')
     return this.post(credential, reqBody, url);
   },
+  pickupUrl() {
+    return strapi.config.get('url.ups.base', '') + "/ship/v1707/pickups";
+  },
   async pickup(credential, reqBody) {
-    let url = strapi.config.get('url.ups.base', '') + "/ship/v1707/pickups";
-    return this.post(credential, reqBody, url);;
+    return this.post(credential, reqBody, this.pickupUrl());;
   },
   async shipping(credential, reqBody) {
     let url = strapi.config.get('url.ups.shipping.v1_basic', '')

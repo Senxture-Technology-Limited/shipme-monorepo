@@ -12,6 +12,8 @@ export default () => ({
   voidShipment,
   uploadShipmentDocuments,
   schedulePickup,
+  bookPickup,
+  cancelPickup,
   track,
   fetchFuelSurchargeList,
   listLocation,
@@ -43,8 +45,10 @@ async function submitOrder({ credential, order }): Promise<ShipmentOrderResult> 
 
     const pickup = await client.pickup({ credential, order });
     result.prn = pickup?.prn;
+    result.pickup = pickup;
   } catch (e) {
     console.error('Failed to schedule pickup', e)
+    result.pickupError = e?.message || `${e}`
   }
 
   return result
@@ -53,6 +57,16 @@ async function submitOrder({ credential, order }): Promise<ShipmentOrderResult> 
 async function voidShipment({ credential, order }) {
   const client = await getClientByCredential({ credential })
   return client.cancelShipment({ credential, order })
+}
+
+async function bookPickup({ credential, order }): Promise<PickupResult> {
+  const client = await getClientByCredential({ credential: credential })
+  return client.pickup({ credential, order })
+}
+
+async function cancelPickup({ credential, order, booking }): Promise<void> {
+  const client = await getClientByCredential({ credential: credential })
+  return client.cancelPickup({ credential, order, ref: booking?.ref })
 }
 
 async function uploadShipmentDocuments({ order }: { order: any, detail?: any }): Promise<ShipmentOrderDocument[]> {
@@ -105,6 +119,7 @@ interface Client {
   cancelShipment(params: { credential: any, order: any }): Promise<any>
   uploadShipmentDocuments(params: { order: any }): Promise<ShipmentOrderDocument[]>
   pickup(params: { credential: any, order: any }): Promise<PickupResult>
+  cancelPickup(params: { credential: any, order: any, ref: any }): Promise<void>
   track(params: { credential: any, trackNo: string }): Promise<[TrackResult, ResultError]>
   handleCredential(params: { credential: any }): Promise<void>
   listLocation(params: { credential: any, location: LocationReq }): Promise<LocationResult[]>

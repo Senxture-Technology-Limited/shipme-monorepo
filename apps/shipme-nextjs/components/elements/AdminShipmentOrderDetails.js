@@ -2,6 +2,7 @@ import moment from "moment";
 import { vendorService } from "../../services/vendor.service";
 import AdminShipmentOrderReviewForm from "../form/AdminShipmentOrderReviewForm";
 import AdminShipmentVendorDetails from "./AdminShipmentVendorDetails";
+import AdminPickupManager from "./AdminPickupManager";
 import CredentialRating from "./CredentialRating";
 import ShipmentOrderTracking from "./ShipmentOrderTracking";
 import ShipmentOrderError from "./ShipmentOrderError";
@@ -12,7 +13,7 @@ const BUSINESS_INDICATOR_DISPLAY_MAP = {
   b2c: "B2C - Business to Consumer",
 }
 
-function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubmitReview }) {
+function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubmitReview, onPickupUpdated }) {
   return (
     <>
       <div className="d-flex justify-content-between align-items-center mb-3">
@@ -59,6 +60,7 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
             <hr className="dropdown-divider my-4" />
             <h4 className="card-title mb-3">{order.vendor.toUpperCase()} Details</h4>
             <AdminShipmentVendorDetails order={order} />
+            <AdminPickupManager order={order} onUpdated={onPickupUpdated} />
           </>
         }
       </div>

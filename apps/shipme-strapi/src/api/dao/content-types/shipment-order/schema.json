@@ -201,6 +201,9 @@
     "prn": {
       "type": "string"
     },
+    "pickup_booking": {
+      "type": "json"
+    },
     "document_list": {
       "type": "json"
     },

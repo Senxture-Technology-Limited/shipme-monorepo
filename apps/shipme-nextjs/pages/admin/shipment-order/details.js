@@ -58,6 +58,7 @@ function ShipmentOrderDetails() {
                               })
                             }}
                             onUpdate={(order) => { setIsUpdateForm(true) }}
+                            onPickupUpdated={refresh}
                             onSubmitReview={(order, fields) => {
                               return shipmentOrderService.submitReview(order.id, fields, 'admin')
                                 .then(resp => {

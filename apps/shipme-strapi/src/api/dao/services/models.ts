@@ -147,6 +147,7 @@ export interface ShipmentOrderDO extends DO {
   track_no: string;
   track_count: number;
   prn: string;
+  pickup_booking: any;
   document_list: any[];
   display_err: any;
   additional: any;

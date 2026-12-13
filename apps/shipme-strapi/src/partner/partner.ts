@@ -2,7 +2,7 @@ import ups from "./ups/ups";
 import dhl from "./dhl/dhl";
 import fedex from "./fedex/fedex";
 import { RatingReq } from "../helpers/request";
-import { Channel, CredentialRating, LocationResult, LocationReq, ShipmentOrderDocument, ShipmentOrderResult, TrackResult } from '../helpers/model';
+import { Channel, CredentialRating, LocationResult, LocationReq, PickupResult, ShipmentOrderDocument, ShipmentOrderResult, TrackResult } from '../helpers/model';
 import { ERRORS, ResultError, VENDOR } from "../helpers/constants";
 import kld from "./kld/kld";
 import { VendorFuelSurchargeVO } from "../models/vo";
@@ -83,6 +83,28 @@ class Partner {
       }
     }
   }
+  isPickupManageable(): boolean {
+    return !!this.partner.bookPickup && !!this.partner.cancelPickup
+  }
+  async bookPickup(params: { credential: any, order: any }): Promise<PickupResult> {
+    if (!this.partner.bookPickup) throw new Error("Scheduling a pickup is not supported for this partner")
+    return await this.withPickupAuthBlock(params.credential, () => this.partner.bookPickup(params))
+  }
+  async cancelPickup(params: { credential: any, order: any, booking: any, reason?: string }): Promise<void> {
+    if (!this.partner.cancelPickup) throw new Error("Cancelling a pickup is not supported for this partner")
+    return await this.withPickupAuthBlock(params.credential, () => this.partner.cancelPickup(params))
+  }
+  private async withPickupAuthBlock<T>(credential, fn: () => Promise<T>): Promise<T> {
+    try {
+      return await fn()
+    } catch (e) {
+      if (isAuthFailure(e)) {
+        await blockCredential(credential, authFailureReason(e))
+        throw new Error(ERRORS.CREDENTIAL_JUST_BLOCKED.message)
+      }
+      throw e
+    }
+  }
 
   async handleCredential(params: { credential: any }): Promise<void> {
     return await this.partner.handleCredential(params)
@@ -107,6 +129,8 @@ interface PartnerInterface {
   submitOrder({ credential, channel, order }): Promise<ShipmentOrderResult>
   uploadShipmentDocuments(params: { order: any, detail?: any }): Promise<ShipmentOrderDocument[] | null>
   schedulePickup(credential, pickup, order, orderId, orderDetailId)
+  bookPickup?(params: { credential: any, order: any }): Promise<PickupResult>
+  cancelPickup?(params: { credential: any, order: any, booking: any, reason?: string }): Promise<void>
 
   handleCredential(params: { credential: any }): Promise<void>
 

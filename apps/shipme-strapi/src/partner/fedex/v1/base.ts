@@ -180,6 +180,31 @@ export class FedexV1BaseClient {
     return resp
   }
 
+  async request(params: { credential: FedexCredential, method: string, path: string, reqBody?: any, credentialType: string }) {
+    const { credential, method, path, reqBody, credentialType } = params
+    const token = await this.getJWTToken(credential, credentialType)
+    try {
+      return await axios({
+        method: method,
+        url: this.getUrl(credential, path),
+        data: reqBody,
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+          "transId": `${Date.now()}`,
+          "transactionSrc": `${Date.now()}`,
+        },
+      })
+    } catch (e) {
+      throwIfFedexAuthFailure(e)
+      throw e
+    }
+  }
+
+  getUrl(credential: FedexCredential, path: string) {
+    return `${this.getBaseUrl(credential.isTest)}${path}`
+  }
+
   async postMultipartForm(params: { credential: FedexCredential, formData: any, path: string, credentialType: string, baseUrl?: string }) {
     const { credential, formData, path, baseUrl, credentialType } = params;
     const token = await this.getJWTToken(credential, credentialType)

@@ -7,6 +7,7 @@ import moment from "moment";
 import { CLOSED_ORDER_STATUSES, ORDER_STATUS, VENDOR } from "../../../helpers/constants";
 import fuelChargeSvc from "../../svc/services/fuel-charge-svc";
 import ShipmentOrderSvc from "../../svc/services/shipment-order-svc";
+import pickupSvc from "../../svc/services/pickup-svc";
 
 export default {
   get,
@@ -16,6 +17,8 @@ export default {
   update,
   submitReview,
   remove,
+  cancelPickup,
+  reschedulePickup,
 };
 
 async function get(ctx, next) {
@@ -168,7 +171,8 @@ async function remove(ctx, next) {
       ctx.badRequest("Order not found");
       return;
     }
-    ctx.body = await ShipmentOrderSvc.softDelete(order);
+    const [, userId] = getUserTypeAndId(ctx);
+    ctx.body = await ShipmentOrderSvc.softDelete(order, userId);
   } catch (err) {
     console.error("delete shipment order", err)
     ctx.badRequest(err?.message || err);
@@ -196,6 +200,36 @@ async function submitReview(ctx, next) {
     ctx.body = data;
   } catch (err) {
     ctx.badRequest(err?.message);
+  }
+}
+
+async function cancelPickup(ctx, next) {
+  try {
+    if (!isAdmin(ctx)) return ctx.forbidden("Admin only");
+    const { orderId, reason } = ctx.request.body;
+    const order = await findOrderById(ctx, orderId, {});
+    if (!order) return ctx.badRequest("Order not found");
+
+    const [, userId] = getUserTypeAndId(ctx);
+    ctx.body = { pickup_booking: await pickupSvc.cancelPickup({ order, userId, reason }) };
+  } catch (err) {
+    console.error("cancel pickup", err)
+    ctx.badRequest(err?.message || `${err}`);
+  }
+}
+
+async function reschedulePickup(ctx, next) {
+  try {
+    if (!isAdmin(ctx)) return ctx.forbidden("Admin only");
+    const { orderId, pickupDate, readyTime, closeTime } = ctx.request.body;
+    const order = await findOrderById(ctx, orderId, {});
+    if (!order) return ctx.badRequest("Order not found");
+
+    const [, userId] = getUserTypeAndId(ctx);
+    ctx.body = { pickup_booking: await pickupSvc.reschedulePickup({ order, userId, pickupDate, readyTime, closeTime }) };
+  } catch (err) {
+    console.error("reschedule pickup", err)
+    ctx.badRequest(err?.message || `${err}`);
   }
 }
 

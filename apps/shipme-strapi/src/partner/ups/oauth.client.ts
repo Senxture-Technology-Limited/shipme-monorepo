@@ -13,9 +13,17 @@ export default {
     delete reqBody.UPSSecurity
     return post(credential, reqBody, url, { "ShipperNumber": credential.account_no });
   },
+  pickupUrl() {
+    return strapi.config.get('url.ups.base', '') + "/api/pickupcreation/v1/pickup";
+  },
   async pickup(credential, reqBody) {
-    let url = strapi.config.get('url.ups.base', '') + "/api/pickupcreation/v1/pickup";
-    return post(credential, reqBody, url);;
+    return post(credential, reqBody, this.pickupUrl());;
+  },
+  cancelPickupUrl() {
+    return strapi.config.get('url.ups.base', '') + "/api/shipments/v2409/pickup/02"; // 02 = cancel by PRN
+  },
+  async cancelPickup(credential, prn) {
+    return _delete(credential, this.cancelPickupUrl(), { "Prn": prn });
   },
   async shipping(credential, reqBody) {
     let url = strapi.config.get('url.ups.shipping.v2_oauth', '')
@@ -99,6 +107,23 @@ async function post(credential, reqBody, url, headers = {}) {
 
     const resp = await axios.post(url, reqBody, config)
     return resp
+  } catch (e) {
+    handleError(e)
+    throw e
+  }
+}
+
+async function _delete(credential, url, headers = {}) {
+  try {
+    const token = await getJWTToken(credential)
+    return await axios.delete(url, {
+      headers: {
+        ...headers,
+        "Authorization": `Bearer ${token}`,
+        "transId": `${Date.now()}`,
+        "transactionSrc": `${Date.now()}`,
+      }
+    })
   } catch (e) {
     handleError(e)
     throw e

@@ -1,0 +1,23 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+build/
+.next/
+.cache/
+.turbo/
+vendor/
+bin/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Logs & coverage
+*.log
+coverage/
+
+# OS & editor
+.DS_Store
+.vscode/
+*.swp

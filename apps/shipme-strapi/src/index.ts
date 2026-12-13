@@ -17,6 +17,19 @@ const RATE_CARD_COLLECTION_SIBLING_ACTIONS = [
   "api::v0.rate-card-collection.list",
 ]
 
+const PSS_VERSION_GRANT_ACTIONS = [
+  "api::v0.vendor-country-pss.listVersions",
+  "api::v0.vendor-country-pss.getVersion",
+  "api::v0.vendor-country-pss.template",
+  "api::v0.vendor-country-pss.previewVersion",
+  "api::v0.vendor-country-pss.createVersion",
+  "api::v0.vendor-country-pss.cancelVersion",
+]
+
+const PSS_VERSION_SIBLING_ACTIONS = [
+  "api::v0.vendor-country-pss.list",
+]
+
 const SHIPMENT_DRAFT_QUOTE_ACTION = "api::v1.user.shipmentDraftQuote"
 const SHIPMENT_DRAFT_SAVE_ACTION = "api::v1.user.shipmentDraftSave"
 const SHIPMENT_QUOTE_ACTION = "api::v1.user.shipmentQuote"
@@ -24,13 +37,14 @@ const SHIPMENT_QUOTE_ACTION = "api::v1.user.shipmentQuote"
 const CREDENTIAL_UPDATE_ACTION = "api::v1.admin.credentialUpdate"
 const CREDENTIAL_PRIORITY_UPDATE_ACTION = "api::v1.admin.credentialPriorityUpdate"
 
-async function grantRateCardCollectionPermissions(strapi) {
+// Grants grantActions to every non-public role that already has one of siblingActions.
+async function grantPermissionsToSiblingRoles(strapi, siblingActions: string[], grantActions: string[]) {
   const publicRole = await strapi.query("plugin::users-permissions.role").findOne({
     where: { type: "public" },
   })
   const publicRoleId = publicRole?.id
   const siblingPermissions = await strapi.query("plugin::users-permissions.permission").findMany({
-    where: { action: { $in: RATE_CARD_COLLECTION_SIBLING_ACTIONS } },
+    where: { action: { $in: siblingActions } },
     populate: ["role"],
   })
 
@@ -42,7 +56,7 @@ async function grantRateCardCollectionPermissions(strapi) {
   }
 
   for (const roleId of roleIds) {
-    for (const action of RATE_CARD_COLLECTION_GRANT_ACTIONS) {
+    for (const action of grantActions) {
       const existing = await strapi.query("plugin::users-permissions.permission").findOne({
         where: { action, role: roleId },
       })
@@ -118,9 +132,14 @@ export default {
    */
   async bootstrap({ strapi }) {
     try {
-      await grantRateCardCollectionPermissions(strapi)
+      await grantPermissionsToSiblingRoles(strapi, RATE_CARD_COLLECTION_SIBLING_ACTIONS, RATE_CARD_COLLECTION_GRANT_ACTIONS)
     } catch (err) {
       strapi.log.warn(`Unable to grant rate-card collection permissions: ${err?.message || err}`)
+    }
+    try {
+      await grantPermissionsToSiblingRoles(strapi, PSS_VERSION_SIBLING_ACTIONS, PSS_VERSION_GRANT_ACTIONS)
+    } catch (err) {
+      strapi.log.warn(`Unable to grant PSS version permissions: ${err?.message || err}`)
     }
     try {
       await grantShipmentDraftQuotePermission(strapi)

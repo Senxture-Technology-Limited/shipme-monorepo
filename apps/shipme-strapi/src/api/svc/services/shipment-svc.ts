@@ -5,7 +5,7 @@ import { ServiceQuotationVO, ServiceChargeVO, VendorRatingVO } from "../../../mo
 import vendorCountryZoneDao from "../../dao/services/vendor-country-zone-dao"
 import { ERRORS, ORDER_STATUS, VENDOR } from "../../../helpers/constants"
 import rateCardSvc from "./rate-card-svc"
-import vendorCountryPssDao from "../../dao/services/vendor-country-pss-dao"
+import pssSvc from "./pss-svc"
 import discountAssignmentDao from "../../dao/services/discount-assignment-dao"
 import { RatingReq } from "../../../helpers/request"
 import { getPartner } from "../../../partner/partner"
@@ -68,7 +68,7 @@ async function quoteAndSaveDraft(params: { draftId?: number, orderReq: any, user
   const quotationReq = parseOrderToQuotationReq(orderReq)
 
   try {
-    const quotation = await quoteByRateCard({ req: quotationReq })
+    const quotation = await quoteByRateCard({ req: quotationReq, orderCreatedAt: order.createdAt })
     const displayErr = { ...(order.display_err || {}) }
     delete displayErr.quotation
     const updatedOrder = await shipmentOrderDao.updateById({
@@ -144,7 +144,8 @@ async function createInBatch(params: { batchId: number, customerNo: string, rema
   return { id: batchOrderDO.id, list: resultList }
 }
 
-async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }): Promise<ServiceQuotationVO> {
+// orderCreatedAt picks the PSS version; it defaults to now for quotes without an order.
+async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any, orderCreatedAt?: Date | string }): Promise<ServiceQuotationVO> {
   const { req } = params;
   const vendor = req.service.vendor;
   const fuelChargeDO = params.fuelChargeDO || await fuelChargeSvc.getLatestFuelCharge({ vendor: vendor, justBefore: moment() })
@@ -186,13 +187,12 @@ async function quoteByRateCard(params: { req: QuotationReq, fuelChargeDO?: any }
   let serviceChargeList: ServiceChargeVO[] = []
   if (rateCardDO.collection_type !== "total") {
     // get pss and calculate demand surcharge (may contain discount)
-    const vendorCountryPssDO = await vendorCountryPssDao.get({
-      filter: {
-        country_alpha_2: countryAlpha2,
-        vendor: req.service.vendor,
-        service: req.service.service,
-        delivery_type: deliveryType,
-      }
+    const vendorCountryPssDO = await pssSvc.getCountryPss({
+      vendor: req.service.vendor,
+      service: req.service.service,
+      deliveryType: deliveryType,
+      countryAlpha2: countryAlpha2,
+      at: params.orderCreatedAt,
     })
     if (!vendorCountryPssDO) throw ERRORS.ORDER_UNSUPPORTED_MISSING_PSS.message
     pss = new BigNumber(vendorCountryPssDO.pss).multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);

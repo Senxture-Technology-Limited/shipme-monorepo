@@ -190,6 +190,20 @@ export interface VendorCountryPssDO extends DO {
   service: string;
   delivery_type: string;
   pss: number;
+  version_id: number;
+}
+
+export interface VendorCountryPssVersionDO extends DO {
+  vendor: string;
+  service: string;
+  delivery_type: string;
+  version: number;
+  effective_at: string; // YYYY-MM-DD, effective from 00:00 in PSS_TIMEZONE
+  remarks: string;
+  country_count: number;
+  uploaded_by: string;
+  cancelled_at: Date;
+  cancelled_by: string;
 }
 
 export interface VendorCountryZoneDO extends DO {

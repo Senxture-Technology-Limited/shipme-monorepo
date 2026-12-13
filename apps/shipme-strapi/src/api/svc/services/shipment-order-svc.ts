@@ -22,6 +22,7 @@ import sendgrid from '../../sendgrid/services/sendgrid';
 import customerDao from '../../dao/services/customer-dao';
 import shipmentOrderDetailDao from '../../dao/services/shipment-order-detail-dao';
 import quotationPercentageSvc from './quotation-percentage-svc';
+import pssSvc from './pss-svc';
 
 /* To Deprecate */
 
@@ -40,7 +41,8 @@ export default {
   isExportOrder,
 }
 
-async function quoteFromRateCard(data, fuelChargeMeta, credentialRating = null) {
+// orderCreatedAt picks the PSS version; it defaults to now for quotes without a saved order.
+async function quoteFromRateCard(data, fuelChargeMeta, credentialRating = null, orderCreatedAt: Date | string = null) {
   let req = { ...data }
   // TODO validate req
 
@@ -121,17 +123,15 @@ async function quoteFromRateCard(data, fuelChargeMeta, credentialRating = null) 
   }
 
   // get pss and calculate demand surcharge (may contain discount)
-  const pssList = await strapi.entityService.findMany("api::dao.vendor-country-pss", {
-    filters: {
-      country_alpha_2: countryAlpha2,
-      vendor: vendor,
-      service: service,
-      delivery_type: deliveryType,
-    },
-    limit: 1
+  const pssDO = await pssSvc.getCountryPss({
+    vendor: vendor,
+    service: service,
+    deliveryType: deliveryType,
+    countryAlpha2: countryAlpha2,
+    at: orderCreatedAt,
   })
-  if (!pssList || pssList.length <= 0) throw ERRORS.ORDER_UNSUPPORTED_MISSING_PSS.message
-  let demandSurcharge = (new BigNumber(pssList[0].pss)).multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
+  if (!pssDO) throw ERRORS.ORDER_UNSUPPORTED_MISSING_PSS.message
+  let demandSurcharge = (new BigNumber(pssDO.pss)).multipliedBy(billableWeight).decimalPlaces(2, BigNumber.ROUND_UP);
   if (vendor == VENDOR.FEDEX && demandSurcharge.isLessThan(new BigNumber(7.8)) && !demandSurcharge.isLessThanOrEqualTo(0)) {
     demandSurcharge = new BigNumber(7.8)
   }
@@ -257,7 +257,7 @@ async function update(order, updateParams, userType, userId, isBatchCreate = fal
       ...updatedOrderParams,
       vendor_service: updatedOrderParams.vendor + ";" + updatedOrderParams.service,
     }
-    quotation = await quoteFromRateCard(params, credentialRating.fuel_charge, credentialRating)
+    quotation = await quoteFromRateCard(params, credentialRating.fuel_charge, credentialRating, order.createdAt)
   } catch (err) {
     console.error("quote shipment order", err)
     return await saveOrderError(order.id, "quotation", err)

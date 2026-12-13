@@ -1,0 +1,121 @@
+enum:
+  - name: CustomerStatus
+    type: string
+    values:
+      - win
+  - name: Col
+    type: string
+    values:
+      - customer.id
+      - customer.acct_no
+      - customer.company
+      - customer.registered_at
+      - customer.manager
+      - customer.payment_term_in_days
+      - customer.contact_json_list_str
+      - customer.address_json_str
+      - customer.status
+      - customer.discount
+      - customer.remarks
+      - customer.payment_schedule
+      - customer.by_acc
+      - customer.credit_limit
+      - customer.created_at
+      - customer.updated_at
+      - customer.deleted_at
+      - customer.version
+      - common.version
+      - common.created_at
+      - common.updated_at
+      - common.deleted_at
+      - discount_assignment.id
+      - discount_assignment.vendor
+      - discount_assignment.source_id
+      - discount_assignment.source_type
+      - discount_assignment.target_type
+      - discount_assignment.target_id
+      - discount_assignment.discount_type
+      - discount_assignment.discount
+      - discount_assignment.created_at
+      - discount_assignment.updated_at
+      - discount_assignment.published_at
+      - discount_assignment.created_by_id
+      - discount_assignment.updated_by_id
+      - rate_card_assignment.id
+      - rate_card_assignment.source_type
+      - rate_card_assignment.source_id
+      - rate_card_assignment.rate_card_collection_id
+      - rate_card_assignment.created_at
+      - rate_card_assignment.updated_at
+      - rate_card_assignment.published_at
+      - rate_card_assignment.created_by_id
+      - rate_card_assignment.updated_by_id
+      - rate_card.id
+      - rate_card.user_tier
+      - rate_card.vendor_service
+      - rate_card.weight_from
+      - rate_card.price_amt
+      - rate_card.weight_unit
+      - rate_card.price_ccy
+      - rate_card.to_code
+      - rate_card.to_code_type
+      - rate_card.vendor
+      - rate_card.delivery_type
+      - rate_card.weight_till
+      - rate_card.collection_id
+      - rate_card.created_at
+      - rate_card.updated_at
+      - rate_card.published_at
+      - rate_card.created_by_id
+      - rate_card.updated_by_id
+      - rate_card_collection.id
+      - rate_card_collection.collection_id
+      - rate_card_collection.name
+      - rate_card_collection.vendor
+      - rate_card_collection.vendor_service
+      - rate_card_collection.delivery_type
+      - rate_card_collection.public
+      - rate_card_collection.created_at
+      - rate_card_collection.updated_at
+      - rate_card_collection.published_at
+      - rate_card_collection.created_by_id
+      - rate_card_collection.updated_by_id
+  - name: DbType
+    type: string
+    values:
+      - mysql
+  - name: DiscountType
+    type: string
+    values:
+      - percentage
+      - fixed
+  - name: DiscountSourceType
+    type: string
+    values:
+      - customer
+  - name: DiscountTargetType
+    type: string
+    values:
+      - pss
+  - name: QueryOperatorType
+    type: string
+    values:
+      - equal
+      - in
+      - lt
+      - lte
+      - gt
+      - gte
+  - name: RateSourceType
+    type: string
+    values:
+      - customer
+  - name: RateToCodeType
+    type: string
+    values:
+      - country_alpha_2
+      - zone
+  - name: Vendor
+    type: string
+    values:
+      - ups

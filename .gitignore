@@ -16,6 +16,7 @@ bin/
 # Logs & coverage
 *.log
 coverage/
+.run/
 
 # OS & editor
 .DS_Store

@@ -10,6 +10,18 @@ Each application remains self-contained with its own `Dockerfile`, `makefile`, a
 
 ## Quick Start
 
+### Start / Stop All Services
+
+Configure `.env` in `apps/shipme-strapi/.env` and `apps/shipme-go/.env` (see each app's `.env.example`), then run from the repo root:
+
+```bash
+make install   # Install dependencies for all 3 apps (uses nvm Node 18 & 22 + Go)
+make up        # Start shipme-strapi (:1337), shipme-go (:1357), shipme-nextjs (:3000)
+make status    # Check running status & PIDs
+make logs      # Tail logs for all services (or make logs-strapi / logs-go / logs-nextjs)
+make down      # Stop all 3 services
+```
+
 ### `apps/shipme-strapi` (Node 18)
 
 ```bash

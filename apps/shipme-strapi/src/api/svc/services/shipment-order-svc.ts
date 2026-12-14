@@ -4,7 +4,7 @@
 
 import moment from 'moment';
 import { blockCredential, getPartner, getVendor } from '../../../partner/partner';
-import { authFailureReason, isAuthFailure } from '../../../helpers/auth-error';
+import { isAuthFailure } from '../../../helpers/auth-error';
 import { CLOSED_ORDER_STATUSES, ERRORS, FINALIZED_TRACKING_STATUS_CODE_LIST, ONGOING_TRACKING_STATUS_CODE_LIST, ORDER_STATUS, PARTNER, TND_PAY_BY, TRACKING_STATUS, TRANSPORTATION_PAY_BY, VENDOR } from '../../../helpers/constants';
 import random from '../../../helpers/random';
 import ShipmentOrderDAO from '../../dao/services/ShipmentOrderDAO';
@@ -693,14 +693,14 @@ async function trackAndUpdateOrder({ credential, order, detail }) {
   } catch (e) {
     // block this credential and retry once. Stop if the second one also fails auth.
     if (!isAuthFailure(e)) throw e
-    await blockCredential(credential, authFailureReason(e))
+    await blockCredential(credential, { action: "Tracking", reference: `Order ${order.order_id} / Tracking No ${trackNo}`, error: e })
     const nextCredential = await nextTrackingCredential(order.vendor, credential.id)
     if (!nextCredential) throw e
     try {
       [trackResult, err] = await getVendor(order.vendor).track({ credential: nextCredential, trackNo })
     } catch (e2) {
       if (isAuthFailure(e2)) {
-        await blockCredential(nextCredential, authFailureReason(e2))
+        await blockCredential(nextCredential, { action: "Tracking (retry after another credential failed)", reference: `Order ${order.order_id} / Tracking No ${trackNo}`, error: e2 })
       }
       throw e2
     }

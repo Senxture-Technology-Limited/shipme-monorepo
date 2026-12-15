@@ -26,14 +26,14 @@ async function addressSpCityList(ctx, next) {
 }
 
 async function credentialCreate(ctx, next) {
-  const { partner, partner_version, display_name, account_no, remarks, blocked, is_public, is_without_discount, is_freight_collect, is_third_party, is_kld_default, is_k5_default, details, username, password, access_key } = ctx.request.body;
+  const { partner, partner_version, display_name, account_no, remarks, blocked, is_public, is_without_discount, is_freight_collect, is_third_party, is_spot_quote, is_kld_default, is_k5_default, details, username, password, access_key } = ctx.request.body;
   const lowestPriorityCredential = await credentialDao.get({
     filter: { priority: { $notNull: true } },
     orderByList: [{ column: 'priority', order: 'desc' }],
   })
   const credential = await credentialDao.create({
     data: {
-      partner, partner_version, display_name, account_no, remarks, blocked, is_public, is_without_discount, is_freight_collect, is_third_party, is_kld_default, is_k5_default, details, username, password, access_key,
+      partner, partner_version, display_name, account_no, remarks, blocked, is_public, is_without_discount, is_freight_collect, is_third_party, is_spot_quote, is_kld_default, is_k5_default, details, username, password, access_key,
       priority: (lowestPriorityCredential?.priority || 0) + 1,
     }
   });
@@ -44,10 +44,10 @@ async function credentialCreate(ctx, next) {
 
 async function credentialUpdate(ctx, next) {
   const { id, params } = ctx.request.body;
-  const { partner, partner_version, display_name, account_no, remarks, blocked, is_public, is_without_discount, is_freight_collect, is_third_party, is_kld_default, is_k5_default, details, username, password, access_key } = params;
+  const { partner, partner_version, display_name, account_no, remarks, blocked, is_public, is_without_discount, is_freight_collect, is_third_party, is_spot_quote, is_kld_default, is_k5_default, details, username, password, access_key } = params;
   const credential = await credentialDao.updateById({
     id: id, data: {
-      partner, partner_version, display_name, account_no, remarks, blocked, is_public, is_without_discount, is_freight_collect, is_third_party, is_kld_default, is_k5_default, details, username, password, access_key
+      partner, partner_version, display_name, account_no, remarks, blocked, is_public, is_without_discount, is_freight_collect, is_third_party, is_spot_quote, is_kld_default, is_k5_default, details, username, password, access_key
     }
   });
 

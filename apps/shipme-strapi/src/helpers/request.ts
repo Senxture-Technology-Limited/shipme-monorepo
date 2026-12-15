@@ -2,6 +2,7 @@
 
 export interface RatingReq {
   shipme_acct_no: string
+  order_id?: string
   from: RatingAddressReq
   to: RatingAddressReq
   package_list: RatingPackageReq[]

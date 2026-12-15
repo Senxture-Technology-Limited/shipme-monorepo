@@ -35,8 +35,8 @@ export default {
   * }
   * @returns [ credential rating ]
   */
-async function quote(params: { req: RatingReq, isNegotiatedRateRequired: boolean, isBatchCreate: boolean, isFreightCollect: boolean, isThirdParty: boolean, specificCredentialId: string }): Promise<CredentialRating[]> {
-  const { req, isNegotiatedRateRequired, isBatchCreate, isFreightCollect, isThirdParty, specificCredentialId } = params;
+async function quote(params: { req: RatingReq, isNegotiatedRateRequired: boolean, isBatchCreate: boolean, isFreightCollect: boolean, isThirdParty: boolean, specificCredentialId: string, includeSpotQuote?: boolean }): Promise<CredentialRating[]> {
+  const { req, isNegotiatedRateRequired, isBatchCreate, isFreightCollect, isThirdParty, specificCredentialId, includeSpotQuote } = params;
   let filters = { blocked: false }
 
   if (!!specificCredentialId) {
@@ -92,7 +92,7 @@ async function quote(params: { req: RatingReq, isNegotiatedRateRequired: boolean
   // Auth failures are already blocked inside partner.quote and come back as [].
   const rateList = await Promise.all(credentialList.map(async (credential) => {
     try {
-      return await quoteByCredential(credential, req)
+      return await quoteByCredential(credential, req, !!includeSpotQuote)
       // TODO: handle invalid credential / expire jwt
     } catch (e) {
       return []
@@ -104,9 +104,20 @@ async function quote(params: { req: RatingReq, isNegotiatedRateRequired: boolean
   return result
 }
 
-async function quoteByCredential(credential, req: RatingReq) {
-  const rateList = await getPartner(credential.partner).quote({ credential, req })
-  return Array.isArray(rateList) ? rateList : [rateList]
+async function quoteByCredential(credential, req: RatingReq, includeSpotQuote: boolean) {
+  const partner = getPartner(credential.partner)
+  const isSpotQuote = includeSpotQuote && !!credential.is_spot_quote
+  if (includeSpotQuote) {
+    console.log("[spot quote] credential", { credential_id: credential.id, account_no: credential.account_no, is_spot_quote: !!credential.is_spot_quote, action: isSpotQuote ? "calling spot quote" : "skipped, Spot Quote switch is off" })
+  }
+  const [rateList, spotRateList] = await Promise.all([
+    partner.quote({ credential, req }),
+    isSpotQuote ? partner.spotQuote({ credential, req }) : Promise.resolve([]),
+  ])
+  const normalizedRateList = Array.isArray(rateList) ? rateList : [rateList]
+  // an empty normal rating may mean the credential was just blocked, so its spot rating is dropped too.
+  if (normalizedRateList.filter(rate => !!rate).length <= 0) return []
+  return [...normalizedRateList, ...(spotRateList || [])]
 }
 
 async function quoteServiceRating(req: RatingReq) {

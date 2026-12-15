@@ -13,6 +13,7 @@ const CredentialTable = ({ credentialList, pagination, onModify, onPageChange })
     { title: 'Public', key: 'is_public', render: (text, record) => <Switch checked={record.is_public} /> },
     { title: 'Blocked', key: 'blocked', render: (text, record) => <Switch checked={record.blocked} /> },
     { title: 'W/O Discount', key: 'is_without_discount', render: (text, record) => <Switch checked={record.is_without_discount} />, className: 'table-column-100', },
+    { title: 'Spot Quote', key: 'is_spot_quote', render: (text, record) => record.partner === 'fedex' ? <Switch checked={record.is_spot_quote} /> : null, className: 'table-column-100', },
     {
       title: 'Default', key: 'default', render: (text, record) => {
         return <>

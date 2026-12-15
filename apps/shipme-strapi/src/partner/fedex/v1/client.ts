@@ -42,6 +42,10 @@ class FedexV1Client {
     return this.ratingClient.rate({ credential: params.credential, req: params.req })
   }
 
+  async spotRate(params: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
+    return this.ratingClient.spotRate({ credential: params.credential, req: params.req })
+  }
+
   async ship({ credential, order }: { credential: any, order: any }): Promise<ShipmentOrderResult> {
     return this.shipmentClient.ship({ credential: credential, order: order })
   }

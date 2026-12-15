@@ -42,6 +42,16 @@ class Partner {
       throw e
     }
   }
+  // a failed spot quote must never block the credential or fail the order, the normal rate is used instead.
+  async spotQuote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
+    if (!this.partner.spotQuote) return []
+    try {
+      return await this.partner.spotQuote({ credential, req })
+    } catch (e) {
+      console.error("spot quote", credential?.id, e?.response?.data || e)
+      return []
+    }
+  }
   async voidShipment({ credential, order }) {
     if (!this.partner.voidShipment) {
       throw new Error("This carrier does not support shipment cancellation")
@@ -103,6 +113,7 @@ class Partner {
 
 interface PartnerInterface {
   quote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]>
+  spotQuote?({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]>
   voidShipment?({ credential, order }): Promise<any>
   submitOrder({ credential, channel, order }): Promise<ShipmentOrderResult>
   uploadShipmentDocuments(params: { order: any, detail?: any }): Promise<ShipmentOrderDocument[] | null>

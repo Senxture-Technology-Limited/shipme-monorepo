@@ -305,6 +305,7 @@ export default function CredentialForm({ credential, buttonList }) {
             <Form.Item name="is_without_discount" rules={[]} valuePropName="checked"><Checkbox>Without Discount</Checkbox></Form.Item>
             <Form.Item name="is_freight_collect" rules={[]} valuePropName="checked"><Checkbox>Freight Collect</Checkbox></Form.Item>
             <Form.Item name="is_third_party" rules={[]} valuePropName="checked"><Checkbox>Third Party</Checkbox></Form.Item>
+            {partner === "fedex" ? <Form.Item name="is_spot_quote" rules={[]} valuePropName="checked"><Checkbox>Spot Quote</Checkbox></Form.Item> : null}
             <Form.Item name="is_kld_default" rules={[]} valuePropName="checked"><Checkbox>KLD Pickup Default</Checkbox></Form.Item>
             <Form.Item name="is_k5_default" rules={[]} valuePropName="checked"><Checkbox>K5 Pickup Default</Checkbox></Form.Item>
           </Descriptions.Item>

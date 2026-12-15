@@ -205,6 +205,7 @@ export const SOURCE = {
 export const SOURCE_TYPE = {
   ORDER: "order",
   PICKUP: "pickup",
+  SPOT_QUOTE: "spot_quote",
   DOCUMENT_AWB: "document_awb",
   DOCUMENT_INVOICE: "document_invoice",
   DOCUMENT_COPY: "document_copy",

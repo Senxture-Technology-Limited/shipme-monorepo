@@ -247,6 +247,23 @@ function AdminShipmentOrderDetails({ order, onRefreshQuotation, onUpdate, onSubm
         </>
       }
 
+      {
+        order.credential_rating?.spot_quote?.quote_id ? <div className="row">
+          <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+            <label className="form-label">Spot Quote ID</label>
+            <p> {order.credential_rating.spot_quote.quote_id} </p>
+          </div>
+          <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+            <label className="form-label">Spot Quote Price</label>
+            <p> {(order.credential_rating.rate?.total?.negotiatedAmount ?? 'N/A') + ' ' + (order.credential_rating.rate?.total?.negotiatedCurrency || '')} </p>
+          </div>
+          <div className="col-xxl-4 col-xl-4 col-lg-4 mb-3">
+            <label className="form-label">Spot Quote Date / Valid Till</label>
+            <p> {(order.credential_rating.spot_quote.quote_date || 'N/A') + ' / ' + (order.credential_rating.spot_quote.valid_till || 'N/A')} </p>
+          </div>
+        </div> : null
+      }
+
       {order.status === "pending" ? <>
         <button
           className="btn btn-primary mr-2"

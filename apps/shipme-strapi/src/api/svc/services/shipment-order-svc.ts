@@ -309,6 +309,9 @@ async function update(order, updateParams, userType, userId, isBatchCreate = fal
 }
 
 async function submitReview({ order, reviewResult, reviewReason, priceCcy, userType, userId }) {
+  if (reviewResult === 'approved') {
+    order = await applyCheaperSpotQuote(order)
+  }
   let credential = order?.credential_rating?.credential || {}
   const channel = order?.credential_rating?.channel
   if (reviewResult === 'approved') {
@@ -344,10 +347,12 @@ async function submitReview({ order, reviewResult, reviewReason, priceCcy, userT
           additional: { ...(order.additional || {}), credential_id: null },
         }
         try {
-          const quotation = await quoteOrderFromVendor(retryOrder, false, { excludeCredentialId: blockedCredentialId })
-          if (!quotation?.credential?.id || quotation.credential.id == blockedCredentialId) throw err
+          const normalQuotation = await quoteOrderFromVendor(retryOrder, false, { excludeCredentialId: blockedCredentialId })
+          if (!normalQuotation?.credential?.id || normalQuotation.credential.id == blockedCredentialId) throw err
 
-          await shipmentOrderDao.updateById({ id: order.id, data: { credential_rating: quotation } })
+          await shipmentOrderDao.updateById({ id: order.id, data: { credential_rating: normalQuotation } })
+          const quotation = (await applyCheaperSpotQuote({ ...retryOrder, credential_rating: normalQuotation })).credential_rating
+          if (quotation.credential?.id == blockedCredentialId) throw err
           const retryCredential = {
             ...quotation.credential,
             ...(await strapi.entityService.findOne("api::credential.credential", quotation.credential.id)),
@@ -449,8 +454,70 @@ async function nextTrackingCredential(vendor, excludeId) {
 }
 
 async function quoteOrderFromVendor(order, isBatchCreate, options?: { excludeCredentialId?: number }) {
+  const { credentialRatingList, transportationBillType } = await quoteCredentialRatingList(order, isBatchCreate, options)
+  const quotation = lowestCredentialRating(credentialRatingList)
+
+  return {
+    ...quotation,
+    fuel_charge: await fuelChargeSvc.getLatestFuelCharge({ vendor: order.vendor, justBefore: moment() }),
+    transportation: { bill_type: resolveTransportationBillType(quotation, transportationBillType) },
+  }
+}
+
+// Spot Quote is only used when placing an order. The customer price is never re-calculated here,
+// only the credential, our cost and revenue change when a spot quote is cheaper than the stored rating.
+async function applyCheaperSpotQuote(order) {
+  const storedRating = order?.credential_rating
+  const storedTotal = storedRating?.rate?.total
+  console.log("[spot quote] approval check", { order_id: order?.order_id, vendor: order?.vendor, stored_credential_id: storedRating?.credential?.id, stored_amount: storedTotal?.negotiatedAmount })
+  if (order?.vendor != VENDOR.FEDEX || !storedTotal?.negotiatedAmount) return order
+
+  let spotRatingList = []
+  let transportationBillType
+  try {
+    const result = await quoteCredentialRatingList(order, !!order.batch_id, { includeSpotQuote: true })
+    spotRatingList = result.credentialRatingList.filter((credentialRating) => !!credentialRating?.spot_quote?.quote_id)
+    transportationBillType = result.transportationBillType
+  } catch (err) {
+    console.error("spot quote shipment order", order.order_id, err)
+    return order
+  }
+  if (spotRatingList.length <= 0) {
+    console.log("[spot quote] no usable spot quote", { order_id: order.order_id })
+    return order
+  }
+
+  const spotRating = lowestCredentialRating(spotRatingList)
+  const spotTotal = spotRating.rate.total
+  const isCheaper = amount.compare({
+    a: { amount: storedTotal.negotiatedAmount, currency: storedTotal.negotiatedCurrency },
+    b: { amount: spotTotal.negotiatedAmount, currency: spotTotal.negotiatedCurrency },
+    decimalPlaces: 2,
+  }) == amount.RESULT.GREATER
+  console.log("[spot quote] result", { order_id: order.order_id, spot_credential_id: spotRating.credential?.id, spot_amount: spotTotal.negotiatedAmount, quote_id: spotRating.spot_quote?.quote_id, is_cheaper: isCheaper })
+  if (!isCheaper) return order
+
+  const credentialRating = {
+    ...spotRating,
+    fuel_charge: storedRating.fuel_charge,
+    transportation: { bill_type: resolveTransportationBillType(spotRating, transportationBillType) },
+  }
+  const quotationAmt = spotTotal.negotiatedAmount
+  const quotationCcy = spotTotal.negotiatedCurrency
+  const data = {
+    credential_rating: credentialRating,
+    quotation_amt: quotationAmt,
+    quotation_ccy: quotationCcy,
+    revenue_in_price_ccy: quotationCcy == order.price_ccy ? new BigNumber(order.price_amt).minus(quotationAmt).toNumber() : null,
+  }
+  await strapi.entityService.update("api::dao.shipment-order", order.id, { data: data })
+  return { ...order, ...data }
+}
+
+async function quoteCredentialRatingList(order, isBatchCreate, options?: { excludeCredentialId?: number, includeSpotQuote?: boolean }) {
   const req = await prepareRatingReqFromOrder(order)
   const specificCredentialId = order.additional?.credential_id
+  const includeSpotQuote = !!options?.includeSpotQuote
 
   const isTndPayByConsignee = order.tax_and_duty?.pay_by == TND_PAY_BY.CONSIGNEE && !order.tax_and_duty?.pay_by_acct
   let isThirdParty = !!isTndPayByConsignee
@@ -466,7 +533,7 @@ async function quoteOrderFromVendor(order, isBatchCreate, options?: { excludeCre
     return true
   }
 
-  let credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isThirdParty: isThirdParty, isFreightCollect: isFreightCollect, specificCredentialId: specificCredentialId })
+  let credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isThirdParty: isThirdParty, isFreightCollect: isFreightCollect, specificCredentialId: specificCredentialId, includeSpotQuote: includeSpotQuote })
   credentialRatingList = credentialRatingList.filter(filterCredential)
   if (options?.excludeCredentialId) {
     credentialRatingList = credentialRatingList.filter((credentialRating) => credentialRating?.credential?.id != options.excludeCredentialId)
@@ -476,7 +543,7 @@ async function quoteOrderFromVendor(order, isBatchCreate, options?: { excludeCre
   const isCredentialRatingMissing = (list) => !list || list.length <= 0
   if (isCredentialRatingMissing(credentialRatingList) && isFreightCollect) {
     // try third party if freight collect is missing
-    credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isFreightCollect: false, isThirdParty: true, specificCredentialId: specificCredentialId })
+    credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isFreightCollect: false, isThirdParty: true, specificCredentialId: specificCredentialId, includeSpotQuote: includeSpotQuote })
     credentialRatingList = credentialRatingList.filter(filterCredential)
     if (options?.excludeCredentialId) {
       credentialRatingList = credentialRatingList.filter((credentialRating) => credentialRating?.credential?.id != options.excludeCredentialId)
@@ -486,7 +553,7 @@ async function quoteOrderFromVendor(order, isBatchCreate, options?: { excludeCre
 
   if (isCredentialRatingMissing(credentialRatingList)) {
     // try prepaid if freight collect, third party is missing
-    credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isFreightCollect: false, isThirdParty: false, specificCredentialId: specificCredentialId })
+    credentialRatingList = await RatingSvc.quote({ ...req, isBatchCreate: isBatchCreate, isFreightCollect: false, isThirdParty: false, specificCredentialId: specificCredentialId, includeSpotQuote: includeSpotQuote })
     if (options?.excludeCredentialId) {
       credentialRatingList = credentialRatingList.filter((credentialRating) => credentialRating?.credential?.id != options.excludeCredentialId)
     }
@@ -530,7 +597,11 @@ async function quoteOrderFromVendor(order, isBatchCreate, options?: { excludeCre
 
   if (isCredentialRatingMissing(credentialRatingList)) { throw ERRORS.ORDER_UNSUPPORTED_NO_RATING.message }
 
-  let quotation = await credentialRatingList.reduce((prev, curr) => {
+  return { credentialRatingList, transportationBillType }
+}
+
+function lowestCredentialRating(credentialRatingList) {
+  return credentialRatingList.reduce((prev, curr) => {
     const result = amount.compare({
       a: { amount: prev?.rate?.total?.negotiatedAmount, currency: prev?.rate?.total?.negotiatedCurrency },
       b: { amount: curr?.rate?.total?.negotiatedAmount, currency: curr?.rate?.total?.negotiatedCurrency },
@@ -541,17 +612,14 @@ async function quoteOrderFromVendor(order, isBatchCreate, options?: { excludeCre
     }
     return result == amount.RESULT.GREATER ? curr : prev;
   })
+}
 
-  const selectedTransportationBillType = quotation?.credential?.details?.transportation_bill?.type
+function resolveTransportationBillType(credentialRating, transportationBillType) {
+  const selectedTransportationBillType = credentialRating?.credential?.details?.transportation_bill?.type
   if ([TRANSPORTATION_PAY_BY.FREIGHT_COLLECT, TRANSPORTATION_PAY_BY.THIRD_PARTY].includes(selectedTransportationBillType)) {
-    transportationBillType = selectedTransportationBillType
+    return selectedTransportationBillType
   }
-
-  return {
-    ...quotation,
-    fuel_charge: await fuelChargeSvc.getLatestFuelCharge({ vendor: order.vendor, justBefore: moment() }),
-    transportation: { bill_type: transportationBillType },
-  }
+  return transportationBillType
 }
 
 // 1 is the highest priority; credentials without a priority rank last.
@@ -596,6 +664,7 @@ async function prepareRatingReqFromOrder(order): Promise<{ req: RatingReq, isNeg
   return {
     req: {
       shipme_acct_no: order.shipme_acct_no,
+      order_id: order.order_id,
       vendor: order.vendor,
       service: order.service,
       from: {

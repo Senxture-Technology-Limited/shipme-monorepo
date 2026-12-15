@@ -9,6 +9,13 @@ export interface CredentialRating {
   billing: RatingBilling,
   tint?: TintVO,
   now: Date,
+  spot_quote?: SpotQuote,
+}
+
+export interface SpotQuote {
+  quote_id: string
+  quote_date?: string
+  valid_till?: string
 }
 
 export interface Credential {

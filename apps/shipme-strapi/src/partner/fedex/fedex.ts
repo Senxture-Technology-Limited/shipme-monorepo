@@ -8,6 +8,7 @@ import credentialDao from '../../api/dao/services/credential-dao';
 
 export default () => ({
   quote,
+  spotQuote,
   submitOrder,
   voidShipment,
   uploadShipmentDocuments,
@@ -30,6 +31,11 @@ export default () => ({
 async function quote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
   const client = await getClientByCredential({ credential: credential })
   return client.rate({ credential: credential, req: req })
+}
+
+async function spotQuote({ credential, req }: { credential: any, req: RatingReq }): Promise<CredentialRating[]> {
+  const client = await getClientByCredential({ credential: credential })
+  return client.spotRate({ credential: credential, req: req })
 }
 
 async function submitOrder({ credential, order }): Promise<ShipmentOrderResult> {
@@ -101,6 +107,7 @@ function isSupported(req: RatingReq): boolean {
 
 interface Client {
   rate(params: { credential: any, req: RatingReq }): Promise<CredentialRating[]>
+  spotRate(params: { credential: any, req: RatingReq }): Promise<CredentialRating[]>
   ship(params: { credential: any, order: any }): Promise<ShipmentOrderResult>
   cancelShipment(params: { credential: any, order: any }): Promise<any>
   uploadShipmentDocuments(params: { order: any }): Promise<ShipmentOrderDocument[]>

@@ -2,6 +2,7 @@
 import { ADDITIONAL_SERVICE, COMMERCIAL_INVOICE_TYPE, EU_COUNTRY_A2_LIST, FEDEX_ERROR_CODE, ORDER_STATUS, PARTNER, PARTNER_VERSION, SIGNATURE_TYPE, SOURCE, SOURCE_TYPE, TND_PAY_BY } from "../../../helpers/constants";
 import { ShipmentOrderDocument, ShipmentOrderResult } from "../../../helpers/model";
 import { CREDENTIAL_TYPE, FedexV1BaseClient, getFedexCredential } from "./base";
+import { fedexShipDate } from "./rating";
 import moment from "moment";
 import { FedexV1DocumentClient } from "./document";
 import BigNumber from "bignumber.js";
@@ -78,6 +79,7 @@ export class FedexV1ShipmentClient {
 
     await this.addAccountToReq({ credential, req });
     await this.addServiceToReq({ order, req });
+    await this.addSpotQuoteToReq({ order, req });
     await this.addPackagingTypeToReq({ order, req });
     await this.addAddressToReq({ order, req })
     await this.addPackagesAndReferenceToReq({ order, req, unitUtils })
@@ -112,6 +114,13 @@ export class FedexV1ShipmentClient {
   protected async addServiceToReq(params: { order: any, req: ShipmentReq }) {
     const { order, req } = params;
     req.requestedShipment.serviceType = order.service;
+  }
+
+  protected async addSpotQuoteToReq(params: { order: any, req: ShipmentReq }) {
+    const { order, req } = params;
+    const quoteId = order.credential_rating?.spot_quote?.quote_id;
+    if (!quoteId) return;
+    req.requestedShipment.variationOptions = [{ id: "GLOBAL-SPOT-IDENTIFIER", values: [`${quoteId}`] }];
   }
 
   protected async addPackagingTypeToReq(params: { order: any, req: ShipmentReq }) {
@@ -528,7 +537,7 @@ export class FedexV1ShipmentClient {
   protected getDefaultReq(): ShipmentReq {
     return {
       "requestedShipment": {
-        "shipDatestamp": moment().format("YYYY-MM-DD"),
+        "shipDatestamp": fedexShipDate(),
         "shipper": {
           "address": { "streetLines": [], "city": "", "stateOrProvinceCode": "", "postalCode": "", "countryCode": "", "residential": false },
           "contact": { "personName": "", "phoneNumber": "", "companyName": "", "emailAddress": "" }
@@ -592,6 +601,7 @@ interface RequestedShipment {
   customsClearanceDetail: CustomsClearanceDetail;
   shippingDocumentSpecification: ShippingDocumentSpecification;
   requestedPackageLineItems: PackageLineItem[];
+  variationOptions?: { id: string, values: string[] }[];
 }
 
 interface Shipper {

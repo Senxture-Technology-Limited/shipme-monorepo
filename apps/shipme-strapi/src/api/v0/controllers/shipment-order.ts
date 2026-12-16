@@ -163,6 +163,7 @@ async function update(ctx, next) {
 async function remove(ctx, next) {
   try {
     const { orderId } = ctx.request.body;
+    console.log("delete shipment order", orderId, "user", ctx.state.user?.id)
     const order = await findOrderById(ctx, orderId, {});
     if (!order) {
       ctx.badRequest("Order not found");

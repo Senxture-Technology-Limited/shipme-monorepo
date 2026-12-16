@@ -25,10 +25,13 @@ export default {
     let url = strapi.config.get('url.ups.rating.v2_oauth', '')
     return post(credential, reqBody, url)
   },
-  async voidShipment(credential, shipmentId) {
+  voidShipmentUrl(shipmentId) {
     const shippingUrl = strapi.config.get('url.ups.shipping.v2_oauth', '')
     const origin = new URL(shippingUrl).origin
-    let url = `${origin}/api/shipments/v1/void/cancel/${encodeURIComponent(shipmentId)}`
+    return `${origin}/api/shipments/v1/void/cancel/${encodeURIComponent(shipmentId)}`
+  },
+  async voidShipment(credential, shipmentId) {
+    let url = this.voidShipmentUrl(shipmentId)
     console.log('ups call cancel', shipmentId, url)
     return del(credential, url);
   },

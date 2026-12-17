@@ -70,6 +70,9 @@ const ruleCommodityDescriptionMin3 = {
     return Promise.reject(new Error("minimum 3 characters"))
   },
 }
+const ruleUpsCommodityDescriptionMax100 = (vendor) => {
+  return { validator: (_, value) => vendor != "ups" || `${value || ""}`.length <= 100 ? Promise.resolve() : Promise.reject(new Error('max: 100 characters, including space')), }
+}
 const ruleFedexShipperCityMin3 = (vendor) => {
   return { validator: (_, value) => vendor != "fedex" || value?.length >= 3 ? Promise.resolve() : Promise.reject(new Error('minimum 3 characters')), }
 }
@@ -1811,7 +1814,7 @@ export default function ShipmentOrderForm({ user, userConfig, values, onSubmit, 
                                 <Form.Item
                                   {...field}
                                   name={[field.name, 'desc']}
-                                  rules={[ruleRequired, ruleCommodityDescriptionMin3]}
+                                  rules={[ruleRequired, ruleCommodityDescriptionMin3, ruleUpsCommodityDescriptionMax100(vendor)]}
                                 >
                                   <Input.TextArea size='small' autoSize />
                                 </Form.Item>

@@ -18,7 +18,7 @@ import { Channel, CredentialRating, LocationResult, LocationReq, ShipmentOrderRe
 import { VENDOR, ERRORS, ResultError } from '../../helpers/constants';
 import FileSvc from '../../api/svc/services/FileSvc';
 import { VendorFuelSurchargeVO, TintVO } from '../../models/vo';
-import { delay, splitStringAtSpace } from '../../helpers/utils';
+import { delay, splitStringAtSpace, splitStringByLength } from '../../helpers/utils';
 import { ShipmentOrderDetailDO, ShipmentOrderDO } from '../../api/dao/services/models';
 import credentialDao from "../../api/dao/services/CredentialDAO"
 import shipmentOrderDetailDao from '../../api/dao/services/shipment-order-detail-dao';
@@ -738,7 +738,7 @@ async function submitOrder({ credential, order }): Promise<ShipmentOrderResult> 
       "CurrencyCode": order.invoice?.ccy,
       "Product": order.invoice?.products?.map(product => {
         return {
-          "Description": product.desc,
+          "Description": splitProductDescription(product.desc),
           "CommodityCode": product.hs_code,
           "Unit": {
             "Number": `${product.no_of_unit}`,
@@ -1097,6 +1097,13 @@ async function schedulePickup(credential, pickup, order, orderId, orderDetailId)
     }
     throw err
   })
+}
+
+// UPS accepts up to 3 description lines of 35 characters each
+function splitProductDescription(desc) {
+  const text = `${desc || ""}`.trim()
+  const lines = splitStringAtSpace(text, 35).flatMap(line => splitStringByLength(line, 35))
+  return lines.length <= 3 ? lines : splitStringByLength(text, 35).slice(0, 3)
 }
 
 function cutString(str, length) {

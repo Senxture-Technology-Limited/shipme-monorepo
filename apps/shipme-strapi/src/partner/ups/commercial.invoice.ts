@@ -1,5 +1,5 @@
 import { countries } from "countries-list";
-import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
+import { PDFDocument, PDFFont, rgb, StandardFonts } from "pdf-lib";
 import BigNumber from 'bignumber.js';
 import moment from "moment";
 import measureUnitSvc from "../../api/svc/services/measure-unit-svc";
@@ -141,13 +141,15 @@ async function generateCommercialInvoice(order) {
   page.drawText("Taxes Paid", { x: 355, y: height - 291, size: 6, font: fontBold });
   let line = 295
   let pageNo = 1
-  let productCount = 0
   let total = new BigNumber(0)
-  const boxHeight = 20
+  const descMaxWidth = 95
   for (const product of order.invoice?.products || []) {
     total = total.plus(new BigNumber(product.unit_value * product.no_of_unit))
 
-    if ((pageNo == 1 && productCount >= 14) || (productCount >= 27)) {
+    const descLines = wrapText(`${product.desc}`, fontContent, fontSizeContent, descMaxWidth)
+    const boxHeight = 11 + descLines.length * fontLineContent
+
+    if (line + boxHeight > 585) {
       const { page: newPage, pageNo: newPageNo, line: newLine } = await addNewPage(pdfDoc, pageNo + 1)
       page = newPage
       pageNo = newPageNo
@@ -166,7 +168,6 @@ async function generateCommercialInvoice(order) {
       page.drawText("Unit Value", { x: 272, y: height - line + 4, size: 6, font: fontBold });
       page.drawText("Total Value", { x: 312, y: height - line + 4, size: 6, font: fontBold });
       page.drawText("Taxes Paid", { x: 355, y: height - line + 4, size: 6, font: fontBold });
-      productCount = 0
     }
 
     page.drawRectangle({
@@ -174,19 +175,20 @@ async function generateCommercialInvoice(order) {
       borderWidth: boxBorderWidth, borderColor: boxBorderColor,
     });
 
-    const h = height - line - boxHeight + 13
+    const h = height - line - 7
     page.drawText(`${product.no_of_unit}`, { x: 35, y: h, size: fontSizeContent, font: fontContent });
     page.drawText(`${product.unit_measurement}`, { x: 52, y: h, size: fontSizeContent, font: fontContent });
-    page.drawText(`${product.desc}`, { x: 75, y: h, size: fontSizeContent, font: fontContent });
+    descLines.forEach((descLine, i) => {
+      page.drawText(descLine, { x: 75, y: h - i * fontLineContent, size: fontSizeContent, font: fontContent });
+    });
     page.drawText(`${product.hs_code || ""}`, { x: 175, y: h, size: fontSizeContent, font: fontContent });
     page.drawText(`${product.origin_country_a2}`, { x: 230, y: h, size: fontSizeContent, font: fontContent });
     page.drawText(`${new BigNumber(product.unit_value).toFixed(2)}`, { x: 272, y: h, size: fontSizeContent, font: fontContent });
     page.drawText(`${new BigNumber(product.unit_value).times(new BigNumber(product.no_of_unit)).toFixed(2)}`, { x: 312, y: h, size: fontSizeContent, font: fontContent });
 
     line += boxHeight
-    productCount += 1
   }
-  if ((pageNo == 1 && productCount > 7) || productCount >= 20) {
+  if (line > 435) {
     const { page: newPage, pageNo: newPageNo, line: newLine } = await addNewPage(pdfDoc, pageNo + 1)
     page = newPage
     pageNo = newPageNo
@@ -261,6 +263,29 @@ async function generateCommercialInvoice(order) {
   const pdfBase64 = Buffer.from(pdfBytes).toString('base64');
 
   return await uploader.uploadBase64Txt(pdfBase64)
+}
+
+function wrapText(text: string, font: PDFFont, size: number, maxWidth: number) {
+  const lines: string[] = []
+  let currentLine = ''
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const candidate = currentLine ? `${currentLine} ${word}` : word
+    if (font.widthOfTextAtSize(candidate, size) <= maxWidth) {
+      currentLine = candidate
+      continue
+    }
+    if (currentLine) lines.push(currentLine)
+    currentLine = ''
+    for (const char of word) {
+      if (currentLine && font.widthOfTextAtSize(currentLine + char, size) > maxWidth) {
+        lines.push(currentLine)
+        currentLine = ''
+      }
+      currentLine += char
+    }
+  }
+  if (currentLine || lines.length == 0) lines.push(currentLine)
+  return lines
 }
 
 async function addNewPage(pdfDoc: PDFDocument, pageNo: number) {

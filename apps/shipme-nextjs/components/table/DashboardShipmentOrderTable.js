@@ -18,7 +18,9 @@ function DashboardShipmentOrderTable({ orderList, pagination, onPageChange, onDe
     event.stopPropagation()
     const confirmed = await Confirm({
       title: "Delete shipment order",
-      content: "This order will be removed from your list. A shipment that is still waiting for pickup is cancelled with the carrier.",
+      content: record.vendor === "dhl"
+        ? "This order will be removed from your list."
+        : "This order will be removed from your list and your order will be cancelled.",
     })
     if (!confirmed) return
     setDeletingId(record.id)

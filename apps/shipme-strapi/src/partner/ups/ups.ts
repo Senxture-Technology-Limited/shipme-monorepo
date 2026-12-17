@@ -12,7 +12,7 @@ import upsOAuthClient from "./oauth.client";
 import commercialInvoice from "./commercial.invoice";
 
 import { isAuthFailure } from '../../helpers/auth-error';
-import { ORDER_STATUS, PARTNER, TND_PAY_BY, TRACKING_STATUS, TRANSPORTATION_PAY_BY, UPS_COPY, UPS_TRACKING_STATUS, UPS_UNIT } from '../../helpers/constants';
+import { ORDER_STATUS, PARTNER, PARTNER_VERSION, SOURCE, SOURCE_TYPE, TND_PAY_BY, TRACKING_STATUS, TRANSPORTATION_PAY_BY, UPS_COPY, UPS_TRACKING_STATUS, UPS_UNIT } from '../../helpers/constants';
 import { RatingReq } from "../../helpers/request";
 import { Channel, CredentialRating, LocationResult, LocationReq, ShipmentOrderResult, TrackResult } from '../../helpers/model';
 import { VENDOR, ERRORS, ResultError } from '../../helpers/constants';
@@ -21,6 +21,7 @@ import { VendorFuelSurchargeVO, TintVO } from '../../models/vo';
 import { delay, splitStringAtSpace } from '../../helpers/utils';
 import { ShipmentOrderDetailDO, ShipmentOrderDO } from '../../api/dao/services/models';
 import credentialDao from "../../api/dao/services/CredentialDAO"
+import PartnerRequestResponseDAO from '../../api/dao/services/PartnerRequestResponseDAO';
 import shipmentOrderDetailDao from '../../api/dao/services/shipment-order-detail-dao';
 import shipmentOrderDao from '../../api/dao/services/shipment-order-dao';
 import uploader from '../../helpers/uploader';
@@ -430,11 +431,27 @@ const quote = async ({ credential, req }: { credential: any, req: RatingReq }): 
 async function voidShipment({ credential, order }) {
   const shipmentId = order?.track_no
   if (!shipmentId) throw new Error("Missing shipment id")
+  const log = await PartnerRequestResponseDAO.create({
+    partner: PARTNER.UPS,
+    partner_version: PARTNER_VERSION.UPS.V2_OAUTH,
+    url: upsOAuthClient.voidShipmentUrl(shipmentId),
+    request: { method: "DELETE", shipmentId },
+    response: null,
+    source: SOURCE.ORDER,
+    source_type: SOURCE_TYPE.CANCEL,
+    source_id: order.order_id,
+  })
+  const saveResponse = (resp) => PartnerRequestResponseDAO.updateById({
+    id: log.id,
+    params: { response: { status: resp?.status, headers: resp?.headers, data: resp?.data } },
+  }).catch((e) => console.error("save ups cancel response", e))
   try {
     const resp = await upsOAuthClient.voidShipment(credential, shipmentId)
+    await saveResponse(resp)
     if (resp?.status && resp.status >= 300) throw new Error("UPS cancellation failed")
     return resp?.data
   } catch (err) {
+    if (err?.response) await saveResponse(err.response)
     if (isAuthFailure(err)) throw err
     const message = err?.response?.headers?.apierrormsg
       || err?.response?.data?.response?.errors?.[0]?.message

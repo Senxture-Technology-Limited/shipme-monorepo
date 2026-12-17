@@ -115,21 +115,24 @@ export class FedexV1BaseClient {
     }
 
     let resp: any = null
+    let err: any = null
     try {
       resp = await axios.post(url, reqBody, config)
     } catch (e) {
-      // do not swallow auth failures into a normal response.
-      throwIfFedexAuthFailure(e)
+      err = e
       resp = e.response
     }
 
-    // save response
+    // save response before rethrowing, so auth failures are still logged
     if (!!shouldSave) {
       partnerRequestResponseDO = await PartnerRequestResponseDAO.updateById({
         id: partnerRequestResponseDO.id,
-        params: { response: { status: resp?.status, headers: resp?.headers, data: resp.data } }
+        params: { response: { status: resp?.status, headers: resp?.headers, data: resp?.data, error: !resp ? err?.message : undefined } }
       })
     }
+
+    // do not swallow auth failures into a normal response.
+    if (err) throwIfFedexAuthFailure(err)
 
     return resp
   }
@@ -163,19 +166,22 @@ export class FedexV1BaseClient {
     }
 
     let resp: any = null
+    let err: any = null
     try {
       resp = await axios.put(url, reqBody, config)
     } catch (e) {
-      throwIfFedexAuthFailure(e)
+      err = e
       resp = e.response
     }
 
     if (!!shouldSave) {
       await PartnerRequestResponseDAO.updateById({
         id: partnerRequestResponseDO.id,
-        params: { response: { status: resp?.status, headers: resp?.headers, data: resp?.data } }
+        params: { response: { status: resp?.status, headers: resp?.headers, data: resp?.data, error: !resp ? err?.message : undefined } }
       })
     }
+
+    if (err) throwIfFedexAuthFailure(err)
 
     return resp
   }

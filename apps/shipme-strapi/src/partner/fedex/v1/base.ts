@@ -60,20 +60,18 @@ export class FedexV1BaseClient {
   async get(params: { credential: FedexCredential, path: string, credentialType: string }) {
     try {
       const { credential, path, credentialType } = params
-      const token = await this.getJWTToken(credential, credentialType)
-
-      // set content-type header and data as json in args parameter
-      const config = {
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
-          "transId": `${Date.now()}`, // TODO : TBC, An identifier unique to the request.
-          "transactionSrc": `${Date.now()}`, // TODO : TBC, Identifies the client/source application that is calling
-        }
-      }
-
       const url = `${this.getBaseUrl(credential.isTest)}${path}`
-      return axios.get(url, config)
+      return await this.requestWithTokenRetry(credential, credentialType, (token) => {
+        const config = {
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`,
+            "transId": `${Date.now()}`, // TODO : TBC, An identifier unique to the request.
+            "transactionSrc": `${Date.now()}`, // TODO : TBC, Identifies the client/source application that is calling
+          }
+        }
+        return axios.get(url, config)
+      })
     } catch (e) {
       //  invalid capability vs invalid secret. Anything else still throws as-is.
       throwIfFedexAuthFailure(e)
@@ -83,18 +81,6 @@ export class FedexV1BaseClient {
 
   async post(params: { credential: FedexCredential, reqBody: any, path: string, credentialType: string, shouldSave?: any }) {
     let { credential, reqBody, path, shouldSave, credentialType } = params;
-    const token = await this.getJWTToken(credential, credentialType)
-
-    // set content-type header and data as json in args parameter
-    const config = {
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`,
-        "transId": `${Date.now()}`, // TODO : TBC, An identifier unique to the request.
-        "transactionSrc": `${Date.now()}`, // TODO : TBC, Identifies the client/source application that is calling
-      }
-    }
-
     const url = `${this.getBaseUrl(credential.isTest)}${path}`
 
     let partnerRequestResponseDO: any = null;
@@ -116,7 +102,17 @@ export class FedexV1BaseClient {
 
     let resp: any = null
     try {
-      resp = await axios.post(url, reqBody, config)
+      resp = await this.requestWithTokenRetry(credential, credentialType, (token) => {
+        const config = {
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`,
+            "transId": `${Date.now()}`, // TODO : TBC, An identifier unique to the request.
+            "transactionSrc": `${Date.now()}`, // TODO : TBC, Identifies the client/source application that is calling
+          }
+        }
+        return axios.post(url, reqBody, config)
+      })
     } catch (e) {
       // do not swallow auth failures into a normal response.
       throwIfFedexAuthFailure(e)
@@ -136,15 +132,6 @@ export class FedexV1BaseClient {
 
   async put(params: { credential: FedexCredential, reqBody: any, path: string, credentialType: string, shouldSave?: any }) {
     let { credential, reqBody, path, shouldSave, credentialType } = params;
-    const token = await this.getJWTToken(credential, credentialType)
-    const config = {
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`,
-        "transId": `${Date.now()}`,
-        "transactionSrc": `${Date.now()}`,
-      }
-    }
     const url = `${this.getBaseUrl(credential.isTest)}${path}`
 
     let partnerRequestResponseDO: any = null
@@ -164,7 +151,17 @@ export class FedexV1BaseClient {
 
     let resp: any = null
     try {
-      resp = await axios.put(url, reqBody, config)
+      resp = await this.requestWithTokenRetry(credential, credentialType, (token) => {
+        const config = {
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`,
+            "transId": `${Date.now()}`,
+            "transactionSrc": `${Date.now()}`,
+          }
+        }
+        return axios.put(url, reqBody, config)
+      })
     } catch (e) {
       throwIfFedexAuthFailure(e)
       resp = e.response
@@ -182,15 +179,14 @@ export class FedexV1BaseClient {
 
   async postMultipartForm(params: { credential: FedexCredential, formData: any, path: string, credentialType: string, baseUrl?: string }) {
     const { credential, formData, path, baseUrl, credentialType } = params;
-    const token = await this.getJWTToken(credential, credentialType)
-
-    const config = {
-      headers: { ...formData.getHeaders(), "Authorization": `Bearer ${token}` }
-    }
-
     const url = `${baseUrl || this.getBaseUrl(credential.isTest)}${path}`
     try {
-      return await axios.post(url, formData, config);
+      return await this.requestWithTokenRetry(credential, credentialType, (token) => {
+        const config = {
+          headers: { ...formData.getHeaders(), "Authorization": `Bearer ${token}` }
+        }
+        return axios.post(url, formData, config)
+      })
     } catch (e) {
       // document upload uses the same auth classification.
       throwIfFedexAuthFailure(e)
@@ -206,6 +202,34 @@ export class FedexV1BaseClient {
 
   JWT_MAP = {}
 
+  getClientCredentials(credential: FedexCredential, credentialType: string) {
+    if (credentialType === CREDENTIAL_TYPE.TRACK) {
+      return { clientId: credential.trackClientId, clientSecret: credential.trackClientSecret }
+    }
+    return { clientId: credential.clientId, clientSecret: credential.clientSecret }
+  }
+
+  getJwtCacheKey(credential: FedexCredential, credentialType: string) {
+    const { clientId } = this.getClientCredentials(credential, credentialType)
+    return `${credentialType};${credential.key};${clientId || ''}`
+  }
+
+  // Retry once with a freshly fetched JWT on 401/403 so a stale or early-revoked token does not block the credential.
+  async requestWithTokenRetry<T>(credential: FedexCredential, credentialType: string, fn: (token: string) => Promise<T>): Promise<T> {
+    const token = await this.getJWTToken(credential, credentialType)
+    try {
+      return await fn(token)
+    } catch (e) {
+      const status = e?.response?.status
+      if (status === 401 || status === 403) {
+        delete this.JWT_MAP[this.getJwtCacheKey(credential, credentialType)]
+        const freshJwt = await this.refreshJWT(credential, credentialType)
+        return await fn(freshJwt.token)
+      }
+      throw e
+    }
+  }
+
   async getJWTToken(credential: FedexCredential, credentialType: string) {
     const jwtObj = await this.getJWT(credential, credentialType)
     return jwtObj.token
@@ -213,7 +237,7 @@ export class FedexV1BaseClient {
 
   async getJWT(credential: FedexCredential, credentialType: string) {
     const now = moment()
-    let jwtObj = this.JWT_MAP[`${credentialType};${credential.key}`]
+    let jwtObj = this.JWT_MAP[this.getJwtCacheKey(credential, credentialType)]
 
     // return if jwt is not needed to refresh
     if (!!jwtObj && jwtObj.refreshAt?.isAfter(now)) {
@@ -224,17 +248,8 @@ export class FedexV1BaseClient {
   }
 
   async refreshJWT(credential: FedexCredential, credentialType: string) {
-    // TODO: get jwt from ups if not existed, or expired
     let url = this.getBaseUrl(credential.isTest) + '/oauth/token';
-    let clientId = credential.clientId;
-    let clientSecret = credential.clientSecret;
-
-    switch (credentialType) {
-      case CREDENTIAL_TYPE.TRACK:
-        clientId = credential.trackClientId;
-        clientSecret = credential.trackClientSecret;
-        break;
-    }
+    const { clientId, clientSecret } = this.getClientCredentials(credential, credentialType);
 
     const body = {
       grant_type: 'client_credentials',
@@ -254,18 +269,18 @@ export class FedexV1BaseClient {
     // TODO: validate resp
 
     let data = resp.data
-    let refreshAt = moment().add(10800, 'seconds') // default 3 hours
+    let refreshAt = moment().add(30 * 60, 'seconds') // safe 30m default for 1h FedEx tokens
     try {
-      const issuedAt = moment()
-      if (issuedAt.isAfter(moment().add(5, 'minutes'))) throw new Error("invalid issued_at")
-      const expiresIn = parseInt(data['expires_in']) - 30 * 60 // 30 minutes earlier
-      refreshAt = issuedAt.add(expiresIn, 'seconds')
+      const parsedExpiresIn = parseInt(data['expires_in'])
+      if (!Number.isFinite(parsedExpiresIn) || parsedExpiresIn <= 0) throw new Error("invalid expires_in")
+      const expiresIn = Math.max(parsedExpiresIn - 30 * 60, 60) // 30 minutes earlier, at least 60s
+      refreshAt = moment().add(expiresIn, 'seconds')
     } catch (e) {
-      console.error("invalid response from ups oauth", data, moment())
+      console.error("invalid response from fedex oauth", data, moment())
     }
 
     const jwtObj = { token: data['access_token'], refreshAt: refreshAt }
-    this.JWT_MAP[`${credentialType};${credential.key}`] = jwtObj
+    this.JWT_MAP[this.getJwtCacheKey(credential, credentialType)] = jwtObj
 
     return jwtObj
   }

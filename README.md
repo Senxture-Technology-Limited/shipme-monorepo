@@ -44,3 +44,9 @@ cd apps/shipme-nextjs
 yarn install
 yarn dev
 ```
+
+## Production Deployment
+
+- **Frontend (`apps/shipme-nextjs`)**: Deployed on Vercel (`SHIPME_NEXTJS_ENV=production`).
+- **Backend (`apps/shipme-strapi`, `apps/shipme-go`)**: Deployed automatically on push to `main` via [`.github/workflows/deploy-do.yml`](.github/workflows/deploy-do.yml) to DigitalOcean Singapore (`sgp1`, `159.223.54.183`) with Nginx + Let's Encrypt SSL + Grafana Alloy log shipping to Grafana Cloud (`brownmistletoe1318.grafana.net`).
+- See [deploy/do/README.md](deploy/do/README.md) for architecture, environment files, logging, and version verification endpoints.

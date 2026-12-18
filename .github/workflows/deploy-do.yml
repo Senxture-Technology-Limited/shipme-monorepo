@@ -1,0 +1,44 @@
+name: Deploy to DigitalOcean Droplet
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-do-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.DO_SSH_KEY }}" > ~/.ssh/do_deploy
+          chmod 600 ~/.ssh/do_deploy
+          ssh-keyscan -H "${{ secrets.DO_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Sync code and deploy configs to Droplet
+        run: |
+          SSH_CMD="ssh -i ~/.ssh/do_deploy -o StrictHostKeyChecking=yes"
+          rsync -az --delete \
+            --exclude='node_modules' --exclude='dist' --exclude='.cache' --exclude='build' --exclude='.env' \
+            -e "$SSH_CMD" apps/shipme-strapi/ "root@${{ secrets.DO_HOST }}:/opt/shipme/apps/shipme-strapi/"
+          rsync -az --delete \
+            --exclude='.env' \
+            -e "$SSH_CMD" apps/shipme-go/ "root@${{ secrets.DO_HOST }}:/opt/shipme/apps/shipme-go/"
+          rsync -az \
+            --exclude='.env.*' --exclude='nginx/certs' \
+            -e "$SSH_CMD" deploy/do/ "root@${{ secrets.DO_HOST }}:/opt/shipme/deploy/do/"
+
+      - name: Build and restart containers
+        run: |
+          ssh -i ~/.ssh/do_deploy -o StrictHostKeyChecking=yes "root@${{ secrets.DO_HOST }}" \
+            "cd /opt/shipme/deploy/do && docker compose up -d --build && docker image prune -f"

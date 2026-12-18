@@ -21,8 +21,9 @@ class Sendgrid {
   /**
    * Send welcome email
    */
-  async sendCredentialBlockedEmail(params: { credential: any, reason: string }): Promise<any> {
+  async sendCredentialBlockedEmail(params: { credential: any, reason: string, action?: string, reference?: string, status?: number, errorCode?: string, errorMessage?: string }): Promise<any> {
     const { credential } = params;
+    const escape = (value: any) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
     const options: SendgridEmailTemplateOptions = {
       to: this.getTo(),
@@ -38,6 +39,12 @@ class Sendgrid {
         <p>Account No: ${credential.account_no}</p>
         <p>Display Name: ${credential.display_name}</p>
         <p>Reason: ${params.reason || 'Unknown'}</p>
+        <br/>
+        <p>Triggered By: ${escape(params.action || 'Unknown')}</p>
+        ${params.reference ? `<p>Reference: ${escape(params.reference)}</p>` : ''}
+        <p>HTTP Status Code: ${escape(params.status || 'N/A')}</p>
+        <p>Error Code: ${escape(params.errorCode || 'N/A')}</p>
+        <p>Error Message: ${escape(params.errorMessage || 'N/A')}</p>
         <br/>
         <p>Best regards,</p>
         <p>Shipme Dashboard</p>

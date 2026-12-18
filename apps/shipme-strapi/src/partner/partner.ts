@@ -9,15 +9,21 @@ import { VendorFuelSurchargeVO } from "../models/vo";
 import k5 from "./k5/k5";
 import credentialDao from "../api/dao/services/credential-dao";
 import sendgrid from "../api/sendgrid/services/sendgrid";
-import { authFailureReason, isAuthFailure } from "../helpers/auth-error";
+import { authFailureDetail, authFailureReason, isAuthFailure } from "../helpers/auth-error";
 
 // block the credential and send the existing blocked email.
-export async function blockCredential(credential, reason: string) {
+export async function blockCredential(credential, params: { action: string, reference?: string, error: any }) {
   if (!credential?.id || credential.blocked) return
   await credentialDao.updateById({ id: credential.id, data: { blocked: true } })
   credential.blocked = true
   try {
-    await sendgrid.sendCredentialBlockedEmail({ credential: credential, reason: reason })
+    await sendgrid.sendCredentialBlockedEmail({
+      credential: credential,
+      reason: authFailureReason(params.error),
+      action: params.action,
+      reference: params.reference,
+      ...authFailureDetail(params.error),
+    })
   } catch (e) {
     console.error("send credential blocked email", credential?.id, e)
   }
@@ -36,7 +42,7 @@ class Partner {
     } catch (e) {
       // auth failure blocks this credential only. The quote continues with the others.
       if (isAuthFailure(e)) {
-        await blockCredential(credential, authFailureReason(e))
+        await blockCredential(credential, { action: "Quote", error: e })
         return []
       }
       throw e
@@ -50,7 +56,7 @@ class Partner {
       return await this.partner.voidShipment({ credential, order })
     } catch (e) {
       if (isAuthFailure(e)) {
-        await blockCredential(credential, authFailureReason(e))
+        await blockCredential(credential, { action: "Cancel Shipment", reference: `Order ${order?.order_id}`, error: e })
         throw new Error(ERRORS.CREDENTIAL_JUST_BLOCKED.message)
       }
       throw e
@@ -62,7 +68,7 @@ class Partner {
     } catch (e) {
       // approve/submit. Block, email, then let the order retry once.
       if (isAuthFailure(e)) {
-        await blockCredential(credential, authFailureReason(e))
+        await blockCredential(credential, { action: "Submit Order", reference: `Order ${order?.order_id}`, error: e })
         throw new Error(ERRORS.CREDENTIAL_JUST_BLOCKED.message)
       }
       throw e
@@ -78,7 +84,7 @@ class Partner {
     } catch (e) {
       //same block + email as submit. Pickup does not retry.
       if (isAuthFailure(e)) {
-        await blockCredential(credential, authFailureReason(e))
+        await blockCredential(credential, { action: "Schedule Pickup", reference: `Order ${orderId}`, error: e })
         throw new Error(ERRORS.CREDENTIAL_JUST_BLOCKED.message)
       }
     }

@@ -6,11 +6,20 @@ import shipmentSvc from "../../svc/services/shipment-svc";
 
 export default {
   ping,
+  version,
   shipmentOrderQuote,
 };
 
 async function ping(ctx, next) {
   ctx.body = "pong";
+}
+
+async function version(ctx) {
+  ctx.body = {
+    service: "shipme-strapi",
+    version: process.env.BUILD_COMMIT || "unknown",
+    builtAt: process.env.BUILD_TIME || "unknown",
+  };
 }
 
 async function shipmentOrderQuote(ctx, next) {

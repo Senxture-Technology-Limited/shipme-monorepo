@@ -17,6 +17,11 @@ RUN yarn add --platform=linuxmusl --arch=x64 sharp@0.33.5
 
 RUN yarn build
 
+ARG BUILD_COMMIT=unknown
+ARG BUILD_TIME=unknown
+ENV BUILD_COMMIT=${BUILD_COMMIT}
+ENV BUILD_TIME=${BUILD_TIME}
+
 EXPOSE 1337
 
 CMD ["yarn", "start"]

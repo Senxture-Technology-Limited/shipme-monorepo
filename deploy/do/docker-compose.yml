@@ -3,6 +3,9 @@ services:
     build:
       context: ../../apps/shipme-strapi
       dockerfile: Dockerfile
+      args:
+        BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
+        BUILD_TIME: ${BUILD_TIME:-unknown}
     container_name: shipme-strapi
     restart: unless-stopped
     env_file:
@@ -21,6 +24,9 @@ services:
     build:
       context: ../../apps/shipme-go
       dockerfile: Dockerfile
+      args:
+        BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
+        BUILD_TIME: ${BUILD_TIME:-unknown}
     container_name: shipme-go
     restart: unless-stopped
     env_file:

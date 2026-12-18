@@ -1,0 +1,86 @@
+services:
+  shipme-strapi:
+    build:
+      context: ../../apps/shipme-strapi
+      dockerfile: Dockerfile
+    container_name: shipme-strapi
+    restart: unless-stopped
+    env_file:
+      - .env.strapi
+    expose:
+      - "1337"
+    networks:
+      - shipme-net
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
+
+  shipme-go:
+    build:
+      context: ../../apps/shipme-go
+      dockerfile: Dockerfile
+    container_name: shipme-go
+    restart: unless-stopped
+    env_file:
+      - .env.go
+    expose:
+      - "1357"
+    networks:
+      - shipme-net
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: shipme-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      - shipme-strapi
+      - shipme-go
+    networks:
+      - shipme-net
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
+
+  alloy:
+    image: grafana/alloy:latest
+    container_name: shipme-alloy
+    restart: unless-stopped
+    env_file:
+      - .env.alloy
+    command:
+      - run
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy-data:/var/lib/alloy/data
+    networks:
+      - shipme-net
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "2"
+
+volumes:
+  alloy-data:
+
+networks:
+  shipme-net:
+    driver: bridge

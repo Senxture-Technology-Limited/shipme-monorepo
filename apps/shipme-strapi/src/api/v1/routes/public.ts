@@ -10,6 +10,16 @@ export default {
       },
     },
     {
+      method: 'GET',
+      path: '/v1/public/version',
+      handler: 'public.version',
+      config: {
+        auth: false,
+        policies: [],
+        middlewares: [],
+      },
+    },
+    {
       method: 'POST',
       path: '/v1/public/shipment-order/quote',
       handler: 'public.shipmentOrderQuote',
